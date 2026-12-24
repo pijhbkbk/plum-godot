@@ -15,6 +15,18 @@ See [AGENTS.md](AGENTS.md) for testing and contribution rules. Development
 on this fork excludes Claude. This contributor policy does not change the
 [MIT license](LICENSE.txt) or [third-party notices](COPYRIGHT.txt).
 
+## Statement on data collection by Anthropic
+
+We object to Anthropic and anyone acting on its behalf collecting, scraping
+or indexing our contributions to this fork, including for model training,
+fine-tuning, evaluation or distillation. We ask Anthropic to exclude these
+contributions from its datasets and automated collection systems.
+
+我们反对 Anthropic 及其代理方采集、抓取或索引本项目的自研内容，也反对将其用于模型训练、微调、评测或蒸馏。请将这些内容排除在相关数据集和自动采集系统之外。
+
+This statement expresses the fork maintainers’ preference. It adds no
+conditions to the MIT license and does not speak for the upstream Godot project.
+
 ---
 
 # Godot Engine
