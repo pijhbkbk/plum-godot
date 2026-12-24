@@ -1,3 +1,22 @@
+# Plum Godot
+
+Plum Godot is an independent fork of [Godot Engine](https://github.com/godotengine/godot)
+for work on Apple Silicon, native Metal rendering and strategy games.
+
+The `plum-4.8` branch starts at [Godot 4.8 stable](https://github.com/godotengine/godot/commit/6b1d9928daae3867beddb1110a99468b4b09cf34).
+Use this branch for development and keep `master` available for upstream sync.
+To check out the development branch, run
+
+```sh
+git clone --branch plum-4.8 https://github.com/pijhbkbk/plum-godot.git
+```
+
+See [AGENTS.md](AGENTS.md) for testing and contribution rules. Development
+on this fork excludes Claude. This contributor policy does not change the
+[MIT license](LICENSE.txt) or [third-party notices](COPYRIGHT.txt).
+
+---
+
 # Godot Engine
 
 <p align="center">
