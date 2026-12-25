@@ -107,6 +107,73 @@ public:
 		device.frames.clear();
 	}
 
+	void test_slice_geometry() {
+		struct Case {
+			RD::DataFormat format;
+			uint32_t width, height, depth, mip;
+			uint32_t view_width, view_height, view_depth, bytes;
+		};
+		const Case cases[] = {
+			{ RD::DATA_FORMAT_R8G8B8A8_UNORM, 16, 8, 8, 0, 16, 8, 8, 4096 },
+			{ RD::DATA_FORMAT_R8G8B8A8_UNORM, 16, 8, 8, 1, 8, 4, 4, 512 },
+			{ RD::DATA_FORMAT_R8G8B8A8_UNORM, 1, 17, 9, 2, 1, 4, 2, 32 },
+			{ RD::DATA_FORMAT_BC7_UNORM_BLOCK, 16, 16, 1, 1, 8, 8, 1, 64 },
+			{ RD::DATA_FORMAT_BC7_UNORM_BLOCK, 20, 12, 1, 1, 10, 6, 1, 96 },
+			{ RD::DATA_FORMAT_BC7_UNORM_BLOCK, 20, 12, 1, 2, 5, 3, 1, 32 },
+			{ RD::DATA_FORMAT_ASTC_6x6_UNORM_BLOCK, 26, 14, 1, 1, 13, 7, 1, 96 },
+		};
+		for (const Case &c : cases) {
+			RD::Texture view;
+			view.type = c.depth > 1 ? RD::TEXTURE_TYPE_3D : RD::TEXTURE_TYPE_2D;
+			view.format = c.format;
+			view.width = c.width;
+			view.height = c.height;
+			view.depth = c.depth;
+			view.layers = 1;
+			view.mipmaps = 4;
+			REQUIRE(RD::_texture_set_slice(view, 0, c.mip, 1, c.depth > 1 ? RD::TEXTURE_SLICE_3D : RD::TEXTURE_SLICE_2D, 0));
+			const RD::TextureFormat format = view.texture_format();
+			CHECK_EQ(format.width, c.view_width);
+			CHECK_EQ(format.height, c.view_height);
+			CHECK_EQ(format.depth, c.view_depth);
+			CHECK_EQ(format.mipmaps, 1u);
+			CHECK_EQ(view.barrier_range().base_mipmap, c.mip);
+			CHECK(device._texture_staging_size_valid(format, c.bytes, false));
+		}
+	}
+
+	void test_slice_ranges() {
+		RD::Texture source;
+		source.type = RD::TEXTURE_TYPE_2D_ARRAY;
+		source.width = source.height = 16;
+		source.depth = 1;
+		source.layers = 12;
+		source.mipmaps = 5;
+		RD::Texture view = source;
+		CHECK_FALSE(RD::_texture_set_slice(view, 1, 0, 1, RD::TEXTURE_SLICE_2D_ARRAY, 0));
+		CHECK_FALSE(RD::_texture_set_slice(view, 1, 0, 1, RD::TEXTURE_SLICE_2D_ARRAY, UINT32_MAX));
+		CHECK_FALSE(RD::_texture_set_slice(view, 0, 1, UINT32_MAX, RD::TEXTURE_SLICE_2D, 0));
+		CHECK_FALSE(RD::_texture_set_slice(view, 0, 5, 1, RD::TEXTURE_SLICE_2D, 0));
+		CHECK_FALSE(RD::_texture_set_slice(view, 0, 0, 0, RD::TEXTURE_SLICE_2D, 0));
+		REQUIRE(RD::_texture_set_slice(view, 0, 4, 1, RD::TEXTURE_SLICE_2D_ARRAY, 0));
+		CHECK_EQ(view.width, 1u);
+		CHECK_EQ(view.layers, 12u);
+
+		view = source;
+		REQUIRE(RD::_texture_set_slice(view, 7, 2, 3, RD::TEXTURE_SLICE_2D_ARRAY, 5));
+		CHECK_EQ(view.barrier_range().base_layer, 7u);
+		CHECK_EQ(view.barrier_range().layer_count, 5u);
+		CHECK_EQ(view.barrier_range().mipmap_count, 3u);
+
+		view = source;
+		view.type = RD::TEXTURE_TYPE_CUBE_ARRAY;
+		CHECK_FALSE(RD::_texture_set_slice(view, 1, 0, 1, RD::TEXTURE_SLICE_CUBEMAP, 0));
+		REQUIRE(RD::_texture_set_slice(view, 6, 2, 1, RD::TEXTURE_SLICE_CUBEMAP, 0));
+		CHECK_EQ(view.type, RD::TEXTURE_TYPE_CUBE);
+		CHECK_EQ(view.base_layer, 6u);
+		CHECK_EQ(device._texture_layer_count(&view), 6u);
+	}
+
 	void test_closed_frame() {
 		device.draining_downloads = true;
 		const Callable callback = callable_mp(this, &RenderingDeviceReadbackTest::receive);
@@ -138,6 +205,16 @@ TEST_CASE("[RenderingDevice] Readback requests require an open frame") {
 TEST_CASE("[RenderingDevice] Discarding a frame settles both ready and pending reservations once") {
 	RenderingDeviceReadbackTest test;
 	test.test_cancel();
+}
+
+TEST_CASE("[RenderingDevice] Texture slices preserve logical texels and use physical block footprints") {
+	RenderingDeviceReadbackTest test;
+	test.test_slice_geometry();
+}
+
+TEST_CASE("[RenderingDevice] Texture slice ranges count array layers and cubemap faces once") {
+	RenderingDeviceReadbackTest test;
+	test.test_slice_ranges();
 }
 
 #endif // RD_ENABLED
