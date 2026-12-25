@@ -262,6 +262,8 @@ private:
 	Transform2D stretch_transform;
 
 	Size2i size = Size2i(512, 512);
+	// Embedded windows can request a render target scaled by their embedder.
+	Size2i texture_size = size;
 	int view_count = 1;
 	Size2 size_2d_override;
 	bool size_allocated = false;
@@ -519,7 +521,7 @@ private:
 	void _window_start_resize(SubWindowResize p_edge, Window *p_window);
 
 protected:
-	bool _set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated);
+	bool _set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size = nullptr);
 	void _check_xr_size();
 
 	Size2i _get_size() const;

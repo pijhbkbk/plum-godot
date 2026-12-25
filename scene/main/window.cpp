@@ -1482,9 +1482,22 @@ void Window::_update_viewport_size() {
 		}
 	}
 
+	auto get_embedder_scale = [this]() -> float {
+		const Size2 scale = embedder->stretch_transform.get_scale();
+		return MIN(scale.width, scale.height);
+	};
+
 	if (!is_xr) {
-		bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
-		_set_size(final_size, 1, final_size_override, allocate);
+		const bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
+		if (embedder && allocate) {
+			// Apply the embedder scale and oversampling together, before size change listeners run.
+			const float scale = get_embedder_scale();
+			font_oversampling_override = scale;
+			const Size2i embedded_size = Size2(final_size.width * scale, final_size.height * scale).ceil();
+			_set_size(final_size, 1, final_size_override, allocate, &embedded_size);
+		} else {
+			_set_size(final_size, 1, final_size_override, allocate);
+		}
 	}
 
 	if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
@@ -1496,11 +1509,7 @@ void Window::_update_viewport_size() {
 	notification(NOTIFICATION_WM_SIZE_CHANGED);
 
 	if (embedder && !is_xr) {
-		float scale = MIN(embedder->stretch_transform.get_scale().width, embedder->stretch_transform.get_scale().height);
-		Viewport::set_oversampling_override(scale);
-		Size2 s = Size2(final_size.width * scale, final_size.height * scale).ceil();
-		RS::get_singleton()->viewport_set_global_canvas_transform(get_viewport_rid(), global_canvas_transform * scale * content_scale_factor);
-		RS::get_singleton()->viewport_set_size(get_viewport_rid(), s.width, s.height, 1);
+		RS::get_singleton()->viewport_set_global_canvas_transform(get_viewport_rid(), global_canvas_transform * get_embedder_scale() * content_scale_factor);
 		embedder->_sub_window_update(this);
 	}
 }

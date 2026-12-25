@@ -158,10 +158,7 @@ int ViewportTexture::get_width() const {
 		_err_print_viewport_not_set();
 		return 0;
 	}
-	if (vp->is_sub_viewport()) {
-		return vp->size.width;
-	}
-	return vp->size.width * vp->get_stretch_transform().get_scale().width;
+	return vp->texture_size.width;
 }
 
 int ViewportTexture::get_height() const {
@@ -169,10 +166,7 @@ int ViewportTexture::get_height() const {
 		_err_print_viewport_not_set();
 		return 0;
 	}
-	if (vp->is_sub_viewport()) {
-		return vp->size.height;
-	}
-	return vp->size.height * vp->get_stretch_transform().get_scale().height;
+	return vp->texture_size.height;
 }
 
 Size2 ViewportTexture::get_size() const {
@@ -180,11 +174,7 @@ Size2 ViewportTexture::get_size() const {
 		_err_print_viewport_not_set();
 		return Size2();
 	}
-	if (vp->is_sub_viewport()) {
-		return vp->size;
-	}
-	Size2 scale = vp->get_stretch_transform().get_scale();
-	return Size2(vp->size.width * scale.width, vp->size.height * scale.height).ceil();
+	return vp->texture_size;
 }
 
 RID ViewportTexture::get_rid() const {
@@ -1119,7 +1109,7 @@ void Viewport::set_use_oversampling(bool p_oversampling) {
 		return;
 	}
 	use_font_oversampling = p_oversampling;
-	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated());
+	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size);
 }
 
 bool Viewport::is_using_oversampling() const {
@@ -1133,7 +1123,7 @@ void Viewport::set_oversampling_override(float p_oversampling) {
 		return;
 	}
 	font_oversampling_override = p_oversampling;
-	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated());
+	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size);
 }
 
 float Viewport::get_oversampling_override() const {
@@ -1141,7 +1131,7 @@ float Viewport::get_oversampling_override() const {
 	return font_oversampling_override;
 }
 
-bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated) {
+bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size) {
 	Transform2D stretch_transform_new = Transform2D();
 	float new_font_oversampling = 1.0;
 	if (is_size_2d_override_stretch_enabled() && p_size_2d_override.width > 0 && p_size_2d_override.height > 0) {
@@ -1161,8 +1151,10 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 		new_font_oversampling = font_oversampling_override;
 	}
 
-	Size2i new_size = p_size.maxi(2);
-	if (size == new_size && view_count == p_view_count && size_allocated == p_allocated && stretch_transform == stretch_transform_new && p_size_2d_override == size_2d_override && new_font_oversampling == font_oversampling) {
+	const Size2i new_size = p_size.maxi(2);
+	// Unallocated viewports keep their configured size even while the server target is disabled.
+	const Size2i new_texture_size = p_texture_size ? *p_texture_size : new_size;
+	if (size == new_size && texture_size == new_texture_size && view_count == p_view_count && size_allocated == p_allocated && stretch_transform == stretch_transform_new && p_size_2d_override == size_2d_override && new_font_oversampling == font_oversampling) {
 		return false;
 	}
 
@@ -1175,6 +1167,7 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	}
 
 	size = new_size;
+	texture_size = new_texture_size;
 	view_count = p_view_count;
 	size_allocated = p_allocated;
 	size_2d_override = p_size_2d_override;
@@ -1182,7 +1175,7 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	font_oversampling = new_font_oversampling;
 
 	if (p_allocated) {
-		RS::get_singleton()->viewport_set_size(viewport, size.width, size.height, view_count);
+		RS::get_singleton()->viewport_set_size(viewport, texture_size.width, texture_size.height, view_count);
 	} else {
 		RS::get_singleton()->viewport_set_size(viewport, 0, 0, 0);
 	}
