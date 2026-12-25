@@ -2153,6 +2153,10 @@ class TextureResizeWindow : public Window {
 		CHECK(texture->get_size() == Size2(extent));
 		order += p_event;
 		samples.push_back({ extent, _get_render_canvas_transform(), _is_size_allocated() });
+		if (repeat_on == p_event) {
+			repeat_on = String();
+			set_content_scale_size(get_content_scale_size());
+		}
 	}
 
 	void on_texture_changed() {
@@ -2179,6 +2183,7 @@ protected:
 	}
 
 public:
+	String repeat_on;
 	bool resize_on_texture = false;
 	bool hide_on_size = false;
 
@@ -2186,6 +2191,19 @@ public:
 		get_texture()->connect_changed(callable_mp(this, &TextureResizeWindow::on_texture_changed));
 		connect(SNAME("size_changed"), callable_mp(this, &TextureResizeWindow::on_size_changed));
 		watching = true;
+	}
+
+	void check_composition(const Rect2 &p_display) const {
+		const Size2 logical = get_visible_rect().size;
+		const Size2 texture = get_texture()->get_size();
+		const Vector2 points[] = { Vector2(), Vector2(logical.x, 0), logical, Vector2(0, logical.y), logical * 0.5 };
+		for (const Vector2 &point : points) {
+			// The parent maps the backing texture into the fitted display rectangle.
+			const Vector2 pixel = _get_render_canvas_transform().xform(point);
+			const Vector2 displayed = p_display.position + pixel * p_display.size / texture;
+			CHECK(displayed.distance_to(get_final_transform().xform(point)) < 0.001);
+			CHECK(point.distance_to(get_final_transform().affine_inverse().xform(displayed)) < 0.001);
+		}
 	}
 
 	void on_second_texture_changed() {
@@ -2236,11 +2254,34 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 	child->watch();
 
 	const Size2i odd(402, 250);
-	const Transform2D scaled = Transform2D() * 1.25;
+	const Transform2D scaled(402.0 / 400, 0, 0, 250.0 / 250, 0, 0);
 	child->set_size(Size2i(321, 201));
 	child->check_update("TSW", odd, scaled);
 	child->set_size(Size2i(321, 201));
 	child->check_update("W", odd, scaled);
+	child->check_composition(Rect2(0, 1, 321, 200));
+
+	SUBCASE("Font overrides survive equal updates, hiding and restoring automatic scaling") {
+		child->set_oversampling_override(1.75f);
+		child->set_content_scale_size(child->get_content_scale_size());
+		child->check_update("TSW", odd, scaled);
+		CHECK(child->get_oversampling() == 1.75f);
+		child->hide();
+		CHECK(child->get_oversampling_override() == 1.75f);
+		CHECK(child->get_oversampling() == 1.75f);
+		child->show();
+		child->set_use_oversampling(false);
+		CHECK(child->get_oversampling() == 1.0f);
+		child->set_use_oversampling(true);
+		CHECK(child->get_oversampling() == 1.75f);
+		child->set_oversampling_override(0);
+		CHECK(child->get_oversampling() == 1.25f);
+		child->hide();
+		CHECK(Math::is_equal_approx(child->get_oversampling(), 0.8025f));
+		child->show();
+		CHECK(child->get_oversampling_override() == 0.0f);
+		CHECK(child->get_oversampling() == 1.25f);
+	}
 
 	SUBCASE("Font changes preserve geometry, including a translated nonuniform canvas") {
 		child->set_oversampling_override(1.75f);
@@ -2248,9 +2289,12 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 		child->set_use_oversampling(false);
 		child->check_update("TS", odd, scaled);
 		child->set_content_scale_factor(1.5);
-		child->check_update("TSW", odd, Transform2D() * 1.875);
-		child->set_global_canvas_transform(Transform2D(2, 0.5, -0.25, 3, 4, -6));
-		const Transform2D expected(3.75, 0.9375, -0.46875, 5.625, 7.5, -11.25);
+		const Transform2D to_texture(1.5075, 0, 0, 1.5, 0, 0);
+		child->check_update("TSW", odd, to_texture);
+		const Transform2D global(2, 0.5, -0.25, 3, 4, -6);
+		child->set_global_canvas_transform(global);
+		const Transform2D expected = to_texture * global;
+		child->check_composition(Rect2(0, 1, 321, 200));
 		child->check_update("", odd, expected);
 		child->set_use_oversampling(true);
 		child->check_update("TS", odd, expected);
@@ -2259,7 +2303,7 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 	SUBCASE("A nested resize replaces the pending signals for the old size") {
 		child->resize_on_texture = true;
 		child->set_size(Size2i(400, 250));
-		child->check_samples(0, 1, Size2i(500, 313), scaled);
+		child->check_samples(0, 1, Size2i(500, 313), Transform2D(1.25, 0, 0, 313.0 / 250, 0, 0));
 		child->check_update("TTSW", odd, scaled, 1);
 	}
 
@@ -2269,7 +2313,7 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 		sibling->set_size(Size2i(320, 200));
 		child->hide_on_size = true;
 		parent->set_size(Size2i(960, 600));
-		child->check_samples(0, 2, Size2i(482, 300), Transform2D() * 1.5);
+		child->check_samples(0, 2, Size2i(482, 300), Transform2D(482.0 / 400, 0, 0, 1.2, 0, 0));
 		const Transform2D hidden(0.8025, 0, 0, 0.8, 0, 0);
 		child->check_update("TSTSW", Size2i(321, 200), hidden, 2, false);
 		check_texture_size(sibling->get_texture(), Size2i(480, 300));
@@ -2280,12 +2324,28 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 		child->reparent(other, false);
 		child->check_update("W", Size2i(321, 200), hidden, 0, false);
 		child->show();
-		child->check_update("TSW", Size2i(321, 200), Transform2D());
+		child->check_update("TSW", Size2i(321, 200), hidden);
 		memdelete(sibling);
 		memdelete(child);
 		memdelete(other);
 		memdelete(parent);
 		return;
+	}
+
+	SUBCASE("Embedded canvas drawing and input agree for rounded and nonuniform scales") {
+		for (const Size2i &parent_size : { Size2i(640, 400), Size2i(800, 500), Size2i(960, 600), Size2i(1280, 800), Size2i(960, 500) }) {
+			parent->set_size(parent_size);
+			child->set_content_scale_mode(Window::CONTENT_SCALE_MODE_CANVAS_ITEMS);
+			child->set_content_scale_aspect(Window::CONTENT_SCALE_ASPECT_IGNORE);
+			child->set_size(Size2i(320, 200));
+			child->check_composition(Rect2(0, 0, 320, 200));
+			child->set_size(Size2i(321, 201));
+			child->check_composition(Rect2(0, 0, 321, 201));
+			child->set_content_scale_aspect(Window::CONTENT_SCALE_ASPECT_KEEP);
+			child->check_composition(Rect2(0, 1, 321, 200));
+			child->set_content_scale_mode(Window::CONTENT_SCALE_MODE_VIEWPORT);
+			child->check_composition(Rect2(0, 1, 321, 200));
+		}
 	}
 
 	SUBCASE("All attached textures update before size_changed") {
@@ -2296,9 +2356,15 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 		second->set_viewport_path_in_scene(NodePath("."));
 		check_texture_size(second, odd);
 		second->connect_changed(callable_mp(child, &TextureResizeWindow::on_second_texture_changed));
-		child->set_size(Size2i(320, 200));
-		child->check_update("TUSW", Size2i(400, 250), scaled);
-		check_texture_size(second, Size2i(400, 250));
+		for (const char *event : { "T", "U", "S", "W" }) {
+			child->repeat_on = event;
+			child->set_size(Size2i(320, 200));
+			CHECK(child->repeat_on.is_empty());
+			child->check_update("TUSW", Size2i(400, 250), Transform2D());
+			check_texture_size(second, Size2i(400, 250));
+			child->set_size(Size2i(321, 201));
+			child->check_update("TUSW", odd, scaled);
+		}
 	}
 
 	memdelete(child);

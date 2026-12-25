@@ -1369,6 +1369,7 @@ void Window::_update_viewport_size() {
 	Size2i final_size;
 	Size2 final_size_override;
 	Rect2i attach_to_screen_rect(Point2i(), size);
+	const Transform2D previous_window_transform = window_transform;
 	window_transform = Transform2D();
 
 	if (content_scale_stretch == Window::CONTENT_SCALE_STRETCH_INTEGER) {
@@ -1482,37 +1483,40 @@ void Window::_update_viewport_size() {
 		}
 	}
 
-	const uint64_t generation = ++viewport_update_generation;
-
+	const bool nested = viewport_update_active;
+	viewport_update_active = true;
+	const uint64_t generation = viewport_update_generation;
+	bool viewport_changed = false;
 	if (!is_xr) {
 		const bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
 		if (embedder && allocate) {
-			// Apply the embedder scale and oversampling together, before size change listeners run.
 			const Size2 parent_scale = embedder->stretch_transform.get_scale();
 			const float scale = MIN(parent_scale.width, parent_scale.height);
-			font_oversampling_override = scale;
 			const Size2i embedded_size = Size2(final_size.width * scale, final_size.height * scale).ceil();
-			_set_size(final_size, 1, final_size_override, allocate, &embedded_size, scale * content_scale_factor);
+			viewport_changed = _set_size(final_size, 1, final_size_override, allocate, &embedded_size, scale);
 		} else {
-			_set_size(final_size, 1, final_size_override, allocate);
-		}
-		// A nested window update already attached its own rectangle and sent its notification.
-		if (generation != viewport_update_generation) {
-			return;
+			viewport_changed = _set_size(final_size, 1, final_size_override, allocate);
 		}
 	}
 
-	if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
-		RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), attach_to_screen_rect, window_id);
-	} else if (!is_embedded()) {
-		RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), Rect2i(), DisplayServerEnums::INVALID_WINDOW_ID);
-	}
+	// An equal write from a texture, size or WM listener belongs to the
+	// active update. Only a new publication supersedes the outer window.
+	// A standalone equal write still sends its usual WM notification.
+	if (generation == viewport_update_generation && (!nested || viewport_changed || previous_window_transform != window_transform)) {
+		const uint64_t published = ++viewport_update_generation;
+		if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
+			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), attach_to_screen_rect, window_id);
+		} else if (!is_embedded()) {
+			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), Rect2i(), DisplayServerEnums::INVALID_WINDOW_ID);
+		}
 
-	notification(NOTIFICATION_WM_SIZE_CHANGED);
+		notification(NOTIFICATION_WM_SIZE_CHANGED);
 
-	if (generation == viewport_update_generation && embedder && !is_xr) {
-		embedder->_sub_window_update(this);
+		if (published == viewport_update_generation && embedder && !is_xr) {
+			embedder->_sub_window_update(this);
+		}
 	}
+	viewport_update_active = nested;
 }
 
 void Window::_update_window_callbacks() {

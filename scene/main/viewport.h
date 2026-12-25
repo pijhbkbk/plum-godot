@@ -264,8 +264,8 @@ private:
 	Size2i size = Size2i(512, 512);
 	// Embedded windows can request a render target scaled by their embedder.
 	Size2i texture_size = size;
-	// Zero selects normal viewport stretch. A positive value includes the window content scale.
-	real_t embedded_canvas_scale = 0.0;
+	// Automatic font scale supplied by the embedder, independent of the user override.
+	real_t embedded_oversampling = 0.0;
 	uint64_t size_update_generation = 0;
 	int view_count = 1;
 	Size2 size_2d_override;
@@ -524,7 +524,7 @@ private:
 	void _window_start_resize(SubWindowResize p_edge, Window *p_window);
 
 protected:
-	bool _set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size = nullptr, real_t p_embedded_canvas_scale = 0.0);
+	bool _set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size = nullptr, real_t p_embedded_oversampling = 0.0);
 	Transform2D _get_render_canvas_transform() const;
 	void _check_xr_size();
 

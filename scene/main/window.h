@@ -253,6 +253,7 @@ private:
 
 	Transform2D window_transform;
 	uint64_t viewport_update_generation = 0;
+	bool viewport_update_active = false;
 
 	friend class Viewport; //friend back, can call the methods below
 
