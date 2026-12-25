@@ -9253,9 +9253,18 @@ uint64_t RenderingDevice::limit_get(Limit p_limit) const {
 void RenderingDevice::finalize() {
 	ERR_RENDER_THREAD_GUARD();
 	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot finalize the device inside a download callback.");
+	if (draining_downloads) {
+		return;
+	}
 	draining_downloads = true;
 
-	if (!frames.is_empty()) {
+	if (local_device_processing) {
+		// submit() already closed the local frame. Do not submit it again
+		// or open a replacement frame during teardown. A failed wait latches
+		// the device stop, checked before entering the drain.
+		_stall_for_previous_frames();
+		ERR_RENDER_THREAD_GUARD();
+	} else if (!frames.is_empty()) {
 		// Wait for all frames to have finished rendering.
 		_flush_and_stall_for_all_frames(false);
 	}
