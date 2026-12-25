@@ -2160,6 +2160,21 @@ uint32_t least_common_multiple(uint32_t a, uint32_t b) {
 	return (a / greatest_common_denominator(a, b)) * b;
 }
 
+// Regions must start on a block boundary, even when the requested size is smaller
+// than a block or isn't a multiple of it (e.g. a 64-pixel region and ASTC 6x6).
+static uint32_t _texture_staging_region_size(uint32_t p_size, uint32_t p_block_w, uint32_t p_block_h, uint32_t p_unit_size, uint32_t p_pitch_step, uint32_t p_buffer_size) {
+	const uint32_t step = least_common_multiple(p_block_w, p_block_h);
+	for (uint32_t units = MAX(1u, p_size / step); units > 0; units >>= 1) {
+		const uint32_t side = units * step;
+		const uint64_t pitch = STEPIFY(uint64_t(side / p_block_w) * p_unit_size, p_pitch_step);
+		// A texture transfer can't be split between staging buffers.
+		if (pitch <= p_buffer_size / (side / p_block_h)) {
+			return side;
+		}
+	}
+	return 0;
+}
+
 uint32_t RenderingDevice::_texture_alignment(Texture *p_texture) const {
 	uint32_t alignment = get_compressed_image_format_block_byte_size(p_texture->format);
 	if (alignment == 1) {
@@ -2251,10 +2266,11 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 					}
 				}
 
-				uint32_t pitch = get_compressed_image_format_pixels_shifted(texture->format, width * pixel_size * block_w);
+				uint32_t pitch = get_compressed_image_format_pixels_shifted(texture->format, width * pixel_size * block_h);
 				uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
 				pitch = STEPIFY(pitch, pitch_step);
-				uint32_t to_allocate = get_compressed_image_format_pixels_shifted(texture->format, pitch * height);
+				// Pitch is in bytes per block row. Each depth slice is allocated separately.
+				uint32_t to_allocate = pitch * (height / block_h);
 
 				if (copy_pass) {
 					const uint8_t *read_ptr_mipmap_layer = read_ptr_mipmap + (tight_mip_size / depth) * z;
@@ -2354,7 +2370,8 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	uint32_t pixel_size = get_image_format_pixel_size(texture->format);
 	uint32_t block_size = get_compressed_image_format_block_byte_size(texture->format);
 
-	uint32_t region_size = texture_upload_region_size_px;
+	const uint32_t region_size = _texture_staging_region_size(texture_upload_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP), upload_staging_buffers.block_size);
+	ERR_FAIL_COND_V(region_size == 0, ERR_INVALID_PARAMETER);
 
 	const uint8_t *read_ptr = p_data.ptr();
 
@@ -2382,14 +2399,16 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 				for (uint32_t x = 0; x < width; x += region_size) {
 					uint32_t region_w = MIN(region_size, width - x);
 					uint32_t region_h = MIN(region_size, height - y);
+					ERR_FAIL_COND_V(region_w % block_w, ERR_BUG);
+					ERR_FAIL_COND_V(region_h % block_h, ERR_BUG);
 
 					uint32_t region_logic_w = MIN(region_size, logic_width - x);
 					uint32_t region_logic_h = MIN(region_size, logic_height - y);
 
-					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(texture->format, region_w * pixel_size * block_w);
+					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(texture->format, region_w * pixel_size * block_h);
 					uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
 					region_pitch = STEPIFY(region_pitch, pitch_step);
-					uint32_t to_allocate = region_pitch * region_h;
+					uint32_t to_allocate = region_pitch * (region_h / block_h);
 					uint32_t alloc_offset = 0, alloc_size = 0;
 					StagingRequiredAction required_action;
 					Error err = _staging_buffer_allocate(upload_staging_buffers, to_allocate, required_align, alloc_offset, alloc_size, required_action, false);
@@ -2409,9 +2428,6 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 					_staging_buffer_execute_required_action(upload_staging_buffers, required_action);
 
 					uint8_t *write_ptr = upload_staging_buffers.blocks[upload_staging_buffers.current].data_ptr + alloc_offset;
-
-					ERR_FAIL_COND_V(region_w % block_w, ERR_BUG);
-					ERR_FAIL_COND_V(region_h % block_h, ERR_BUG);
 
 					_copy_region_block_or_regular(read_ptr_mipmap_layer, write_ptr, x, y, width, region_w, region_h, block_w, block_h, region_pitch, pixel_size, block_size);
 
@@ -2886,9 +2902,11 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 
 	uint32_t w, h, d;
 	uint32_t pixel_size = get_image_format_pixel_size(tex->format);
-	uint32_t required_align = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
-	uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
-	uint32_t region_size = texture_download_region_size_px;
+	const uint32_t block_size = get_compressed_image_format_block_byte_size(tex->format);
+	const uint32_t required_align = _texture_alignment(tex);
+	const uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
+	const uint32_t region_size = _texture_staging_region_size(texture_download_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, pitch_step, download_staging_buffers.block_size);
+	ERR_FAIL_COND_V(region_size == 0, ERR_INVALID_PARAMETER);
 	uint32_t logic_w = tex->width;
 	uint32_t logic_h = tex->height;
 	uint32_t mipmap_offset = 0;
@@ -2908,10 +2926,10 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 
 					uint32_t region_logic_w = MIN(region_size, logic_w - x);
 					uint32_t region_logic_h = MIN(region_size, logic_h - y);
-					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(tex->format, region_w * pixel_size * block_w);
+					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(tex->format, region_w * pixel_size * block_h);
 					region_pitch = STEPIFY(region_pitch, pitch_step);
 
-					uint32_t to_allocate = region_pitch * region_h;
+					uint32_t to_allocate = region_pitch * (region_h / block_h);
 					Error err = _staging_buffer_allocate(download_staging_buffers, to_allocate, required_align, block_write_offset, block_write_amount, required_action, false);
 					ERR_FAIL_COND_V(err, ERR_CANT_CREATE);
 
@@ -8524,15 +8542,13 @@ void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 
 				uint32_t block_size = get_compressed_image_format_block_byte_size(request.format);
 				uint32_t pixel_size = get_image_format_pixel_size(request.format);
-				uint32_t region_size = texture_download_region_size_px;
 
 				for (uint32_t j = 0; j < request.frame_local_count; j++) {
 					uint32_t local_index = request.frame_local_index + j;
 					const RDD::BufferTextureCopyRegion &region = frames[p_frame].download_buffer_texture_copy_regions[local_index];
-					uint32_t w = STEPIFY(request.width >> region.texture_subresource.mipmap, block_w);
-					uint32_t h = STEPIFY(request.height >> region.texture_subresource.mipmap, block_h);
-					uint32_t region_w = MIN(region_size, w - region.texture_offset.x);
-					uint32_t region_h = MIN(region_size, h - region.texture_offset.y);
+					const uint32_t w = STEPIFY(MAX(1u, request.width >> region.texture_subresource.mipmap), block_w);
+					const uint32_t region_w = STEPIFY(region.texture_region_size.x, block_w);
+					const uint32_t region_h = STEPIFY(region.texture_region_size.y, block_h);
 
 					uint8_t *buffer_data = driver->buffer_map(frames[p_frame].download_texture_staging_buffers[local_index]);
 					const uint8_t *read_ptr = buffer_data + region.buffer_offset;
