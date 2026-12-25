@@ -252,6 +252,7 @@ private:
 	Viewport *embedder = nullptr;
 
 	Transform2D window_transform;
+	uint64_t viewport_update_generation = 0;
 
 	friend class Viewport; //friend back, can call the methods below
 

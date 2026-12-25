@@ -2133,4 +2133,176 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture size during resize not
 	memdelete(parent);
 }
 
+class TextureResizeWindow : public Window {
+	GDCLASS(TextureResizeWindow, Window);
+
+	struct Sample {
+		Size2i extent;
+		Transform2D canvas;
+		bool allocated;
+	};
+
+	// T and U are texture changes, S is size_changed and W is the window notification.
+	String order;
+	Vector<Sample> samples;
+	bool watching = false;
+
+	void record(const char *p_event) {
+		const Ref<ViewportTexture> texture = get_texture();
+		const Size2i extent(texture->get_width(), texture->get_height());
+		CHECK(texture->get_size() == Size2(extent));
+		order += p_event;
+		samples.push_back({ extent, _get_render_canvas_transform(), _is_size_allocated() });
+	}
+
+	void on_texture_changed() {
+		record("T");
+		if (resize_on_texture) {
+			resize_on_texture = false;
+			set_size(Size2i(321, 201));
+		}
+	}
+
+	void on_size_changed() {
+		record("S");
+		if (hide_on_size) {
+			hide_on_size = false;
+			hide();
+		}
+	}
+
+protected:
+	void _notification(int p_what) {
+		if (watching && p_what == NOTIFICATION_WM_SIZE_CHANGED) {
+			record("W");
+		}
+	}
+
+public:
+	bool resize_on_texture = false;
+	bool hide_on_size = false;
+
+	void watch() {
+		get_texture()->connect_changed(callable_mp(this, &TextureResizeWindow::on_texture_changed));
+		connect(SNAME("size_changed"), callable_mp(this, &TextureResizeWindow::on_size_changed));
+		watching = true;
+	}
+
+	void on_second_texture_changed() {
+		record("U");
+	}
+
+	void check_samples(int p_from, int p_to, const Size2i &p_extent, const Transform2D &p_canvas, bool p_allocated = true) const {
+		REQUIRE(p_to <= samples.size());
+		for (int i = p_from; i < p_to; i++) {
+			CHECK(samples[i].extent == p_extent);
+			CHECK(samples[i].canvas.is_equal_approx(p_canvas));
+			CHECK(samples[i].allocated == p_allocated);
+		}
+	}
+
+	void check_update(const String &p_order, const Size2i &p_extent, const Transform2D &p_canvas, int p_start = 0, bool p_allocated = true) {
+		if (p_order == "TUSW") {
+			CHECK((order == "TUSW" || order == "UTSW"));
+		} else {
+			CHECK(order == p_order);
+		}
+		check_samples(p_start, samples.size(), p_extent, p_canvas, p_allocated);
+		check_texture_size(get_texture(), p_extent);
+		CHECK(_get_render_canvas_transform().is_equal_approx(p_canvas));
+		CHECK(_is_size_allocated() == p_allocated);
+		order.clear();
+		samples.clear();
+	}
+};
+
+TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifications and reentrant updates") {
+	Window *root = SceneTree::get_singleton()->get_root();
+	SubViewport *parent = memnew(SubViewport);
+	root->add_child(parent);
+	parent->set_size(Size2i(800, 500));
+	parent->set_size_2d_override(Size2i(640, 400));
+	parent->set_size_2d_override_stretch(true);
+	parent->set_embedding_subwindows(true);
+
+	TextureResizeWindow *child = memnew(TextureResizeWindow);
+	child->hide();
+	parent->add_child(child);
+	child->set_content_scale_size(Size2i(400, 250));
+	child->set_content_scale_mode(Window::CONTENT_SCALE_MODE_CANVAS_ITEMS);
+	child->set_content_scale_aspect(Window::CONTENT_SCALE_ASPECT_KEEP);
+	child->set_size(Size2i(320, 200));
+	child->show();
+	child->watch();
+
+	const Size2i odd(402, 250);
+	const Transform2D scaled = Transform2D() * 1.25;
+	child->set_size(Size2i(321, 201));
+	child->check_update("TSW", odd, scaled);
+	child->set_size(Size2i(321, 201));
+	child->check_update("W", odd, scaled);
+
+	SUBCASE("Font changes preserve geometry, including a translated nonuniform canvas") {
+		child->set_oversampling_override(1.75f);
+		child->check_update("TS", odd, scaled);
+		child->set_use_oversampling(false);
+		child->check_update("TS", odd, scaled);
+		child->set_content_scale_factor(1.5);
+		child->check_update("TSW", odd, Transform2D() * 1.875);
+		child->set_global_canvas_transform(Transform2D(2, 0.5, -0.25, 3, 4, -6));
+		const Transform2D expected(3.75, 0.9375, -0.46875, 5.625, 7.5, -11.25);
+		child->check_update("", odd, expected);
+		child->set_use_oversampling(true);
+		child->check_update("TS", odd, expected);
+	}
+
+	SUBCASE("A nested resize replaces the pending signals for the old size") {
+		child->resize_on_texture = true;
+		child->set_size(Size2i(400, 250));
+		child->check_samples(0, 1, Size2i(500, 313), scaled);
+		child->check_update("TTSW", odd, scaled, 1);
+	}
+
+	SUBCASE("Hiding while a parent propagates its scale, then showing on another parent") {
+		Window *sibling = memnew(Window);
+		parent->add_child(sibling);
+		sibling->set_size(Size2i(320, 200));
+		child->hide_on_size = true;
+		parent->set_size(Size2i(960, 600));
+		child->check_samples(0, 2, Size2i(482, 300), Transform2D() * 1.5);
+		const Transform2D hidden(0.8025, 0, 0, 0.8, 0, 0);
+		child->check_update("TSTSW", Size2i(321, 200), hidden, 2, false);
+		check_texture_size(sibling->get_texture(), Size2i(480, 300));
+
+		SubViewport *other = memnew(SubViewport);
+		root->add_child(other);
+		other->set_embedding_subwindows(true);
+		child->reparent(other, false);
+		child->check_update("W", Size2i(321, 200), hidden, 0, false);
+		child->show();
+		child->check_update("TSW", Size2i(321, 200), Transform2D());
+		memdelete(sibling);
+		memdelete(child);
+		memdelete(other);
+		memdelete(parent);
+		return;
+	}
+
+	SUBCASE("All attached textures update before size_changed") {
+		Ref<ViewportTexture> second;
+		second.instantiate();
+		HashMap<Ref<Resource>, Ref<Resource>> remap;
+		second->configure_for_local_scene(child, remap);
+		second->set_viewport_path_in_scene(NodePath("."));
+		check_texture_size(second, odd);
+		second->connect_changed(callable_mp(child, &TextureResizeWindow::on_second_texture_changed));
+		child->set_size(Size2i(320, 200));
+		child->check_update("TUSW", Size2i(400, 250), scaled);
+		check_texture_size(second, Size2i(400, 250));
+	}
+
+	memdelete(child);
+	memdelete(parent);
+}
+
 } // namespace TestViewport

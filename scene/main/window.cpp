@@ -1482,21 +1482,23 @@ void Window::_update_viewport_size() {
 		}
 	}
 
-	auto get_embedder_scale = [this]() -> float {
-		const Size2 scale = embedder->stretch_transform.get_scale();
-		return MIN(scale.width, scale.height);
-	};
+	const uint64_t generation = ++viewport_update_generation;
 
 	if (!is_xr) {
 		const bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
 		if (embedder && allocate) {
 			// Apply the embedder scale and oversampling together, before size change listeners run.
-			const float scale = get_embedder_scale();
+			const Size2 parent_scale = embedder->stretch_transform.get_scale();
+			const float scale = MIN(parent_scale.width, parent_scale.height);
 			font_oversampling_override = scale;
 			const Size2i embedded_size = Size2(final_size.width * scale, final_size.height * scale).ceil();
-			_set_size(final_size, 1, final_size_override, allocate, &embedded_size);
+			_set_size(final_size, 1, final_size_override, allocate, &embedded_size, scale * content_scale_factor);
 		} else {
 			_set_size(final_size, 1, final_size_override, allocate);
+		}
+		// A nested window update already attached its own rectangle and sent its notification.
+		if (generation != viewport_update_generation) {
+			return;
 		}
 	}
 
@@ -1508,8 +1510,7 @@ void Window::_update_viewport_size() {
 
 	notification(NOTIFICATION_WM_SIZE_CHANGED);
 
-	if (embedder && !is_xr) {
-		RS::get_singleton()->viewport_set_global_canvas_transform(get_viewport_rid(), global_canvas_transform * get_embedder_scale() * content_scale_factor);
+	if (generation == viewport_update_generation && embedder && !is_xr) {
 		embedder->_sub_window_update(this);
 	}
 }

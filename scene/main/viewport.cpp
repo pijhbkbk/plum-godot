@@ -1092,11 +1092,22 @@ void Viewport::update_canvas_items() {
 	}
 
 	if (is_embedding_subwindows()) {
-		for (Viewport::SubWindow w : gui.sub_windows) {
+		// Size listeners can hide or reparent windows, invalidating the live list.
+		LocalVector<ObjectID> windows;
+		for (const SubWindow &w : gui.sub_windows) {
 			if (w.window && !w.pending_window_update) {
-				w.pending_window_update = true;
-				w.window->_update_viewport_size();
-				callable_mp(this, &Viewport::_sub_window_update).call_deferred(w.window);
+				windows.push_back(w.window->get_instance_id());
+			}
+		}
+		for (const ObjectID &id : windows) {
+			Window *window = ObjectDB::get_instance<Window>(id);
+			if (!window || window->embedder != this) {
+				continue;
+			}
+			window->_update_viewport_size();
+			window = ObjectDB::get_instance<Window>(id);
+			if (window && window->embedder == this) {
+				callable_mp(this, &Viewport::_sub_window_update).call_deferred(window);
 			}
 		}
 	}
@@ -1109,7 +1120,7 @@ void Viewport::set_use_oversampling(bool p_oversampling) {
 		return;
 	}
 	use_font_oversampling = p_oversampling;
-	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size);
+	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size, embedded_canvas_scale);
 }
 
 bool Viewport::is_using_oversampling() const {
@@ -1123,7 +1134,7 @@ void Viewport::set_oversampling_override(float p_oversampling) {
 		return;
 	}
 	font_oversampling_override = p_oversampling;
-	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size);
+	_set_size(_get_size(), _get_view_count(), _get_size_2d_override(), _is_size_allocated(), &texture_size, embedded_canvas_scale);
 }
 
 float Viewport::get_oversampling_override() const {
@@ -1131,7 +1142,7 @@ float Viewport::get_oversampling_override() const {
 	return font_oversampling_override;
 }
 
-bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size) {
+bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Size2 &p_size_2d_override, bool p_allocated, const Size2i *p_texture_size, real_t p_embedded_canvas_scale) {
 	Transform2D stretch_transform_new = Transform2D();
 	float new_font_oversampling = 1.0;
 	if (is_size_2d_override_stretch_enabled() && p_size_2d_override.width > 0 && p_size_2d_override.height > 0) {
@@ -1155,6 +1166,11 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	// Unallocated viewports keep their configured size even while the server target is disabled.
 	const Size2i new_texture_size = p_texture_size ? *p_texture_size : new_size;
 	if (size == new_size && texture_size == new_texture_size && view_count == p_view_count && size_allocated == p_allocated && stretch_transform == stretch_transform_new && p_size_2d_override == size_2d_override && new_font_oversampling == font_oversampling) {
+		// Different parent scales can round to the same texture extent.
+		if (embedded_canvas_scale != p_embedded_canvas_scale) {
+			embedded_canvas_scale = p_embedded_canvas_scale;
+			_update_global_transform();
+		}
 		return false;
 	}
 
@@ -1166,8 +1182,10 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 		DPITexture::unreference_scaling_level(font_oversampling);
 	}
 
+	const uint64_t generation = ++size_update_generation;
 	size = new_size;
 	texture_size = new_texture_size;
+	embedded_canvas_scale = p_embedded_canvas_scale;
 	view_count = p_view_count;
 	size_allocated = p_allocated;
 	size_2d_override = p_size_2d_override;
@@ -1184,15 +1202,28 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	update_configuration_warnings();
 
 	update_canvas_items();
+	if (generation != size_update_generation) {
+		return true;
+	}
 
-	for (ViewportTexture *E : viewport_textures) {
-		E->emit_changed();
+	// Callbacks can detach textures or publish another size before we finish this one.
+	LocalVector<Ref<ViewportTexture>> textures;
+	for (ViewportTexture *texture : viewport_textures) {
+		textures.push_back(texture);
+	}
+	for (const Ref<ViewportTexture> &texture : textures) {
+		if (texture->vp == this) {
+			texture->emit_changed();
+			if (generation != size_update_generation) {
+				return true;
+			}
+		}
 	}
 
 	emit_signal(SNAME("size_changed"));
 
 	Rect2i limit = get_visible_rect();
-	for (int i = 0; i < gui.sub_windows.size(); ++i) {
+	for (int i = 0; generation == size_update_generation && i < gui.sub_windows.size(); ++i) {
 		Window *sw = gui.sub_windows[i].window;
 #ifdef TOOLS_ENABLED
 		if (!is_part_of_edited_scene() && sw->is_part_of_edited_scene()) {
@@ -1285,10 +1316,15 @@ Transform2D Viewport::get_canvas_transform() const {
 	return canvas_transform;
 }
 
-void Viewport::_update_global_transform() {
-	Transform2D sxform = stretch_transform * global_canvas_transform;
+Transform2D Viewport::_get_render_canvas_transform() const {
+	if (embedded_canvas_scale > 0.0) {
+		return global_canvas_transform * embedded_canvas_scale;
+	}
+	return stretch_transform * global_canvas_transform;
+}
 
-	RenderingServer::get_singleton()->viewport_set_global_canvas_transform(viewport, sxform);
+void Viewport::_update_global_transform() {
+	RenderingServer::get_singleton()->viewport_set_global_canvas_transform(viewport, _get_render_canvas_transform());
 }
 
 void Viewport::set_global_canvas_transform(const Transform2D &p_transform) {
