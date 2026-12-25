@@ -33,8 +33,10 @@
 TEST_FORCE_LINK(test_json)
 
 #include "core/io/json.h"
+#include "core/os/semaphore.h"
 #include "core/os/thread.h"
 #include "core/variant/typed_array.h"
+#include "core/variant/typed_dictionary.h"
 
 #include <cfloat> // DBL_MAX
 
@@ -79,32 +81,106 @@ TEST_CASE("[JSON] Stringify nested read-only and packed arrays") {
 	CHECK(JSON::stringify(nested) == "[[],[13,37]]");
 }
 
+TEST_CASE("[JSON] Stringify preserves borrowed elements of read-only dictionaries") {
+	Dictionary values;
+	values["b"] = 37;
+	values["a"] = 13;
+	CHECK(JSON::stringify(values) == "{\"a\":13,\"b\":37}");
+	values.make_read_only();
+	const Variant &first = values["a"];
+	REQUIRE(first == Variant(13));
+	CHECK(JSON::stringify(values) == "{\"a\":13,\"b\":37}");
+	CHECK(first == Variant(13));
+
+	Array array;
+	array.push_back(values);
+	array.make_read_only();
+	CHECK(JSON::stringify(array) == "[{\"a\":13,\"b\":37}]");
+	CHECK(first == Variant(13));
+
+	TypedDictionary<String, int> typed;
+	typed["b"] = 37;
+	typed["a"] = 13;
+	typed.make_read_only();
+	const Variant &typed_first = typed["a"];
+	REQUIRE(typed_first == Variant(13));
+	CHECK(JSON::stringify(typed) == "{\"a\":13,\"b\":37}");
+	CHECK(typed_first == Variant(13));
+}
+
+TEST_CASE("[JSON] Stringify a read-only dictionary containing arrays and an empty dictionary") {
+	Dictionary empty;
+	empty.make_read_only();
+	Array array;
+	array.push_back(13);
+	array.push_back(37);
+	array.make_read_only();
+	const Variant &first = array[0];
+	PackedInt32Array packed;
+	packed.push_back(7);
+	Dictionary values;
+	values["a"] = array;
+	values["b"] = empty;
+	values["c"] = packed;
+	values.make_read_only();
+	const Variant &nested = values["a"];
+	CHECK(JSON::stringify(values) == "{\"a\":[13,37],\"b\":{},\"c\":[7]}");
+	CHECK(nested.get_type() == Variant::ARRAY);
+	CHECK(first == Variant(13));
+}
+
 #ifdef THREADS_ENABLED
 TEST_CASE("[JSON] Concurrent readers stringify the same read-only array") {
 	Array values;
 	values.push_back(13);
 	values.push_back(37);
 	values.make_read_only();
+	Dictionary dictionary;
+	dictionary["a"] = 13;
+	dictionary["b"] = 37;
+	dictionary.make_read_only();
 	const Variant input = values;
+	const Variant nested = dictionary;
 
 	struct Reader {
 		const Variant *input;
+		const Variant *nested;
+		Semaphore *ready;
+		Semaphore *start;
 		int matches = 0;
 	};
-	Reader readers[] = { { &input }, { &input } };
+	Semaphore ready;
+	Semaphore start;
+	Reader readers[] = { { &input, &nested, &ready, &start }, { &input, &nested, &ready, &start } };
 	auto read = [](void *p_data) {
 		Reader *reader = static_cast<Reader *>(p_data);
+		reader->ready->post();
+		reader->start->wait();
 		for (int i = 0; i < 64; i++) {
-			if (JSON::stringify(*reader->input) == "[13,37]") {
+			if (JSON::stringify(*reader->input) == "[13,37]" && JSON::stringify(*reader->nested) == "{\"a\":13,\"b\":37}") {
 				reader->matches++;
 			}
 		}
 	};
 
-	Thread worker;
-	worker.start(read, &readers[0]);
-	read(&readers[1]);
-	worker.wait_to_finish();
+	Thread workers[2];
+	int started = 0;
+	for (Reader &reader : readers) {
+		if (workers[started].start(read, &reader) == Thread::UNASSIGNED_ID) {
+			break;
+		}
+		started++;
+	}
+	for (int i = 0; i < started; i++) {
+		ready.wait();
+	}
+	if (started > 0) {
+		start.post(started);
+	}
+	for (int i = 0; i < started; i++) {
+		workers[i].wait_to_finish();
+	}
+	REQUIRE(started == 2);
 	CHECK(readers[0].matches == 64);
 	CHECK(readers[1].matches == 64);
 }
