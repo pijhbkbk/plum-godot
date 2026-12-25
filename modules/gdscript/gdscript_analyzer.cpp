@@ -2643,7 +2643,18 @@ void GDScriptAnalyzer::resolve_return(GDScriptParser::ReturnNode *p_return) {
 				push_error(vformat(R"(Cannot return value of type "%s" because the function return type is "%s".)", result.to_string(), expected_type.to_string()), p_return);
 			}
 		} else {
-			if (!is_type_compatible_strict_collections(expected_type, result)) {
+			bool checked_return = !is_type_compatible_strict_collections(expected_type, result);
+			if (!checked_return && expected_type.builtin_type == Variant::DICTIONARY && expected_type.has_container_element_types() && result.builtin_type == Variant::DICTIONARY) {
+				// A trailing Variant may have no slot. The typed return opcode checks both
+				// key and value metadata, even when one of them is Variant.
+				for (int i = 0; i < 2; i++) {
+					if (expected_type.get_container_element_type_or_variant(i).is_variant() != result.get_container_element_type_or_variant(i).is_variant()) {
+						checked_return = true;
+						break;
+					}
+				}
+			}
+			if (checked_return) {
 				p_return->use_conversion = true;
 				if (is_type_compatible(expected_type, result)) {
 					// Returning untyped collections as typed ones is allowed but unsafe.
