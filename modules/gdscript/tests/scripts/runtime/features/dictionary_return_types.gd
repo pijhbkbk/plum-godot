@@ -43,3 +43,17 @@ func test():
 	print(as_parent() is Child)
 	var dynamic: Variant = typed
 	print(dynamic is Dictionary[int, int])
+
+	# Matching partial types must preserve both the container and its nested values.
+	var inner: Dictionary[int, int] = { 1: 2 }
+	var outer: Dictionary[int, Variant] = { 3: inner }
+	var dynamic_outer: Variant = outer
+	var result: Dictionary = (func() -> Dictionary[int, Variant]: return dynamic_outer).call()
+	print(is_same(result, outer) and result.get_typed_key_builtin() == TYPE_INT and result.get_typed_value_builtin() == TYPE_NIL)
+	var nested: Dictionary = result[3]
+	print(is_same(nested, inner) and nested.is_same_typed(inner) and nested[1] == 2)
+	nested[1] = 4
+	print(inner[1] == 4)
+	var dynamic_values: Variant = values
+	var same_values: Dictionary = (func() -> Dictionary[Variant, int]: return dynamic_values).call()
+	print(is_same(same_values, values) and same_values.is_same_typed(values) and same_values[1] == 2)

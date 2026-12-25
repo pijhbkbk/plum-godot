@@ -2,4 +2,12 @@ GDTEST_RUNTIME_ERROR
 >> SCRIPT ERROR at runtime/errors/dictionary_return_partial.gd:6 on t(): Trying to return a value of type "Dictionary[int, Nil]" from a function whose return type is "Dictionary[int, int]".
 >> SCRIPT ERROR at runtime/errors/dictionary_return_partial.gd:7 on t(): Trying to return a value of type "Dictionary[int, int]" from a function whose return type is "Dictionary[int, Nil]".
 >> SCRIPT ERROR at runtime/errors/dictionary_return_partial.gd:8 on t(): Trying to return a value of type "Dictionary" from a function whose return type is "Dictionary[int, int]".
+>> SCRIPT ERROR at runtime/errors/dictionary_return_partial.gd:11 on t(): Trying to return a value of type "Dictionary[int, Nil]" from a function whose return type is "Dictionary[int, int]".
+>> SCRIPT ERROR at runtime/errors/dictionary_return_partial.gd:12 on t(): Trying to return a value of type "Dictionary[int, int]" from a function whose return type is "Dictionary[int, Nil]".
+true
+true
+true
+true
+true
+true
 continued
