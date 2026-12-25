@@ -1356,6 +1356,7 @@ void RenderingDeviceDriverMetal::shader_destroy_modules(ShaderID p_shader) {
 /*********************/
 
 RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<BoundUniform> p_uniforms, ShaderID p_shader, uint32_t p_set_index, int p_linear_pool_index) {
+	ERR_FAIL_COND_V(is_stopped(), UniformSetID());
 	//p_linear_pool_index = -1; // TODO:? Linear pools not implemented or not supported by API backend.
 
 	MDShader *shader = (MDShader *)(p_shader.id);
@@ -1509,6 +1510,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 			set->arg_buffer.buffer->setLabel(NS::String::string(label, NS::UTF8StringEncoding));
 #endif
 			_copy_queue_copy_to_buffer(arg_buffer_data, set->arg_buffer.buffer.get());
+			ERR_FAIL_COND_V(is_stopped(), UniformSetID());
 		} else {
 			// Store the arg buffer data for dynamic uniform sets.
 			// It will be copied and updated at bind time.
@@ -2601,13 +2603,26 @@ uint64_t RenderingDeviceDriverMetal::get_resource_native_handle(DriverResource p
 	}
 }
 
+void RenderingDeviceDriverMetal::_track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb) {
+	const std::shared_ptr<MTL3::MetalFence::Submission> submission = p_fence.track();
+	p_cb->addCompletedHandler(^(MTL::CommandBuffer *p_completed) {
+		NS::Error *error = p_completed->error();
+		submission->complete(!error && p_completed->status() == MTL::CommandBufferStatusCompleted, error ? int64_t(error->code()) : 0);
+	});
+}
+
 void RenderingDeviceDriverMetal::_copy_queue_copy_to_buffer(Span<uint8_t> p_src_data, MTL::Buffer *p_dst_buffer, uint64_t p_dst_offset) {
 	MutexLock lock(copy_queue_mutex);
 	if (_copy_queue_buffer_available() < p_src_data.size()) {
 		_copy_queue_flush();
 	}
 
+	ERR_FAIL_COND(is_stopped());
 	MTL::BlitCommandEncoder *blit_encoder = _copy_queue_blit_encoder();
+	if (!blit_encoder) {
+		stopped.store(true);
+		ERR_FAIL_MSG("Metal copy command allocation failed.");
+	}
 
 	memcpy(_copy_queue_buffer_ptr(), p_src_data.ptr(), p_src_data.size());
 
@@ -2617,14 +2632,24 @@ void RenderingDeviceDriverMetal::_copy_queue_copy_to_buffer(Span<uint8_t> p_src_
 }
 
 void RenderingDeviceDriverMetal::_copy_queue_flush() {
-	if (!copy_queue_blit_encoder) {
+	if (!copy_queue_blit_encoder || is_stopped()) {
 		return;
 	}
 
+	MTL3::MetalFence fence;
+	ERR_FAIL_COND(fence.begin() != OK);
 	copy_queue_blit_encoder.get()->endEncoding();
 	copy_queue_blit_encoder.reset();
+	_track(fence, copy_queue_command_buffer.get());
 	copy_queue_command_buffer.get()->commit();
-	copy_queue_command_buffer.get()->waitUntilCompleted();
+	fence.seal();
+	const Error result = fence.wait();
+	if (result != OK) {
+		// Keep the command and scratch buffer intact. The dependent frame
+		// cannot be submitted once this latch has been set.
+		stopped.store(true);
+		ERR_FAIL_MSG(vformat("Metal copy queue stopped after error %d.", int(result)));
+	}
 	copy_queue_command_buffer.reset();
 	copy_queue_buffer_offset = 0;
 }

@@ -33,6 +33,7 @@
 #include "core/templates/paged_allocator.h"
 #include "drivers/metal/metal_allocator.h"
 #include "drivers/metal/metal_device_profile.h"
+#include "drivers/metal/metal_fence.h"
 #include "drivers/metal/metal_objects_shared.h"
 #include "servers/rendering/rendering_device_driver.h"
 
@@ -75,7 +76,14 @@ public:
 
 #pragma mark - Generic
 
+	static bool is_stopped() { return stopped.load(); }
+
 protected:
+	// This backend has no safe reset after an unconfirmed submission. Do not
+	// allow another device to accumulate a second quarantine after shutdown.
+	static inline std::atomic<bool> stopped{ false };
+	static void _track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb);
+
 	RenderingContextDriverMetal *context_driver = nullptr;
 	RenderingContextDriver::Device context_device;
 	MTL::Device *device = nullptr;
@@ -133,14 +141,16 @@ protected:
 	_FORCE_INLINE_ MTL::CommandBuffer *_copy_queue_command_buffer() {
 		if (!copy_queue_command_buffer) {
 			DEV_ASSERT(!copy_queue_blit_encoder);
-			copy_queue_command_buffer = NS::RetainPtr(copy_queue.get()->commandBufferWithUnretainedReferences());
+			copy_queue_command_buffer = NS::RetainPtr(copy_queue.get()->commandBuffer());
 		}
 		return copy_queue_command_buffer.get();
 	}
 
 	_FORCE_INLINE_ MTL::BlitCommandEncoder *_copy_queue_blit_encoder() {
 		if (!copy_queue_blit_encoder) {
-			MTL::BlitCommandEncoder *enc = _copy_queue_command_buffer()->blitCommandEncoder();
+			MTL::CommandBuffer *cb = _copy_queue_command_buffer();
+			ERR_FAIL_NULL_V(cb, nullptr);
+			MTL::BlitCommandEncoder *enc = cb->blitCommandEncoder();
 			copy_queue_blit_encoder = NS::RetainPtr(enc);
 		}
 		return copy_queue_blit_encoder.get();

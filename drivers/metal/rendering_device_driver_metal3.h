@@ -31,10 +31,10 @@
 #pragma once
 
 #include "drivers/metal/metal3_objects.h"
+#include "drivers/metal/metal_fence.h"
 #include "drivers/metal/rendering_device_driver_metal.h"
 
 #include <Metal/Metal.hpp>
-#include <dispatch/dispatch.h>
 
 namespace MTL3 {
 
@@ -44,14 +44,7 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) RenderingDeviceDriverMet
 
 	NS::SharedPtr<MTL::CommandQueue> device_queue;
 
-	struct Fence {
-		dispatch_group_t group = nullptr;
-		MTL::CommandBufferHandler completed_handler = nullptr;
-		Fence();
-		~Fence();
-		void signal(MTL::CommandBuffer *p_cb);
-		Error wait(uint32_t p_timeout_ms);
-	};
+	using Fence = MetalFence;
 
 	struct Semaphore {
 		NS::SharedPtr<MTL::Event> event;
@@ -62,17 +55,12 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) RenderingDeviceDriverMet
 
 	Vector<MDCommandBuffer *> command_buffers;
 
-	// Logs the error of a failed command buffer.
-	MTL::CommandBufferHandler error_handler = nullptr;
-	void _commit(MDCommandBuffer *p_cmd_buffer);
-
 	// GPU timestamps require barrier synchronization, so the level fences order the
 	// timestamp encoders against the work they bracket.
 	bool timestamp_queries_supported = false;
 	// Orders each timestamp encoder after the previous one, across command buffers.
 	NS::SharedPtr<MTL::Fence> timestamp_fence;
 
-	Error _execute_and_present_barriers(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_semaphores, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_semaphores, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains);
 	Error _execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_semaphores, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_semaphores, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains);
 
 protected:
@@ -85,6 +73,8 @@ protected:
 public:
 	Error initialize(uint32_t p_device_index, uint32_t p_frame_count) override;
 
+	bool requires_verified_submission() const override { return true; }
+	bool is_submission_stopped() const override { return is_stopped(); }
 	FenceID fence_create() override;
 	Error fence_wait(FenceID p_fence) override;
 	void fence_free(FenceID p_fence) override;

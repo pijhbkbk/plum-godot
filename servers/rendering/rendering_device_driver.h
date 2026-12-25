@@ -409,6 +409,10 @@ public:
 	/**** FENCES ****/
 	/****************/
 
+	// Opt in only when submission errors are terminal and a dependent GPU
+	// semaphore alone cannot establish the success of a transfer.
+	virtual bool requires_verified_submission() const { return false; }
+	virtual bool is_submission_stopped() const { return false; }
 	virtual FenceID fence_create() = 0;
 	virtual Error fence_wait(FenceID p_fence) = 0;
 	virtual void fence_free(FenceID p_fence) = 0;
