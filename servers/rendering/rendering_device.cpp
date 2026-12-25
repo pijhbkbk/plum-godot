@@ -9439,10 +9439,13 @@ uint64_t RenderingDevice::limit_get(Limit p_limit) const {
 
 void RenderingDevice::finalize() {
 	SubmissionScope submission_scope(this);
+	if (!driver) {
+		return; // Already finalized, or initialization never installed a driver.
+	}
 	ERR_RENDER_THREAD_GUARD();
 
 	if (!frames.is_empty()) {
-		// A submitted local frame is already closed. Do not submit it a second time.
+		// Wait for all frames to have finished rendering.
 		const Error error = frame_recording ? _flush_and_stall_for_all_frames(false) : _stall_for_previous_frames();
 		if (error != OK) {
 			return;
