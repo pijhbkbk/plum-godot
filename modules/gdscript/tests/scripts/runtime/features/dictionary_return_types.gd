@@ -15,7 +15,11 @@ func via_dictionary(value: Dictionary) -> Dictionary[int, int]:
 func as_parent() -> Parent:
 	return Child.new()
 
-func check(value: Dictionary) -> void:
+func check(result: Variant) -> void:
+	if not (result is Dictionary):
+		print(false)
+		return
+	var value: Dictionary = result
 	print(value.get_typed_key_builtin() == TYPE_INT and value.get_typed_value_builtin() == TYPE_INT and value[1] == 2)
 
 func test():
