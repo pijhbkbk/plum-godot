@@ -1702,9 +1702,10 @@ RID RenderingDevice::texture_create(const TextureFormat &p_format, const Texture
 		ERR_FAIL_COND_V_MSG(data.size() != (int)format.array_layers, RID(),
 				"Default supplied data for image format is of invalid length (" + itos(data.size()) + "), should be (" + itos(format.array_layers) + ").");
 
+		const uint32_t required_size = get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps);
+		ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(format, required_size, true), RID(), "Texture data exceeds the staging buffer size limit.");
 		for (uint32_t i = 0; i < format.array_layers; i++) {
-			uint32_t required_size = get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps);
-			ERR_FAIL_COND_V_MSG((uint32_t)data[i].size() != required_size, RID(),
+			ERR_FAIL_COND_V_MSG(data[i].size() != required_size, RID(),
 					"Data for slice index " + itos(i) + " (mapped to layer " + itos(i) + ") differs in size (supplied: " + itos(data[i].size()) + ") than what is required by the format (" + itos(required_size) + ").");
 		}
 
@@ -2184,6 +2185,28 @@ uint32_t RenderingDevice::_texture_alignment(Texture *p_texture) const {
 	return least_common_multiple(alignment, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT));
 }
 
+// Check the 32-bit mip offsets and the worker's power-of-two allocation before copying.
+bool RenderingDevice::_texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const {
+	uint32_t block_w, block_h;
+	get_compressed_image_format_block_dimensions(p_format.format, block_w, block_h);
+	const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(p_format.format) : get_compressed_image_format_block_byte_size(p_format.format);
+	const uint32_t pitch_step = p_initialize ? driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP) : 1;
+	const uint32_t alignment = p_initialize ? least_common_multiple(unit_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT)) : 1;
+	uint64_t tight_size = 0;
+	uint64_t staging_size = 0;
+	for (uint32_t i = 0; i < p_format.mipmaps; i++) {
+		const uint64_t row_size = uint64_t(STEPIFY(MAX(1u, p_format.width >> i), block_w) / block_w) * unit_size;
+		const uint32_t rows = STEPIFY(MAX(1u, p_format.height >> i), block_h) / block_h;
+		const uint32_t depth = MAX(1u, p_format.depth >> i);
+		tight_size += row_size * rows * depth;
+		if (p_initialize) {
+			const uint64_t slice_size = STEPIFY(row_size, pitch_step) * rows;
+			staging_size = STEPIFY(staging_size, alignment) + STEPIFY(slice_size, alignment) * (depth - 1) + slice_size;
+		}
+	}
+	return tight_size == p_size && staging_size <= (uint64_t(1) << 31);
+}
+
 Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush) {
 	Texture *texture = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(texture, ERR_INVALID_PARAMETER);
@@ -2202,7 +2225,7 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 	uint32_t required_size = tight_mip_size;
 	uint32_t required_align = _texture_alignment(texture);
 
-	ERR_FAIL_COND_V_MSG(required_size != (uint32_t)p_data.size(), ERR_INVALID_PARAMETER,
+	ERR_FAIL_COND_V_MSG(required_size != p_data.size(), ERR_INVALID_PARAMETER,
 			"Required size for texture update (" + itos(required_size) + ") does not match data supplied size (" + itos(p_data.size()) + ").");
 
 	uint32_t block_w, block_h;
@@ -2356,7 +2379,8 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	uint32_t required_size = tight_mip_size;
 	uint32_t required_align = _texture_alignment(texture);
 
-	ERR_FAIL_COND_V_MSG(required_size != (uint32_t)p_data.size(), ERR_INVALID_PARAMETER,
+	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(texture->texture_format(), required_size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
+	ERR_FAIL_COND_V_MSG(required_size != p_data.size(), ERR_INVALID_PARAMETER,
 			"Required size for texture update (" + itos(required_size) + ") does not match data supplied size (" + itos(p_data.size()) + ").");
 
 	// Clear the texture if the driver requires it during its first use.
@@ -2925,6 +2949,7 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 	get_data_request.width = tex->width;
 	get_data_request.format = tex->format;
 	get_data_request.size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
+	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(tex->texture_format(), get_data_request.size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
 
 	auto submit_regions = [&]() {
 		for (const TextureGetDataRequest::Region &entry : get_data_request.regions) {
@@ -7332,7 +7357,7 @@ RenderingDevice::TransferWorker *RenderingDevice::_acquire_transfer_worker(uint3
 
 			// Figure out if the worker can fit the transfer.
 			uint32_t alignment_offset = _get_alignment_offset(candidate_worker->staging_buffer_size_in_use, p_required_align);
-			uint32_t required_size = candidate_worker->staging_buffer_size_in_use + p_transfer_size + alignment_offset;
+			const uint64_t required_size = uint64_t(candidate_worker->staging_buffer_size_in_use) + p_transfer_size + alignment_offset;
 			bool candidate_worker_busy = candidate_worker->submitted;
 			bool candidate_worker_full = required_size > candidate_worker->staging_buffer_size_allocated;
 			bool pick_candidate = false;
@@ -7404,7 +7429,7 @@ RenderingDevice::TransferWorker *RenderingDevice::_acquire_transfer_worker(uint3
 	uint32_t alignment_offset = _get_alignment_offset(transfer_worker->staging_buffer_size_in_use, p_required_align);
 	transfer_worker->max_transfer_size = MAX(transfer_worker->max_transfer_size, p_transfer_size);
 
-	uint32_t required_size = transfer_worker->staging_buffer_size_in_use + p_transfer_size + alignment_offset;
+	const uint64_t required_size = uint64_t(transfer_worker->staging_buffer_size_in_use) + p_transfer_size + alignment_offset;
 	if (required_size > transfer_worker->staging_buffer_size_allocated) {
 		// If there's not enough bytes to use on the staging buffer, we submit everything pending from the worker and wait for the work to be finished.
 		if (transfer_worker->recording) {
