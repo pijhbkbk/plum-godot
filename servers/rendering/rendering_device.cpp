@@ -2187,6 +2187,10 @@ uint32_t RenderingDevice::_texture_alignment(Texture *p_texture) const {
 
 // Check the 32-bit mip offsets and the worker's power-of-two allocation before copying.
 bool RenderingDevice::_texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const {
+	if (p_format.width == 0 || p_format.height == 0 || p_format.depth == 0 || p_format.width > INT32_MAX || p_format.height > INT32_MAX || p_format.depth > INT32_MAX || p_format.mipmaps == 0 || p_format.mipmaps > 32) {
+		return false;
+	}
+
 	uint32_t block_w, block_h;
 	get_compressed_image_format_block_dimensions(p_format.format, block_w, block_h);
 	const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(p_format.format) : get_compressed_image_format_block_byte_size(p_format.format);
@@ -2198,6 +2202,9 @@ bool RenderingDevice::_texture_staging_size_valid(const TextureFormat &p_format,
 		const uint64_t row_size = uint64_t(STEPIFY(MAX(1u, p_format.width >> i), block_w) / block_w) * unit_size;
 		const uint32_t rows = STEPIFY(MAX(1u, p_format.height >> i), block_h) / block_h;
 		const uint32_t depth = MAX(1u, p_format.depth >> i);
+		if (row_size > p_size || row_size * rows > (p_size - tight_size) / depth) {
+			return false;
+		}
 		tight_size += row_size * rows * depth;
 		if (p_initialize) {
 			const uint64_t slice_size = STEPIFY(row_size, pitch_step) * rows;
@@ -2374,6 +2381,7 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	uint32_t layer_count = _texture_layer_count(texture);
 	ERR_FAIL_COND_V(p_layer >= layer_count, ERR_INVALID_PARAMETER);
 
+	ERR_FAIL_COND_V(texture->mipmaps > 32, ERR_INVALID_PARAMETER);
 	uint32_t width, height;
 	uint32_t tight_mip_size = get_image_format_required_size(texture->format, texture->width, texture->height, texture->depth, texture->mipmaps, &width, &height);
 	uint32_t required_size = tight_mip_size;
@@ -2397,10 +2405,10 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	const uint32_t region_size = _texture_staging_region_size(texture_upload_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP), upload_staging_buffers.block_size);
 	ERR_FAIL_COND_V(region_size == 0, ERR_INVALID_PARAMETER);
 
-	const uint8_t *read_ptr = p_data.ptr();
-
-	thread_local LocalVector<RDG::RecordedBufferToTextureCopy> command_buffer_to_texture_copies_vector;
-	command_buffer_to_texture_copies_vector.clear();
+	// A stall can run callbacks that also update textures.
+	const Vector<uint8_t> source_data = p_data;
+	const uint8_t *read_ptr = source_data.ptr();
+	LocalVector<RDG::RecordedBufferToTextureCopy> command_buffer_to_texture_copies_vector;
 
 	// Indicate the texture will get modified for the shared texture fallback.
 	_texture_update_shared_fallback(p_texture, texture, true);
@@ -2450,6 +2458,11 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 					}
 
 					_staging_buffer_execute_required_action(upload_staging_buffers, required_action);
+					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
+						// A download callback may have freed the texture during the stall.
+						texture = texture_owner.get_or_null(p_texture);
+						ERR_FAIL_NULL_V(texture, ERR_INVALID_PARAMETER);
+					}
 
 					uint8_t *write_ptr = upload_staging_buffers.blocks[upload_staging_buffers.current].data_ptr + alloc_offset;
 
@@ -2934,6 +2947,8 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 	ERR_FAIL_COND_V_MSG(!(tex->usage_flags & TEXTURE_USAGE_CAN_COPY_FROM_BIT), ERR_INVALID_PARAMETER, "Texture requires the `RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT` to be set to be retrieved.");
 	ERR_FAIL_COND_V(p_layer >= tex->layers, ERR_INVALID_PARAMETER);
 
+	ERR_FAIL_COND_V(tex->mipmaps > 32, ERR_INVALID_PARAMETER);
+
 	// Clear the texture if the driver requires it during its first use.
 	_texture_check_pending_clear(p_texture, tex);
 
@@ -2999,6 +3014,11 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 					}
 
 					_staging_buffer_execute_required_action(download_staging_buffers, required_action);
+					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
+						// A download callback may have freed the texture during the stall.
+						tex = texture_owner.get_or_null(p_texture);
+						ERR_FAIL_NULL_V(tex, ERR_INVALID_PARAMETER);
+					}
 
 					if (flush_regions) {
 						// The fence has completed. Save these rows before reusing their staging blocks.
@@ -8555,6 +8575,18 @@ void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 		driver->fence_wait(frames[p_frame].fence);
 		frames[p_frame].fence_signaled = false;
 
+		// Read all completed texture regions before any download callback can reuse the buffers.
+		LocalVector<TextureGetDataRequest> texture_requests = std::move(frames[p_frame].download_texture_get_data_requests);
+		if (!texture_requests.is_empty()) {
+			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous texture downloads");
+			for (TextureGetDataRequest &request : texture_requests) {
+				if (_texture_read_downloaded_regions(request) != OK) {
+					ERR_PRINT("Failed to read downloaded texture data.");
+					request.data.clear();
+				}
+			}
+		}
+
 		// Flush any pending requests for asynchronous buffer downloads.
 		if (!frames[p_frame].download_buffer_get_data_requests.is_empty()) {
 			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous buffer downloads");
@@ -8580,19 +8612,9 @@ void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 			frames[p_frame].download_buffer_get_data_requests.clear();
 		}
 
-		// Flush any pending requests for asynchronous texture downloads.
-		if (!frames[p_frame].download_texture_get_data_requests.is_empty()) {
-			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous texture downloads");
-			// Keep the completed requests separate from any queued by their callbacks.
-			LocalVector<TextureGetDataRequest> requests = std::move(frames[p_frame].download_texture_get_data_requests);
-			for (TextureGetDataRequest &request : requests) {
-				if (_texture_read_downloaded_regions(request) != OK) {
-					ERR_PRINT("Failed to read downloaded texture data.");
-					request.data.clear();
-				}
-				request.callback.call(request.data);
-				request.data.clear();
-			}
+		for (TextureGetDataRequest &request : texture_requests) {
+			request.callback.call(request.data);
+			request.data.clear();
 		}
 	}
 }
