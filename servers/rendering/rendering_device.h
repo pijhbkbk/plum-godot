@@ -91,8 +91,31 @@ private:
 	// Shared by the render thread and transfer workers. Failure is sticky:
 	// a late completion can no longer make this device safe for reuse.
 	std::atomic<bool> submission_failed{ false };
-	bool _check_submission(Error p_result);
+	Error _check_submission(Error p_result);
+	void _request_submission_cleanup();
+	void _finish_submission_failure();
+	static void _finish_submission_failure_by_id(ObjectID p_id);
 
+	// Outermost API boundary on the owner. Declare before locks so that
+	// callback references are destroyed only after unlocking.
+	uint32_t submission_scope_depth = 0;
+	struct SubmissionScope {
+		RenderingDevice *owner;
+
+		explicit SubmissionScope(RenderingDevice *p_device) :
+				owner(p_device->render_thread_id == Thread::get_caller_id() ? p_device : nullptr) {
+			if (owner) {
+				owner->submission_scope_depth++;
+			}
+		}
+		~SubmissionScope() {
+			if (owner && --owner->submission_scope_depth == 0 && owner->is_submission_failed()) {
+				owner->_finish_submission_failure();
+			}
+		}
+	};
+
+	bool frame_recording = false;
 	bool local_device_processing = false;
 	bool is_main_instance = false;
 
@@ -379,6 +402,7 @@ public:
 		bool is_subsampled = false;
 		bool has_initial_data = false;
 		bool pending_clear = false;
+		int64_t host_read_frame = -1;
 
 		BitField<RDD::TextureAspectBits> read_aspect_flags = {};
 		BitField<RDD::TextureAspectBits> barrier_aspect_flags = {};
@@ -420,18 +444,40 @@ public:
 	};
 
 	RID_Owner<Texture, true> texture_owner;
+	// Unpublished textures referenced by workers on a stopped device. Keep their
+	// allocations charged and isolated with the rest of the failed submission.
+	LocalVector<RDD::TextureID> quarantined_texture_initializations;
 	uint32_t texture_upload_region_size_px = 0;
 	uint32_t texture_download_region_size_px = 0;
 
+	friend class RenderingDeviceTextureInitializationTest;
+	template <typename F>
+	static Error _texture_initialize_layers(Texture &p_texture, bool p_immediate_flush, F p_upload) {
+		for (uint32_t i = 0; i < p_texture.layers; i++) {
+			// A texture stores one dependency. Never replace it with another
+			// worker until the previous layer has completed, on either policy.
+			const bool last = i + 1 == p_texture.layers;
+			const Error error = p_upload(i, p_immediate_flush || !last);
+			if (error != OK) {
+				return error;
+			}
+			if (!last) {
+				p_texture.transfer_worker_index = -1;
+			}
+		}
+		return OK;
+	}
+
 	uint32_t _texture_layer_count(Texture *p_texture) const;
 	uint32_t _texture_alignment(Texture *p_texture) const;
-	Error _texture_initialize(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush);
+	Error _texture_initialize(Texture *p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush);
 	void _texture_check_shared_fallback(Texture *p_texture);
 	void _texture_update_shared_fallback(RID p_texture_rid, Texture *p_texture, bool p_for_writing);
 	void _texture_free_shared_fallback(Texture *p_texture);
 	void _texture_copy_shared(RID p_src_texture_rid, Texture *p_src_texture, RID p_dst_texture_rid, Texture *p_dst_texture);
 	void _texture_create_reinterpret_buffer(Texture *p_texture);
 	void _texture_check_pending_clear(RID p_texture_rid, Texture *p_texture);
+	Vector<uint8_t> _texture_get_data_direct(RID p_texture, uint32_t p_layer);
 	void _texture_clear_color(RID p_texture_rid, Texture *p_texture, const Color &p_color, uint32_t p_base_mipmap, uint32_t p_mipmaps, uint32_t p_base_layer, uint32_t p_layers);
 	void _texture_clear_depth_stencil(RID p_texture_rid, Texture *p_texture, float p_depth, uint8_t p_stencil, uint32_t p_base_mipmap, uint32_t p_mipmaps, uint32_t p_base_layer, uint32_t p_layers);
 	uint32_t _texture_vrs_method_to_usage_bits() const;
@@ -1713,6 +1759,7 @@ private:
 		uint32_t index = 0;
 		RDD::BufferID staging_buffer;
 		uint32_t max_transfer_size = 0;
+		uint32_t staging_buffer_previous_size = 0;
 		uint32_t staging_buffer_size_in_use = 0;
 		uint32_t staging_buffer_size_allocated = 0;
 		RDD::CommandBufferID command_buffer;
@@ -1738,20 +1785,20 @@ private:
 	BinaryMutex transfer_worker_pool_texture_barriers_mutex;
 	ConditionVariable transfer_worker_pool_condition;
 
-	TransferWorker *_acquire_transfer_worker(uint32_t p_transfer_size, uint32_t p_required_align, uint32_t &r_staging_offset);
+	Error _acquire_transfer_worker(uint32_t p_transfer_size, uint32_t p_required_align, uint32_t &r_staging_offset, TransferWorker *&r_worker);
 	void _release_transfer_worker(TransferWorker *p_transfer_worker);
-	void _end_transfer_worker(TransferWorker *p_transfer_worker);
-	void _submit_transfer_worker(TransferWorker *p_transfer_worker, VectorView<RDD::SemaphoreID> p_signal_semaphores = VectorView<RDD::SemaphoreID>());
-	void _wait_for_transfer_worker(TransferWorker *p_transfer_worker);
+	Error _end_transfer_worker(TransferWorker *p_transfer_worker);
+	Error _submit_transfer_worker(TransferWorker *p_transfer_worker, VectorView<RDD::SemaphoreID> p_signal_semaphores = VectorView<RDD::SemaphoreID>());
+	Error _wait_for_transfer_worker(TransferWorker *p_transfer_worker);
 	void _flush_barriers_for_transfer_worker(TransferWorker *p_transfer_worker);
 	void _check_transfer_worker_operation(uint32_t p_transfer_worker_index, uint64_t p_transfer_worker_operation);
 	void _check_transfer_worker_buffer(Buffer *p_buffer);
 	void _check_transfer_worker_texture(Texture *p_texture);
 	void _check_transfer_worker_vertex_array(VertexArray *p_vertex_array);
 	void _check_transfer_worker_index_array(IndexArray *p_index_array);
-	void _submit_transfer_workers(RDD::CommandBufferID p_draw_command_buffer = RDD::CommandBufferID());
+	Error _submit_transfer_workers(RDD::CommandBufferID p_draw_command_buffer = RDD::CommandBufferID());
 	void _submit_transfer_barriers(RDD::CommandBufferID p_draw_command_buffer);
-	void _wait_for_transfer_workers();
+	Error _wait_for_transfer_workers();
 	void _free_transfer_workers();
 
 	/***********************/
@@ -1897,18 +1944,18 @@ private:
 	SafeNumeric<uint64_t> buffer_memory;
 
 protected:
-	void execute_chained_cmds(bool p_present_swap_chain,
+	Error execute_chained_cmds(bool p_present_swap_chain,
 			RenderingDeviceDriver::FenceID p_draw_fence,
 			RenderingDeviceDriver::SemaphoreID p_dst_draw_semaphore_to_signal);
 
 public:
 	void _free_internal(RID p_id);
-	void _begin_frame(bool p_presented = false);
-	void _end_frame();
-	void _execute_frame(bool p_present);
-	void _stall_for_frame(uint32_t p_frame);
-	void _stall_for_previous_frames();
-	void _flush_and_stall_for_all_frames(bool p_begin_frame = true);
+	Error _begin_frame(bool p_presented = false);
+	Error _end_frame();
+	Error _execute_frame(bool p_present);
+	Error _stall_for_frame(uint32_t p_frame);
+	Error _stall_for_previous_frames();
+	Error _flush_and_stall_for_all_frames(bool p_begin_frame = true);
 
 	template <typename T>
 	void _free_rids(T &p_owner, const char *p_type);

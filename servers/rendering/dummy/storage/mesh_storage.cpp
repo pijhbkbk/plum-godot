@@ -86,6 +86,51 @@ void MeshStorage::_multimesh_free(RID p_rid) {
 	multimesh_owner.free(p_rid);
 }
 
+bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, false);
+	const int stride = (p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12) + (p_use_colors ? 4 : 0) + (p_use_custom_data ? 4 : 0);
+	ERR_FAIL_COND_V(p_instances < 0 || uint64_t(p_instances) * stride > UINT32_MAX / sizeof(float), false);
+	if (multimesh->instances != p_instances) {
+		multimesh->buffer.clear();
+		multimesh->instances = p_instances;
+		multimesh->visible = MIN(multimesh->visible, p_instances);
+	}
+	return true;
+}
+
+int MeshStorage::_multimesh_get_instance_count(RID p_multimesh) const {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, 0);
+	return multimesh->instances;
+}
+
+bool MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, false);
+	multimesh->mesh = p_mesh;
+	return true;
+}
+
+RID MeshStorage::_multimesh_get_mesh(RID p_multimesh) const {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, RID());
+	return multimesh->mesh;
+}
+
+void MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_COND(p_visible < -1 || p_visible > multimesh->instances);
+	multimesh->visible = p_visible;
+}
+
+int MeshStorage::_multimesh_get_visible_instances(RID p_multimesh) const {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, 0);
+	return multimesh->visible;
+}
+
 void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_buffer) {
 	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL(multimesh);

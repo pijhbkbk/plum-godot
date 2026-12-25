@@ -104,9 +104,9 @@ public:
 			return last_result;
 		}
 
-		// Bound a CPU wait to 15 diagnostic periods (30 seconds). Allow long
-		// uploads to cross several intervals, but put a finite bound on shutdown
-		// if Metal never calls a handler. This is not a GPU completion deadline.
+		// Budget one CPU wait for 15 diagnostic periods (30 seconds by default).
+		// Queue allocation, commit and other submissions are outside this wait.
+		// This is neither a GPU completion deadline nor a shutdown time limit.
 		const auto interval = std::chrono::milliseconds(p_interval_ms);
 		const auto deadline = Clock::now() + 15 * interval;
 		while (active->result.load() == ERR_BUSY) {

@@ -570,7 +570,7 @@ public:
 		}
 	} blit;
 
-	bool has_recording_failed() const { return recording_failed; }
+	bool has_recording_failed() const override { return recording_failed; }
 
 	_FORCE_INLINE_ MTL::CommandBuffer *get_present_command_buffer() {
 		return command_buffer();

@@ -1588,20 +1588,50 @@ void MeshStorage::_multimesh_free(RID p_rid) {
 	multimesh_owner.free(p_rid);
 }
 
-void MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
+bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
-	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_NULL_V(multimesh, false);
+	ERR_FAIL_COND_V(p_instances < 0, false);
 
-	if (multimesh->instances == p_instances && multimesh->xform_format == p_transform_format && multimesh->uses_colors == p_use_colors && multimesh->uses_custom_data == p_use_custom_data) {
-		return;
+	const uint32_t xform = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+	const uint32_t stride = xform + ((p_use_colors || p_use_custom_data) ? 4 : 0);
+	ERR_FAIL_COND_V(uint64_t(p_instances) * stride > INT32_MAX / sizeof(float), false);
+
+	if (multimesh->instances == p_instances && multimesh->xform_format == p_transform_format && multimesh->uses_colors == p_use_colors && multimesh->uses_custom_data == p_use_custom_data && multimesh->stride_cache == stride) {
+		return true;
 	}
 
-	for (int i = 0; i < 2; i++) {
-		if (multimesh->buffer[i] != 0) {
-			GLES3::Utilities::get_singleton()->buffer_free_data(multimesh->buffer[i]);
-			multimesh->buffer[i] = 0;
+	GLuint buffer = 0;
+	if (p_instances) {
+		const uint32_t size = p_instances * stride * sizeof(float);
+		Vector<uint8_t> zeros;
+		ERR_FAIL_COND_V(zeros.resize_initialized(size) != OK, false);
+		glGenBuffers(1, &buffer);
+		ERR_FAIL_COND_V(!buffer, false);
+		glBindBuffer(GL_ARRAY_BUFFER, buffer);
+		GLES3::Utilities::get_singleton()->buffer_allocate_data(GL_ARRAY_BUFFER, buffer, size, zeros.ptr(), GL_STATIC_DRAW, "MultiMesh buffer");
+		GLint allocated = 0;
+		glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &allocated);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		if (allocated != GLint(size)) {
+			GLES3::Utilities::get_singleton()->buffer_free_data(buffer);
+			ERR_FAIL_V(false);
 		}
 	}
+
+	if (!multimesh->interpolator.allocate(p_instances, p_transform_format, p_use_colors, p_use_custom_data)) {
+		if (buffer) {
+			GLES3::Utilities::get_singleton()->buffer_free_data(buffer);
+		}
+		return false;
+	}
+
+	const GLuint old_buffers[2] = { multimesh->buffer[0], multimesh->buffer[1] };
+	multimesh->buffer[0] = buffer;
+	multimesh->buffer[1] = 0;
+	multimesh->current_buffer = 0;
+	multimesh->prev_buffer = 0;
+	multimesh->last_change = 0;
 
 	if (multimesh->data_cache_dirty_regions) {
 		memdelete_arr(multimesh->data_cache_dirty_regions);
@@ -1616,30 +1646,23 @@ void MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	multimesh->instances = p_instances;
 	multimesh->xform_format = p_transform_format;
 	multimesh->uses_colors = p_use_colors;
-	multimesh->color_offset_cache = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+	multimesh->color_offset_cache = xform;
 	multimesh->uses_custom_data = p_use_custom_data;
-	multimesh->custom_data_offset_cache = multimesh->color_offset_cache + color_and_custom_strides;
-	multimesh->stride_cache = multimesh->custom_data_offset_cache + color_and_custom_strides;
+	multimesh->custom_data_offset_cache = xform + color_and_custom_strides;
+	multimesh->stride_cache = stride;
 	multimesh->buffer_set = false;
-
 	multimesh->data_cache = Vector<float>();
 	multimesh->aabb = AABB();
 	multimesh->aabb_dirty = false;
 	multimesh->visible_instances = MIN(multimesh->visible_instances, multimesh->instances);
 
-	if (multimesh->instances) {
-		uint32_t buffer_size = multimesh->instances * multimesh->stride_cache * sizeof(float);
-
-		LocalVector<uint8_t> zeros;
-		zeros.resize_initialized(buffer_size);
-
-		glGenBuffers(1, &multimesh->buffer[0]);
-		glBindBuffer(GL_ARRAY_BUFFER, multimesh->buffer[0]);
-		GLES3::Utilities::get_singleton()->buffer_allocate_data(GL_ARRAY_BUFFER, multimesh->buffer[0], buffer_size, zeros.ptr(), GL_STATIC_DRAW, "MultiMesh buffer");
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-	}
-
 	multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MULTIMESH);
+	for (GLuint old_buffer : old_buffers) {
+		if (old_buffer) {
+			GLES3::Utilities::get_singleton()->buffer_free_data(old_buffer);
+		}
+	}
+	return true;
 }
 
 int MeshStorage::_multimesh_get_instance_count(RID p_multimesh) const {
@@ -1648,32 +1671,34 @@ int MeshStorage::_multimesh_get_instance_count(RID p_multimesh) const {
 	return multimesh->instances;
 }
 
-void MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
+bool MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
-	ERR_FAIL_NULL(multimesh);
-	if (multimesh->mesh == p_mesh || p_mesh.is_null()) {
-		return;
+	ERR_FAIL_NULL_V(multimesh, false);
+	if (multimesh->mesh == p_mesh) {
+		return true;
+	}
+
+	Vector<uint8_t> buffer;
+	if (p_mesh.is_valid() && multimesh->instances && multimesh->data_cache.is_empty() && multimesh->buffer_set) {
+		const uint32_t size = multimesh->instances * multimesh->stride_cache * sizeof(float);
+		buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, multimesh->buffer[multimesh->current_buffer], size);
+		ERR_FAIL_COND_V(buffer.size() != size, false);
 	}
 	multimesh->mesh = p_mesh;
 
-	if (multimesh->instances == 0) {
-		return;
-	}
-
-	if (multimesh->data_cache.size()) {
-		//we have a data cache, just mark it dirty
+	if (p_mesh.is_null()) {
+		multimesh->aabb = AABB();
+		multimesh->aabb_dirty = false;
+	} else if (!multimesh->data_cache.is_empty()) {
 		_multimesh_mark_all_dirty(multimesh, false, true);
-	} else if (multimesh->instances) {
-		// Need to re-create AABB. Unfortunately, calling this has a penalty.
-		if (multimesh->buffer_set) {
-			Vector<uint8_t> buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, multimesh->buffer[multimesh->current_buffer], multimesh->instances * multimesh->stride_cache * sizeof(float));
-			const uint8_t *r = buffer.ptr();
-			const float *data = (const float *)r;
-			_multimesh_re_create_aabb(multimesh, data, multimesh->instances);
-		}
+	} else if (!buffer.is_empty()) {
+		_multimesh_re_create_aabb(multimesh, reinterpret_cast<const float *>(buffer.ptr()), multimesh->instances);
 	}
 
-	multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MESH);
+	if (multimesh->instances > 0) {
+		multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MESH);
+	}
+	return true;
 }
 
 #define MULTIMESH_DIRTY_REGION_SIZE 512

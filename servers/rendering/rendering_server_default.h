@@ -97,6 +97,56 @@ class RenderingServerDefault : public RenderingServer {
 
 	void _call_on_render_thread(const Callable &p_callable);
 
+	void _multimesh_apply(RID p_multimesh, MultimeshUpdate p_update) {
+		MultimeshUpdate::State *state = p_update.state.ptr();
+		const MultimeshUpdate::Kind kind = p_update.kind;
+		{
+			MutexLock lock(state->mutex);
+			if (state->closed || p_update.generation <= state->finished[kind]) {
+				return;
+			}
+		}
+
+		// Storage and notifications can reenter the server. Do not hold the
+		// mailbox mutex during the call, or while dropping the old mesh.
+		bool success = false;
+		if (kind == MultimeshUpdate::MESH) {
+			success = RSG::mesh_storage->multimesh_set_mesh(p_multimesh, p_update.mesh_rid);
+		} else if (kind == MultimeshUpdate::COUNT) {
+			success = RSG::mesh_storage->multimesh_allocate_data(p_multimesh, p_update.count, p_update.format, p_update.colors, p_update.custom_data, false);
+		} else {
+			RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.count);
+			success = true;
+		}
+
+		int visible = -1;
+		if (success && kind != MultimeshUpdate::MESH) {
+			visible = RSG::mesh_storage->multimesh_get_visible_instances(p_multimesh);
+			if (kind == MultimeshUpdate::VISIBLE) {
+				success = visible == p_update.count;
+			}
+		}
+
+		Ref<Resource> retired;
+		MutexLock lock(state->mutex);
+		state->finished[kind] = MAX(state->finished[kind], p_update.generation);
+		if (success && p_update.generation > state->applied[kind]) {
+			state->applied[kind] = p_update.generation;
+			if (kind == MultimeshUpdate::MESH) {
+				retired = std::move(state->mesh);
+				state->mesh = std::move(p_update.mesh);
+			} else {
+				if (kind == MultimeshUpdate::COUNT) {
+					state->count = p_update.count;
+				}
+				state->visible = visible;
+			}
+		}
+		if (kind == MultimeshUpdate::COUNT && state->finished[kind] == state->requested[kind]) {
+			state->write_count.set(state->count);
+		}
+	}
+
 public:
 	//if editor is redrawing when it shouldn't, enable this and put a breakpoint in _changes_changed()
 	//#define DEBUG_CHANGES
@@ -433,6 +483,16 @@ public:
 	/* MULTIMESH API */
 
 	FUNCRIDSPLIT(multimesh)
+
+	virtual void multimesh_apply(RID p_multimesh, MultimeshUpdate p_update) override {
+		redraw_request();
+		if (Thread::get_caller_id() == server_thread) {
+			command_queue.flush_if_pending();
+			_multimesh_apply(p_multimesh, std::move(p_update));
+		} else {
+			command_queue.push(this, &RenderingServerDefault::_multimesh_apply, p_multimesh, std::move(p_update));
+		}
+	}
 
 	FUNC6(multimesh_allocate_data, RID, int, RSE::MultimeshTransformFormat, bool, bool, bool)
 	FUNC1RC(int, multimesh_get_instance_count, RID)

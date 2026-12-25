@@ -35,6 +35,7 @@
 #include "core/os/os.h"
 #include "core/templates/fixed_vector.h"
 #include "drivers/vulkan/vulkan_hooks.h"
+#include "drivers/vulkan/vulkan_texture_readback.h"
 
 #include <thirdparty/misc/smolv.h>
 
@@ -351,6 +352,10 @@ static VkImageLayout RD_TO_VK_LAYOUT[RDD::TEXTURE_LAYOUT_MAX] = {
 
 static VkPipelineStageFlags _rd_to_vk_pipeline_stages(BitField<RDD::PipelineStageBits> p_stages) {
 	VkPipelineStageFlags vk_flags = 0;
+	if (p_stages.has_flag(RDD::PIPELINE_STAGE_HOST_BIT)) {
+		vk_flags |= VK_PIPELINE_STAGE_HOST_BIT;
+		p_stages.clear_flag(RDD::PIPELINE_STAGE_HOST_BIT);
+	}
 	if (p_stages.has_flag(RDD::PIPELINE_STAGE_COPY_BIT) || p_stages.has_flag(RDD::PIPELINE_STAGE_RESOLVE_BIT)) {
 		// Transfer has been split into copy and resolve bits. Clear them and merge them into one bit.
 		vk_flags |= VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -2398,6 +2403,29 @@ RDD::TextureID RenderingDeviceDriverVulkan::texture_create(const TextureFormat &
 	create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	create_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
+	LocalVector<uint32_t> readback_families;
+	if (p_format.usage_bits & TEXTURE_USAGE_CPU_READ_BIT) {
+		// Linear format features alone do not guarantee support for this image shape.
+		VkImageFormatProperties limits = {};
+		VkResult result = vkGetPhysicalDeviceImageFormatProperties(physical_device, create_info.format, create_info.imageType, create_info.tiling, create_info.usage, create_info.flags, &limits);
+		ERR_FAIL_COND_V_MSG(result != VK_SUCCESS || create_info.extent.width > limits.maxExtent.width || create_info.extent.height > limits.maxExtent.height || create_info.extent.depth > limits.maxExtent.depth ||
+						create_info.arrayLayers > limits.maxArrayLayers || create_info.mipLevels > limits.maxMipLevels || !(limits.sampleCounts & create_info.samples),
+				TextureID(), "Unsupported linear image configuration for CPU readback.");
+
+		// The initial transfer and draw queues may belong to different families.
+		// Their semaphore orders accesses but cannot transfer exclusive ownership.
+		for (uint32_t i = 0; i < queue_families.size(); i++) {
+			if (!queue_families[i].is_empty()) {
+				readback_families.push_back(i);
+			}
+		}
+		if (readback_families.size() > 1) {
+			create_info.sharingMode = VK_SHARING_MODE_CONCURRENT;
+			create_info.queueFamilyIndexCount = readback_families.size();
+			create_info.pQueueFamilyIndices = readback_families.ptr();
+		}
+	}
+
 	// Allocate memory.
 
 	uint32_t width = 0, height = 0;
@@ -2423,15 +2451,16 @@ RDD::TextureID RenderingDeviceDriverVulkan::texture_create(const TextureFormat &
 			alloc_create_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 		}
 	} else if (p_format.usage_bits & TEXTURE_USAGE_CPU_READ_BIT) {
-		alloc_create_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		alloc_create_info.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
 	} else {
 		alloc_create_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 	}
 
 	if (image_size <= SMALL_ALLOCATION_MAX_SIZE) {
 		uint32_t mem_type_index = 0;
-		vmaFindMemoryTypeIndexForImageInfo(allocator, &create_info, &alloc_create_info, &mem_type_index);
-		alloc_create_info.pool = _find_or_create_small_allocs_pool(mem_type_index);
+		if (vmaFindMemoryTypeIndexForImageInfo(allocator, &create_info, &alloc_create_info, &mem_type_index) == VK_SUCCESS) {
+			alloc_create_info.pool = _find_or_create_small_allocs_pool(mem_type_index);
+		}
 	}
 
 	// Create.
@@ -2504,6 +2533,8 @@ RDD::TextureID RenderingDeviceDriverVulkan::texture_create(const TextureFormat &
 	tex_info->vk_create_info = create_info;
 	tex_info->vk_view_create_info = image_view_create_info;
 	tex_info->allocation.handle = allocation;
+	tex_info->readback_allocation = (p_format.usage_bits & TEXTURE_USAGE_CPU_READ_BIT) ? allocation : nullptr;
+	tex_info->vk_create_info.pQueueFamilyIndices = nullptr;
 	tex_info->is_subsampled = (create_info.flags & VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT) != 0;
 #ifdef DEBUG_ENABLED
 	tex_info->transient = (p_format.usage_bits & TEXTURE_USAGE_TRANSIENT_BIT) != 0;
@@ -2686,9 +2717,10 @@ uint64_t RenderingDeviceDriverVulkan::texture_get_allocation_size(TextureID p_te
 void RenderingDeviceDriverVulkan::texture_get_copyable_layout(TextureID p_texture, const TextureSubresource &p_subresource, TextureCopyableLayout *r_layout) {
 	const TextureInfo *tex_info = (const TextureInfo *)p_texture.id;
 
-	uint32_t w = MAX(1u, tex_info->vk_create_info.extent.width >> p_subresource.mipmap);
-	uint32_t h = MAX(1u, tex_info->vk_create_info.extent.height >> p_subresource.mipmap);
-	uint32_t d = MAX(1u, tex_info->vk_create_info.extent.depth >> p_subresource.mipmap);
+	const uint32_t level = tex_info->vk_view_create_info.subresourceRange.baseMipLevel + p_subresource.mipmap;
+	uint32_t w = MAX(1u, tex_info->vk_create_info.extent.width >> level);
+	uint32_t h = MAX(1u, tex_info->vk_create_info.extent.height >> level);
+	uint32_t d = MAX(1u, tex_info->vk_create_info.extent.depth >> level);
 
 	uint32_t bw = 0, bh = 0;
 	get_compressed_image_format_block_dimensions(tex_info->rd_format, bw, bh);
@@ -2701,75 +2733,52 @@ void RenderingDeviceDriverVulkan::texture_get_copyable_layout(TextureID p_textur
 
 Vector<uint8_t> RenderingDeviceDriverVulkan::texture_get_data(TextureID p_texture, uint32_t p_layer) {
 	const TextureInfo *tex = (const TextureInfo *)p_texture.id;
+	const VkImageCreateInfo &image = tex->vk_create_info;
+	const VkImageSubresourceRange &range = tex->vk_view_create_info.subresourceRange;
+	const VmaAllocation allocation = tex->readback_allocation;
+	ERR_FAIL_COND_V_MSG(!allocation || image.tiling != VK_IMAGE_TILING_LINEAR || image.samples != VK_SAMPLE_COUNT_1_BIT || range.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT, Vector<uint8_t>(), "Expected a CPU-readable linear color image.");
+	ERR_FAIL_COND_V(p_layer >= range.layerCount || range.baseArrayLayer >= image.arrayLayers || p_layer >= image.arrayLayers - range.baseArrayLayer, Vector<uint8_t>());
+	ERR_FAIL_COND_V(!range.levelCount || image.mipLevels > 32 || range.baseMipLevel >= image.mipLevels || range.levelCount > image.mipLevels - range.baseMipLevel, Vector<uint8_t>());
 
-	DataFormat tex_format = tex->rd_format;
-	uint32_t tex_width = tex->vk_create_info.extent.width;
-	uint32_t tex_height = tex->vk_create_info.extent.height;
-	uint32_t tex_depth = tex->vk_create_info.extent.depth;
-	uint32_t tex_mipmaps = tex->vk_create_info.mipLevels;
+	VkMemoryPropertyFlags properties = 0;
+	vmaGetAllocationMemoryProperties(allocator, allocation, &properties);
+	ERR_FAIL_COND_V_MSG(!(properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT), Vector<uint8_t>(), "Texture allocation is not host visible.");
+	VmaAllocationInfo info = {};
+	vmaGetAllocationInfo(allocator, allocation, &info);
 
-	uint32_t width, height, depth;
-	uint32_t tight_mip_size = get_image_format_required_size(tex_format, tex_width, tex_height, tex_depth, tex_mipmaps, &width, &height, &depth);
+	uint32_t block_w, block_h;
+	get_compressed_image_format_block_dimensions(tex->rd_format, block_w, block_h);
+	const uint32_t unit = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(tex->rd_format) : get_compressed_image_format_block_byte_size(tex->rd_format);
+	ERR_FAIL_COND_V(!unit || !block_w || !block_h, Vector<uint8_t>());
+
+	VulkanTextureReadback readback;
+	for (uint32_t i = 0; i < range.levelCount; i++) {
+		const uint32_t level = range.baseMipLevel + i;
+		VkImageSubresource subresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, range.baseArrayLayer + p_layer };
+		VkSubresourceLayout layout = {};
+		vkGetImageSubresourceLayout(vk_device, tex->vk_view_create_info.image, &subresource, &layout);
+		const uint64_t row_bytes = uint64_t(1 + (MAX(1u, image.extent.width >> level) - 1) / block_w) * unit;
+		const uint32_t rows = 1 + (MAX(1u, image.extent.height >> level) - 1) / block_h;
+		const uint32_t depth = MAX(1u, image.extent.depth >> level);
+		ERR_FAIL_COND_V(!readback.append(info.size, layout.offset, layout.rowPitch, depth > 1 ? layout.depthPitch : 0, row_bytes, rows, depth), Vector<uint8_t>());
+	}
 
 	Vector<uint8_t> image_data;
-	image_data.resize(tight_mip_size);
-
-	uint32_t blockw, blockh;
-	get_compressed_image_format_block_dimensions(tex_format, blockw, blockh);
-	uint32_t block_size = get_compressed_image_format_block_byte_size(tex_format);
-	uint32_t pixel_size = get_image_format_pixel_size(tex_format);
-
-	void *data_ptr = nullptr;
-	VkResult err = vmaMapMemory(allocator, tex->allocation.handle, &data_ptr);
-	ERR_FAIL_COND_V_MSG(err, Vector<uint8_t>(), vformat("Couldn't map Vulkan memory for texture (VkResult error %d).", err));
-
-	{
-		uint8_t *w = image_data.ptrw();
-
-		uint32_t mipmap_offset = 0;
-		for (uint32_t mm_i = 0; mm_i < tex_mipmaps; mm_i++) {
-			uint32_t image_total = get_image_format_required_size(tex_format, tex_width, tex_height, tex_depth, mm_i + 1, &width, &height, &depth);
-
-			uint8_t *write_ptr_mipmap = w + mipmap_offset;
-			tight_mip_size = image_total - mipmap_offset;
-
-			VkImageSubresource vk_subres = {};
-			vk_subres.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			vk_subres.arrayLayer = p_layer;
-			vk_subres.mipLevel = mm_i;
-
-			VkSubresourceLayout vk_layout = {};
-			vkGetImageSubresourceLayout(vk_device, tex->vk_view_create_info.image, &vk_subres, &vk_layout);
-
-			for (uint32_t z = 0; z < depth; z++) {
-				uint8_t *write_ptr = write_ptr_mipmap + z * tight_mip_size / depth;
-				const uint8_t *slice_read_ptr = (uint8_t *)data_ptr + vk_layout.offset + z * vk_layout.depthPitch;
-
-				if (block_size > 1) {
-					// Compressed.
-					uint32_t line_width = (block_size * (width / blockw));
-					for (uint32_t y = 0; y < height / blockh; y++) {
-						const uint8_t *rptr = slice_read_ptr + y * vk_layout.rowPitch;
-						uint8_t *wptr = write_ptr + y * line_width;
-
-						memcpy(wptr, rptr, line_width);
-					}
-				} else {
-					// Uncompressed.
-					for (uint32_t y = 0; y < height; y++) {
-						const uint8_t *rptr = slice_read_ptr + y * vk_layout.rowPitch;
-						uint8_t *wptr = write_ptr + y * pixel_size * width;
-						memcpy(wptr, rptr, (uint64_t)pixel_size * width);
-					}
-				}
-			}
-
-			mipmap_offset = image_total;
+	ERR_FAIL_COND_V(image_data.resize_uninitialized(readback.size) != OK, Vector<uint8_t>());
+	void *data = nullptr;
+	VkResult err = vmaMapMemory(allocator, allocation, &data);
+	ERR_FAIL_COND_V_MSG(err != VK_SUCCESS, Vector<uint8_t>(), vformat("Could not map texture memory (VkResult %d).", err));
+	if (!(properties & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
+		// VMA takes allocation-relative offsets and handles nonCoherentAtomSize.
+		err = vmaInvalidateAllocation(allocator, allocation, 0, VK_WHOLE_SIZE);
+		if (err != VK_SUCCESS) {
+			vmaUnmapMemory(allocator, allocation);
+			ERR_FAIL_V_MSG(Vector<uint8_t>(), vformat("Could not invalidate texture memory (VkResult %d).", err));
 		}
 	}
 
-	vmaUnmapMemory(allocator, tex->allocation.handle);
-
+	readback.copy(static_cast<const uint8_t *>(data), image_data.ptrw());
+	vmaUnmapMemory(allocator, allocation);
 	return image_data;
 }
 
@@ -2782,6 +2791,10 @@ BitField<RDD::TextureUsageBits> RenderingDeviceDriverVulkan::texture_get_usages_
 	vkGetPhysicalDeviceFormatProperties(physical_device, RD_TO_VK_FORMAT[p_format], &properties);
 
 	const VkFormatFeatureFlags &flags = p_cpu_readable ? properties.linearTilingFeatures : properties.optimalTilingFeatures;
+	// Only single-plane color formats with a known physical block size are readable.
+	if (p_cpu_readable && (!flags || format_has_depth(p_format) || format_has_stencil(p_format) || (p_format >= DATA_FORMAT_ASTC_5x4_UNORM_BLOCK && p_format < DATA_FORMAT_ASTC_4x4_SFLOAT_BLOCK) || p_format > DATA_FORMAT_ASTC_4x4_SFLOAT_BLOCK)) {
+		return 0;
+	}
 
 	// Everything supported by default makes an all-or-nothing check easier for the caller.
 	BitField<RDD::TextureUsageBits> supported = INT64_MAX;
@@ -3128,6 +3141,8 @@ Error RenderingDeviceDriverVulkan::fence_wait(FenceID p_fence) {
 	if (fence_status == VK_NOT_READY) {
 		VkResult err = vkWaitForFences(vk_device, 1, &fence->vk_fence, VK_TRUE, UINT64_MAX);
 		ERR_FAIL_COND_V_MSG(err != VK_SUCCESS, FAILED, vformat("Couldn't wait for Vulkan fence (VkResult error %d).", err));
+	} else {
+		ERR_FAIL_COND_V_MSG(fence_status != VK_SUCCESS, FAILED, vformat("Couldn't query Vulkan fence (VkResult error %d).", fence_status));
 	}
 
 	VkResult err = vkResetFences(vk_device, 1, &fence->vk_fence);
@@ -3399,20 +3414,22 @@ Error RenderingDeviceDriverVulkan::command_queue_execute_and_present(CommandQueu
 		device_queue.submit_mutex.unlock();
 
 		// Set the index to an invalid value. If any of the swap chains returned out of date, indicate it should be resized the next time it's acquired.
-		bool any_result_is_out_of_date = false;
+		VkResult present_error = VK_SUCCESS;
 		for (uint32_t i = 0; i < p_swap_chains.size(); i++) {
 			SwapChain *swap_chain = (SwapChain *)(p_swap_chains[i].id);
 			swap_chain->image_index = UINT_MAX;
 			if (results[i] == VK_ERROR_OUT_OF_DATE_KHR) {
 				context_driver->surface_set_needs_resize(swap_chain->surface, true);
-				any_result_is_out_of_date = true;
+			} else if (results[i] != VK_SUCCESS && results[i] != VK_SUBOPTIMAL_KHR) {
+				present_error = results[i];
 			}
 		}
 
-		if (any_result_is_out_of_date || err == VK_ERROR_OUT_OF_DATE_KHR) {
-			// It is possible for presentation to fail with out of date while acquire might've succeeded previously. This case
-			// will be considered a silent failure as it can be triggered easily by resizing a window in the OS natively.
-			return FAILED;
+		// An outdated surface needs a new swap chain, not a new device. The
+		// queue submission succeeded and its fence must still be waited on.
+		ERR_FAIL_COND_V_MSG(present_error != VK_SUCCESS, FAILED, "Couldn't present swap chain (VkResult error " + get_vulkan_result(present_error) + ").");
+		if (err == VK_ERROR_OUT_OF_DATE_KHR) {
+			return OK;
 		}
 
 		// Handling VK_SUBOPTIMAL_KHR the same as VK_SUCCESS is completely intentional.
@@ -3567,9 +3584,11 @@ bool RenderingDeviceDriverVulkan::command_buffer_begin_secondary(CommandBufferID
 	return true;
 }
 
-void RenderingDeviceDriverVulkan::command_buffer_end(CommandBufferID p_cmd_buffer) {
+Error RenderingDeviceDriverVulkan::command_buffer_end(CommandBufferID p_cmd_buffer) {
 	CommandBufferInfo *command_buffer = (CommandBufferInfo *)(p_cmd_buffer.id);
-	vkEndCommandBuffer(command_buffer->vk_command_buffer);
+	const VkResult err = vkEndCommandBuffer(command_buffer->vk_command_buffer);
+	ERR_FAIL_COND_V_MSG(err != VK_SUCCESS, FAILED, vformat("Couldn't end Vulkan command buffer (VkResult error %d).", err));
+	return OK;
 }
 
 void RenderingDeviceDriverVulkan::command_buffer_execute_secondary(CommandBufferID p_cmd_buffer, VectorView<CommandBufferID> p_secondary_cmd_buffers) {
@@ -5186,14 +5205,19 @@ void RenderingDeviceDriverVulkan::command_copy_buffer(CommandBufferID p_cmd_buff
 }
 
 void RenderingDeviceDriverVulkan::command_copy_texture(CommandBufferID p_cmd_buffer, TextureID p_src_texture, TextureLayout p_src_texture_layout, TextureID p_dst_texture, TextureLayout p_dst_texture_layout, VectorView<TextureCopyRegion> p_regions) {
+	const TextureInfo *src_tex_info = (const TextureInfo *)p_src_texture.id;
+	const TextureInfo *dst_tex_info = (const TextureInfo *)p_dst_texture.id;
 	VkImageCopy *vk_copy_regions = ALLOCA_ARRAY(VkImageCopy, p_regions.size());
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		_texture_copy_region_to_vk(p_regions[i], &vk_copy_regions[i]);
+		// The RD copy coordinates are relative to each view, but vkCmdCopyImage uses the backing images.
+		vk_copy_regions[i].srcSubresource.baseArrayLayer += src_tex_info->vk_view_create_info.subresourceRange.baseArrayLayer;
+		vk_copy_regions[i].srcSubresource.mipLevel += src_tex_info->vk_view_create_info.subresourceRange.baseMipLevel;
+		vk_copy_regions[i].dstSubresource.baseArrayLayer += dst_tex_info->vk_view_create_info.subresourceRange.baseArrayLayer;
+		vk_copy_regions[i].dstSubresource.mipLevel += dst_tex_info->vk_view_create_info.subresourceRange.baseMipLevel;
 	}
 
 	const CommandBufferInfo *command_buffer = (const CommandBufferInfo *)p_cmd_buffer.id;
-	const TextureInfo *src_tex_info = (const TextureInfo *)p_src_texture.id;
-	const TextureInfo *dst_tex_info = (const TextureInfo *)p_dst_texture.id;
 
 #ifdef DEBUG_ENABLED
 	if (src_tex_info->transient) {
@@ -5288,6 +5312,8 @@ void RenderingDeviceDriverVulkan::command_copy_buffer_to_texture(CommandBufferID
 	VkBufferImageCopy *vk_copy_regions = ALLOCA_ARRAY(VkBufferImageCopy, p_regions.size());
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		_buffer_texture_copy_region_to_vk(p_regions[i], p_regions[i].row_pitch * block_w / (pixel_size * block_size), &vk_copy_regions[i]);
+		vk_copy_regions[i].imageSubresource.mipLevel += tex_info->vk_view_create_info.subresourceRange.baseMipLevel;
+		vk_copy_regions[i].imageSubresource.baseArrayLayer += tex_info->vk_view_create_info.subresourceRange.baseArrayLayer;
 	}
 
 	const CommandBufferInfo *command_buffer = (const CommandBufferInfo *)p_cmd_buffer.id;
@@ -5311,6 +5337,8 @@ void RenderingDeviceDriverVulkan::command_copy_texture_to_buffer(CommandBufferID
 	VkBufferImageCopy *vk_copy_regions = ALLOCA_ARRAY(VkBufferImageCopy, p_regions.size());
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		_buffer_texture_copy_region_to_vk(p_regions[i], p_regions[i].row_pitch * block_w / (pixel_size * block_size), &vk_copy_regions[i]);
+		vk_copy_regions[i].imageSubresource.mipLevel += tex_info->vk_view_create_info.subresourceRange.baseMipLevel;
+		vk_copy_regions[i].imageSubresource.baseArrayLayer += tex_info->vk_view_create_info.subresourceRange.baseArrayLayer;
 	}
 
 	const CommandBufferInfo *command_buffer = (const CommandBufferInfo *)p_cmd_buffer.id;

@@ -76,6 +76,24 @@ TEST_CASE("[MetalFence] Intermediate failure survives a successful tail") {
 	CHECK(fence.begin() == ERR_BUSY);
 }
 
+TEST_CASE("[MetalFence] The first auxiliary error survives a second failure before an empty tail") {
+	MTL3::MetalFence fence;
+	REQUIRE(fence.begin() == OK);
+	auto wait = fence.track();
+	auto signal = fence.track();
+	wait->complete(false, 71);
+	signal->complete(false, 72);
+	CHECK(wait->result.load() == ERR_BUSY);
+	fence.seal();
+	CHECK(signal->error_code.load() == 71);
+	ERR_PRINT_OFF
+	const Error result = fence.wait();
+	ERR_PRINT_ON
+	CHECK(result == FAILED);
+	CHECK(fence.wait() == FAILED);
+	CHECK(fence.begin() == ERR_BUSY);
+}
+
 TEST_CASE("[MetalFence] A late completion cannot revive a timed out submission") {
 	std::shared_ptr<MTL3::MetalFence::Submission> late;
 	{
