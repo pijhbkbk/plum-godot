@@ -216,11 +216,36 @@ private:
 	RID_Owner<Buffer, true> texture_buffer_owner;
 
 	struct BufferGetDataRequest {
-		uint32_t frame_local_index = 0;
-		uint32_t frame_local_count = 0;
+		struct Region {
+			RDD::BufferID staging_buffer;
+			RDD::BufferCopyRegion copy;
+		};
+
+		LocalVector<Region> regions;
+		PackedByteArray data;
 		Callable callback;
+		uint32_t offset = 0;
 		uint32_t size = 0;
 	};
+
+	Error _buffer_read_downloaded_regions(BufferGetDataRequest &r_request);
+
+	struct DownloadResult {
+		Callable callback;
+		PackedByteArray data;
+		uint32_t requested_size = 0;
+	};
+
+	// Only the render thread owns these. Internal stalls can complete several batches
+	// before the next public frame boundary, so bound the combined result payload.
+	LocalVector<DownloadResult> completed_downloads;
+	uint32_t pending_download_bytes = 0;
+	bool frame_recording = false;
+	bool dispatching_downloads = false;
+
+	friend class RenderingDeviceReadbackTest;
+	void _queue_download_result(Callable &&p_callback, PackedByteArray &&p_data, uint32_t p_size, Error p_error);
+	void _dispatch_downloads();
 
 	Error _buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_t p_offset, uint32_t p_size, const void *p_data);
 
@@ -1820,8 +1845,6 @@ private:
 		List<RaytracingPipeline> raytracing_pipelines_to_dispose_of;
 
 		// Pending asynchronous data transfer for buffers.
-		LocalVector<RDD::BufferID> download_buffer_staging_buffers;
-		LocalVector<RDD::BufferCopyRegion> download_buffer_copy_regions;
 		LocalVector<BufferGetDataRequest> download_buffer_get_data_requests;
 
 		// Pending asynchronous data transfer for textures.

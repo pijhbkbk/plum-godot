@@ -1156,6 +1156,8 @@ Error RenderingDevice::buffer_copy(RID p_src_buffer, RID p_dst_buffer, uint32_t 
 }
 
 Error RenderingDevice::_buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_t p_offset, uint32_t p_size, const void *p_data) {
+	ERR_FAIL_COND_V_MSG(!frame_recording, ERR_UNAVAILABLE, "An open frame is required to upload data.");
+
 	copy_bytes_count += p_size;
 
 	if (p_buffer->usage.has_flag(RDD::BUFFER_USAGE_DYNAMIC_PERSISTENT_BIT)) {
@@ -1197,6 +1199,7 @@ Error RenderingDevice::_buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_
 
 		_staging_buffer_execute_required_action(upload_staging_buffers, required_action);
 
+		ERR_FAIL_COND_V(!frame_recording, ERR_UNAVAILABLE);
 		// Copy to staging buffer.
 		memcpy(upload_staging_buffers.blocks[upload_staging_buffers.current].data_ptr + block_write_offset, src_data + submit_from, block_write_amount);
 
@@ -1355,6 +1358,7 @@ Error RenderingDevice::buffer_clear(RID p_buffer, uint32_t p_offset, uint32_t p_
 
 Vector<uint8_t> RenderingDevice::buffer_get_data(RID p_buffer, uint32_t p_offset, uint32_t p_size) {
 	ERR_RENDER_THREAD_GUARD_V(Vector<uint8_t>());
+	ERR_FAIL_COND_V_MSG(!frame_recording, Vector<uint8_t>(), "An open frame is required to read back data.");
 
 	Buffer *buffer = _get_buffer_from_owner(p_buffer);
 	if (!buffer) {
@@ -1400,8 +1404,26 @@ Vector<uint8_t> RenderingDevice::buffer_get_data(RID p_buffer, uint32_t p_offset
 	return buffer_data;
 }
 
+Error RenderingDevice::_buffer_read_downloaded_regions(BufferGetDataRequest &r_request) {
+	if (r_request.data.is_empty()) {
+		RETURN_IF_ERROR(r_request.data.resize(r_request.size));
+	}
+
+	uint8_t *data = r_request.data.ptrw();
+	for (const BufferGetDataRequest::Region &entry : r_request.regions) {
+		const uint8_t *buffer_data = driver->buffer_map(entry.staging_buffer);
+		ERR_FAIL_NULL_V(buffer_data, ERR_CANT_CREATE);
+		memcpy(data + (entry.copy.src_offset - r_request.offset), buffer_data + entry.copy.dst_offset, entry.copy.size);
+		driver->buffer_unmap(entry.staging_buffer);
+	}
+
+	r_request.regions.clear();
+	return OK;
+}
+
 Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_callback, uint32_t p_offset, uint32_t p_size) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(!frame_recording, ERR_UNAVAILABLE, "An open frame is required to request a download.");
 
 	Buffer *buffer = _get_buffer_from_owner(p_buffer);
 	if (buffer == nullptr) {
@@ -1412,15 +1434,27 @@ Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_cal
 		p_size = buffer->size;
 	}
 
-	ERR_FAIL_COND_V_MSG(p_size + p_offset > buffer->size, ERR_INVALID_PARAMETER, "Size is larger than the buffer.");
+	ERR_FAIL_COND_V_MSG(p_size == 0 || p_offset > buffer->size || p_size > buffer->size - p_offset, ERR_INVALID_PARAMETER, "Invalid buffer range.");
 	ERR_FAIL_COND_V_MSG(!p_callback.is_valid(), ERR_INVALID_PARAMETER, "Callback must be valid.");
+	ERR_FAIL_COND_V_MSG(p_size > UINT32_MAX - pending_download_bytes, ERR_BUSY, "Too many pending download bytes. Wait for the next frame.");
 
 	_check_transfer_worker_buffer(buffer);
 
 	BufferGetDataRequest get_data_request;
 	get_data_request.callback = p_callback;
-	get_data_request.frame_local_index = frames[frame].download_buffer_copy_regions.size();
+	get_data_request.offset = p_offset;
 	get_data_request.size = p_size;
+
+	auto submit_regions = [&]() {
+		if (_buffer_make_mutable(buffer, p_buffer)) {
+			// The buffer must be mutable to be used as a copy source.
+			draw_graph.add_synchronization();
+		}
+
+		for (const BufferGetDataRequest::Region &entry : get_data_request.regions) {
+			draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, entry.staging_buffer, entry.copy);
+		}
+	};
 
 	const uint32_t required_align = 32;
 	uint32_t block_write_offset;
@@ -1431,34 +1465,25 @@ Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_cal
 	while (to_submit > 0) {
 		RETURN_IF_ERROR(_staging_buffer_allocate(download_staging_buffers, MIN(to_submit, download_staging_buffers.block_size), required_align, block_write_offset, block_write_amount, required_action));
 
-		const bool flush_frames = (get_data_request.frame_local_count > 0) && required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL;
-		if (flush_frames) {
-			if (_buffer_make_mutable(buffer, p_buffer)) {
-				// The buffer must be mutable to be used as a copy source.
-				draw_graph.add_synchronization();
-			}
-
-			for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-				uint32_t local_index = get_data_request.frame_local_index + i;
-				draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, frames[frame].download_buffer_staging_buffers[local_index], frames[frame].download_buffer_copy_regions[local_index]);
-			}
+		const bool flush_regions = required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL && !get_data_request.regions.is_empty();
+		if (flush_regions) {
+			submit_regions();
 		}
 
 		_staging_buffer_execute_required_action(download_staging_buffers, required_action);
 
-		if (flush_frames) {
-			get_data_request.frame_local_count = 0;
-			get_data_request.frame_local_index = frames[frame].download_buffer_copy_regions.size();
+		ERR_FAIL_COND_V(!frame_recording, ERR_UNAVAILABLE);
+		if (flush_regions) {
+			// These regions still belong to this call. Save them before recording another copy.
+			RETURN_IF_ERROR(_buffer_read_downloaded_regions(get_data_request));
 		}
 
-		RDD::BufferCopyRegion region;
-		region.src_offset = submit_from + p_offset;
-		region.dst_offset = block_write_offset;
-		region.size = block_write_amount;
-
-		frames[frame].download_buffer_staging_buffers.push_back(download_staging_buffers.blocks[download_staging_buffers.current].driver_id);
-		frames[frame].download_buffer_copy_regions.push_back(region);
-		get_data_request.frame_local_count++;
+		BufferGetDataRequest::Region entry;
+		entry.staging_buffer = download_staging_buffers.blocks[download_staging_buffers.current].driver_id;
+		entry.copy.src_offset = submit_from + p_offset;
+		entry.copy.dst_offset = block_write_offset;
+		entry.copy.size = block_write_amount;
+		get_data_request.regions.push_back(entry);
 
 		download_staging_buffers.blocks.write[download_staging_buffers.current].fill_amount = block_write_offset + block_write_amount;
 
@@ -1466,20 +1491,9 @@ Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_cal
 		submit_from += block_write_amount;
 	}
 
-	if (get_data_request.frame_local_count > 0) {
-		if (_buffer_make_mutable(buffer, p_buffer)) {
-			// The buffer must be mutable to be used as a copy source.
-			draw_graph.add_synchronization();
-		}
-
-		for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-			uint32_t local_index = get_data_request.frame_local_index + i;
-			draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, frames[frame].download_buffer_staging_buffers[local_index], frames[frame].download_buffer_copy_regions[local_index]);
-		}
-
-		frames[frame].download_buffer_get_data_requests.push_back(get_data_request);
-	}
-
+	submit_regions();
+	pending_download_bytes += get_data_request.size;
+	frames[frame].download_buffer_get_data_requests.push_back(std::move(get_data_request));
 	return OK;
 }
 
@@ -2359,6 +2373,7 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 
 Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(!frame_recording, ERR_UNAVAILABLE, "An open frame is required to upload data.");
 
 	ERR_FAIL_COND_V_MSG(draw_list.active, ERR_INVALID_PARAMETER, "Updating textures is forbidden during creation of a draw list.");
 	ERR_FAIL_COND_V_MSG(compute_list.active, ERR_INVALID_PARAMETER, "Updating textures is forbidden during creation of a compute list.");
@@ -2405,7 +2420,7 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	const uint32_t region_size = _texture_staging_region_size(texture_upload_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP), upload_staging_buffers.block_size);
 	ERR_FAIL_COND_V(region_size == 0, ERR_INVALID_PARAMETER);
 
-	// A stall can run callbacks that also update textures.
+	// Keep the source and the copy list local across staging pool flushes.
 	const Vector<uint8_t> source_data = p_data;
 	const uint8_t *read_ptr = source_data.ptr();
 	LocalVector<RDG::RecordedBufferToTextureCopy> command_buffer_to_texture_copies_vector;
@@ -2458,8 +2473,10 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 					}
 
 					_staging_buffer_execute_required_action(upload_staging_buffers, required_action);
+
 					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
-						// A download callback may have freed the texture during the stall.
+						ERR_FAIL_COND_V(!frame_recording, ERR_UNAVAILABLE);
+						// Revalidate the handle after retiring pending resources.
 						texture = texture_owner.get_or_null(p_texture);
 						ERR_FAIL_NULL_V(texture, ERR_INVALID_PARAMETER);
 					}
@@ -2788,6 +2805,7 @@ void RenderingDevice::_texture_clear_depth_stencil(RID p_texture_rid, Texture *p
 
 Vector<uint8_t> RenderingDevice::texture_get_data(RID p_texture, uint32_t p_layer) {
 	ERR_RENDER_THREAD_GUARD_V(Vector<uint8_t>());
+	ERR_FAIL_COND_V_MSG(!frame_recording, Vector<uint8_t>(), "An open frame is required to read back data.");
 
 	Texture *tex = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(tex, Vector<uint8_t>());
@@ -2939,6 +2957,8 @@ Error RenderingDevice::_texture_read_downloaded_regions(TextureGetDataRequest &r
 
 Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, const Callable &p_callback) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(!frame_recording, ERR_UNAVAILABLE, "An open frame is required to request a download.");
+	ERR_FAIL_COND_V_MSG(!p_callback.is_valid(), ERR_INVALID_PARAMETER, "Callback must be valid.");
 
 	Texture *tex = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(tex, ERR_INVALID_PARAMETER);
@@ -2949,6 +2969,14 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 
 	ERR_FAIL_COND_V(tex->mipmaps > 32, ERR_INVALID_PARAMETER);
 
+	TextureGetDataRequest get_data_request;
+	get_data_request.callback = p_callback;
+	get_data_request.width = tex->width;
+	get_data_request.format = tex->format;
+	get_data_request.size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
+	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(tex->texture_format(), get_data_request.size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
+	ERR_FAIL_COND_V_MSG(get_data_request.size > UINT32_MAX - pending_download_bytes, ERR_BUSY, "Too many pending download bytes. Wait for the next frame.");
+
 	// Clear the texture if the driver requires it during its first use.
 	_texture_check_pending_clear(p_texture, tex);
 
@@ -2958,13 +2986,6 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 		// The texture must be mutable to be used as a copy source due to layout transitions.
 		draw_graph.add_synchronization();
 	}
-
-	TextureGetDataRequest get_data_request;
-	get_data_request.callback = p_callback;
-	get_data_request.width = tex->width;
-	get_data_request.format = tex->format;
-	get_data_request.size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
-	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(tex->texture_format(), get_data_request.size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
 
 	auto submit_regions = [&]() {
 		for (const TextureGetDataRequest::Region &entry : get_data_request.regions) {
@@ -3014,8 +3035,10 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 					}
 
 					_staging_buffer_execute_required_action(download_staging_buffers, required_action);
+
 					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
-						// A download callback may have freed the texture during the stall.
+						ERR_FAIL_COND_V(!frame_recording, ERR_UNAVAILABLE);
+						// Revalidate the handle after retiring pending resources.
 						tex = texture_owner.get_or_null(p_texture);
 						ERR_FAIL_NULL_V(tex, ERR_INVALID_PARAMETER);
 					}
@@ -3048,11 +3071,10 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 		logic_h = MAX(1u, logic_h >> 1);
 	}
 
-	if (!get_data_request.regions.is_empty()) {
-		submit_regions();
-		frames[frame].download_texture_get_data_requests.push_back(std::move(get_data_request));
-	}
-
+	ERR_FAIL_COND_V(get_data_request.regions.is_empty(), ERR_INVALID_PARAMETER);
+	submit_regions();
+	pending_download_bytes += get_data_request.size;
+	frames[frame].download_texture_get_data_requests.push_back(std::move(get_data_request));
 	return OK;
 }
 
@@ -5601,6 +5623,8 @@ Error RenderingDevice::screen_create(DisplayServerEnums::WindowID p_screen) {
 
 Error RenderingDevice::screen_prepare_for_drawing(DisplayServerEnums::WindowID p_screen) {
 	_THREAD_SAFE_METHOD_
+	// A swap chain flush must not reopen a frame from a shutdown callback.
+	ERR_FAIL_COND_V(Thread::get_caller_id() == render_thread_id && dispatching_downloads && !frame_recording, ERR_UNAVAILABLE);
 
 	// After submitting work, acquire the swapchain image(s).
 	HashMap<DisplayServerEnums::WindowID, RDD::SwapChainID>::ConstIterator it = screen_swap_chains.find(p_screen);
@@ -5714,6 +5738,8 @@ bool RenderingDevice::screen_get_hdr_output_supported(DisplayServerEnums::Window
 
 Error RenderingDevice::screen_free(DisplayServerEnums::WindowID p_screen) {
 	_THREAD_SAFE_METHOD_
+	// A swap chain flush must not reopen a frame from a shutdown callback.
+	ERR_FAIL_COND_V(Thread::get_caller_id() == render_thread_id && dispatching_downloads && !frame_recording, ERR_UNAVAILABLE);
 
 	HashMap<DisplayServerEnums::WindowID, RDD::SwapChainID>::ConstIterator it = screen_swap_chains.find(p_screen);
 	ERR_FAIL_COND_V_MSG(it == screen_swap_chains.end(), FAILED, "Screen was never created.");
@@ -8221,6 +8247,8 @@ RenderingDevice::DriverWorkarounds RenderingDevice::get_driver_workarounds() con
 
 void RenderingDevice::swap_buffers(bool p_present) {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(!frame_recording, "No open frame to submit.");
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 
 	GodotProfileZoneGroupedFirst(_profile_zone, "_end_frame");
 	_end_frame();
@@ -8233,10 +8261,13 @@ void RenderingDevice::swap_buffers(bool p_present) {
 
 	GodotProfileZoneGrouped(_profile_zone, "_begin_frame");
 	_begin_frame(true);
+	_dispatch_downloads();
 }
 
 void RenderingDevice::submit() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(!frame_recording, "No open frame to submit.");
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 	ERR_FAIL_COND_MSG(is_main_instance, "Only local devices can submit and sync.");
 	ERR_FAIL_COND_MSG(local_device_processing, "device already submitted, call sync to wait until done.");
 
@@ -8247,11 +8278,13 @@ void RenderingDevice::submit() {
 
 void RenderingDevice::sync() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 	ERR_FAIL_COND_MSG(is_main_instance, "Only local devices can submit and sync.");
 	ERR_FAIL_COND_MSG(!local_device_processing, "sync can only be called after a submit");
 
 	_begin_frame(true);
 	local_device_processing = false;
+	_dispatch_downloads();
 }
 
 void RenderingDevice::_free_pending_resources(int p_frame) {
@@ -8445,6 +8478,7 @@ void RenderingDevice::_begin_frame(bool p_presented) {
 	frames[frame].timestamp_result_count = frames[frame].timestamp_count;
 	frames[frame].timestamp_count = 0;
 	frames[frame].index = Engine::get_singleton()->get_frames_drawn();
+	frame_recording = true;
 }
 
 void RenderingDevice::_end_frame() {
@@ -8459,6 +8493,8 @@ void RenderingDevice::_end_frame() {
 	if (raytracing_list.active) {
 		ERR_PRINT("Found open raytracing list at the end of the frame, this should never happen (further raytracing will likely not work).");
 	}
+
+	frame_recording = false;
 
 	// The command buffer must be copied into a stack variable as the driver workarounds can change the command buffer in use.
 	RDD::CommandBufferID command_buffer = frames[frame].command_buffer;
@@ -8568,55 +8604,52 @@ void RenderingDevice::_execute_frame(bool p_present) {
 }
 
 void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
-	thread_local PackedByteArray packed_byte_array;
-
 	if (frames[p_frame].fence_signaled) {
 		GodotProfileZoneGroupedFirst(_profile_zone, "driver->fence_wait");
 		driver->fence_wait(frames[p_frame].fence);
 		frames[p_frame].fence_signaled = false;
 
-		// Read all completed texture regions before any download callback can reuse the buffers.
-		LocalVector<TextureGetDataRequest> texture_requests = std::move(frames[p_frame].download_texture_get_data_requests);
-		if (!texture_requests.is_empty()) {
-			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous texture downloads");
-			for (TextureGetDataRequest &request : texture_requests) {
-				if (_texture_read_downloaded_regions(request) != OK) {
-					ERR_PRINT("Failed to read downloaded texture data.");
-					request.data.clear();
-				}
-			}
+		// Staging may be recycled as soon as this returns. Take ownership of all
+		// bytes now, in callback order, without invoking user code during a stall.
+		Frame &completed = frames[p_frame];
+		for (BufferGetDataRequest &request : completed.download_buffer_get_data_requests) {
+			const Error error = _buffer_read_downloaded_regions(request);
+			_queue_download_result(std::move(request.callback), std::move(request.data), request.size, error);
 		}
+		completed.download_buffer_get_data_requests.clear();
 
-		// Flush any pending requests for asynchronous buffer downloads.
-		if (!frames[p_frame].download_buffer_get_data_requests.is_empty()) {
-			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous buffer downloads");
-			for (uint32_t i = 0; i < frames[p_frame].download_buffer_get_data_requests.size(); i++) {
-				const BufferGetDataRequest &request = frames[p_frame].download_buffer_get_data_requests[i];
-				packed_byte_array.resize(request.size);
-
-				uint32_t array_offset = 0;
-				for (uint32_t j = 0; j < request.frame_local_count; j++) {
-					uint32_t local_index = request.frame_local_index + j;
-					const RDD::BufferCopyRegion &region = frames[p_frame].download_buffer_copy_regions[local_index];
-					uint8_t *buffer_data = driver->buffer_map(frames[p_frame].download_buffer_staging_buffers[local_index]);
-					memcpy(&packed_byte_array.write[array_offset], &buffer_data[region.dst_offset], region.size);
-					driver->buffer_unmap(frames[p_frame].download_buffer_staging_buffers[local_index]);
-					array_offset += region.size;
-				}
-
-				request.callback.call(packed_byte_array);
-			}
-
-			frames[p_frame].download_buffer_staging_buffers.clear();
-			frames[p_frame].download_buffer_copy_regions.clear();
-			frames[p_frame].download_buffer_get_data_requests.clear();
+		for (TextureGetDataRequest &request : completed.download_texture_get_data_requests) {
+			const Error error = _texture_read_downloaded_regions(request);
+			_queue_download_result(std::move(request.callback), std::move(request.data), request.size, error);
 		}
-
-		for (TextureGetDataRequest &request : texture_requests) {
-			request.callback.call(request.data);
-			request.data.clear();
-		}
+		completed.download_texture_get_data_requests.clear();
 	}
+}
+
+void RenderingDevice::_queue_download_result(Callable &&p_callback, PackedByteArray &&p_data, uint32_t p_size, Error p_error) {
+	if (p_error != OK) {
+		ERR_PRINT("Failed to read downloaded data.");
+		p_data.clear();
+	}
+	completed_downloads.push_back({ std::move(p_callback), std::move(p_data), p_size });
+}
+
+void RenderingDevice::_dispatch_downloads() {
+	ERR_RENDER_THREAD_GUARD();
+	if (completed_downloads.is_empty()) {
+		return;
+	}
+
+	// A callback may enqueue a new download and even flush another batch.
+	// Leave any such results for the next frame, outside the current iteration.
+	LocalVector<DownloadResult> results = std::move(completed_downloads);
+	dispatching_downloads = true;
+	for (DownloadResult &result : results) {
+		pending_download_bytes -= result.requested_size;
+		result.callback.call(result.data);
+		result.data.clear();
+	}
+	dispatching_downloads = false;
 }
 
 void RenderingDevice::_stall_for_previous_frames() {
@@ -8924,6 +8957,7 @@ Error RenderingDevice::initialize(RenderingContextDriver *p_context, DisplayServ
 	// Find the best method available for VRS on the current hardware.
 	_vrs_detect_method();
 
+	frame_recording = true;
 	return OK;
 }
 
@@ -9187,10 +9221,16 @@ uint64_t RenderingDevice::limit_get(Limit p_limit) const {
 
 void RenderingDevice::finalize() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot finalize the device inside a download callback.");
 
 	if (!frames.is_empty()) {
-		// Wait for all frames to have finished rendering.
-		_flush_and_stall_for_all_frames(false);
+		// A submitted local frame is already closed. Do not submit it a second time.
+		if (frame_recording) {
+			_flush_and_stall_for_all_frames(false);
+		} else {
+			_stall_for_previous_frames();
+		}
+		_dispatch_downloads();
 	}
 
 	// Wait for transfer workers to finish.
