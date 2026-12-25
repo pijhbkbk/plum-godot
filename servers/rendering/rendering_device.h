@@ -215,12 +215,73 @@ private:
 	RID_Owner<Buffer, true> storage_buffer_owner;
 	RID_Owner<Buffer, true> texture_buffer_owner;
 
+	// The frame owns an admission until the result is detached for dispatch.
+	// Discarding a frame releases both queued and already collected requests.
+	struct DownloadTicket {
+		RenderingDevice *owner = nullptr;
+		uint32_t bytes = 0;
+
+		DownloadTicket() = default;
+		DownloadTicket(const DownloadTicket &) = delete;
+		DownloadTicket &operator=(const DownloadTicket &) = delete;
+		DownloadTicket(DownloadTicket &&p_other) :
+				owner(p_other.owner), bytes(p_other.bytes) {
+			p_other.disarm();
+		}
+
+		void admit(RenderingDevice *p_owner, uint32_t p_size) {
+			DEV_ASSERT(!owner && p_size > 0);
+			owner = p_owner;
+			bytes = p_size;
+			owner->pending_download_bytes += bytes;
+			owner->downloads_accepted++;
+		}
+
+		void disarm() { owner = nullptr; }
+
+		~DownloadTicket() {
+			if (owner) {
+				DEV_ASSERT(owner->pending_download_bytes >= bytes);
+				owner->pending_download_bytes -= bytes;
+				owner->downloads_canceled++;
+			}
+		}
+	};
+
 	struct BufferGetDataRequest {
-		uint32_t frame_local_index = 0;
-		uint32_t frame_local_count = 0;
+		struct Region {
+			RDD::BufferID staging_buffer;
+			RDD::BufferCopyRegion copy;
+		};
+
+		LocalVector<Region> regions;
+		DownloadTicket ticket;
+		bool ready = false;
+		PackedByteArray data;
 		Callable callback;
+		uint32_t offset = 0;
 		uint32_t size = 0;
 	};
+
+	Error _buffer_read_downloaded_regions(BufferGetDataRequest &r_request);
+
+	struct DownloadResult {
+		Callable callback;
+		PackedByteArray data;
+		uint32_t requested_size = 0;
+	};
+
+	// Only the render thread owns these. Internal stalls can complete several batches
+	// before the next public frame boundary, so bound the combined result payload.
+	uint32_t pending_download_bytes = 0;
+	uint64_t downloads_accepted = 0;
+	uint64_t downloads_dispatched = 0;
+	uint64_t downloads_canceled = 0;
+	bool dispatching_downloads = false;
+	bool draining_downloads = false;
+
+	friend class RenderingDeviceReadbackTest;
+	void _dispatch_downloads(bool p_draining = false);
 
 	Error _buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_t p_offset, uint32_t p_size, const void *p_data);
 
@@ -417,13 +478,16 @@ public:
 	uint32_t texture_download_region_size_px = 0;
 
 	uint32_t _texture_layer_count(Texture *p_texture) const;
+	bool _texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const;
 	uint32_t _texture_alignment(Texture *p_texture) const;
 	Error _texture_initialize(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush);
 	void _texture_check_shared_fallback(Texture *p_texture);
+	Texture *_texture_transfer_owner(Texture *p_texture);
 	void _texture_update_shared_fallback(RID p_texture_rid, Texture *p_texture, bool p_for_writing);
 	void _texture_free_shared_fallback(Texture *p_texture);
 	void _texture_copy_shared(RID p_src_texture_rid, Texture *p_src_texture, RID p_dst_texture_rid, Texture *p_dst_texture);
-	void _texture_create_reinterpret_buffer(Texture *p_texture);
+	bool _texture_create_reinterpret_buffer(Texture *p_texture);
+	static bool _texture_set_slice(Texture &r_texture, uint32_t p_layer, uint32_t p_mipmap, uint32_t p_mipmaps, TextureSliceType p_slice_type, uint32_t p_layers);
 	void _texture_check_pending_clear(RID p_texture_rid, Texture *p_texture);
 	void _texture_clear_color(RID p_texture_rid, Texture *p_texture, const Color &p_color, uint32_t p_base_mipmap, uint32_t p_mipmaps, uint32_t p_base_layer, uint32_t p_layers);
 	void _texture_clear_depth_stencil(RID p_texture_rid, Texture *p_texture, float p_depth, uint8_t p_stencil, uint32_t p_base_mipmap, uint32_t p_mipmaps, uint32_t p_base_layer, uint32_t p_layers);
@@ -431,15 +495,23 @@ public:
 	void _texture_ensure_shareable_format(RID p_texture, const DataFormat &p_shareable_format);
 
 	struct TextureGetDataRequest {
-		uint32_t frame_local_index = 0;
-		uint32_t frame_local_count = 0;
+		struct Region {
+			RDD::BufferID staging_buffer;
+			RDD::BufferTextureCopyRegion copy;
+			uint32_t mipmap_offset = 0;
+		};
+
+		LocalVector<Region> regions;
+		DownloadTicket ticket;
+		bool ready = false;
+		PackedByteArray data;
 		Callable callback;
 		uint32_t width = 0;
-		uint32_t height = 0;
-		uint32_t depth = 0;
-		uint32_t mipmaps = 0;
+		uint32_t size = 0;
 		RDD::DataFormat format = RDD::DATA_FORMAT_MAX;
 	};
+
+	Error _texture_read_downloaded_regions(TextureGetDataRequest &r_request);
 
 public:
 	struct TextureView {
@@ -1813,14 +1885,9 @@ private:
 		List<RaytracingPipeline> raytracing_pipelines_to_dispose_of;
 
 		// Pending asynchronous data transfer for buffers.
-		LocalVector<RDD::BufferID> download_buffer_staging_buffers;
-		LocalVector<RDD::BufferCopyRegion> download_buffer_copy_regions;
 		LocalVector<BufferGetDataRequest> download_buffer_get_data_requests;
 
 		// Pending asynchronous data transfer for textures.
-		LocalVector<RDD::BufferID> download_texture_staging_buffers;
-		LocalVector<RDD::BufferTextureCopyRegion> download_buffer_texture_copy_regions;
-		LocalVector<uint32_t> download_texture_mipmap_offsets;
 		LocalVector<TextureGetDataRequest> download_texture_get_data_requests;
 
 		// The command pool used by the command buffer.

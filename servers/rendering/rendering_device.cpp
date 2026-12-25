@@ -1156,6 +1156,8 @@ Error RenderingDevice::buffer_copy(RID p_src_buffer, RID p_dst_buffer, uint32_t 
 }
 
 Error RenderingDevice::_buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_t p_offset, uint32_t p_size, const void *p_data) {
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, ERR_UNAVAILABLE, "An open frame is required to upload data.");
+
 	copy_bytes_count += p_size;
 
 	if (p_buffer->usage.has_flag(RDD::BUFFER_USAGE_DYNAMIC_PERSISTENT_BIT)) {
@@ -1355,19 +1357,20 @@ Error RenderingDevice::buffer_clear(RID p_buffer, uint32_t p_offset, uint32_t p_
 
 Vector<uint8_t> RenderingDevice::buffer_get_data(RID p_buffer, uint32_t p_offset, uint32_t p_size) {
 	ERR_RENDER_THREAD_GUARD_V(Vector<uint8_t>());
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, Vector<uint8_t>(), "An open frame is required to read back data.");
 
 	Buffer *buffer = _get_buffer_from_owner(p_buffer);
 	if (!buffer) {
 		ERR_FAIL_V_MSG(Vector<uint8_t>(), "Buffer is either invalid or this type of buffer can't be retrieved.");
 	}
 
-	// Size of buffer to retrieve.
+	// Dynamic persistent buffers rotate between physical slices. A logical
+	// offset alone cannot identify the requested snapshot.
+	ERR_FAIL_COND_V_MSG(buffer->usage.has_flag(RDD::BUFFER_USAGE_DYNAMIC_PERSISTENT_BIT), Vector<uint8_t>(), "Dynamic persistent buffers do not support readback.");
 	if (!p_size) {
 		p_size = buffer->size;
-	} else {
-		ERR_FAIL_COND_V_MSG(p_size + p_offset > buffer->size, Vector<uint8_t>(),
-				"Size is larger than the buffer.");
 	}
+	ERR_FAIL_COND_V_MSG(p_size == 0 || p_offset > buffer->size || p_size > buffer->size - p_offset, Vector<uint8_t>(), "Invalid buffer range.");
 
 	_check_transfer_worker_buffer(buffer);
 
@@ -1384,7 +1387,10 @@ Vector<uint8_t> RenderingDevice::buffer_get_data(RID p_buffer, uint32_t p_offset
 	_flush_and_stall_for_all_frames();
 
 	uint8_t *buffer_mem = driver->buffer_map(tmp_buffer);
-	ERR_FAIL_NULL_V(buffer_mem, Vector<uint8_t>());
+	if (!buffer_mem) {
+		driver->buffer_free(tmp_buffer);
+		ERR_FAIL_V(Vector<uint8_t>());
+	}
 
 	Vector<uint8_t> buffer_data;
 	{
@@ -1400,27 +1406,58 @@ Vector<uint8_t> RenderingDevice::buffer_get_data(RID p_buffer, uint32_t p_offset
 	return buffer_data;
 }
 
+Error RenderingDevice::_buffer_read_downloaded_regions(BufferGetDataRequest &r_request) {
+	if (r_request.data.is_empty()) {
+		RETURN_IF_ERROR(r_request.data.resize(r_request.size));
+	}
+
+	uint8_t *data = r_request.data.ptrw();
+	for (const BufferGetDataRequest::Region &entry : r_request.regions) {
+		const uint8_t *buffer_data = driver->buffer_map(entry.staging_buffer);
+		ERR_FAIL_NULL_V(buffer_data, ERR_CANT_CREATE);
+		memcpy(data + (entry.copy.src_offset - r_request.offset), buffer_data + entry.copy.dst_offset, entry.copy.size);
+		driver->buffer_unmap(entry.staging_buffer);
+	}
+
+	r_request.regions.clear();
+	return OK;
+}
+
 Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_callback, uint32_t p_offset, uint32_t p_size) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, ERR_UNAVAILABLE, "An open frame is required to request a download.");
 
 	Buffer *buffer = _get_buffer_from_owner(p_buffer);
 	if (buffer == nullptr) {
 		ERR_FAIL_V_MSG(ERR_INVALID_PARAMETER, "Buffer is either invalid or this type of buffer can't be retrieved.");
 	}
 
+	ERR_FAIL_COND_V_MSG(buffer->usage.has_flag(RDD::BUFFER_USAGE_DYNAMIC_PERSISTENT_BIT), ERR_UNAVAILABLE, "Dynamic persistent buffers do not support readback.");
 	if (p_size == 0) {
 		p_size = buffer->size;
 	}
 
-	ERR_FAIL_COND_V_MSG(p_size + p_offset > buffer->size, ERR_INVALID_PARAMETER, "Size is larger than the buffer.");
+	ERR_FAIL_COND_V_MSG(p_size == 0 || p_offset > buffer->size || p_size > buffer->size - p_offset, ERR_INVALID_PARAMETER, "Invalid buffer range.");
 	ERR_FAIL_COND_V_MSG(!p_callback.is_valid(), ERR_INVALID_PARAMETER, "Callback must be valid.");
+	ERR_FAIL_COND_V_MSG(p_size > UINT32_MAX - pending_download_bytes, ERR_BUSY, "Too many pending download bytes. Wait for the next frame.");
 
 	_check_transfer_worker_buffer(buffer);
 
 	BufferGetDataRequest get_data_request;
 	get_data_request.callback = p_callback;
-	get_data_request.frame_local_index = frames[frame].download_buffer_copy_regions.size();
+	get_data_request.offset = p_offset;
 	get_data_request.size = p_size;
+
+	auto submit_regions = [&]() {
+		if (_buffer_make_mutable(buffer, p_buffer)) {
+			// The buffer must be mutable to be used as a copy source.
+			draw_graph.add_synchronization();
+		}
+
+		for (const BufferGetDataRequest::Region &entry : get_data_request.regions) {
+			draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, entry.staging_buffer, entry.copy);
+		}
+	};
 
 	const uint32_t required_align = 32;
 	uint32_t block_write_offset;
@@ -1431,34 +1468,24 @@ Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_cal
 	while (to_submit > 0) {
 		RETURN_IF_ERROR(_staging_buffer_allocate(download_staging_buffers, MIN(to_submit, download_staging_buffers.block_size), required_align, block_write_offset, block_write_amount, required_action));
 
-		const bool flush_frames = (get_data_request.frame_local_count > 0) && required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL;
-		if (flush_frames) {
-			if (_buffer_make_mutable(buffer, p_buffer)) {
-				// The buffer must be mutable to be used as a copy source.
-				draw_graph.add_synchronization();
-			}
-
-			for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-				uint32_t local_index = get_data_request.frame_local_index + i;
-				draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, frames[frame].download_buffer_staging_buffers[local_index], frames[frame].download_buffer_copy_regions[local_index]);
-			}
+		const bool flush_regions = required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL && !get_data_request.regions.is_empty();
+		if (flush_regions) {
+			submit_regions();
 		}
 
 		_staging_buffer_execute_required_action(download_staging_buffers, required_action);
 
-		if (flush_frames) {
-			get_data_request.frame_local_count = 0;
-			get_data_request.frame_local_index = frames[frame].download_buffer_copy_regions.size();
+		if (flush_regions) {
+			// These regions still belong to this call. Save them before recording another copy.
+			RETURN_IF_ERROR(_buffer_read_downloaded_regions(get_data_request));
 		}
 
-		RDD::BufferCopyRegion region;
-		region.src_offset = submit_from + p_offset;
-		region.dst_offset = block_write_offset;
-		region.size = block_write_amount;
-
-		frames[frame].download_buffer_staging_buffers.push_back(download_staging_buffers.blocks[download_staging_buffers.current].driver_id);
-		frames[frame].download_buffer_copy_regions.push_back(region);
-		get_data_request.frame_local_count++;
+		BufferGetDataRequest::Region entry;
+		entry.staging_buffer = download_staging_buffers.blocks[download_staging_buffers.current].driver_id;
+		entry.copy.src_offset = submit_from + p_offset;
+		entry.copy.dst_offset = block_write_offset;
+		entry.copy.size = block_write_amount;
+		get_data_request.regions.push_back(entry);
 
 		download_staging_buffers.blocks.write[download_staging_buffers.current].fill_amount = block_write_offset + block_write_amount;
 
@@ -1466,20 +1493,9 @@ Error RenderingDevice::buffer_get_data_async(RID p_buffer, const Callable &p_cal
 		submit_from += block_write_amount;
 	}
 
-	if (get_data_request.frame_local_count > 0) {
-		if (_buffer_make_mutable(buffer, p_buffer)) {
-			// The buffer must be mutable to be used as a copy source.
-			draw_graph.add_synchronization();
-		}
-
-		for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-			uint32_t local_index = get_data_request.frame_local_index + i;
-			draw_graph.add_buffer_get_data(buffer->driver_id, buffer->draw_tracker, frames[frame].download_buffer_staging_buffers[local_index], frames[frame].download_buffer_copy_regions[local_index]);
-		}
-
-		frames[frame].download_buffer_get_data_requests.push_back(get_data_request);
-	}
-
+	submit_regions();
+	get_data_request.ticket.admit(this, get_data_request.size);
+	frames[frame].download_buffer_get_data_requests.push_back(std::move(get_data_request));
 	return OK;
 }
 
@@ -1620,6 +1636,7 @@ RID RenderingDevice::texture_create(const TextureFormat &p_format, const Texture
 	}
 
 	ERR_FAIL_INDEX_V(format.texture_type, RDD::TEXTURE_TYPE_MAX, RID());
+	ERR_FAIL_INDEX_V(format.format, DATA_FORMAT_MAX, RID());
 
 	ERR_FAIL_COND_V_MSG(format.width < 1, RID(), "Width must be equal or greater than 1 for all textures");
 
@@ -1676,6 +1693,7 @@ RID RenderingDevice::texture_create(const TextureFormat &p_format, const Texture
 	}
 	ERR_FAIL_COND_V_MSG(format.width > size_max || format.height > size_max || format.depth > size_max, RID(), "Texture dimensions exceed device maximum.");
 
+	ERR_FAIL_COND_V(format.width > INT32_MAX || format.height > INT32_MAX || format.depth > INT32_MAX || format.array_layers > INT32_MAX, RID());
 	uint32_t required_mipmaps = get_image_required_mipmaps(format.width, format.height, format.depth);
 
 	ERR_FAIL_COND_V_MSG(required_mipmaps < format.mipmaps, RID(),
@@ -1687,6 +1705,8 @@ RID RenderingDevice::texture_create(const TextureFormat &p_format, const Texture
 	// If this is a VRS texture, we make sure that it is created with valid initial data. This prevents a crash on Qualcomm Snapdragon XR2 Gen 1
 	// (used in Quest 2, Quest Pro, Pico 4, HTC Vive XR Elite and others) where the driver will read the texture before we've had time to finish updating it.
 	if (data.is_empty() && (p_format.usage_bits & TEXTURE_USAGE_VRS_ATTACHMENT_BIT)) {
+		// Check the footprint before allocating any generated layer data.
+		ERR_FAIL_COND_V(!_texture_staging_size_valid(format, get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps), true), RID());
 		immediate_flush = true;
 		for (uint32_t i = 0; i < format.array_layers; i++) {
 			uint32_t required_size = get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps);
@@ -1702,9 +1722,10 @@ RID RenderingDevice::texture_create(const TextureFormat &p_format, const Texture
 		ERR_FAIL_COND_V_MSG(data.size() != (int)format.array_layers, RID(),
 				"Default supplied data for image format is of invalid length (" + itos(data.size()) + "), should be (" + itos(format.array_layers) + ").");
 
+		const uint32_t required_size = get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps);
+		ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(format, required_size, true), RID(), "Texture data exceeds the staging buffer size limit.");
 		for (uint32_t i = 0; i < format.array_layers; i++) {
-			uint32_t required_size = get_image_format_required_size(format.format, format.width, format.height, format.depth, format.mipmaps);
-			ERR_FAIL_COND_V_MSG((uint32_t)data[i].size() != required_size, RID(),
+			ERR_FAIL_COND_V_MSG(data[i].size() != required_size, RID(),
 					"Data for slice index " + itos(i) + " (mapped to layer " + itos(i) + ") differs in size (supplied: " + itos(data[i].size()) + ") than what is required by the format (" + itos(required_size) + ").");
 		}
 
@@ -1872,16 +1893,22 @@ RID RenderingDevice::texture_create_shared(const TextureView &p_view, RID p_with
 		RDD::TextureView regular_view = tv;
 		regular_view.format = src_texture->format;
 		texture.driver_id = driver->texture_create_shared(texture.driver_id, regular_view);
+		ERR_FAIL_COND_V(!texture.driver_id, RID());
 
 		// Create the independent texture for the alias.
 		RDD::TextureFormat alias_format = texture.texture_format();
 		alias_format.format = tv.format;
 		alias_format.usage_bits = TEXTURE_USAGE_SAMPLING_BIT | TEXTURE_USAGE_CAN_COPY_TO_BIT;
 
+		const RDD::TextureID fallback = driver->texture_create(alias_format, tv);
+		if (!fallback) {
+			driver->texture_free(texture.driver_id);
+			ERR_FAIL_V(RID());
+		}
+
 		_texture_check_shared_fallback(src_texture);
 		_texture_check_shared_fallback(&texture);
-
-		texture.shared_fallback->texture = driver->texture_create(alias_format, tv);
+		texture.shared_fallback->texture = fallback;
 		texture.shared_fallback->raw_reinterpretation = raw_reintepretation;
 		texture_memory.add(driver->texture_get_allocation_size(texture.shared_fallback->texture));
 
@@ -1897,7 +1924,11 @@ RID RenderingDevice::texture_create_shared(const TextureView &p_view, RID p_with
 
 		if (raw_reintepretation && src_texture->shared_fallback->buffer.id == 0) {
 			// For shared textures of the same size, we create the buffer on the main texture if it doesn't have it already.
-			_texture_create_reinterpret_buffer(src_texture);
+			if (!_texture_create_reinterpret_buffer(src_texture)) {
+				_texture_free_shared_fallback(&texture);
+				driver->texture_free(texture.driver_id);
+				ERR_FAIL_V(RID());
+			}
 		}
 	}
 
@@ -1924,6 +1955,11 @@ RID RenderingDevice::texture_create_from_extension(TextureType p_type, DataForma
 	texture.type = p_type;
 	texture.format = p_format;
 	texture.samples = p_samples;
+	// Validate imported metadata before narrowing it to the RD fields.
+	ERR_FAIL_INDEX_V(p_type, TEXTURE_TYPE_MAX, RID());
+	ERR_FAIL_INDEX_V(p_format, DATA_FORMAT_MAX, RID());
+	ERR_FAIL_COND_V(!p_width || !p_height || !p_depth || !p_layers || p_width > INT32_MAX || p_height > INT32_MAX || p_depth > INT32_MAX || p_layers > INT32_MAX, RID());
+	ERR_FAIL_COND_V(!p_mipmaps || p_mipmaps > get_image_required_mipmaps(p_width, p_height, p_depth), RID());
 	texture.width = p_width;
 	texture.height = p_height;
 	texture.depth = p_depth;
@@ -1959,58 +1995,70 @@ RID RenderingDevice::texture_create_from_extension(TextureType p_type, DataForma
 	return id;
 }
 
+bool RenderingDevice::_texture_set_slice(Texture &r_texture, uint32_t p_layer, uint32_t p_mipmap, uint32_t p_mipmaps, TextureSliceType p_slice_type, uint32_t p_layers) {
+	if (r_texture.mipmaps > 32 || p_mipmap >= r_texture.mipmaps || p_mipmaps == 0 || p_mipmaps > r_texture.mipmaps - p_mipmap || p_layer >= r_texture.layers) {
+		return false;
+	}
+
+	uint32_t layers = 1;
+	switch (p_slice_type) {
+		case TEXTURE_SLICE_2D: {
+			// Existing callers also explicitly request a single face or layer.
+			if (p_layers > 1 || (r_texture.type != TEXTURE_TYPE_2D && r_texture.type != TEXTURE_TYPE_2D_ARRAY && r_texture.type != TEXTURE_TYPE_CUBE && r_texture.type != TEXTURE_TYPE_CUBE_ARRAY)) {
+				return false;
+			}
+			r_texture.type = TEXTURE_TYPE_2D;
+		} break;
+		case TEXTURE_SLICE_2D_ARRAY: {
+			if (r_texture.type != TEXTURE_TYPE_2D_ARRAY || (p_layers == 0 && p_layer != 0) || p_layers > r_texture.layers - p_layer) {
+				return false;
+			}
+			layers = p_layers == 0 ? r_texture.layers : p_layers;
+		} break;
+		case TEXTURE_SLICE_CUBEMAP: {
+			if ((r_texture.type != TEXTURE_TYPE_CUBE && r_texture.type != TEXTURE_TYPE_CUBE_ARRAY) || p_layers != 0 || p_layer % 6 != 0 || r_texture.layers - p_layer < 6) {
+				return false;
+			}
+			layers = 6;
+			r_texture.type = TEXTURE_TYPE_CUBE;
+		} break;
+		case TEXTURE_SLICE_3D: {
+			if (r_texture.type != TEXTURE_TYPE_3D || p_layer != 0 || p_layers > 1) {
+				return false;
+			}
+		} break;
+		default: {
+			return false;
+		}
+	}
+
+	// Only physical layouts round to compression blocks. A view starts at
+	// its first logical mip, even when the last block is only partly used.
+	r_texture.width = MAX(1u, r_texture.width >> p_mipmap);
+	r_texture.height = MAX(1u, r_texture.height >> p_mipmap);
+	r_texture.depth = r_texture.type == TEXTURE_TYPE_3D ? MAX(1u, r_texture.depth >> p_mipmap) : 1;
+	r_texture.layers = layers;
+	r_texture.mipmaps = p_mipmaps;
+	r_texture.base_layer = p_layer;
+	r_texture.base_mipmap = p_mipmap;
+	return true;
+}
+
 RID RenderingDevice::texture_create_shared_from_slice(const TextureView &p_view, RID p_with_texture, uint32_t p_layer, uint32_t p_mipmap, uint32_t p_mipmaps, TextureSliceType p_slice_type, uint32_t p_layers) {
 	Texture *src_texture = texture_owner.get_or_null(p_with_texture);
 	ERR_FAIL_NULL_V(src_texture, RID());
 
-	if (src_texture->owner.is_valid()) { // // Ahh this is a share. The RenderingDeviceDriver needs the actual owner.
+	// Like texture_create_shared(), nested shares address the original owner.
+	if (src_texture->owner.is_valid()) {
 		p_with_texture = src_texture->owner;
 		src_texture = texture_owner.get_or_null(src_texture->owner);
 		ERR_FAIL_NULL_V(src_texture, RID()); // This is a bug.
 	}
 
-	ERR_FAIL_COND_V_MSG(p_slice_type == TEXTURE_SLICE_CUBEMAP && (src_texture->type != TEXTURE_TYPE_CUBE && src_texture->type != TEXTURE_TYPE_CUBE_ARRAY), RID(),
-			"Can only create a cubemap slice from a cubemap or cubemap array mipmap");
-
-	ERR_FAIL_COND_V_MSG(p_slice_type == TEXTURE_SLICE_3D && src_texture->type != TEXTURE_TYPE_3D, RID(),
-			"Can only create a 3D slice from a 3D texture");
-
-	ERR_FAIL_COND_V_MSG(p_slice_type == TEXTURE_SLICE_2D_ARRAY && (src_texture->type != TEXTURE_TYPE_2D_ARRAY), RID(),
-			"Can only create an array slice from a 2D array mipmap");
-
-	// Create view.
-
-	ERR_FAIL_UNSIGNED_INDEX_V(p_mipmap, src_texture->mipmaps, RID());
-	ERR_FAIL_COND_V(p_mipmap + p_mipmaps > src_texture->mipmaps, RID());
-	ERR_FAIL_UNSIGNED_INDEX_V(p_layer, src_texture->layers, RID());
-
-	int slice_layers = 1;
-	if (p_layers != 0) {
-		ERR_FAIL_COND_V_MSG(p_layers > 1 && p_slice_type != TEXTURE_SLICE_2D_ARRAY, RID(), "layer slicing only supported for 2D arrays");
-		ERR_FAIL_COND_V_MSG(p_layer + p_layers > src_texture->layers, RID(), "layer slice is out of bounds");
-		slice_layers = p_layers;
-	} else if (p_slice_type == TEXTURE_SLICE_2D_ARRAY) {
-		ERR_FAIL_COND_V_MSG(p_layer != 0, RID(), "layer must be 0 when obtaining a 2D array mipmap slice");
-		slice_layers = src_texture->layers;
-	} else if (p_slice_type == TEXTURE_SLICE_CUBEMAP) {
-		slice_layers = 6;
-	}
-
 	Texture texture = *src_texture;
 	texture.slice_trackers = nullptr;
 	texture.shared_fallback = nullptr;
-
-	get_image_format_required_size(texture.format, texture.width, texture.height, texture.depth, p_mipmap + 1, &texture.width, &texture.height);
-	texture.mipmaps = p_mipmaps;
-	texture.layers = slice_layers;
-	texture.base_mipmap = p_mipmap;
-	texture.base_layer = p_layer;
-
-	if (p_slice_type == TEXTURE_SLICE_2D) {
-		texture.type = TEXTURE_TYPE_2D;
-	} else if (p_slice_type == TEXTURE_SLICE_3D) {
-		texture.type = TEXTURE_TYPE_3D;
-	}
+	ERR_FAIL_COND_V_MSG(!_texture_set_slice(texture, p_layer, p_mipmap, p_mipmaps, p_slice_type, p_layers), RID(), "Invalid texture slice type, mipmap or layer range.");
 
 	RDD::TextureView tv;
 	bool create_shared = true;
@@ -2031,20 +2079,14 @@ RID RenderingDevice::texture_create_shared_from_slice(const TextureView &p_view,
 	tv.swizzle_b = p_view.swizzle_b;
 	tv.swizzle_a = p_view.swizzle_a;
 
-	if (p_slice_type == TEXTURE_SLICE_CUBEMAP) {
-		ERR_FAIL_COND_V_MSG(p_layer >= src_texture->layers, RID(),
-				"Specified layer is invalid for cubemap");
-		ERR_FAIL_COND_V_MSG((p_layer % 6) != 0, RID(),
-				"Specified layer must be a multiple of 6.");
-	}
-
 	if (create_shared) {
-		texture.driver_id = driver->texture_create_shared_from_slice(src_texture->driver_id, tv, p_slice_type, p_layer, slice_layers, p_mipmap, p_mipmaps);
+		texture.driver_id = driver->texture_create_shared_from_slice(src_texture->driver_id, tv, p_slice_type, p_layer, texture.layers, p_mipmap, p_mipmaps);
 	} else {
 		// The regular view will use the same format as the main texture.
 		RDD::TextureView regular_view = tv;
 		regular_view.format = src_texture->format;
-		texture.driver_id = driver->texture_create_shared_from_slice(src_texture->driver_id, regular_view, p_slice_type, p_layer, slice_layers, p_mipmap, p_mipmaps);
+		texture.driver_id = driver->texture_create_shared_from_slice(src_texture->driver_id, regular_view, p_slice_type, p_layer, texture.layers, p_mipmap, p_mipmaps);
+		ERR_FAIL_COND_V(!texture.driver_id, RID());
 
 		// Create the independent texture for the slice.
 		RDD::TextureSubresourceRange slice_range = texture.barrier_range();
@@ -2052,16 +2094,18 @@ RID RenderingDevice::texture_create_shared_from_slice(const TextureView &p_view,
 		slice_range.base_layer = 0;
 
 		RDD::TextureFormat slice_format = texture.texture_format();
-		slice_format.width = MAX(texture.width >> p_mipmap, 1U);
-		slice_format.height = MAX(texture.height >> p_mipmap, 1U);
-		slice_format.depth = MAX(texture.depth >> p_mipmap, 1U);
 		slice_format.format = tv.format;
 		slice_format.usage_bits = TEXTURE_USAGE_SAMPLING_BIT | TEXTURE_USAGE_CAN_COPY_TO_BIT;
 
+		const RDD::TextureID fallback = driver->texture_create(slice_format, tv);
+		if (!fallback) {
+			driver->texture_free(texture.driver_id);
+			ERR_FAIL_V(RID());
+		}
+
 		_texture_check_shared_fallback(src_texture);
 		_texture_check_shared_fallback(&texture);
-
-		texture.shared_fallback->texture = driver->texture_create(slice_format, tv);
+		texture.shared_fallback->texture = fallback;
 		texture.shared_fallback->raw_reinterpretation = raw_reintepretation;
 		texture_memory.add(driver->texture_get_allocation_size(texture.shared_fallback->texture));
 
@@ -2077,13 +2121,17 @@ RID RenderingDevice::texture_create_shared_from_slice(const TextureView &p_view,
 
 		if (raw_reintepretation && src_texture->shared_fallback->buffer.id == 0) {
 			// For shared texture slices, we create the buffer on the slice if the source texture has no reinterpretation buffer.
-			_texture_create_reinterpret_buffer(&texture);
+			if (!_texture_create_reinterpret_buffer(&texture)) {
+				_texture_free_shared_fallback(&texture);
+				driver->texture_free(texture.driver_id);
+				ERR_FAIL_V(RID());
+			}
 		}
 	}
 
 	ERR_FAIL_COND_V(!texture.driver_id, RID());
 
-	const Rect2i slice_rect(p_mipmap, p_layer, p_mipmaps, slice_layers);
+	const Rect2i slice_rect(p_mipmap, p_layer, p_mipmaps, texture.layers);
 	texture.owner = p_with_texture;
 	texture.slice_type = p_slice_type;
 	texture.slice_rect = slice_rect;
@@ -2131,13 +2179,8 @@ static _ALWAYS_INLINE_ void _copy_region_block_or_regular(const uint8_t *p_read_
 }
 
 uint32_t RenderingDevice::_texture_layer_count(Texture *p_texture) const {
-	switch (p_texture->type) {
-		case TEXTURE_TYPE_CUBE:
-		case TEXTURE_TYPE_CUBE_ARRAY:
-			return p_texture->layers * 6;
-		default:
-			return p_texture->layers;
-	}
+	// Cubemap layers already count individual faces.
+	return p_texture->layers;
 }
 
 uint32_t greatest_common_denominator(uint32_t a, uint32_t b) {
@@ -2157,7 +2200,63 @@ uint32_t least_common_multiple(uint32_t a, uint32_t b) {
 		return 0;
 	}
 
-	return (a / greatest_common_denominator(a, b)) * b;
+	const uint64_t result = uint64_t(a / greatest_common_denominator(a, b)) * b;
+	return result > UINT32_MAX ? 0 : uint32_t(result);
+}
+
+// Regions must start on a block boundary, even when the requested size is smaller
+// than a block or isn't a multiple of it (e.g. a 64-pixel region and ASTC 6x6).
+static uint32_t _texture_staging_region_size(uint32_t p_size, uint32_t p_block_w, uint32_t p_block_h, uint32_t p_unit_size, uint32_t p_pitch_step, uint32_t p_buffer_size) {
+	const uint32_t step = least_common_multiple(p_block_w, p_block_h);
+	if (!step || !p_pitch_step || !p_unit_size) {
+		return 0;
+	}
+	for (uint32_t units = MAX(1u, p_size / step); units > 0; units >>= 1) {
+		const uint32_t side = units * step;
+		const uint64_t pitch = STEPIFY(uint64_t(side / p_block_w) * p_unit_size, p_pitch_step);
+		// A texture transfer can't be split between staging buffers.
+		if (pitch <= p_buffer_size / (side / p_block_h)) {
+			return side;
+		}
+	}
+	return 0;
+}
+
+// Check the 32-bit mip offsets and the worker's power-of-two allocation before copying.
+bool RenderingDevice::_texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const {
+	if (p_size == 0 || p_format.width == 0 || p_format.height == 0 || p_format.depth == 0 || p_format.width > INT32_MAX || p_format.height > INT32_MAX || p_format.depth > INT32_MAX || p_format.mipmaps == 0 || p_format.mipmaps > 32) {
+		return false;
+	}
+
+	uint32_t block_w, block_h;
+	get_compressed_image_format_block_dimensions(p_format.format, block_w, block_h);
+	const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(p_format.format) : get_compressed_image_format_block_byte_size(p_format.format);
+	const uint32_t pitch_step = p_initialize ? driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP) : 1;
+	const uint32_t alignment = p_initialize ? least_common_multiple(unit_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT)) : 1;
+	if (!unit_size || !pitch_step || !alignment) {
+		return false;
+	}
+	uint64_t tight_size = 0;
+	uint64_t staging_size = 0;
+	for (uint32_t i = 0; i < p_format.mipmaps; i++) {
+		const uint64_t row_size = uint64_t(STEPIFY(MAX(1u, p_format.width >> i), block_w) / block_w) * unit_size;
+		const uint32_t rows = STEPIFY(MAX(1u, p_format.height >> i), block_h) / block_h;
+		const uint32_t depth = MAX(1u, p_format.depth >> i);
+		if (row_size > p_size || row_size * rows > (p_size - tight_size) / depth) {
+			return false;
+		}
+		tight_size += row_size * rows * depth;
+		if (p_initialize) {
+			const uint64_t slice_size = STEPIFY(row_size, pitch_step) * rows;
+			const uint64_t limit = uint64_t(1) << 31;
+			staging_size = STEPIFY(staging_size, alignment);
+			if (staging_size > limit || slice_size > limit - staging_size || depth - 1 > (limit - staging_size - slice_size) / STEPIFY(slice_size, alignment)) {
+				return false;
+			}
+			staging_size += STEPIFY(slice_size, alignment) * (depth - 1) + slice_size;
+		}
+	}
+	return tight_size == p_size;
 }
 
 uint32_t RenderingDevice::_texture_alignment(Texture *p_texture) const {
@@ -2187,7 +2286,7 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 	uint32_t required_size = tight_mip_size;
 	uint32_t required_align = _texture_alignment(texture);
 
-	ERR_FAIL_COND_V_MSG(required_size != (uint32_t)p_data.size(), ERR_INVALID_PARAMETER,
+	ERR_FAIL_COND_V_MSG(required_size != p_data.size(), ERR_INVALID_PARAMETER,
 			"Required size for texture update (" + itos(required_size) + ") does not match data supplied size (" + itos(p_data.size()) + ").");
 
 	uint32_t block_w, block_h;
@@ -2251,10 +2350,11 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 					}
 				}
 
-				uint32_t pitch = get_compressed_image_format_pixels_shifted(texture->format, width * pixel_size * block_w);
+				uint32_t pitch = get_compressed_image_format_pixels_shifted(texture->format, width * pixel_size * block_h);
 				uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
 				pitch = STEPIFY(pitch, pitch_step);
-				uint32_t to_allocate = get_compressed_image_format_pixels_shifted(texture->format, pitch * height);
+				// Pitch is in bytes per block row. Each depth slice is allocated separately.
+				uint32_t to_allocate = pitch * (height / block_h);
 
 				if (copy_pass) {
 					const uint8_t *read_ptr_mipmap_layer = read_ptr_mipmap + (tight_mip_size / depth) * z;
@@ -2311,8 +2411,24 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
 	return OK;
 }
 
+RenderingDevice::Texture *RenderingDevice::_texture_transfer_owner(Texture *p_texture) {
+	if (!p_texture || !p_texture->driver_id || p_texture->samples != TEXTURE_SAMPLES_1 || p_texture->is_subsampled || (p_texture->usage_flags & TEXTURE_USAGE_TRANSIENT_BIT)) {
+		return nullptr;
+	}
+
+	Texture *owner = p_texture->owner.is_valid() ? texture_owner.get_or_null(p_texture->owner) : p_texture;
+	if (!owner || !owner->driver_id || owner->mipmaps > 32 || p_texture->mipmaps == 0 || p_texture->base_mipmap >= owner->mipmaps || p_texture->mipmaps > owner->mipmaps - p_texture->base_mipmap) {
+		return nullptr;
+	}
+	if (p_texture->base_layer >= owner->layers || p_texture->layers > owner->layers - p_texture->base_layer) {
+		return nullptr;
+	}
+	return owner;
+}
+
 Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, ERR_UNAVAILABLE, "An open frame is required to upload data.");
 
 	ERR_FAIL_COND_V_MSG(draw_list.active, ERR_INVALID_PARAMETER, "Updating textures is forbidden during creation of a draw list.");
 	ERR_FAIL_COND_V_MSG(compute_list.active, ERR_INVALID_PARAMETER, "Updating textures is forbidden during creation of a compute list.");
@@ -2321,13 +2437,15 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	Texture *texture = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(texture, ERR_INVALID_PARAMETER);
 
-	if (texture->owner != RID()) {
-		p_texture = texture->owner;
-		texture = texture_owner.get_or_null(texture->owner);
-		ERR_FAIL_NULL_V(texture, ERR_BUG); // This is a bug.
-	}
+	// Data describes the view. Commands target the original allocation,
+	// with absolute subresources even on drivers that ignore view bases.
+	Texture *owner = _texture_transfer_owner(texture);
+	ERR_FAIL_NULL_V(owner, ERR_INVALID_PARAMETER);
+	const RID owner_id = texture->owner.is_valid() ? texture->owner : p_texture;
+	const RDD::TextureID owner_driver_id = owner->driver_id;
+	const RDD::TextureID view_driver_id = texture->driver_id;
 
-	ERR_FAIL_COND_V_MSG(texture->bound, ERR_CANT_ACQUIRE_RESOURCE,
+	ERR_FAIL_COND_V_MSG(texture->bound || owner->bound, ERR_CANT_ACQUIRE_RESOURCE,
 			"Texture can't be updated while a draw list that uses it as part of a framebuffer is being created. Ensure the draw list is finalized (and that the color/depth texture using it is not set to `RenderingDevice.FINAL_ACTION_CONTINUE`) to update this texture.");
 
 	ERR_FAIL_COND_V_MSG(!(texture->usage_flags & TEXTURE_USAGE_CAN_UPDATE_BIT), ERR_INVALID_PARAMETER, "Texture requires the `RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT` to be set to be updatable.");
@@ -2335,18 +2453,20 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	uint32_t layer_count = _texture_layer_count(texture);
 	ERR_FAIL_COND_V(p_layer >= layer_count, ERR_INVALID_PARAMETER);
 
+	ERR_FAIL_COND_V(texture->mipmaps > 32, ERR_INVALID_PARAMETER);
 	uint32_t width, height;
 	uint32_t tight_mip_size = get_image_format_required_size(texture->format, texture->width, texture->height, texture->depth, texture->mipmaps, &width, &height);
 	uint32_t required_size = tight_mip_size;
 	uint32_t required_align = _texture_alignment(texture);
 
-	ERR_FAIL_COND_V_MSG(required_size != (uint32_t)p_data.size(), ERR_INVALID_PARAMETER,
+	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(texture->texture_format(), required_size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
+	ERR_FAIL_COND_V_MSG(required_size != p_data.size(), ERR_INVALID_PARAMETER,
 			"Required size for texture update (" + itos(required_size) + ") does not match data supplied size (" + itos(p_data.size()) + ").");
 
 	// Clear the texture if the driver requires it during its first use.
-	_texture_check_pending_clear(p_texture, texture);
+	_texture_check_pending_clear(owner_id, owner);
 
-	_check_transfer_worker_texture(texture);
+	_check_transfer_worker_texture(owner);
 
 	uint32_t block_w, block_h;
 	get_compressed_image_format_block_dimensions(texture->format, block_w, block_h);
@@ -2354,15 +2474,16 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 	uint32_t pixel_size = get_image_format_pixel_size(texture->format);
 	uint32_t block_size = get_compressed_image_format_block_byte_size(texture->format);
 
-	uint32_t region_size = texture_upload_region_size_px;
+	const uint32_t region_size = _texture_staging_region_size(texture_upload_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP), upload_staging_buffers.block_size);
+	ERR_FAIL_COND_V(region_size == 0 || required_align == 0, ERR_INVALID_PARAMETER);
 
-	const uint8_t *read_ptr = p_data.ptr();
-
-	thread_local LocalVector<RDG::RecordedBufferToTextureCopy> command_buffer_to_texture_copies_vector;
-	command_buffer_to_texture_copies_vector.clear();
+	// Keep the source and the copy list local across staging pool flushes.
+	const Vector<uint8_t> source_data = p_data;
+	const uint8_t *read_ptr = source_data.ptr();
+	LocalVector<RDG::RecordedBufferToTextureCopy> command_buffer_to_texture_copies_vector;
 
 	// Indicate the texture will get modified for the shared texture fallback.
-	_texture_update_shared_fallback(p_texture, texture, true);
+	_texture_update_shared_fallback(owner_id, owner, true);
 
 	uint32_t mipmap_offset = 0;
 
@@ -2382,36 +2503,42 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 				for (uint32_t x = 0; x < width; x += region_size) {
 					uint32_t region_w = MIN(region_size, width - x);
 					uint32_t region_h = MIN(region_size, height - y);
+					ERR_FAIL_COND_V(region_w % block_w, ERR_BUG);
+					ERR_FAIL_COND_V(region_h % block_h, ERR_BUG);
 
 					uint32_t region_logic_w = MIN(region_size, logic_width - x);
 					uint32_t region_logic_h = MIN(region_size, logic_height - y);
 
-					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(texture->format, region_w * pixel_size * block_w);
+					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(texture->format, region_w * pixel_size * block_h);
 					uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
 					region_pitch = STEPIFY(region_pitch, pitch_step);
-					uint32_t to_allocate = region_pitch * region_h;
+					uint32_t to_allocate = region_pitch * (region_h / block_h);
 					uint32_t alloc_offset = 0, alloc_size = 0;
 					StagingRequiredAction required_action;
 					Error err = _staging_buffer_allocate(upload_staging_buffers, to_allocate, required_align, alloc_offset, alloc_size, required_action, false);
 					ERR_FAIL_COND_V(err, ERR_CANT_CREATE);
 
 					if (!command_buffer_to_texture_copies_vector.is_empty() && required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL) {
-						if (_texture_make_mutable(texture, p_texture)) {
+						if (_texture_make_mutable(owner, owner_id)) {
 							// The texture must be mutable to be used as a copy destination.
 							draw_graph.add_synchronization();
 						}
 
 						// If the staging buffer requires flushing everything, we submit the command early and clear the current vector.
-						draw_graph.add_texture_update(texture->driver_id, texture->draw_tracker, command_buffer_to_texture_copies_vector);
+						draw_graph.add_texture_update(owner_driver_id, owner->draw_tracker, command_buffer_to_texture_copies_vector);
 						command_buffer_to_texture_copies_vector.clear();
 					}
 
 					_staging_buffer_execute_required_action(upload_staging_buffers, required_action);
 
-					uint8_t *write_ptr = upload_staging_buffers.blocks[upload_staging_buffers.current].data_ptr + alloc_offset;
+					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
+						// Revalidate the handle after retiring pending resources.
+						texture = texture_owner.get_or_null(p_texture);
+						owner = _texture_transfer_owner(texture);
+						ERR_FAIL_COND_V(!owner || owner->bound || texture->bound || owner->driver_id != owner_driver_id || texture->driver_id != view_driver_id, ERR_INVALID_PARAMETER);
+					}
 
-					ERR_FAIL_COND_V(region_w % block_w, ERR_BUG);
-					ERR_FAIL_COND_V(region_h % block_h, ERR_BUG);
+					uint8_t *write_ptr = upload_staging_buffers.blocks[upload_staging_buffers.current].data_ptr + alloc_offset;
 
 					_copy_region_block_or_regular(read_ptr_mipmap_layer, write_ptr, x, y, width, region_w, region_h, block_w, block_h, region_pitch, pixel_size, block_size);
 
@@ -2419,8 +2546,8 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 					copy_region.buffer_offset = alloc_offset;
 					copy_region.row_pitch = region_pitch;
 					copy_region.texture_subresource.aspect = texture->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
-					copy_region.texture_subresource.mipmap = mm_i;
-					copy_region.texture_subresource.layer = p_layer;
+					copy_region.texture_subresource.mipmap = texture->base_mipmap + mm_i;
+					copy_region.texture_subresource.layer = texture->base_layer + p_layer;
 					copy_region.texture_offset = Vector3i(x, y, z);
 					copy_region.texture_region_size = Vector3i(region_logic_w, region_logic_h, 1);
 
@@ -2439,12 +2566,12 @@ Error RenderingDevice::texture_update(RID p_texture, uint32_t p_layer, const Vec
 		logic_height = MAX(1u, logic_height >> 1);
 	}
 
-	if (_texture_make_mutable(texture, p_texture)) {
+	if (_texture_make_mutable(owner, owner_id)) {
 		// The texture must be mutable to be used as a copy destination.
 		draw_graph.add_synchronization();
 	}
 
-	draw_graph.add_texture_update(texture->driver_id, texture->draw_tracker, command_buffer_to_texture_copies_vector);
+	draw_graph.add_texture_update(owner_driver_id, owner->draw_tracker, command_buffer_to_texture_copies_vector);
 
 	return OK;
 }
@@ -2548,8 +2675,8 @@ void RenderingDevice::_texture_copy_shared(RID p_src_texture_rid, Texture *p_src
 		get_data_vector.clear();
 		update_vector.clear();
 
-		uint32_t buffer_size = 0;
-		uint32_t transfer_alignment = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
+		uint64_t buffer_size = 0;
+		const uint64_t transfer_alignment = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
 
 		for (uint32_t i = 0; i < p_dst_texture->layers; i++) {
 			for (uint32_t j = 0; j < p_dst_texture->mipmaps; j++) {
@@ -2622,18 +2749,35 @@ void RenderingDevice::_texture_copy_shared(RID p_src_texture_rid, Texture *p_src
 	}
 }
 
-void RenderingDevice::_texture_create_reinterpret_buffer(Texture *p_texture) {
-	uint64_t row_pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
-	uint64_t transfer_alignment = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
-	uint32_t pixel_bytes = get_image_format_pixel_size(p_texture->format);
-	uint32_t row_pitch = STEPIFY(p_texture->width * pixel_bytes, row_pitch_step);
-	uint64_t buffer_size = STEPIFY(pixel_bytes * row_pitch * p_texture->height * p_texture->depth, transfer_alignment);
+bool RenderingDevice::_texture_create_reinterpret_buffer(Texture *p_texture) {
+	// Match _texture_copy_shared(): each layer and level has its own aligned
+	// footprint. One padded base image is not an upper bound for an array.
+	const uint64_t alignment = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
+	ERR_FAIL_COND_V(!alignment, false);
+	const RDD::TextureID image = p_texture->shared_fallback->texture ? p_texture->shared_fallback->texture : p_texture->driver_id;
+	uint64_t buffer_size = 0;
+	for (uint32_t layer = 0; layer < p_texture->layers; layer++) {
+		for (uint32_t mip = 0; mip < p_texture->mipmaps; mip++) {
+			RDD::TextureSubresource subresource;
+			subresource.aspect = RDD::TEXTURE_ASPECT_COLOR;
+			subresource.layer = layer;
+			subresource.mipmap = mip;
+			RDD::TextureCopyableLayout layout;
+			driver->texture_get_copyable_layout(image, subresource, &layout);
+			ERR_FAIL_COND_V(!layout.size || !layout.row_pitch || buffer_size > UINT64_MAX - (alignment - 1), false);
+			buffer_size = STEPIFY(buffer_size, alignment);
+			ERR_FAIL_COND_V(layout.size > UINT64_MAX - buffer_size, false);
+			buffer_size += layout.size;
+		}
+	}
 	p_texture->shared_fallback->buffer = driver->buffer_create(buffer_size, RDD::BUFFER_USAGE_TRANSFER_FROM_BIT | RDD::BUFFER_USAGE_TRANSFER_TO_BIT, RDD::MEMORY_ALLOCATION_TYPE_GPU, frames_drawn);
+	ERR_FAIL_COND_V(!p_texture->shared_fallback->buffer, false);
 	buffer_memory.add(driver->buffer_get_allocation_size(p_texture->shared_fallback->buffer));
 
 	RDG::ResourceTracker *tracker = RDG::resource_tracker_create();
 	tracker->buffer_driver_id = p_texture->shared_fallback->buffer;
 	p_texture->shared_fallback->buffer_tracker = tracker;
+	return true;
 }
 
 uint32_t RenderingDevice::_texture_vrs_method_to_usage_bits() const {
@@ -2735,6 +2879,7 @@ void RenderingDevice::_texture_clear_depth_stencil(RID p_texture_rid, Texture *p
 
 Vector<uint8_t> RenderingDevice::texture_get_data(RID p_texture, uint32_t p_layer) {
 	ERR_RENDER_THREAD_GUARD_V(Vector<uint8_t>());
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, Vector<uint8_t>(), "An open frame is required to read back data.");
 
 	Texture *tex = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(tex, Vector<uint8_t>());
@@ -2757,90 +2902,93 @@ Vector<uint8_t> RenderingDevice::texture_get_data(RID p_texture, uint32_t p_laye
 		RDD::TextureAspect aspect = tex->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
 		uint32_t mip_alignment = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
 		uint32_t buffer_size = 0;
+		Texture *owner = _texture_transfer_owner(tex);
+		ERR_FAIL_COND_V(!owner || owner->bound, Vector<uint8_t>());
+		const RID owner_id = tex->owner.is_valid() ? tex->owner : p_texture;
+		if (owner != tex) {
+			_check_transfer_worker_texture(owner);
+		}
 
-		thread_local LocalVector<RDD::TextureCopyableLayout> mip_layouts;
-		thread_local LocalVector<RDD::BufferTextureCopyRegion> copy_regions;
-		mip_layouts.resize(tex->mipmaps);
+		const uint32_t tight_size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
+		ERR_FAIL_COND_V(!mip_alignment || !_texture_staging_size_valid(tex->texture_format(), tight_size, false), Vector<uint8_t>());
+		uint32_t block_w, block_h;
+		get_compressed_image_format_block_dimensions(tex->format, block_w, block_h);
+		const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(tex->format) : get_compressed_image_format_block_byte_size(tex->format);
+
+		// Snapshot both layouts before the stall can retire the texture.
+		struct TightMip {
+			uint32_t row_bytes;
+			uint32_t rows;
+		};
+		LocalVector<TightMip> tight_mips;
+		LocalVector<RDD::BufferTextureCopyRegion> copy_regions;
+		tight_mips.resize(tex->mipmaps);
 		copy_regions.resize(tex->mipmaps);
 
 		for (uint32_t i = 0; i < tex->mipmaps; i++) {
 			RDD::TextureSubresource subres;
 			subres.aspect = aspect;
-			subres.layer = p_layer;
-			subres.mipmap = i;
+			subres.layer = tex->base_layer + p_layer;
+			subres.mipmap = tex->base_mipmap + i;
 
-			RDD::TextureCopyableLayout &mip_layout = mip_layouts[i];
-			driver->texture_get_copyable_layout(tex->driver_id, subres, &mip_layout);
+			RDD::TextureCopyableLayout mip_layout;
+			driver->texture_get_copyable_layout(owner->driver_id, subres, &mip_layout);
 
-			uint32_t mip_offset = STEPIFY(buffer_size, mip_alignment);
+			const uint64_t mip_offset = STEPIFY(uint64_t(buffer_size), mip_alignment);
+			ERR_FAIL_COND_V(mip_offset > UINT32_MAX || mip_layout.size > UINT32_MAX - mip_offset, Vector<uint8_t>());
 			buffer_size = mip_offset + mip_layout.size;
 
 			RDD::BufferTextureCopyRegion &copy_region = copy_regions[i];
 			copy_region.buffer_offset = mip_offset;
 			copy_region.row_pitch = mip_layout.row_pitch;
-			copy_region.texture_subresource.aspect = aspect;
-			copy_region.texture_subresource.mipmap = i;
-			copy_region.texture_subresource.layer = p_layer;
+			copy_region.texture_subresource = subres;
 			copy_region.texture_region_size.x = MAX(1u, tex->width >> i);
 			copy_region.texture_region_size.y = MAX(1u, tex->height >> i);
 			copy_region.texture_region_size.z = MAX(1u, tex->depth >> i);
+
+			// A copyable footprint may omit the padding after the last row.
+			TightMip &tight = tight_mips[i];
+			tight.row_bytes = (STEPIFY(uint32_t(copy_region.texture_region_size.x), block_w) / block_w) * unit_size;
+			tight.rows = (STEPIFY(uint32_t(copy_region.texture_region_size.y), block_h) / block_h) * uint32_t(copy_region.texture_region_size.z);
+			ERR_FAIL_COND_V(mip_layout.row_pitch < tight.row_bytes || mip_layout.row_pitch > UINT32_MAX || mip_layout.size < tight.row_bytes || tight.rows - 1 > (mip_layout.size - tight.row_bytes) / mip_layout.row_pitch, Vector<uint8_t>());
 		}
 
+		Vector<uint8_t> buffer_data;
+		ERR_FAIL_COND_V(buffer_data.resize(tight_size) != OK, Vector<uint8_t>());
 		RDD::BufferID tmp_buffer = driver->buffer_create(buffer_size, RDD::BUFFER_USAGE_TRANSFER_TO_BIT, RDD::MEMORY_ALLOCATION_TYPE_CPU, frames_drawn);
 		ERR_FAIL_COND_V(!tmp_buffer, Vector<uint8_t>());
 
-		if (_texture_make_mutable(tex, p_texture)) {
+		if (_texture_make_mutable(owner, owner_id)) {
 			// The texture must be mutable to be used as a copy source due to layout transitions.
 			draw_graph.add_synchronization();
 		}
 
-		draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, tmp_buffer, copy_regions);
+		draw_graph.add_texture_get_data(owner->driver_id, owner->draw_tracker, tmp_buffer, copy_regions);
 
 		// Flush everything so memory can be safely mapped.
 		_flush_and_stall_for_all_frames();
 
 		const uint8_t *read_ptr = driver->buffer_map(tmp_buffer);
-		ERR_FAIL_NULL_V(read_ptr, Vector<uint8_t>());
-
-		uint32_t block_w = 0;
-		uint32_t block_h = 0;
-		get_compressed_image_format_block_dimensions(tex->format, block_w, block_h);
-
-		Vector<uint8_t> buffer_data;
-		uint32_t tight_buffer_size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
-		buffer_data.resize(tight_buffer_size);
+		if (!read_ptr) {
+			driver->buffer_free(tmp_buffer);
+			ERR_FAIL_V(Vector<uint8_t>());
+		}
 
 		uint8_t *write_ptr = buffer_data.ptrw();
 
-		for (uint32_t i = 0; i < tex->mipmaps; i++) {
-			uint32_t width = 0, height = 0, depth = 0;
-
-			uint32_t tight_mip_size = get_image_format_required_size(
-					tex->format,
-					MAX(1u, tex->width >> i),
-					MAX(1u, tex->height >> i),
-					MAX(1u, tex->depth >> i),
-					1,
-					&width,
-					&height,
-					&depth);
-
-			uint32_t row_count = (height / block_h) * depth;
-			uint32_t tight_row_pitch = tight_mip_size / row_count;
-
+		for (uint32_t i = 0; i < tight_mips.size(); i++) {
+			const TightMip &tight = tight_mips[i];
 			const uint8_t *rp = read_ptr + copy_regions[i].buffer_offset;
-			uint32_t row_pitch = mip_layouts[i].row_pitch;
-
-			if (tight_row_pitch == row_pitch) {
-				// Same row pitch, we can copy directly.
-				memcpy(write_ptr, rp, tight_mip_size);
-				write_ptr += tight_mip_size;
+			const uint64_t row_pitch = copy_regions[i].row_pitch;
+			if (tight.row_bytes == row_pitch) {
+				const uint32_t size = tight.row_bytes * tight.rows;
+				memcpy(write_ptr, rp, size);
+				write_ptr += size;
 			} else {
 				// Copy row-by-row to erase padding.
-				for (uint32_t j = 0; j < row_count; j++) {
-					memcpy(write_ptr, rp, tight_row_pitch);
-					rp += row_pitch;
-					write_ptr += tight_row_pitch;
+				for (uint32_t j = 0; j < tight.rows; j++) {
+					memcpy(write_ptr, rp + j * row_pitch, tight.row_bytes);
+					write_ptr += tight.row_bytes;
 				}
 			}
 		}
@@ -2852,8 +3000,42 @@ Vector<uint8_t> RenderingDevice::texture_get_data(RID p_texture, uint32_t p_laye
 	}
 }
 
+Error RenderingDevice::_texture_read_downloaded_regions(TextureGetDataRequest &r_request) {
+	if (r_request.data.is_empty()) {
+		RETURN_IF_ERROR(r_request.data.resize(r_request.size));
+	}
+
+	uint32_t block_w, block_h;
+	get_compressed_image_format_block_dimensions(r_request.format, block_w, block_h);
+	const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(r_request.format) : get_compressed_image_format_block_byte_size(r_request.format);
+	uint8_t *data = r_request.data.ptrw();
+
+	for (const TextureGetDataRequest::Region &entry : r_request.regions) {
+		const RDD::BufferTextureCopyRegion &region = entry.copy;
+		const uint32_t w = STEPIFY(MAX(1u, r_request.width >> region.texture_subresource.mipmap), block_w);
+		const uint32_t region_w = STEPIFY(region.texture_region_size.x, block_w);
+		const uint32_t region_h = STEPIFY(region.texture_region_size.y, block_h);
+		const uint32_t dst_pitch = (w / block_w) * unit_size;
+		const uint32_t row_size = (region_w / block_w) * unit_size;
+		uint8_t *dst = data + entry.mipmap_offset + (region.texture_offset.y / block_h) * dst_pitch + (region.texture_offset.x / block_w) * unit_size;
+
+		const uint8_t *buffer_data = driver->buffer_map(entry.staging_buffer);
+		ERR_FAIL_NULL_V(buffer_data, ERR_CANT_CREATE);
+		const uint8_t *src = buffer_data + region.buffer_offset;
+		for (uint32_t row = 0; row < region_h / block_h; row++) {
+			memcpy(dst + row * dst_pitch, src + row * region.row_pitch, row_size);
+		}
+		driver->buffer_unmap(entry.staging_buffer);
+	}
+
+	r_request.regions.clear();
+	return OK;
+}
+
 Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, const Callable &p_callback) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V_MSG(draining_downloads || local_device_processing, ERR_UNAVAILABLE, "An open frame is required to request a download.");
+	ERR_FAIL_COND_V_MSG(!p_callback.is_valid(), ERR_INVALID_PARAMETER, "Callback must be valid.");
 
 	Texture *tex = texture_owner.get_or_null(p_texture);
 	ERR_FAIL_NULL_V(tex, ERR_INVALID_PARAMETER);
@@ -2862,33 +3044,50 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 	ERR_FAIL_COND_V_MSG(!(tex->usage_flags & TEXTURE_USAGE_CAN_COPY_FROM_BIT), ERR_INVALID_PARAMETER, "Texture requires the `RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT` to be set to be retrieved.");
 	ERR_FAIL_COND_V(p_layer >= tex->layers, ERR_INVALID_PARAMETER);
 
+	Texture *owner = _texture_transfer_owner(tex);
+	ERR_FAIL_COND_V(!owner || owner->bound, ERR_INVALID_PARAMETER);
+	const RID owner_id = tex->owner.is_valid() ? tex->owner : p_texture;
+	const RDD::TextureID owner_driver_id = owner->driver_id;
+	const RDD::TextureID view_driver_id = tex->driver_id;
+
+	TextureGetDataRequest get_data_request;
+	get_data_request.callback = p_callback;
+	get_data_request.width = tex->width;
+	get_data_request.format = tex->format;
+	get_data_request.size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
+	ERR_FAIL_COND_V_MSG(!_texture_staging_size_valid(tex->texture_format(), get_data_request.size, false), ERR_INVALID_PARAMETER, "Texture data exceeds the staging buffer size limit.");
+	ERR_FAIL_COND_V_MSG(get_data_request.size > UINT32_MAX - pending_download_bytes, ERR_BUSY, "Too many pending download bytes. Wait for the next frame.");
+
 	// Clear the texture if the driver requires it during its first use.
-	_texture_check_pending_clear(p_texture, tex);
+	_texture_check_pending_clear(owner_id, owner);
 
-	_check_transfer_worker_texture(tex);
+	_check_transfer_worker_texture(owner);
 
-	if (_texture_make_mutable(tex, p_texture)) {
+	if (_texture_make_mutable(owner, owner_id)) {
 		// The texture must be mutable to be used as a copy source due to layout transitions.
 		draw_graph.add_synchronization();
 	}
 
-	TextureGetDataRequest get_data_request;
-	get_data_request.callback = p_callback;
-	get_data_request.frame_local_index = frames[frame].download_buffer_texture_copy_regions.size();
-	get_data_request.width = tex->width;
-	get_data_request.height = tex->height;
-	get_data_request.depth = tex->depth;
-	get_data_request.format = tex->format;
-	get_data_request.mipmaps = tex->mipmaps;
+	auto submit_regions = [&]() {
+		for (const TextureGetDataRequest::Region &entry : get_data_request.regions) {
+			// Keep request offsets relative for CPU unpacking.
+			RDD::BufferTextureCopyRegion copy = entry.copy;
+			copy.texture_subresource.mipmap += tex->base_mipmap;
+			copy.texture_subresource.layer += tex->base_layer;
+			draw_graph.add_texture_get_data(owner_driver_id, owner->draw_tracker, entry.staging_buffer, copy);
+		}
+	};
 
 	uint32_t block_w, block_h;
 	get_compressed_image_format_block_dimensions(tex->format, block_w, block_h);
 
 	uint32_t w, h, d;
 	uint32_t pixel_size = get_image_format_pixel_size(tex->format);
-	uint32_t required_align = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_TRANSFER_ALIGNMENT);
-	uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
-	uint32_t region_size = texture_download_region_size_px;
+	const uint32_t block_size = get_compressed_image_format_block_byte_size(tex->format);
+	const uint32_t required_align = _texture_alignment(tex);
+	const uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
+	const uint32_t region_size = _texture_staging_region_size(texture_download_region_size_px, block_w, block_h, block_size == 1 ? pixel_size : block_size, pitch_step, download_staging_buffers.block_size);
+	ERR_FAIL_COND_V(region_size == 0 || required_align == 0, ERR_INVALID_PARAMETER);
 	uint32_t logic_w = tex->width;
 	uint32_t logic_h = tex->height;
 	uint32_t mipmap_offset = 0;
@@ -2908,29 +3107,36 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 
 					uint32_t region_logic_w = MIN(region_size, logic_w - x);
 					uint32_t region_logic_h = MIN(region_size, logic_h - y);
-					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(tex->format, region_w * pixel_size * block_w);
+					uint32_t region_pitch = get_compressed_image_format_pixels_shifted(tex->format, region_w * pixel_size * block_h);
 					region_pitch = STEPIFY(region_pitch, pitch_step);
 
-					uint32_t to_allocate = region_pitch * region_h;
+					uint32_t to_allocate = region_pitch * (region_h / block_h);
 					Error err = _staging_buffer_allocate(download_staging_buffers, to_allocate, required_align, block_write_offset, block_write_amount, required_action, false);
 					ERR_FAIL_COND_V(err, ERR_CANT_CREATE);
 
-					const bool flush_frames = (get_data_request.frame_local_count > 0) && required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL;
-					if (flush_frames) {
-						for (uint32_t j = 0; j < get_data_request.frame_local_count; j++) {
-							uint32_t local_index = get_data_request.frame_local_index + j;
-							draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, frames[frame].download_texture_staging_buffers[local_index], frames[frame].download_buffer_texture_copy_regions[local_index]);
-						}
+					const bool flush_regions = required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL && !get_data_request.regions.is_empty();
+					if (flush_regions) {
+						submit_regions();
 					}
 
 					_staging_buffer_execute_required_action(download_staging_buffers, required_action);
 
-					if (flush_frames) {
-						get_data_request.frame_local_count = 0;
-						get_data_request.frame_local_index = frames[frame].download_buffer_texture_copy_regions.size();
+					if (required_action != STAGING_REQUIRED_ACTION_NONE) {
+						// Revalidate the handle after retiring pending resources.
+						tex = texture_owner.get_or_null(p_texture);
+						owner = _texture_transfer_owner(tex);
+						ERR_FAIL_COND_V(!owner || owner->bound || tex->bound || owner->driver_id != owner_driver_id || tex->driver_id != view_driver_id, ERR_INVALID_PARAMETER);
 					}
 
-					RDD::BufferTextureCopyRegion copy_region;
+					if (flush_regions) {
+						// The fence has completed. Save these rows before reusing their staging blocks.
+						RETURN_IF_ERROR(_texture_read_downloaded_regions(get_data_request));
+					}
+
+					TextureGetDataRequest::Region entry;
+					entry.staging_buffer = download_staging_buffers.blocks[download_staging_buffers.current].driver_id;
+					entry.mipmap_offset = mipmap_offset + (tight_mip_size / d) * z;
+					RDD::BufferTextureCopyRegion &copy_region = entry.copy;
 					copy_region.buffer_offset = block_write_offset;
 					copy_region.row_pitch = region_pitch;
 					copy_region.texture_subresource.aspect = tex->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
@@ -2938,10 +3144,7 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 					copy_region.texture_subresource.layer = p_layer;
 					copy_region.texture_offset = Vector3i(x, y, z);
 					copy_region.texture_region_size = Vector3i(region_logic_w, region_logic_h, 1);
-					frames[frame].download_texture_staging_buffers.push_back(download_staging_buffers.blocks[download_staging_buffers.current].driver_id);
-					frames[frame].download_buffer_texture_copy_regions.push_back(copy_region);
-					frames[frame].download_texture_mipmap_offsets.push_back(mipmap_offset + (tight_mip_size / d) * z);
-					get_data_request.frame_local_count++;
+					get_data_request.regions.push_back(entry);
 
 					download_staging_buffers.blocks.write[download_staging_buffers.current].fill_amount = block_write_offset + block_write_amount;
 				}
@@ -2953,15 +3156,10 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 		logic_h = MAX(1u, logic_h >> 1);
 	}
 
-	if (get_data_request.frame_local_count > 0) {
-		for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-			uint32_t local_index = get_data_request.frame_local_index + i;
-			draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, frames[frame].download_texture_staging_buffers[local_index], frames[frame].download_buffer_texture_copy_regions[local_index]);
-		}
-
-		frames[frame].download_texture_get_data_requests.push_back(get_data_request);
-	}
-
+	ERR_FAIL_COND_V(get_data_request.regions.is_empty(), ERR_INVALID_PARAMETER);
+	submit_regions();
+	get_data_request.ticket.admit(this, get_data_request.size);
+	frames[frame].download_texture_get_data_requests.push_back(std::move(get_data_request));
 	return OK;
 }
 
@@ -5510,6 +5708,8 @@ Error RenderingDevice::screen_create(DisplayServerEnums::WindowID p_screen) {
 
 Error RenderingDevice::screen_prepare_for_drawing(DisplayServerEnums::WindowID p_screen) {
 	_THREAD_SAFE_METHOD_
+	// A swap chain flush must not reopen a frame from a shutdown callback.
+	ERR_FAIL_COND_V(Thread::get_caller_id() == render_thread_id && draining_downloads, ERR_UNAVAILABLE);
 
 	// After submitting work, acquire the swapchain image(s).
 	HashMap<DisplayServerEnums::WindowID, RDD::SwapChainID>::ConstIterator it = screen_swap_chains.find(p_screen);
@@ -5623,6 +5823,8 @@ bool RenderingDevice::screen_get_hdr_output_supported(DisplayServerEnums::Window
 
 Error RenderingDevice::screen_free(DisplayServerEnums::WindowID p_screen) {
 	_THREAD_SAFE_METHOD_
+	// A swap chain flush must not reopen a frame from a shutdown callback.
+	ERR_FAIL_COND_V(Thread::get_caller_id() == render_thread_id && draining_downloads, ERR_UNAVAILABLE);
 
 	HashMap<DisplayServerEnums::WindowID, RDD::SwapChainID>::ConstIterator it = screen_swap_chains.find(p_screen);
 	ERR_FAIL_COND_V_MSG(it == screen_swap_chains.end(), FAILED, "Screen was never created.");
@@ -8128,8 +8330,48 @@ RenderingDevice::DriverWorkarounds RenderingDevice::get_driver_workarounds() con
 	return driver->get_driver_workarounds();
 }
 
+void RenderingDevice::_dispatch_downloads(bool p_draining) {
+	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND(dispatching_downloads || (!p_draining && (draining_downloads || local_device_processing)));
+	if (pending_download_bytes == 0) {
+		return;
+	}
+
+	// Detach the entire confirmed batch before invoking any user code. Each
+	// frame queue has a ready prefix and possibly an unsubmitted suffix.
+	LocalVector<DownloadResult> results;
+	auto detach_ready = [&](auto &p_queue) {
+		if (p_queue.is_empty() || !p_queue[0].ready) {
+			return;
+		}
+		auto requests = std::move(p_queue);
+		for (auto &request : requests) {
+			if (!request.ready) {
+				p_queue.push_back(std::move(request));
+				continue;
+			}
+			results.push_back({ std::move(request.callback), std::move(request.data), request.size });
+			request.ticket.disarm();
+		}
+	};
+	for (Frame &pending : frames) {
+		detach_ready(pending.download_buffer_get_data_requests);
+		detach_ready(pending.download_texture_get_data_requests);
+	}
+
+	dispatching_downloads = true;
+	for (DownloadResult &result : results) {
+		pending_download_bytes -= result.requested_size;
+		downloads_dispatched++;
+		result.callback.call(result.data);
+		result.data.clear();
+	}
+	dispatching_downloads = false;
+}
+
 void RenderingDevice::swap_buffers(bool p_present) {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 
 	GodotProfileZoneGroupedFirst(_profile_zone, "_end_frame");
 	_end_frame();
@@ -8140,12 +8382,19 @@ void RenderingDevice::swap_buffers(bool p_present) {
 	// Advance to the next frame and begin recording again.
 	frame = (frame + 1) % frames.size();
 
+	// The frame-start routine also runs for internal staging flushes. Only
+	// this public boundary may dispatch results, after recording has resumed.
+	struct DispatchOnExit {
+		RenderingDevice *device;
+		~DispatchOnExit() { device->_dispatch_downloads(); }
+	} dispatch{ this };
 	GodotProfileZoneGrouped(_profile_zone, "_begin_frame");
 	_begin_frame(true);
 }
 
 void RenderingDevice::submit() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 	ERR_FAIL_COND_MSG(is_main_instance, "Only local devices can submit and sync.");
 	ERR_FAIL_COND_MSG(local_device_processing, "device already submitted, call sync to wait until done.");
 
@@ -8156,11 +8405,13 @@ void RenderingDevice::submit() {
 
 void RenderingDevice::sync() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot advance frames inside a download callback.");
 	ERR_FAIL_COND_MSG(is_main_instance, "Only local devices can submit and sync.");
 	ERR_FAIL_COND_MSG(!local_device_processing, "sync can only be called after a submit");
 
 	_begin_frame(true);
 	local_device_processing = false;
+	_dispatch_downloads();
 }
 
 void RenderingDevice::_free_pending_resources(int p_frame) {
@@ -8484,82 +8735,26 @@ void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 		driver->fence_wait(frames[p_frame].fence);
 		frames[p_frame].fence_signaled = false;
 
-		// Flush any pending requests for asynchronous buffer downloads.
-		if (!frames[p_frame].download_buffer_get_data_requests.is_empty()) {
-			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous buffer downloads");
-			for (uint32_t i = 0; i < frames[p_frame].download_buffer_get_data_requests.size(); i++) {
-				const BufferGetDataRequest &request = frames[p_frame].download_buffer_get_data_requests[i];
-				packed_byte_array.resize(request.size);
-
-				uint32_t array_offset = 0;
-				for (uint32_t j = 0; j < request.frame_local_count; j++) {
-					uint32_t local_index = request.frame_local_index + j;
-					const RDD::BufferCopyRegion &region = frames[p_frame].download_buffer_copy_regions[local_index];
-					uint8_t *buffer_data = driver->buffer_map(frames[p_frame].download_buffer_staging_buffers[local_index]);
-					memcpy(&packed_byte_array.write[array_offset], &buffer_data[region.dst_offset], region.size);
-					driver->buffer_unmap(frames[p_frame].download_buffer_staging_buffers[local_index]);
-					array_offset += region.size;
+		// Collect bytes before staging reuse. Keep ownership on the frame until
+		// a public boundary, even across repeated internal flushes of this slot.
+		Frame &completed = frames[p_frame];
+		for (BufferGetDataRequest &request : completed.download_buffer_get_data_requests) {
+			if (!request.ready) {
+				if (_buffer_read_downloaded_regions(request) != OK) {
+					request.data = packed_byte_array;
 				}
-
-				request.callback.call(packed_byte_array);
+				request.regions.clear();
+				request.ready = true;
 			}
-
-			frames[p_frame].download_buffer_staging_buffers.clear();
-			frames[p_frame].download_buffer_copy_regions.clear();
-			frames[p_frame].download_buffer_get_data_requests.clear();
 		}
-
-		// Flush any pending requests for asynchronous texture downloads.
-		if (!frames[p_frame].download_texture_get_data_requests.is_empty()) {
-			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous texture downloads");
-			for (uint32_t i = 0; i < frames[p_frame].download_texture_get_data_requests.size(); i++) {
-				const TextureGetDataRequest &request = frames[p_frame].download_texture_get_data_requests[i];
-				uint32_t texture_size = get_image_format_required_size(request.format, request.width, request.height, request.depth, request.mipmaps);
-				packed_byte_array.resize(texture_size);
-
-				// Find the block size of the texture's format.
-				uint32_t block_w = 0;
-				uint32_t block_h = 0;
-				get_compressed_image_format_block_dimensions(request.format, block_w, block_h);
-
-				uint32_t block_size = get_compressed_image_format_block_byte_size(request.format);
-				uint32_t pixel_size = get_image_format_pixel_size(request.format);
-				uint32_t region_size = texture_download_region_size_px;
-
-				for (uint32_t j = 0; j < request.frame_local_count; j++) {
-					uint32_t local_index = request.frame_local_index + j;
-					const RDD::BufferTextureCopyRegion &region = frames[p_frame].download_buffer_texture_copy_regions[local_index];
-					uint32_t w = STEPIFY(request.width >> region.texture_subresource.mipmap, block_w);
-					uint32_t h = STEPIFY(request.height >> region.texture_subresource.mipmap, block_h);
-					uint32_t region_w = MIN(region_size, w - region.texture_offset.x);
-					uint32_t region_h = MIN(region_size, h - region.texture_offset.y);
-
-					uint8_t *buffer_data = driver->buffer_map(frames[p_frame].download_texture_staging_buffers[local_index]);
-					const uint8_t *read_ptr = buffer_data + region.buffer_offset;
-					uint8_t *write_ptr = packed_byte_array.ptrw() + frames[p_frame].download_texture_mipmap_offsets[local_index];
-					uint32_t unit_size = pixel_size;
-					if (block_w != 1 || block_h != 1) {
-						unit_size = block_size;
-					}
-
-					write_ptr += ((region.texture_offset.y / block_h) * (w / block_w) + (region.texture_offset.x / block_w)) * unit_size;
-					for (uint32_t y = region_h / block_h; y > 0; y--) {
-						memcpy(write_ptr, read_ptr, (region_w / block_w) * unit_size);
-						write_ptr += (w / block_w) * unit_size;
-						read_ptr += region.row_pitch;
-					}
-
-					driver->buffer_unmap(frames[p_frame].download_texture_staging_buffers[local_index]);
+		for (TextureGetDataRequest &request : completed.download_texture_get_data_requests) {
+			if (!request.ready) {
+				if (_texture_read_downloaded_regions(request) != OK) {
+					request.data = packed_byte_array;
 				}
-
-				request.callback.call(packed_byte_array);
+				request.regions.clear();
+				request.ready = true;
 			}
-
-			GodotProfileZoneGrouped(_profile_zone, "clear buffers");
-			frames[p_frame].download_texture_staging_buffers.clear();
-			frames[p_frame].download_buffer_texture_copy_regions.clear();
-			frames[p_frame].download_texture_mipmap_offsets.clear();
-			frames[p_frame].download_texture_get_data_requests.clear();
 		}
 	}
 }
@@ -9132,11 +9327,23 @@ uint64_t RenderingDevice::limit_get(Limit p_limit) const {
 
 void RenderingDevice::finalize() {
 	ERR_RENDER_THREAD_GUARD();
+	ERR_FAIL_COND_MSG(dispatching_downloads, "Cannot finalize the device inside a download callback.");
+	if (draining_downloads) {
+		return;
+	}
+	draining_downloads = true;
 
-	if (!frames.is_empty()) {
+	if (local_device_processing) {
+		// submit() already closed the local frame. Do not submit it again
+		// or open a replacement frame during teardown. A failed wait latches
+		// the device stop, checked before entering the drain.
+		_stall_for_previous_frames();
+		ERR_RENDER_THREAD_GUARD();
+	} else if (!frames.is_empty()) {
 		// Wait for all frames to have finished rendering.
 		_flush_and_stall_for_all_frames(false);
 	}
+	_dispatch_downloads(true);
 
 	// Wait for transfer workers to finish.
 	_submit_transfer_workers();
