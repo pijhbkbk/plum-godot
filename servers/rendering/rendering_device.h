@@ -92,6 +92,18 @@ private:
 	// a late completion can no longer make this device safe for reuse.
 	std::atomic<bool> submission_failed{ false };
 	Error _check_submission(Error p_result);
+	// The stop bit rejects work immediately. CPU ownership can outlive the
+	// failed call, including a rejected or already running queue handoff.
+	enum class SubmissionCleanup : uint8_t {
+		IDLE,
+		PENDING,
+		QUEUED,
+		RUNNING,
+		COMPLETE,
+	};
+	std::atomic<SubmissionCleanup> submission_cleanup{ SubmissionCleanup::IDLE };
+	friend class RenderingDeviceSubmissionCleanupTest;
+	static void _enqueue_submission_cleanup(ObjectID p_id, bool p_render_thread);
 	void _request_submission_cleanup();
 	void _finish_submission_failure();
 	static void _finish_submission_failure_by_id(ObjectID p_id);
@@ -1967,6 +1979,12 @@ public:
 public:
 	Error initialize(RenderingContextDriver *p_context, DisplayServerEnums::WindowID p_main_window = DisplayServerEnums::INVALID_WINDOW_ID);
 	void finalize();
+
+	// Called at the server synchronization boundary, independent of draw().
+	static void process_pending_submission_cleanups(bool p_render_thread);
+	// A caller-managed local device with no event loop must be serviced by
+	// its owner after a worker failure, or closed on that thread.
+	void poll_submission_cleanup();
 
 	// A copy queue or another device can stop the backend between frame submissions.
 	bool is_submission_failed() const { return submission_failed.load() || (driver && driver->is_submission_stopped()); }

@@ -438,6 +438,9 @@ void RenderingServerDefault::_thread_loop() {
 	while (!exit) {
 		WorkerThreadPool::get_singleton()->yield();
 		command_queue.flush_all();
+#ifdef RD_ENABLED
+		RenderingDevice::process_pending_submission_cleanups(true);
+#endif
 	}
 
 	DisplayServer::get_singleton()->release_rendering_thread();
@@ -458,6 +461,13 @@ void RenderingServerDefault::sync() {
 	} else {
 		command_queue.flush_all(); // Flush all pending from other threads.
 	}
+#ifdef RD_ENABLED
+	// Main::iteration calls sync before deciding whether to draw. A saturated
+	// main message queue must not strand CPU references on a stopped device.
+	if (Thread::is_main_thread()) {
+		RenderingDevice::process_pending_submission_cleanups(false);
+	}
+#endif
 }
 
 void RenderingServerDefault::draw(bool p_present, double frame_step) {

@@ -7616,6 +7616,47 @@ Error RenderingDevice::_end_transfer_worker(TransferWorker *p_transfer_worker) {
 	return _check_submission(error);
 }
 
+// This fallback carries only weak IDs, never references to user callbacks.
+// A stopped device can register at most once. Successful main-queue posts
+// need no fallback slot, and idle maintenance requires just an atomic load.
+struct SubmissionCleanupQueue {
+	BinaryMutex mutex;
+	LocalVector<ObjectID> pending;
+	std::atomic<bool> has_work{ false };
+};
+
+static SubmissionCleanupQueue submission_cleanup_queues[2];
+
+void RenderingDevice::_enqueue_submission_cleanup(ObjectID p_id, bool p_render_thread) {
+	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_render_thread ? 1 : 0];
+	MutexLock lock(queue.mutex);
+	queue.pending.push_back(p_id);
+	queue.has_work.store(true);
+}
+
+void RenderingDevice::process_pending_submission_cleanups(bool p_render_thread) {
+	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_render_thread ? 1 : 0];
+	if (!queue.has_work.load()) {
+		return;
+	}
+
+	LocalVector<ObjectID> pending;
+	{
+		MutexLock lock(queue.mutex);
+		pending = std::move(queue.pending);
+		queue.has_work.store(false);
+	}
+
+	for (const ObjectID &id : pending) {
+		_finish_submission_failure_by_id(id);
+	}
+}
+
+void RenderingDevice::poll_submission_cleanup() {
+	ERR_FAIL_COND_MSG(render_thread_id != Thread::get_caller_id(), ERR_RENDER_THREAD_MSG);
+	_finish_submission_failure();
+}
+
 void RenderingDevice::_finish_submission_failure_by_id(ObjectID p_id) {
 	RenderingDevice *rd = ObjectDB::get_instance<RenderingDevice>(p_id);
 	if (rd && rd->render_thread_id == Thread::get_caller_id()) {
@@ -7624,19 +7665,38 @@ void RenderingDevice::_finish_submission_failure_by_id(ObjectID p_id) {
 }
 
 void RenderingDevice::_request_submission_cleanup() {
-	// The owner unwinds its SubmissionScope synchronously. A failing worker
-	// must not drop Callables itself or enter an inline rendering callback.
+	SubmissionCleanup expected = SubmissionCleanup::IDLE;
+	if (!submission_cleanup.compare_exchange_strong(expected, SubmissionCleanup::PENDING)) {
+		return;
+	}
+	// If the owner is in an API scope it will settle after releasing its locks.
 	if (Thread::get_caller_id() == render_thread_id && submission_scope_depth != 0) {
 		return;
 	}
-	const Callable finish = callable_mp_static(&RenderingDevice::_finish_submission_failure_by_id).bind(get_instance_id());
+
+	const ObjectID id = get_instance_id();
+	const Callable finish = callable_mp_static(&RenderingDevice::_finish_submission_failure_by_id).bind(id);
 	if (render_thread_id == Thread::get_main_id()) {
-		if (MessageQueue::get_main_singleton()) {
-			MessageQueue::get_main_singleton()->push_callable(finish);
+		CallQueue *queue = MessageQueue::get_main_singleton();
+		if (!queue || queue->push_callable(finish) != OK) {
+			// Do not depend on a second error or retry the same full queue.
+			_enqueue_submission_cleanup(id, false);
+			return;
 		}
-	} else if (is_main_instance && RS::get_singleton() && !RS::get_singleton()->is_on_render_thread()) {
+	} else if (is_main_instance) {
+		// The server push has no receipt. Register before waking the pump.
+		_enqueue_submission_cleanup(id, true);
+		if (!RS::get_singleton() || RS::get_singleton()->is_on_render_thread()) {
+			return;
+		}
 		RS::get_singleton()->call_on_render_thread(finish);
+	} else {
+		return; // Explicit poll or finalize by a caller-managed local owner.
 	}
+
+	// The owner may have completed before the scheduling call returned.
+	expected = SubmissionCleanup::PENDING;
+	submission_cleanup.compare_exchange_strong(expected, SubmissionCleanup::QUEUED);
 }
 
 void RenderingDevice::_finish_submission_failure() {
@@ -7644,15 +7704,31 @@ void RenderingDevice::_finish_submission_failure() {
 	if (submission_scope_depth != 0 || !is_submission_failed()) {
 		return;
 	}
-	// Clearing the original frame queues discards only CPU ownership. No
-	// driver objects, barriers, staging regions or fences are retired here.
+	const SubmissionCleanup state = submission_cleanup.load();
+	if (state == SubmissionCleanup::RUNNING || state == SubmissionCleanup::COMPLETE) {
+		return;
+	}
+
+	// Only the owner enters RUNNING. Detach all queues before releasing any
+	// Callable: its destructor may reenter the device. The active dispatch
+	// batch belongs to its outer scope. Do not retire GPU objects here.
+	submission_cleanup.store(SubmissionCleanup::RUNNING);
 	frame_recording = false;
 	submission_scope_depth++;
-	for (Frame &pending : frames) {
-		pending.download_buffer_get_data_requests.clear();
-		pending.download_texture_get_data_requests.clear();
+	{
+		struct RetiredRequests {
+			LocalVector<BufferGetDataRequest> buffers;
+			LocalVector<TextureGetDataRequest> textures;
+		};
+		LocalVector<RetiredRequests> retired;
+		retired.resize(frames.size());
+		for (uint32_t i = 0; i < frames.size(); i++) {
+			retired[i].buffers = std::move(frames[i].download_buffer_get_data_requests);
+			retired[i].textures = std::move(frames[i].download_texture_get_data_requests);
+		}
 	}
 	submission_scope_depth--;
+	submission_cleanup.store(SubmissionCleanup::COMPLETE);
 }
 
 Error RenderingDevice::_check_submission(Error p_result) {
