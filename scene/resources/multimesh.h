@@ -31,6 +31,7 @@
 #pragma once
 
 #include "scene/resources/mesh.h"
+#include "servers/rendering/rendering_server.h"
 #include "servers/rendering/rendering_server_enums.h"
 
 class MultiMesh : public Resource {
@@ -49,14 +50,12 @@ public:
 	};
 
 private:
-	Ref<Mesh> mesh;
+	Ref<RenderingServer::MultimeshUpdate::State> state;
 	RID multimesh;
 	TransformFormat transform_format = TRANSFORM_2D;
 	AABB custom_aabb;
 	bool use_colors = false;
 	bool use_custom_data = false;
-	int instance_count = 0;
-	int visible_instance_count = -1;
 	PhysicsInterpolationQuality _physics_interpolation_quality = INTERP_QUALITY_FAST;
 
 protected:

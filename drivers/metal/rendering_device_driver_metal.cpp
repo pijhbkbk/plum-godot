@@ -57,6 +57,8 @@
 #include "core/string/ustring.h"
 #include "core/templates/hash_map.h"
 #include "drivers/apple/foundation_helpers.h"
+#include "drivers/metal/metal_fence.h"
+#include "drivers/metal/metal_texture_readback.h"
 #include "drivers/metal/pixel_formats.h"
 #include "drivers/metal/rendering_context_driver_metal.h"
 #include "drivers/metal/rendering_shader_container_metal.h"
@@ -628,60 +630,43 @@ Vector<uint8_t> RenderingDeviceDriverMetal::texture_get_data(TextureID p_texture
 	MTL::Texture *obj = tex_info->texture.get();
 	ERR_FAIL_COND_V_MSG(obj->storageMode() != MTL::StorageModeShared, Vector<uint8_t>(), "Texture must be created with TEXTURE_USAGE_CPU_READ_BIT set.");
 
+	const MTL::TextureType type = obj->textureType();
+	const bool cube = type == MTL::TextureTypeCube || type == MTL::TextureTypeCubeArray;
+	ERR_FAIL_COND_V((cube ? p_layer / 6 : p_layer) >= obj->arrayLength(), Vector<uint8_t>());
+	ERR_FAIL_COND_V_MSG(obj->sampleCount() != 1, Vector<uint8_t>(), "Resolve multisample textures before CPU readback.");
+	ERR_FAIL_COND_V(obj->width() > UINT32_MAX || obj->height() > UINT32_MAX || obj->depth() > UINT32_MAX || obj->mipmapLevelCount() > 32, Vector<uint8_t>());
+
+	const DataFormat format = pixel_formats->getDataFormat(obj->pixelFormat());
+	// Combined depth/stencil formats may have a different physical stride (e.g. 8 vs 5 bytes).
+	ERR_FAIL_COND_V_MSG(format == DATA_FORMAT_MAX || (format_has_depth(format) && format_has_stencil(format)), Vector<uint8_t>(), "Unsupported CPU readback format.");
+	const Extent2D block = pixel_formats->getBlockTexelSize(format);
+	const uint32_t levels = obj->mipmapLevelCount();
+	MetalTextureReadback layout;
+	ERR_FAIL_COND_V_MSG(!layout.init(obj->width(), obj->height(), obj->depth(), levels, block.width, block.height, pixel_formats->getBytesPerBlock(format)), Vector<uint8_t>(), "Invalid or oversized CPU readback layout.");
+
 	MTL::Buffer *buf = obj->buffer();
-	if (buf) {
-		ERR_FAIL_COND_V_MSG(p_layer > 0, Vector<uint8_t>(), "A linear texture has a single layer.");
-		ERR_FAIL_COND_V_MSG(obj->mipmapLevelCount() > 1, Vector<uint8_t>(), "A linear texture has a single mipmap level.");
-		Vector<uint8_t> image_data;
-		image_data.resize_uninitialized(buf->length());
-		memcpy(image_data.ptrw(), buf->contents(), buf->length());
-		return image_data;
-	}
-
-	DataFormat tex_format = pixel_formats->getDataFormat(obj->pixelFormat());
-	uint32_t tex_w = obj->width();
-	uint32_t tex_h = obj->height();
-	uint32_t tex_d = obj->depth();
-	uint32_t tex_mipmaps = obj->mipmapLevelCount();
-
-	// Must iteratively copy the texture data to a buffer.
-
-	uint32_t tight_mip_size = get_image_format_required_size(tex_format, tex_w, tex_h, tex_d, tex_mipmaps);
+	ERR_FAIL_COND_V_MSG(buf && (p_layer != 0 || levels != 1 || obj->depth() != 1 || block.width != 1 || block.height != 1), Vector<uint8_t>(), "Linear readback requires one uncompressed 2D image.");
 
 	Vector<uint8_t> image_data;
-	image_data.resize(tight_mip_size);
-
-	uint32_t pixel_size = get_image_format_pixel_size(tex_format);
-	uint32_t blockw = 0, blockh = 0;
-	get_compressed_image_format_block_dimensions(tex_format, blockw, blockh);
-
-	uint8_t *dest_ptr = image_data.ptrw();
-
-	for (uint32_t mm_i = 0; mm_i < tex_mipmaps; mm_i++) {
-		uint32_t bw = STEPIFY(tex_w, blockw);
-		uint32_t bh = STEPIFY(tex_h, blockh);
-
-		uint32_t bytes_per_row = get_compressed_image_format_pixels_shifted(tex_format, bw * pixel_size);
-		uint32_t bytes_per_img = bytes_per_row * bh;
-		uint32_t mip_size = bytes_per_img * tex_d;
-
-		obj->getBytes(dest_ptr, bytes_per_row, bytes_per_img, MTL::Region(0, 0, 0, bw, bh, tex_d), mm_i, p_layer);
-
-		dest_ptr += mip_size;
-
-		// Next mipmap level.
-		tex_w = MAX(blockw, tex_w >> 1);
-		tex_h = MAX(blockh, tex_h >> 1);
-		tex_d = MAX(1u, tex_d >> 1);
+	ERR_FAIL_COND_V(image_data.resize_uninitialized(layout.size) != OK, Vector<uint8_t>());
+	uint8_t *dest = image_data.ptrw();
+	if (buf) {
+		ERR_FAIL_COND_V_MSG(!layout.copy_linear(static_cast<const uint8_t *>(buf->contents()), buf->length(), obj->bufferOffset(), obj->bufferBytesPerRow(), dest, image_data.size()), Vector<uint8_t>(), "Invalid linear texture backing layout.");
+	} else {
+		const bool is_1d = type == MTL::TextureType1D || type == MTL::TextureType1DArray;
+		for (uint32_t i = 0; i < levels; i++) {
+			const MetalTextureReadback::Mip &mip = layout.mips[i];
+			obj->getBytes(dest + mip.offset, is_1d ? 0 : mip.row_bytes, mip.image_bytes, MTL::Region(0, 0, 0, mip.width, mip.height, mip.depth), i, p_layer);
+		}
 	}
-
-	// Ensure that the destination pointer is at the end of the image data.
-	DEV_ASSERT(dest_ptr - image_data.ptr() == image_data.size());
 
 	return image_data;
 }
 
 BitField<RDD::TextureUsageBits> RenderingDeviceDriverMetal::texture_get_usages_supported_by_format(DataFormat p_format, bool p_cpu_readable) {
+	if (p_cpu_readable && format_has_depth(p_format) && format_has_stencil(p_format)) {
+		return 0;
+	}
 	PixelFormats &pf = *pixel_formats;
 	if (pf.getMTLPixelFormat(p_format) == MTL::PixelFormatInvalid) {
 		return 0;
@@ -930,7 +915,9 @@ RDD::CommandQueueFamilyID RenderingDeviceDriverMetal::command_queue_family_get(B
 #pragma mark - Command Buffers
 
 bool RenderingDeviceDriverMetal::command_buffer_begin(CommandBufferID p_cmd_buffer) {
+	ERR_FAIL_COND_V(is_stopped(), false);
 	MDCommandBufferBase *obj = (MDCommandBufferBase *)(p_cmd_buffer.id);
+	ERR_FAIL_NULL_V(obj, false);
 	obj->begin();
 	return true;
 }
@@ -939,9 +926,17 @@ bool RenderingDeviceDriverMetal::command_buffer_begin_secondary(CommandBufferID 
 	ERR_FAIL_V_MSG(false, "not implemented");
 }
 
-void RenderingDeviceDriverMetal::command_buffer_end(CommandBufferID p_cmd_buffer) {
+Error RenderingDeviceDriverMetal::command_buffer_end(CommandBufferID p_cmd_buffer) {
 	MDCommandBufferBase *obj = (MDCommandBufferBase *)(p_cmd_buffer.id);
+	ERR_FAIL_NULL_V(obj, ERR_INVALID_PARAMETER);
 	obj->end();
+	// Only synchronous allocation and encoding failures are known here.
+	// Submission and GPU completion still belong to the fence generation.
+	if (obj->has_recording_failed()) {
+		stopped.store(true);
+		return ERR_CANT_CREATE;
+	}
+	return OK;
 }
 
 void RenderingDeviceDriverMetal::command_buffer_execute_secondary(CommandBufferID p_cmd_buffer, VectorView<CommandBufferID> p_secondary_cmd_buffers) {
@@ -1356,6 +1351,7 @@ void RenderingDeviceDriverMetal::shader_destroy_modules(ShaderID p_shader) {
 /*********************/
 
 RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<BoundUniform> p_uniforms, ShaderID p_shader, uint32_t p_set_index, int p_linear_pool_index) {
+	ERR_FAIL_COND_V(is_stopped(), UniformSetID());
 	//p_linear_pool_index = -1; // TODO:? Linear pools not implemented or not supported by API backend.
 
 	MDShader *shader = (MDShader *)(p_shader.id);
@@ -1509,6 +1505,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 			set->arg_buffer.buffer->setLabel(NS::String::string(label, NS::UTF8StringEncoding));
 #endif
 			_copy_queue_copy_to_buffer(arg_buffer_data, set->arg_buffer.buffer.get());
+			ERR_FAIL_COND_V(is_stopped(), UniformSetID());
 		} else {
 			// Store the arg buffer data for dynamic uniform sets.
 			// It will be copied and updated at bind time.
@@ -2601,13 +2598,26 @@ uint64_t RenderingDeviceDriverMetal::get_resource_native_handle(DriverResource p
 	}
 }
 
+void RenderingDeviceDriverMetal::_track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb) {
+	const std::shared_ptr<MTL3::MetalFence::Submission> submission = p_fence.track();
+	p_cb->addCompletedHandler(^(MTL::CommandBuffer *p_completed) {
+		NS::Error *error = p_completed->error();
+		submission->complete(!error && p_completed->status() == MTL::CommandBufferStatusCompleted, error ? int64_t(error->code()) : 0);
+	});
+}
+
 void RenderingDeviceDriverMetal::_copy_queue_copy_to_buffer(Span<uint8_t> p_src_data, MTL::Buffer *p_dst_buffer, uint64_t p_dst_offset) {
 	MutexLock lock(copy_queue_mutex);
 	if (_copy_queue_buffer_available() < p_src_data.size()) {
 		_copy_queue_flush();
 	}
 
+	ERR_FAIL_COND(is_stopped());
 	MTL::BlitCommandEncoder *blit_encoder = _copy_queue_blit_encoder();
+	if (!blit_encoder) {
+		stopped.store(true);
+		ERR_FAIL_MSG("Metal copy command allocation failed.");
+	}
 
 	memcpy(_copy_queue_buffer_ptr(), p_src_data.ptr(), p_src_data.size());
 
@@ -2617,14 +2627,24 @@ void RenderingDeviceDriverMetal::_copy_queue_copy_to_buffer(Span<uint8_t> p_src_
 }
 
 void RenderingDeviceDriverMetal::_copy_queue_flush() {
-	if (!copy_queue_blit_encoder) {
+	if (!copy_queue_blit_encoder || is_stopped()) {
 		return;
 	}
 
+	MTL3::MetalFence fence;
+	ERR_FAIL_COND(fence.begin() != OK);
 	copy_queue_blit_encoder.get()->endEncoding();
 	copy_queue_blit_encoder.reset();
+	_track(fence, copy_queue_command_buffer.get());
 	copy_queue_command_buffer.get()->commit();
-	copy_queue_command_buffer.get()->waitUntilCompleted();
+	fence.seal();
+	const Error result = fence.wait();
+	if (result != OK) {
+		// Keep the command and scratch buffer intact. The dependent frame
+		// cannot be submitted once this latch has been set.
+		stopped.store(true);
+		ERR_FAIL_MSG(vformat("Metal copy queue stopped after error %d.", int(result)));
+	}
 	copy_queue_command_buffer.reset();
 	copy_queue_buffer_offset = 0;
 }

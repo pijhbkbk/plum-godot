@@ -36,6 +36,7 @@ TEST_FORCE_LINK(test_arraymesh)
 
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/mesh.h"
+#include "scene/resources/multimesh.h"
 #include "servers/rendering/rendering_server.h"
 
 namespace TestArrayMesh {
@@ -444,6 +445,39 @@ TEST_CASE("[SceneTree][ArrayMesh] Get/Set mesh metadata and actions") {
 		ERR_PRINT_ON
 		CHECK(mesh->get_surface_count() == 2);
 	}
+}
+
+TEST_CASE("[SceneTree][MultiMesh] Failed resizing preserves the last applied allocation") {
+	Ref<MultiMesh> multimesh;
+	multimesh.instantiate();
+	Ref<ArrayMesh> mesh;
+	mesh.instantiate();
+	RenderingServer *rs = RenderingServer::get_singleton();
+	const RID rid = multimesh->get_rid();
+	multimesh->set_mesh(mesh);
+	multimesh->set_instance_count(3);
+	multimesh->set_visible_instance_count(2);
+	REQUIRE(rs->multimesh_get_instance_count(rid) == 3);
+	REQUIRE(multimesh->get_instance_count() == 3);
+
+	// A size that cannot fit the byte count, even for a 2D transform.
+	ERR_PRINT_OFF
+	multimesh->set_instance_count(INT32_MAX);
+	const int stored = rs->multimesh_get_instance_count(rid);
+	ERR_PRINT_ON
+	CHECK(stored == 3);
+	CHECK(multimesh->get_instance_count() == stored);
+	CHECK(multimesh->get_visible_instance_count() == 2);
+	CHECK(multimesh->get_mesh().ptr() == mesh.ptr());
+	CHECK(rs->multimesh_get_mesh(rid) == mesh->get_rid());
+
+	multimesh->set_instance_count(1);
+	multimesh->set_mesh(Ref<Mesh>());
+	CHECK(rs->multimesh_get_instance_count(rid) == 1);
+	CHECK(multimesh->get_instance_count() == 1);
+	CHECK(multimesh->get_visible_instance_count() == 1);
+	CHECK(multimesh->get_mesh().is_null());
+	CHECK(rs->multimesh_get_mesh(rid).is_null());
 }
 
 } // namespace TestArrayMesh

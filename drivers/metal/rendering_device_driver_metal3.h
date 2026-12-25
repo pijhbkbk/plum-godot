@@ -43,14 +43,7 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) RenderingDeviceDriverMet
 
 	NS::SharedPtr<MTL::CommandQueue> device_queue;
 
-	struct Fence {
-		NS::SharedPtr<MTL::SharedEvent> event;
-		uint64_t value = 0;
-		Fence(NS::SharedPtr<MTL::SharedEvent> p_event) :
-				event(p_event) {}
-		void signal(MTL::CommandBuffer *p_cb);
-		Error wait(uint32_t p_timeout_ms);
-	};
+	using Fence = MetalFence;
 
 	struct Semaphore {
 		NS::SharedPtr<MTL::Event> event;
@@ -67,7 +60,6 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) RenderingDeviceDriverMet
 	// Orders each timestamp encoder after the previous one, across command buffers.
 	NS::SharedPtr<MTL::Fence> timestamp_fence;
 
-	Error _execute_and_present_barriers(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_semaphores, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_semaphores, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains);
 	Error _execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_semaphores, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_semaphores, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains);
 
 protected:
@@ -80,6 +72,8 @@ protected:
 public:
 	Error initialize(uint32_t p_device_index, uint32_t p_frame_count) override;
 
+	bool requires_verified_submission() const override { return true; }
+	bool is_submission_stopped() const override { return is_stopped(); }
 	FenceID fence_create() override;
 	Error fence_wait(FenceID p_fence) override;
 	void fence_free(FenceID p_fence) override;

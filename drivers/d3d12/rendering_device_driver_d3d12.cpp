@@ -2562,13 +2562,17 @@ RDD::FenceID RenderingDeviceDriverD3D12::fence_create() {
 
 Error RenderingDeviceDriverD3D12::fence_wait(FenceID p_fence) {
 	FenceInfo *fence = (FenceInfo *)(p_fence.id);
-	fence->d3d_fence->SetEventOnCompletion(fence->fence_value, fence->event_handle);
+	ERR_FAIL_COND_V(FAILED(fence->d3d_fence->SetEventOnCompletion(fence->fence_value, fence->event_handle)), FAILED);
 	DWORD res = WaitForSingleObjectEx(fence->event_handle, INFINITE, FALSE);
 #ifdef PIX_ENABLED
 	PIXNotifyWakeFromFenceSignal(fence->event_handle);
 #endif
 
-	return (res == WAIT_FAILED) ? FAILED : OK;
+	ERR_FAIL_COND_V(res != WAIT_OBJECT_0, FAILED);
+	// Device removal sets all fences to UINT64_MAX, waking outstanding waits.
+	const uint64_t completed = fence->d3d_fence->GetCompletedValue();
+	ERR_FAIL_COND_V(completed == UINT64_MAX || completed < fence->fence_value, FAILED);
+	return OK;
 }
 
 void RenderingDeviceDriverD3D12::fence_free(FenceID p_fence) {
@@ -2638,7 +2642,7 @@ Error RenderingDeviceDriverD3D12::command_queue_execute_and_present(CommandQueue
 	CommandQueueInfo *command_queue = (CommandQueueInfo *)(p_cmd_queue.id);
 	for (uint32_t i = 0; i < p_wait_semaphores.size(); i++) {
 		const SemaphoreInfo *semaphore = (const SemaphoreInfo *)(p_wait_semaphores[i].id);
-		command_queue->d3d_queue->Wait(semaphore->d3d_fence.Get(), semaphore->fence_value);
+		ERR_FAIL_COND_V(FAILED(command_queue->d3d_queue->Wait(semaphore->d3d_fence.Get(), semaphore->fence_value)), FAILED);
 	}
 
 	if (p_cmd_buffers.size() > 0) {
@@ -2654,13 +2658,13 @@ Error RenderingDeviceDriverD3D12::command_queue_execute_and_present(CommandQueue
 		for (uint32_t i = 0; i < p_cmd_semaphores.size(); i++) {
 			SemaphoreInfo *semaphore = (SemaphoreInfo *)(p_cmd_semaphores[i].id);
 			semaphore->fence_value++;
-			command_queue->d3d_queue->Signal(semaphore->d3d_fence.Get(), semaphore->fence_value);
+			ERR_FAIL_COND_V(FAILED(command_queue->d3d_queue->Signal(semaphore->d3d_fence.Get(), semaphore->fence_value)), FAILED);
 		}
 
 		if (p_cmd_fence) {
 			FenceInfo *fence = (FenceInfo *)(p_cmd_fence.id);
 			fence->fence_value++;
-			command_queue->d3d_queue->Signal(fence->d3d_fence.Get(), fence->fence_value);
+			ERR_FAIL_COND_V(FAILED(command_queue->d3d_queue->Signal(fence->d3d_fence.Get(), fence->fence_value)), FAILED);
 		}
 	}
 
@@ -2744,7 +2748,8 @@ RDD::CommandBufferID RenderingDeviceDriverD3D12::command_buffer_create(CommandPo
 	{
 		HRESULT res = device->CreateCommandList(0, list_type, cmd_allocator.Get(), nullptr, IID_PPV_ARGS(cmd_list.GetAddressOf()));
 		ERR_FAIL_COND_V_MSG(!SUCCEEDED(res), CommandBufferID(), "CreateCommandList failed with error " + vformat("0x%08ux", (uint64_t)res) + ".");
-		cmd_list->Close();
+		res = cmd_list->Close();
+		ERR_FAIL_COND_V_MSG(!SUCCEEDED(res), CommandBufferID(), vformat("Initial Close failed with HRESULT 0x%08X.", (uint32_t)res));
 	}
 
 	CPUDescriptorHeapPool::Allocation uav_alloc;
@@ -2808,17 +2813,18 @@ bool RenderingDeviceDriverD3D12::command_buffer_begin_secondary(CommandBufferID 
 	return true;
 }
 
-void RenderingDeviceDriverD3D12::command_buffer_end(CommandBufferID p_cmd_buffer) {
+Error RenderingDeviceDriverD3D12::command_buffer_end(CommandBufferID p_cmd_buffer) {
 	CommandBufferInfo *cmd_buf_info = (CommandBufferInfo *)p_cmd_buffer.id;
 	HRESULT res = cmd_buf_info->cmd_list->Close();
 
-	ERR_FAIL_COND_MSG(!SUCCEEDED(res), "Close failed with error " + vformat("0x%08ux", (uint64_t)res) + ".");
+	ERR_FAIL_COND_V_MSG(!SUCCEEDED(res), FAILED, vformat("Close failed with HRESULT 0x%08X.", (uint32_t)res));
 	cmd_buf_info->graphics_pso = nullptr;
 	cmd_buf_info->graphics_root_signature_crc = 0;
 	cmd_buf_info->compute_pso = nullptr;
 	cmd_buf_info->compute_root_signature_crc = 0;
 	cmd_buf_info->pending_dyn_params = true;
 	cmd_buf_info->descriptor_heaps_set = false;
+	return OK;
 }
 
 void RenderingDeviceDriverD3D12::command_buffer_execute_secondary(CommandBufferID p_cmd_buffer, VectorView<CommandBufferID> p_secondary_cmd_buffers) {

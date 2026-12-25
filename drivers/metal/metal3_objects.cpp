@@ -147,10 +147,12 @@ void MDCommandBuffer::_fence_update(MTL::BlitCommandEncoder *p_enc) {
 }
 
 void MDCommandBuffer::begin_label(const char *p_label_name, const Color &p_color) {
+	ERR_FAIL_COND(recording_failed);
 	NS::SharedPtr<NS::String> s = NS::TransferPtr(NS::String::alloc()->init(p_label_name, NS::UTF8StringEncoding));
 	switch (type) {
 		case MDCommandBufferStateType::None:
-			command_buffer()->pushDebugGroup(s.get());
+			ERR_FAIL_NULL(command_buffer());
+			commandBuffer->pushDebugGroup(s.get());
 			break;
 		case MDCommandBufferStateType::Render:
 			render.encoder->pushDebugGroup(s.get());
@@ -169,6 +171,7 @@ void MDCommandBuffer::begin_label(const char *p_label_name, const Color &p_color
 }
 
 void MDCommandBuffer::end_label() {
+	ERR_FAIL_COND(recording_failed);
 	if (label_stack.is_empty()) {
 		return;
 	}
@@ -179,7 +182,8 @@ void MDCommandBuffer::end_label() {
 	}
 	switch (entry.type) {
 		case MDCommandBufferStateType::None:
-			command_buffer()->popDebugGroup();
+			ERR_FAIL_NULL(commandBuffer.get());
+			commandBuffer->popDebugGroup();
 			break;
 		case MDCommandBufferStateType::Render:
 			render.encoder->popDebugGroup();
@@ -255,15 +259,19 @@ void MDCommandBuffer::_end() {
 
 void MDCommandBuffer::_commit() {
 	end();
-	commandBuffer->commit();
-	commandBuffer.reset();
+	if (commandBuffer) {
+		commandBuffer->commit();
+		commandBuffer.reset();
+	}
 	state_begin = false;
 }
 
 MTL::CommandBuffer *MDCommandBuffer::command_buffer() {
 	DEV_ASSERT(state_begin);
-	if (!commandBuffer) {
+	if (!commandBuffer && !recording_failed) {
 		commandBuffer = NS::RetainPtr(queue->commandBuffer());
+		// An attempted allocation is different from a genuinely empty wrapper.
+		recording_failed = !commandBuffer;
 	}
 	return commandBuffer.get();
 }
@@ -345,7 +353,9 @@ void MDCommandBuffer::timestamp_write(QueryPool *p_pool, uint32_t p_index, MTL::
 
 	// A self contained encoder: the state machine stays in the None state, so this
 	// must not go through _ensure_blit_encoder(), which cannot take a descriptor.
-	MTL::BlitCommandEncoder *enc = command_buffer()->blitCommandEncoder(desc.get());
+	ERR_FAIL_NULL(command_buffer());
+	MTL::BlitCommandEncoder *enc = commandBuffer->blitCommandEncoder(desc.get());
+	ERR_FAIL_COND(!_check_encoder(enc));
 #ifdef DEV_ENABLED
 	enc->setLabel(NS::String::string(vformat("Timestamp %03d", p_index).utf8().get_data(), NS::UTF8StringEncoding));
 #endif
@@ -359,6 +369,7 @@ void MDCommandBuffer::timestamp_write(QueryPool *p_pool, uint32_t p_index, MTL::
 }
 
 void MDCommandBuffer::bind_pipeline(RDD::PipelineID p_pipeline) {
+	ERR_FAIL_COND(recording_failed);
 	MDPipeline *p = (MDPipeline *)(p_pipeline.id);
 
 	// End the current encoder if the new pipeline requires a new encoder type.
@@ -380,7 +391,9 @@ void MDCommandBuffer::bind_pipeline(RDD::PipelineID p_pipeline) {
 			// and is due to the SUPPORTS_FRAGMENT_SHADER_WITH_ONLY_SIDE_EFFECTS flag.
 			render.desc->setDefaultRasterSampleCount(static_cast<NS::UInteger>(rp->sample_count));
 
-			render.encoder = NS::RetainPtr(command_buffer()->renderCommandEncoder(render.desc.get()));
+			ERR_FAIL_NULL(command_buffer());
+			render.encoder = NS::RetainPtr(commandBuffer->renderCommandEncoder(render.desc.get()));
+			ERR_FAIL_COND(!_check_encoder(render.encoder.get()));
 			render.clear_arg_buffer_cache();
 			render.encoder_raster = MDRenderPipeline::RasterState();
 			_encode_residency(render.encoder.get());
@@ -457,8 +470,10 @@ MTL::BlitCommandEncoder *MDCommandBuffer::_ensure_blit_encoder() {
 			return blit.encoder.get();
 	}
 
+	ERR_FAIL_NULL_V(command_buffer(), nullptr);
+	blit.encoder = NS::RetainPtr(commandBuffer->blitCommandEncoder());
+	ERR_FAIL_COND_V(!_check_encoder(blit.encoder.get()), nullptr);
 	type = MDCommandBufferStateType::Blit;
-	blit.encoder = NS::RetainPtr(command_buffer()->blitCommandEncoder());
 	_fence_wait(blit.encoder.get());
 
 	return blit.encoder.get();
@@ -480,6 +495,7 @@ void MDCommandBuffer::resolve_texture(RDD::TextureID p_src_texture, RDD::Texture
 	mtlColorAttDesc->setResolveLevel(p_dst_mipmap);
 	mtlColorAttDesc->setResolveSlice(p_dst_layer);
 	MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(mtlRPD.get());
+	ERR_FAIL_NULL(enc);
 	enc->setLabel(MTLSTR("Resolve Image"));
 	_set_inline_render_encoder(enc);
 }
@@ -543,6 +559,7 @@ void MDCommandBuffer::clear_color_texture(RDD::TextureID p_texture, RDD::Texture
 				}
 				desc->setRenderTargetArrayLength(layerCnt);
 				MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
+				ERR_FAIL_NULL(enc);
 				enc->setLabel(MTLSTR("Clear Image"));
 				if (mipLvl + 1 == mipLvlEnd) {
 					_set_inline_render_encoder(enc);
@@ -558,6 +575,7 @@ void MDCommandBuffer::clear_color_texture(RDD::TextureID p_texture, RDD::Texture
 						caDesc->setSlice(layer);
 					}
 					MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
+					ERR_FAIL_NULL(enc);
 					enc->setLabel(MTLSTR("Clear Image"));
 					if (mipLvl + 1 == mipLvlEnd && layer + 1 == layerEnd) {
 						_set_inline_render_encoder(enc);
@@ -573,6 +591,7 @@ void MDCommandBuffer::clear_color_texture(RDD::TextureID p_texture, RDD::Texture
 
 void MDCommandBuffer::clear_buffer(RDD::BufferID p_buffer, uint64_t p_offset, uint64_t p_size) {
 	MTL::BlitCommandEncoder *blit_enc = _ensure_blit_encoder();
+	ERR_FAIL_NULL(blit_enc);
 	const RDM::BufferInfo *buffer = (const RDM::BufferInfo *)p_buffer.id;
 
 	blit_enc->fillBuffer(buffer->buffer.get(), NS::Range(p_offset, p_size), 0);
@@ -668,6 +687,7 @@ void MDCommandBuffer::clear_depth_stencil_texture(RDD::TextureID p_texture, RDD:
 				}
 				desc->setRenderTargetArrayLength(layerCnt);
 				MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
+				ERR_FAIL_NULL(enc);
 				enc->setLabel(MTLSTR("Clear Image"));
 				if (mipLvl + 1 == mipLvlEnd) {
 					_set_inline_render_encoder(enc);
@@ -693,6 +713,7 @@ void MDCommandBuffer::clear_depth_stencil_texture(RDD::TextureID p_texture, RDD:
 						}
 					}
 					MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
+					ERR_FAIL_NULL(enc);
 					enc->setLabel(MTLSTR("Clear Image"));
 					if (mipLvl + 1 == mipLvlEnd && layer + 1 == layerEnd) {
 						_set_inline_render_encoder(enc);
@@ -711,6 +732,7 @@ void MDCommandBuffer::copy_buffer(RDD::BufferID p_src_buffer, RDD::BufferID p_ds
 	const RDM::BufferInfo *dst = (const RDM::BufferInfo *)p_dst_buffer.id;
 
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
+	ERR_FAIL_NULL(enc);
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		RDD::BufferCopyRegion region = p_regions[i];
@@ -724,6 +746,7 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 	MTL::Texture *dst = rid::get<RDM::TextureInfo>(p_dst_texture)->texture.get();
 
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
+	ERR_FAIL_NULL(enc);
 	PixelFormats &pf = device_driver->get_pixel_formats();
 
 	MTL::PixelFormat src_fmt = src->pixelFormat();
@@ -817,6 +840,7 @@ void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
 	MTL::Texture *texture = rid::get<RDM::TextureInfo>(p_texture)->texture.get();
 
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
+	ERR_FAIL_NULL(enc);
 
 	PixelFormats &pf = device_driver->get_pixel_formats();
 	MTL::PixelFormat mtlPixFmt = texture->pixelFormat();
@@ -895,7 +919,9 @@ MTL::RenderCommandEncoder *MDCommandBuffer::get_new_render_encoder_with_descript
 			break;
 	}
 
-	MTL::RenderCommandEncoder *enc = command_buffer()->renderCommandEncoder(p_desc);
+	ERR_FAIL_NULL_V(command_buffer(), nullptr);
+	MTL::RenderCommandEncoder *enc = commandBuffer->renderCommandEncoder(p_desc);
+	ERR_FAIL_COND_V(!_check_encoder(enc), nullptr);
 	_encode_residency(enc);
 	_fence_wait(enc);
 	return enc;
@@ -941,6 +967,7 @@ void MDCommandBuffer::render_bind_uniform_sets(VectorView<RDD::UniformSetID> p_u
 }
 
 void MDCommandBuffer::render_clear_attachments(VectorView<RDD::AttachmentClear> p_attachment_clears, VectorView<Rect2i> p_rects) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 
 	const MDSubpass &subpass = render.get_subpass();
@@ -1248,7 +1275,7 @@ void MDCommandBuffer::_render_bind_uniform_sets() {
 }
 
 void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::FramebufferID p_frameBuffer, RDD::CommandBufferType p_cmd_buffer_type, const Rect2i &p_rect, VectorView<RDD::RenderPassClearValue> p_clear_values) {
-	DEV_ASSERT(command_buffer());
+	DEV_ASSERT(state_begin);
 	end();
 
 	MDRenderPass *pass = (MDRenderPass *)(p_render_pass.id);
@@ -1268,8 +1295,7 @@ void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::Fr
 }
 
 void MDCommandBuffer::render_next_subpass() {
-	DEV_ASSERT(command_buffer());
-
+	DEV_ASSERT(state_begin);
 	MDSubpass *prev_subpass = render.current_subpass;
 	if (prev_subpass != nullptr) {
 		_end_render_pass();
@@ -1374,7 +1400,9 @@ void MDCommandBuffer::render_next_subpass() {
 		// the defaultRasterSampleCount from the pipeline's sample count.
 		render.desc = desc;
 	} else {
-		render.encoder = NS::RetainPtr(command_buffer()->renderCommandEncoder(desc.get()));
+		ERR_FAIL_NULL(command_buffer());
+		render.encoder = NS::RetainPtr(commandBuffer->renderCommandEncoder(desc.get()));
+		ERR_FAIL_COND(!_check_encoder(render.encoder.get()));
 		render.clear_arg_buffer_cache();
 		render.encoder_raster = MDRenderPipeline::RasterState();
 		_encode_residency(render.encoder.get());
@@ -1392,6 +1420,7 @@ void MDCommandBuffer::render_draw(uint32_t p_vertex_count,
 		uint32_t p_instance_count,
 		uint32_t p_base_vertex,
 		uint32_t p_first_instance) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 	ERR_FAIL_NULL_MSG(render.pipeline, "No pipeline set for render command buffer.");
 
@@ -1409,6 +1438,7 @@ void MDCommandBuffer::render_draw(uint32_t p_vertex_count,
 }
 
 void MDCommandBuffer::render_bind_vertex_buffers(uint32_t p_binding_count, const RDD::BufferID *p_buffers, const uint64_t *p_offsets, uint64_t p_dynamic_offsets) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 
 	render.vertex_buffers.resize(p_binding_count);
@@ -1468,6 +1498,7 @@ void MDCommandBuffer::render_draw_indexed(uint32_t p_index_count,
 		uint32_t p_first_index,
 		int32_t p_vertex_offset,
 		uint32_t p_first_instance) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 	ERR_FAIL_NULL_MSG(render.pipeline, "No pipeline set for render command buffer.");
 
@@ -1487,6 +1518,7 @@ void MDCommandBuffer::render_draw_indexed(uint32_t p_index_count,
 }
 
 void MDCommandBuffer::render_draw_indexed_indirect(RDD::BufferID p_indirect_buffer, uint64_t p_offset, uint32_t p_draw_count, uint32_t p_stride) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 	ERR_FAIL_NULL_MSG(render.pipeline, "No pipeline set for render command buffer.");
 
@@ -1504,10 +1536,12 @@ void MDCommandBuffer::render_draw_indexed_indirect(RDD::BufferID p_indirect_buff
 }
 
 void MDCommandBuffer::render_draw_indexed_indirect_count(RDD::BufferID p_indirect_buffer, uint64_t p_offset, RDD::BufferID p_count_buffer, uint64_t p_count_buffer_offset, uint32_t p_max_draw_count, uint32_t p_stride) {
+	ERR_FAIL_COND(recording_failed);
 	ERR_FAIL_MSG("not implemented");
 }
 
 void MDCommandBuffer::render_draw_indirect(RDD::BufferID p_indirect_buffer, uint64_t p_offset, uint32_t p_draw_count, uint32_t p_stride) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Render);
 	ERR_FAIL_NULL_MSG(render.pipeline, "No pipeline set for render command buffer.");
 
@@ -1525,6 +1559,7 @@ void MDCommandBuffer::render_draw_indirect(RDD::BufferID p_indirect_buffer, uint
 }
 
 void MDCommandBuffer::render_draw_indirect_count(RDD::BufferID p_indirect_buffer, uint64_t p_offset, RDD::BufferID p_count_buffer, uint64_t p_count_buffer_offset, uint32_t p_max_draw_count, uint32_t p_stride) {
+	ERR_FAIL_COND(recording_failed);
 	ERR_FAIL_MSG("not implemented");
 }
 
@@ -1601,7 +1636,9 @@ void MDCommandBuffer::compute_begin_pass() {
 
 	type = MDCommandBufferStateType::Compute;
 	if (!compute.encoder) {
-		compute.encoder = NS::RetainPtr(command_buffer()->computeCommandEncoder(MTL::DispatchTypeConcurrent));
+		ERR_FAIL_NULL(command_buffer());
+		compute.encoder = NS::RetainPtr(commandBuffer->computeCommandEncoder(MTL::DispatchTypeConcurrent));
+		ERR_FAIL_COND(!_check_encoder(compute.encoder.get()));
 		_encode_residency(compute.encoder.get());
 		_fence_wait(compute.encoder.get());
 	}
@@ -1616,7 +1653,9 @@ void MDCommandBuffer::compute_end_pass() {
 void MDCommandBuffer::_compute_set_dirty_state() {
 	if (compute.dirty.has_flag(ComputeState::DIRTY_PIPELINE)) {
 		if (!compute.encoder) {
-			compute.encoder = NS::RetainPtr(command_buffer()->computeCommandEncoder(MTL::DispatchTypeConcurrent));
+			ERR_FAIL_NULL(command_buffer());
+			compute.encoder = NS::RetainPtr(commandBuffer->computeCommandEncoder(MTL::DispatchTypeConcurrent));
+			ERR_FAIL_COND(!_check_encoder(compute.encoder.get()));
 			_encode_residency(compute.encoder.get());
 			_fence_wait(compute.encoder.get());
 		}
@@ -1719,9 +1758,11 @@ void MDCommandBuffer::compute_bind_uniform_sets(VectorView<RDD::UniformSetID> p_
 }
 
 void MDCommandBuffer::compute_dispatch(uint32_t p_x_groups, uint32_t p_y_groups, uint32_t p_z_groups) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Compute);
 
 	_compute_set_dirty_state();
+	ERR_FAIL_COND(recording_failed);
 
 	MTL::Size size = MTL::Size(p_x_groups, p_y_groups, p_z_groups);
 
@@ -1730,9 +1771,11 @@ void MDCommandBuffer::compute_dispatch(uint32_t p_x_groups, uint32_t p_y_groups,
 }
 
 void MDCommandBuffer::compute_dispatch_indirect(RDD::BufferID p_indirect_buffer, uint64_t p_offset) {
+	ERR_FAIL_COND(recording_failed);
 	DEV_ASSERT(type == MDCommandBufferStateType::Compute);
 
 	_compute_set_dirty_state();
+	ERR_FAIL_COND(recording_failed);
 
 	const RenderingDeviceDriverMetal::BufferInfo *indirectBuffer = (const RenderingDeviceDriverMetal::BufferInfo *)p_indirect_buffer.id;
 

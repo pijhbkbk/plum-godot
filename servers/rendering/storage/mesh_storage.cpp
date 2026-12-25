@@ -45,35 +45,42 @@ void RendererMeshStorage::multimesh_free(RID p_rid) {
 	_multimesh_free(p_rid);
 }
 
-void RendererMeshStorage::multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
-	MultiMeshInterpolator *mmi = _multimesh_get_interpolator(p_multimesh);
-	if (mmi) {
-		mmi->_transform_format = p_transform_format;
-		mmi->_use_colors = p_use_colors;
-		mmi->_use_custom_data = p_use_custom_data;
-		mmi->_num_instances = p_instances;
+bool RendererMeshStorage::MultiMeshInterpolator::allocate(int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data) {
+	const int xform = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+	const int stride = xform + (p_use_colors ? 4 : 0) + (p_use_custom_data ? 4 : 0);
+	const int size = p_instances * stride;
 
-		mmi->_vf_size_xform = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
-		mmi->_vf_size_color = p_use_colors ? 4 : 0;
-		mmi->_vf_size_data = p_use_custom_data ? 4 : 0;
+	// Resize copies so a partial failure cannot change the live interpolation history.
+	Vector<float> curr = _data_curr;
+	Vector<float> prev = _data_prev;
+	Vector<float> interpolated_data = _data_interpolated;
+	ERR_FAIL_COND_V(curr.resize_initialized(size) != OK || prev.resize_initialized(size) != OK || interpolated_data.resize_initialized(size) != OK, false);
 
-		mmi->_stride = mmi->_vf_size_xform + mmi->_vf_size_color + mmi->_vf_size_data;
+	_transform_format = p_transform_format;
+	_use_colors = p_use_colors;
+	_use_custom_data = p_use_custom_data;
+	_num_instances = p_instances;
+	_vf_size_xform = xform;
+	_vf_size_color = p_use_colors ? 4 : 0;
+	_vf_size_data = p_use_custom_data ? 4 : 0;
+	_stride = stride;
+	_data_curr = curr;
+	_data_prev = prev;
+	_data_interpolated = interpolated_data;
+	return true;
+}
 
-		int size_in_floats = p_instances * mmi->_stride;
-		mmi->_data_curr.resize_initialized(size_in_floats);
-		mmi->_data_prev.resize_initialized(size_in_floats);
-		mmi->_data_interpolated.resize_initialized(size_in_floats);
-	}
-
-	_multimesh_allocate_data(p_multimesh, p_instances, p_transform_format, p_use_colors, p_use_custom_data, p_use_indirect);
+bool RendererMeshStorage::multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
+	ERR_FAIL_COND_V(p_instances < 0, false);
+	return _multimesh_allocate_data(p_multimesh, p_instances, p_transform_format, p_use_colors, p_use_custom_data, p_use_indirect);
 }
 
 int RendererMeshStorage::multimesh_get_instance_count(RID p_multimesh) const {
 	return _multimesh_get_instance_count(p_multimesh);
 }
 
-void RendererMeshStorage::multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
-	_multimesh_set_mesh(p_multimesh, p_mesh);
+bool RendererMeshStorage::multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
+	return _multimesh_set_mesh(p_multimesh, p_mesh);
 }
 
 void RendererMeshStorage::multimesh_instance_set_transform(RID p_multimesh, int p_index, const Transform3D &p_transform) {
@@ -337,7 +344,7 @@ void RendererMeshStorage::multimesh_instances_reset_physics_interpolation(RID p_
 	}
 }
 
-void RendererMeshStorage::multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
+bool RendererMeshStorage::multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
 	return _multimesh_set_visible_instances(p_multimesh, p_visible);
 }
 

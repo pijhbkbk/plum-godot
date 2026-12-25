@@ -314,6 +314,8 @@ public:
 	 */
 	uint32_t getBytesPerBlock(DataFormat p_format);
 
+	Extent2D getBlockTexelSize(DataFormat p_format) { return getDataFormatDesc(p_format).blockTexelSize; }
+
 	/**
 	 * Returns the size, in bytes, of a texel block of the specified Metal format.
 	 * For uncompressed formats, the returned value corresponds to the size in bytes of a single texel.
