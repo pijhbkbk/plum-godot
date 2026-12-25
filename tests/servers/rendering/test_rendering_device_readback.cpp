@@ -42,11 +42,16 @@ class RenderingDeviceReadbackTest : public Object {
 	RenderingDevice device;
 	LocalVector<PackedByteArray> results;
 
-	void complete(uint8_t p_value, Error p_error = OK) {
-		PackedByteArray data;
-		data.push_back(p_value);
-		device.pending_download_bytes++;
-		device._queue_download_result(callable_mp(this, &RenderingDeviceReadbackTest::receive), std::move(data), 1, p_error);
+	void complete(uint8_t p_value, bool p_empty = false) {
+		RenderingDevice::BufferGetDataRequest request;
+		request.callback = callable_mp(this, &RenderingDeviceReadbackTest::receive);
+		request.size = 1;
+		request.ticket.admit(&device, request.size);
+		request.ready = true;
+		if (!p_empty) {
+			request.data.push_back(p_value);
+		}
+		device.frames[0].download_buffer_get_data_requests.push_back(std::move(request));
 	}
 
 	void receive(const PackedByteArray &p_data) {
@@ -61,10 +66,9 @@ class RenderingDeviceReadbackTest : public Object {
 
 public:
 	void test_delivery() {
+		device.frames.resize(1);
 		complete(13);
-		ERR_PRINT_OFF;
-		complete(23, ERR_CANT_CREATE);
-		ERR_PRINT_ON;
+		complete(23, true);
 
 		device._dispatch_downloads();
 		REQUIRE_EQ(results.size(), 2u);
@@ -81,10 +85,30 @@ public:
 		CHECK_EQ(results[2][0], 37);
 		CHECK_EQ(results[0][0], 13);
 		CHECK_EQ(device.pending_download_bytes, 0u);
-		CHECK(device.completed_downloads.is_empty());
+		CHECK(device.frames[0].download_buffer_get_data_requests.is_empty());
+		device.frames.clear();
+	}
+
+	void test_cancel() {
+		device.frames.resize(1);
+		complete(13);
+		auto &requests = device.frames[0].download_buffer_get_data_requests;
+		RenderingDevice::BufferGetDataRequest pending;
+		pending.ticket.admit(&device, 3);
+		requests.push_back(std::move(pending));
+		CHECK_EQ(device.pending_download_bytes, 4u);
+		requests.clear();
+		requests.clear();
+		CHECK(results.is_empty());
+		CHECK_EQ(device.pending_download_bytes, 0u);
+		CHECK_EQ(device.downloads_accepted, 2u);
+		CHECK_EQ(device.downloads_dispatched, 0u);
+		CHECK_EQ(device.downloads_canceled, 2u);
+		device.frames.clear();
 	}
 
 	void test_closed_frame() {
+		device.draining_downloads = true;
 		const Callable callback = callable_mp(this, &RenderingDeviceReadbackTest::receive);
 		// A closed frame must reject requests even before looking up the RID.
 		ERR_PRINT_OFF;
@@ -96,7 +120,7 @@ public:
 		CHECK_EQ(texture_error, ERR_UNAVAILABLE);
 		CHECK_EQ(upload_error, ERR_UNAVAILABLE);
 		CHECK_EQ(device.pending_download_bytes, 0u);
-		CHECK(device.completed_downloads.is_empty());
+		CHECK(device.frames.is_empty());
 		CHECK(results.is_empty());
 	}
 };
@@ -109,6 +133,11 @@ TEST_CASE("[RenderingDevice] Readback callbacks own their data and defer nested 
 TEST_CASE("[RenderingDevice] Readback requests require an open frame") {
 	RenderingDeviceReadbackTest test;
 	test.test_closed_frame();
+}
+
+TEST_CASE("[RenderingDevice] Discarding a frame settles both ready and pending reservations once") {
+	RenderingDeviceReadbackTest test;
+	test.test_cancel();
 }
 
 #endif // RD_ENABLED

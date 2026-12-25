@@ -215,6 +215,39 @@ private:
 	RID_Owner<Buffer, true> storage_buffer_owner;
 	RID_Owner<Buffer, true> texture_buffer_owner;
 
+	// The frame owns an admission until the result is detached for dispatch.
+	// Discarding a frame releases both queued and already collected requests.
+	struct DownloadTicket {
+		RenderingDevice *owner = nullptr;
+		uint32_t bytes = 0;
+
+		DownloadTicket() = default;
+		DownloadTicket(const DownloadTicket &) = delete;
+		DownloadTicket &operator=(const DownloadTicket &) = delete;
+		DownloadTicket(DownloadTicket &&p_other) :
+				owner(p_other.owner), bytes(p_other.bytes) {
+			p_other.disarm();
+		}
+
+		void admit(RenderingDevice *p_owner, uint32_t p_size) {
+			DEV_ASSERT(!owner && p_size > 0);
+			owner = p_owner;
+			bytes = p_size;
+			owner->pending_download_bytes += bytes;
+			owner->downloads_accepted++;
+		}
+
+		void disarm() { owner = nullptr; }
+
+		~DownloadTicket() {
+			if (owner) {
+				DEV_ASSERT(owner->pending_download_bytes >= bytes);
+				owner->pending_download_bytes -= bytes;
+				owner->downloads_canceled++;
+			}
+		}
+	};
+
 	struct BufferGetDataRequest {
 		struct Region {
 			RDD::BufferID staging_buffer;
@@ -222,6 +255,8 @@ private:
 		};
 
 		LocalVector<Region> regions;
+		DownloadTicket ticket;
+		bool ready = false;
 		PackedByteArray data;
 		Callable callback;
 		uint32_t offset = 0;
@@ -238,14 +273,15 @@ private:
 
 	// Only the render thread owns these. Internal stalls can complete several batches
 	// before the next public frame boundary, so bound the combined result payload.
-	LocalVector<DownloadResult> completed_downloads;
 	uint32_t pending_download_bytes = 0;
-	bool frame_recording = false;
+	uint64_t downloads_accepted = 0;
+	uint64_t downloads_dispatched = 0;
+	uint64_t downloads_canceled = 0;
 	bool dispatching_downloads = false;
+	bool draining_downloads = false;
 
 	friend class RenderingDeviceReadbackTest;
-	void _queue_download_result(Callable &&p_callback, PackedByteArray &&p_data, uint32_t p_size, Error p_error);
-	void _dispatch_downloads();
+	void _dispatch_downloads(bool p_draining = false);
 
 	Error _buffer_update(Buffer *p_buffer, RID p_buffer_id, uint32_t p_offset, uint32_t p_size, const void *p_data);
 
@@ -442,8 +478,8 @@ public:
 	uint32_t texture_download_region_size_px = 0;
 
 	uint32_t _texture_layer_count(Texture *p_texture) const;
-	uint32_t _texture_alignment(Texture *p_texture) const;
 	bool _texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const;
+	uint32_t _texture_alignment(Texture *p_texture) const;
 	Error _texture_initialize(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush);
 	void _texture_check_shared_fallback(Texture *p_texture);
 	void _texture_update_shared_fallback(RID p_texture_rid, Texture *p_texture, bool p_for_writing);
@@ -464,6 +500,8 @@ public:
 		};
 
 		LocalVector<Region> regions;
+		DownloadTicket ticket;
+		bool ready = false;
 		PackedByteArray data;
 		Callable callback;
 		uint32_t width = 0;

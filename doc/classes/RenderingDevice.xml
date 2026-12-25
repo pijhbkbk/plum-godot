@@ -74,7 +74,7 @@
 			<param index="2" name="size_bytes" type="int" default="0" />
 			<description>
 				Returns a copy of the data of the specified [param buffer], optionally [param offset_bytes] and [param size_bytes] can be set to copy only a portion of the buffer.
-				During shutdown or between [method submit] and [method sync], this method returns an empty [PackedByteArray].
+				During shutdown, between [method submit] and [method sync], or for a dynamic persistent buffer created by native code, this method returns an empty [PackedByteArray].
 				[b]Note:[/b] This method will block the GPU from working until the data is retrieved. Refer to [method buffer_get_data_async] for an alternative that returns the data in more performant way.
 			</description>
 		</method>
@@ -86,10 +86,12 @@
 			<param index="3" name="size_bytes" type="int" default="0" />
 			<description>
 				Asynchronous version of [method buffer_get_data]. RenderingDevice will call [param callback] in a certain amount of frames with the data the buffer had at the time of the request.
+				Dynamic persistent buffers created by native code cannot be read back and return [constant @GlobalScope.ERR_UNAVAILABLE].
 				During normal operation, callbacks run at a frame boundary after recording has resumed, even if a staging buffer flush completed the copy earlier. A callback can request another download. On a local device, call [method submit] and [method sync] again outside the callback to process the new request.
 				If the request returns an error, no callback is scheduled. If reading the downloaded bytes fails after the request was accepted, the callback receives an empty [PackedByteArray]. During orderly shutdown, pending callbacks are drained. New requests during shutdown or between [method submit] and [method sync] return [constant @GlobalScope.ERR_UNAVAILABLE]. If a terminal submission or device failure stops rendering, requests outside the batch of callbacks already being dispatched may be canceled without a callback. The failure is reported in the error log.
-				The combined size of pending downloads per device is limited to 4,294,967,295 bytes. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
-				[b]Note:[/b] At the moment, the delay corresponds to the amount of frames specified by [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
+				Callbacks are not guaranteed to run in request order across frame slots or between buffer and texture requests. A failure to start a new recording frame cancels callbacks that have not started dispatching.
+				The combined payload size of pending downloads per device is limited to 4,294,967,295 bytes. This is not a limit on total memory usage. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
+				[b]Note:[/b] The usual delay depends on [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
 				[b]Note:[/b] Downloading large buffers can have a prohibitive cost for real-time even when using the asynchronous method due to hardware bandwidth limitations. When dealing with large resources, you can adjust settings such as [member ProjectSettings.rendering/rendering_device/staging_buffer/block_size_kb] to improve the transfer speed at the cost of extra memory.
 				[codeblock]
 				func _buffer_get_data_callback(array):
@@ -1203,8 +1205,9 @@
 				Asynchronous version of [method texture_get_data]. RenderingDevice will call [param callback] in a certain amount of frames with the data the texture had at the time of the request.
 				During normal operation, callbacks run at a frame boundary after recording has resumed, even if a staging buffer flush completed the copy earlier. A callback can request another download. On a local device, call [method submit] and [method sync] again outside the callback to process the new request.
 				If the request returns an error, no callback is scheduled. If reading the downloaded bytes fails after the request was accepted, the callback receives an empty [PackedByteArray]. During orderly shutdown, pending callbacks are drained. New requests during shutdown or between [method submit] and [method sync] return [constant @GlobalScope.ERR_UNAVAILABLE]. If a terminal submission or device failure stops rendering, requests outside the batch of callbacks already being dispatched may be canceled without a callback. The failure is reported in the error log.
-				The combined size of pending downloads per device is limited to 4,294,967,295 bytes. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
-				[b]Note:[/b] At the moment, the delay corresponds to the amount of frames specified by [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
+				Callbacks are not guaranteed to run in request order across frame slots or between buffer and texture requests. A failure to start a new recording frame cancels callbacks that have not started dispatching.
+				The combined payload size of pending downloads per device is limited to 4,294,967,295 bytes. This is not a limit on total memory usage. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
+				[b]Note:[/b] The usual delay depends on [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
 				[b]Note:[/b] Downloading large textures can have a prohibitive cost for real-time even when using the asynchronous method due to hardware bandwidth limitations. When dealing with large resources, you can adjust settings such as [member ProjectSettings.rendering/rendering_device/staging_buffer/texture_download_region_size_px] and [member ProjectSettings.rendering/rendering_device/staging_buffer/block_size_kb] to improve the transfer speed at the cost of extra memory.
 				[codeblock]
 				func _texture_get_data_callback(array):
