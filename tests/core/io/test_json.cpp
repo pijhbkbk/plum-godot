@@ -33,7 +33,10 @@
 TEST_FORCE_LINK(test_json)
 
 #include "core/io/json.h"
+#include "core/os/semaphore.h"
+#include "core/os/thread.h"
 #include "core/variant/typed_array.h"
+#include "core/variant/typed_dictionary.h"
 
 #include <cfloat> // DBL_MAX
 
@@ -49,6 +52,167 @@ TEST_CASE("[JSON] Stringify single data types") {
 	CHECK(JSON::stringify("test") == "\"test\"");
 	CHECK(JSON::stringify("\\\b\f\n\r\t\v\"") == "\"\\\\\\b\\f\\n\\r\\t\\v\\\"\"");
 }
+
+TEST_CASE("[JSON] Stringify reads a read-only array through const iterators") {
+	Array values;
+	values.push_back(13);
+	values.push_back(37);
+	values.make_read_only();
+
+	// Non-const access to a read-only Array borrows a shared scratch Variant.
+	// A read-only traversal must not overwrite it while serializing the array.
+	const Variant &first = values[0];
+	REQUIRE(first == Variant(13));
+	CHECK(JSON::stringify(values) == "[13,37]");
+	CHECK(first == Variant(13));
+}
+
+TEST_CASE("[JSON] Stringify nested read-only and packed arrays") {
+	Array empty;
+	empty.make_read_only();
+	PackedInt32Array packed;
+	packed.push_back(13);
+	packed.push_back(37);
+	Array nested;
+	nested.push_back(empty);
+	nested.push_back(packed);
+	CHECK(JSON::stringify(nested) == "[[],[13,37]]");
+	nested.make_read_only();
+	CHECK(JSON::stringify(nested) == "[[],[13,37]]");
+}
+
+TEST_CASE("[JSON] Stringify preserves borrowed elements of read-only dictionaries") {
+	Dictionary values;
+	values["b"] = 37;
+	values["a"] = 13;
+	CHECK(JSON::stringify(values) == "{\"a\":13,\"b\":37}");
+	values.make_read_only();
+	const Variant &first = values["a"];
+	REQUIRE(first == Variant(13));
+	CHECK(JSON::stringify(values) == "{\"a\":13,\"b\":37}");
+	CHECK(first == Variant(13));
+
+	Array array;
+	array.push_back(values);
+	array.make_read_only();
+	CHECK(JSON::stringify(array) == "[{\"a\":13,\"b\":37}]");
+	CHECK(first == Variant(13));
+
+	TypedDictionary<String, int> typed;
+	typed["b"] = 37;
+	typed["a"] = 13;
+	typed.make_read_only();
+	const Variant &typed_first = typed["a"];
+	REQUIRE(typed_first == Variant(13));
+	CHECK(JSON::stringify(typed) == "{\"a\":13,\"b\":37}");
+	CHECK(typed_first == Variant(13));
+}
+
+TEST_CASE("[JSON] Stringify a read-only dictionary containing arrays and an empty dictionary") {
+	Dictionary empty;
+	empty.make_read_only();
+	Array array;
+	array.push_back(13);
+	array.push_back(37);
+	array.make_read_only();
+	const Variant &first = array[0];
+	PackedInt32Array packed;
+	packed.push_back(7);
+	Dictionary values;
+	values["a"] = array;
+	values["b"] = empty;
+	values["c"] = packed;
+	values.make_read_only();
+	const Variant &nested = values["a"];
+	CHECK(JSON::stringify(values) == "{\"a\":[13,37],\"b\":{},\"c\":[7]}");
+	CHECK(nested.get_type() == Variant::ARRAY);
+	CHECK(first == Variant(13));
+}
+
+#ifdef THREADS_ENABLED
+TEST_CASE("[JSON] Concurrent readers stringify the same read-only array and nested dictionaries") {
+	Array values;
+	values.push_back(13);
+	values.push_back(37);
+	values.make_read_only();
+
+	TypedDictionary<String, int> leaf;
+	leaf["c"] = 41;
+	leaf["b"] = 37;
+	leaf["a"] = 13;
+	leaf.make_read_only();
+	Dictionary empty;
+	empty.make_read_only();
+	Dictionary root;
+	root["z"] = leaf;
+	root["empty"] = empty;
+	root["a"] = leaf;
+	root.make_read_only();
+
+	// Neither borrowed value is last in either traversal. Never refresh them during the test.
+	const Variant &borrowed = leaf["b"];
+	const Variant &borrowed_empty = root["empty"];
+	const Variant input = values;
+	const Variant nested = root;
+	const String sorted = JSON::stringify(nested);
+	const String unsorted = JSON::stringify(nested, "", false);
+	REQUIRE(sorted == R"({"a":{"a":13,"b":37,"c":41},"empty":{},"z":{"a":13,"b":37,"c":41}})");
+	REQUIRE(unsorted == R"({"z":{"c":41,"b":37,"a":13},"empty":{},"a":{"c":41,"b":37,"a":13}})");
+	REQUIRE(borrowed == Variant(37));
+	REQUIRE(borrowed_empty == Variant(empty));
+
+	Semaphore ready;
+	Semaphore start;
+	struct Reader {
+		const Variant &input;
+		const Variant &nested;
+		const Variant &borrowed;
+		const Variant &borrowed_empty;
+		const Variant empty;
+		const String &sorted;
+		const String &unsorted;
+		Semaphore &ready;
+		Semaphore &start;
+		int matches = 0;
+	};
+	const Reader reader_data{ input, nested, borrowed, borrowed_empty, empty, sorted, unsorted, ready, start };
+	Reader readers[] = { reader_data, reader_data };
+	auto read = [](void *p_data) {
+		Reader &reader = *static_cast<Reader *>(p_data);
+		reader.ready.post();
+		reader.start.wait();
+		for (int i = 0; i < 64; i++) {
+			const String sorted_result = JSON::stringify(reader.nested);
+			const String unsorted_result = JSON::stringify(reader.nested, "", false);
+			if (JSON::stringify(reader.input) == "[13,37]" && sorted_result == reader.sorted && unsorted_result == reader.unsorted &&
+					reader.borrowed == Variant(37) && reader.borrowed_empty == reader.empty) {
+				reader.matches++;
+			}
+		}
+	};
+
+	Thread workers[2];
+	int started = 0;
+	for (Reader &reader : readers) {
+		if (workers[started].start(read, &reader) == Thread::UNASSIGNED_ID) {
+			break;
+		}
+		started++;
+	}
+	for (int i = 0; i < started; i++) {
+		ready.wait();
+	}
+	if (started > 0) {
+		start.post(started);
+	}
+	for (int i = 0; i < started; i++) {
+		workers[i].wait_to_finish();
+	}
+	REQUIRE(started == 2);
+	CHECK(readers[0].matches == 64);
+	CHECK(readers[1].matches == 64);
+}
+#endif // THREADS_ENABLED
 
 TEST_CASE("[JSON] Stringify arrays") {
 	CHECK(JSON::stringify(Array()) == "[]");
