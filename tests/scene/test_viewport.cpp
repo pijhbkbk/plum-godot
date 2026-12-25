@@ -1998,4 +1998,139 @@ TEST_CASE("[SceneTree][Viewport] Embedded Windows") {
 	memdelete(w);
 }
 
+static void check_texture_size(const Ref<ViewportTexture> &p_texture, const Size2i &p_expected) {
+	CHECK(p_texture->get_size() == Size2(p_expected));
+	CHECK(p_texture->get_width() == p_expected.width);
+	CHECK(p_texture->get_height() == p_expected.height);
+}
+
+TEST_CASE("[SceneTree][Viewport] ViewportTexture reports render target dimensions") {
+	Window *root = SceneTree::get_singleton()->get_root();
+	root->set_content_scale_size(Size2i(1600, 1000));
+	root->set_content_scale_aspect(Window::CONTENT_SCALE_ASPECT_KEEP);
+	root->set_content_scale_mode(Window::CONTENT_SCALE_MODE_CANVAS_ITEMS);
+
+	const Ref<ViewportTexture> texture = root->get_texture();
+	root->set_size(Size2i(1280, 800));
+	check_texture_size(texture, Size2i(1280, 800));
+	root->set_size(Size2i(1282, 802));
+	check_texture_size(texture, Size2i(1282, 801));
+	root->set_size(Size2i(3840, 2160));
+	check_texture_size(texture, Size2i(3456, 2160));
+
+	root->set_content_scale_mode(Window::CONTENT_SCALE_MODE_VIEWPORT);
+	check_texture_size(texture, Size2i(1600, 1000));
+	root->set_size(Size2i(1280, 800));
+	check_texture_size(texture, Size2i(1600, 1000));
+}
+
+class TextureSizeListener : public Object {
+	GDSOFTCLASS(TextureSizeListener, Object);
+
+public:
+	Ref<ViewportTexture> texture;
+	Size2i expected;
+	int size_changes = 0;
+	int texture_changes = 0;
+
+	void on_size_changed() {
+		check_texture_size(texture, expected);
+		size_changes++;
+	}
+
+	void on_texture_changed() {
+		check_texture_size(texture, expected);
+		texture_changes++;
+	}
+
+	void check_changes(int p_count = 1) {
+		check_texture_size(texture, expected);
+		CHECK(size_changes == p_count);
+		CHECK(texture_changes == p_count);
+		size_changes = 0;
+		texture_changes = 0;
+	}
+};
+
+TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture size during resize notifications") {
+	SubViewport *parent = memnew(SubViewport);
+	SceneTree::get_singleton()->get_root()->add_child(parent);
+	parent->set_size(Size2i(800, 500));
+	parent->set_use_oversampling(false);
+	parent->set_size_2d_override(Size2i(640, 400));
+	parent->set_size_2d_override_stretch(true);
+	parent->set_embedding_subwindows(true);
+	parent->set_view_count(2);
+	CHECK(parent->get_view_count() == 2);
+	check_texture_size(parent->get_texture(), Size2i(800, 500));
+	parent->set_view_count(1);
+
+	Window *child = memnew(Window);
+	child->hide();
+	parent->add_child(child);
+	CHECK(child->is_embedded());
+	child->set_content_scale_size(Size2i(400, 250));
+	child->set_content_scale_mode(Window::CONTENT_SCALE_MODE_CANVAS_ITEMS);
+	child->set_content_scale_aspect(Window::CONTENT_SCALE_ASPECT_KEEP);
+	child->set_size(Size2i(320, 200));
+
+	TextureSizeListener listener;
+	listener.texture = child->get_texture();
+	check_texture_size(listener.texture, Size2i(320, 200));
+	child->connect(SNAME("size_changed"), callable_mp(&listener, &TextureSizeListener::on_size_changed));
+	listener.texture->connect_changed(callable_mp(&listener, &TextureSizeListener::on_texture_changed));
+
+	// Scale by the parent (1.25) only, rounding up after fitting the aspect ratio.
+	listener.expected = Size2i(400, 250);
+	child->show();
+	listener.check_changes();
+	listener.expected = Size2i(402, 250);
+	child->set_size(Size2i(321, 201));
+	listener.check_changes();
+	child->set_size(Size2i(321, 201));
+	listener.check_changes(0);
+
+	// Font oversampling changes must preserve the embedded target dimensions.
+	child->set_oversampling_override(1.75f);
+	listener.check_changes();
+	child->set_use_oversampling(false);
+	listener.check_changes();
+
+	// A parent-only scale change must be detected even with font oversampling disabled.
+	listener.expected = Size2i(482, 300);
+	parent->set_size(Size2i(960, 600));
+	listener.check_changes();
+
+	// A hidden window keeps the unscaled viewport size until it is allocated again.
+	listener.expected = Size2i(321, 200);
+	child->hide();
+	listener.check_changes();
+	parent->set_size(Size2i(800, 500));
+	listener.check_changes(0);
+	listener.expected = Size2i(402, 250);
+	child->show();
+	listener.check_changes();
+	listener.expected = Size2i(321, 200);
+	child->hide();
+	listener.check_changes();
+	listener.expected = Size2i(402, 250);
+	child->popup();
+	listener.check_changes();
+
+	listener.expected = Size2i(321, 200);
+	parent->remove_child(child);
+	listener.check_changes();
+	listener.expected = Size2i(402, 250);
+	parent->add_child(child);
+	listener.check_changes();
+
+	child->disconnect(SNAME("size_changed"), callable_mp(&listener, &TextureSizeListener::on_size_changed));
+	listener.texture->disconnect_changed(callable_mp(&listener, &TextureSizeListener::on_texture_changed));
+	memdelete(child);
+	ERR_PRINT_OFF;
+	check_texture_size(listener.texture, Size2i());
+	ERR_PRINT_ON;
+	memdelete(parent);
+}
+
 } // namespace TestViewport
