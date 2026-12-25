@@ -130,35 +130,63 @@ TEST_CASE("[JSON] Stringify a read-only dictionary containing arrays and an empt
 }
 
 #ifdef THREADS_ENABLED
-TEST_CASE("[JSON] Concurrent readers stringify the same read-only array") {
+TEST_CASE("[JSON] Concurrent readers stringify the same read-only array and nested dictionaries") {
 	Array values;
 	values.push_back(13);
 	values.push_back(37);
 	values.make_read_only();
-	Dictionary dictionary;
-	dictionary["a"] = 13;
-	dictionary["b"] = 37;
-	dictionary.make_read_only();
-	const Variant input = values;
-	const Variant nested = dictionary;
 
-	struct Reader {
-		const Variant *input;
-		const Variant *nested;
-		Semaphore *ready;
-		Semaphore *start;
-		int matches = 0;
-	};
+	TypedDictionary<String, int> leaf;
+	leaf["c"] = 41;
+	leaf["b"] = 37;
+	leaf["a"] = 13;
+	leaf.make_read_only();
+	Dictionary empty;
+	empty.make_read_only();
+	Dictionary root;
+	root["z"] = leaf;
+	root["empty"] = empty;
+	root["a"] = leaf;
+	root.make_read_only();
+
+	// Neither borrowed value is last in either traversal. Never refresh them during the test.
+	const Variant &borrowed = leaf["b"];
+	const Variant &borrowed_empty = root["empty"];
+	const Variant input = values;
+	const Variant nested = root;
+	const String sorted = JSON::stringify(nested);
+	const String unsorted = JSON::stringify(nested, "", false);
+	REQUIRE(sorted == R"({"a":{"a":13,"b":37,"c":41},"empty":{},"z":{"a":13,"b":37,"c":41}})");
+	REQUIRE(unsorted == R"({"z":{"c":41,"b":37,"a":13},"empty":{},"a":{"c":41,"b":37,"a":13}})");
+	REQUIRE(borrowed == Variant(37));
+	REQUIRE(borrowed_empty == Variant(empty));
+
 	Semaphore ready;
 	Semaphore start;
-	Reader readers[] = { { &input, &nested, &ready, &start }, { &input, &nested, &ready, &start } };
+	struct Reader {
+		const Variant &input;
+		const Variant &nested;
+		const Variant &borrowed;
+		const Variant &borrowed_empty;
+		const Variant empty;
+		const String &sorted;
+		const String &unsorted;
+		Semaphore &ready;
+		Semaphore &start;
+		int matches = 0;
+	};
+	const Reader reader_data{ input, nested, borrowed, borrowed_empty, empty, sorted, unsorted, ready, start };
+	Reader readers[] = { reader_data, reader_data };
 	auto read = [](void *p_data) {
-		Reader *reader = static_cast<Reader *>(p_data);
-		reader->ready->post();
-		reader->start->wait();
+		Reader &reader = *static_cast<Reader *>(p_data);
+		reader.ready.post();
+		reader.start.wait();
 		for (int i = 0; i < 64; i++) {
-			if (JSON::stringify(*reader->input) == "[13,37]" && JSON::stringify(*reader->nested) == "{\"a\":13,\"b\":37}") {
-				reader->matches++;
+			const String sorted_result = JSON::stringify(reader.nested);
+			const String unsorted_result = JSON::stringify(reader.nested, "", false);
+			if (JSON::stringify(reader.input) == "[13,37]" && sorted_result == reader.sorted && unsorted_result == reader.unsorted &&
+					reader.borrowed == Variant(37) && reader.borrowed_empty == reader.empty) {
+				reader.matches++;
 			}
 		}
 	};
