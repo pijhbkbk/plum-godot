@@ -33,6 +33,7 @@
 TEST_FORCE_LINK(test_json)
 
 #include "core/io/json.h"
+#include "core/os/thread.h"
 #include "core/variant/typed_array.h"
 
 #include <cfloat> // DBL_MAX
@@ -49,6 +50,65 @@ TEST_CASE("[JSON] Stringify single data types") {
 	CHECK(JSON::stringify("test") == "\"test\"");
 	CHECK(JSON::stringify("\\\b\f\n\r\t\v\"") == "\"\\\\\\b\\f\\n\\r\\t\\v\\\"\"");
 }
+
+TEST_CASE("[JSON] Stringify reads a read-only array through const iterators") {
+	Array values;
+	values.push_back(13);
+	values.push_back(37);
+	values.make_read_only();
+
+	// Non-const access to a read-only Array borrows a shared scratch Variant.
+	// A read-only traversal must not overwrite it while serializing the array.
+	const Variant &first = values[0];
+	REQUIRE(first == Variant(13));
+	CHECK(JSON::stringify(values) == "[13,37]");
+	CHECK(first == Variant(13));
+}
+
+TEST_CASE("[JSON] Stringify nested read-only and packed arrays") {
+	Array empty;
+	empty.make_read_only();
+	PackedInt32Array packed;
+	packed.push_back(13);
+	packed.push_back(37);
+	Array nested;
+	nested.push_back(empty);
+	nested.push_back(packed);
+	CHECK(JSON::stringify(nested) == "[[],[13,37]]");
+	nested.make_read_only();
+	CHECK(JSON::stringify(nested) == "[[],[13,37]]");
+}
+
+#ifdef THREADS_ENABLED
+TEST_CASE("[JSON] Concurrent readers stringify the same read-only array") {
+	Array values;
+	values.push_back(13);
+	values.push_back(37);
+	values.make_read_only();
+	const Variant input = values;
+
+	struct Reader {
+		const Variant *input;
+		int matches = 0;
+	};
+	Reader readers[] = { { &input }, { &input } };
+	auto read = [](void *p_data) {
+		Reader *reader = static_cast<Reader *>(p_data);
+		for (int i = 0; i < 64; i++) {
+			if (JSON::stringify(*reader->input) == "[13,37]") {
+				reader->matches++;
+			}
+		}
+	};
+
+	Thread worker;
+	worker.start(read, &readers[0]);
+	read(&readers[1]);
+	worker.wait_to_finish();
+	CHECK(readers[0].matches == 64);
+	CHECK(readers[1].matches == 64);
+}
+#endif // THREADS_ENABLED
 
 TEST_CASE("[JSON] Stringify arrays") {
 	CHECK(JSON::stringify(Array()) == "[]");
