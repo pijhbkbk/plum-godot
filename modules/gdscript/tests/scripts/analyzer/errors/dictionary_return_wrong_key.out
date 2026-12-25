@@ -1,0 +1,2 @@
+GDTEST_ANALYZER_ERROR
+>> ERROR at line 4: Cannot return value of type "Dictionary[Variant, int]" because the function return type is "Dictionary[int, int]".
