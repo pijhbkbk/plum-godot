@@ -311,6 +311,9 @@ public:
 	 * @return				Status result of the operation.
 	 */
 	Error buffer_update(RID p_buffer, uint32_t p_offset, uint32_t p_size, const void *p_data, bool p_skip_check = false);
+	friend class RenderingDeviceIndirectCountTest;
+	// Internal scatter update for indirect commands. Not exposed to scripts.
+	Error buffer_update_indirect_count(RID p_buffer, uint32_t p_commands, uint32_t p_stride, uint32_t p_count);
 	Error buffer_clear(RID p_buffer, uint32_t p_offset, uint32_t p_size);
 	Vector<uint8_t> buffer_get_data(RID p_buffer, uint32_t p_offset = 0, uint32_t p_size = 0); // This causes stall, only use to retrieve large buffers for saving.
 	Error buffer_get_data_async(RID p_buffer, const Callable &p_callback, uint32_t p_offset = 0, uint32_t p_size = 0);

@@ -2227,19 +2227,20 @@ Vector<float> MeshStorage::_multimesh_get_buffer(RID p_multimesh) const {
 	}
 }
 
-void MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
+bool MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
-	ERR_FAIL_NULL(multimesh);
-	ERR_FAIL_COND(p_visible < -1 || p_visible > multimesh->instances);
+	ERR_FAIL_NULL_V(multimesh, false);
+	ERR_FAIL_COND_V(p_visible < -1 || p_visible > multimesh->instances, false);
 	if (multimesh->visible_instances == p_visible) {
-		return;
+		return true;
 	}
 
 	if (multimesh->data_cache.size()) {
 		// There is a data cache, but we may need to update some sections.
 		_multimesh_mark_all_dirty(multimesh, false, true);
 		int start = multimesh->visible_instances >= 0 ? multimesh->visible_instances : multimesh->instances;
-		for (int i = start; i < p_visible; i++) {
+		const int end = p_visible < 0 ? multimesh->instances : p_visible;
+		for (int i = start; i < end; i++) {
 			_multimesh_mark_dirty(multimesh, i, true);
 		}
 	}
@@ -2247,6 +2248,7 @@ void MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visibl
 	multimesh->visible_instances = p_visible;
 
 	multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MULTIMESH_VISIBLE_INSTANCES);
+	return true;
 }
 
 int MeshStorage::_multimesh_get_visible_instances(RID p_multimesh) const {

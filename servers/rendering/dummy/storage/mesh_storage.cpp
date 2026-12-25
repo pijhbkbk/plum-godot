@@ -118,11 +118,12 @@ RID MeshStorage::_multimesh_get_mesh(RID p_multimesh) const {
 	return multimesh->mesh;
 }
 
-void MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
+bool MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visible) {
 	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
-	ERR_FAIL_NULL(multimesh);
-	ERR_FAIL_COND(p_visible < -1 || p_visible > multimesh->instances);
+	ERR_FAIL_NULL_V(multimesh, false);
+	ERR_FAIL_COND_V(p_visible < -1 || p_visible > multimesh->instances, false);
 	multimesh->visible = p_visible;
+	return true;
 }
 
 int MeshStorage::_multimesh_get_visible_instances(RID p_multimesh) const {

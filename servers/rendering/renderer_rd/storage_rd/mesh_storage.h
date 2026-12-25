@@ -256,6 +256,9 @@ private:
 		RID uniform_set_3d;
 		RID uniform_set_2d;
 		RID command_buffer; //used if indirect setting is used
+		uint32_t command_surface_count = 0;
+		bool command_count_confirmed = false;
+		bool command_buffer_exposed = false;
 
 		bool dirty = false;
 		MultiMesh *dirty_list = nullptr;
@@ -685,7 +688,7 @@ public:
 	virtual RID _multimesh_get_buffer_rd_rid(RID p_multimesh) const override;
 	virtual Vector<float> _multimesh_get_buffer(RID p_multimesh) const override;
 
-	virtual void _multimesh_set_visible_instances(RID p_multimesh, int p_visible) override;
+	virtual bool _multimesh_set_visible_instances(RID p_multimesh, int p_visible) override;
 	virtual int _multimesh_get_visible_instances(RID p_multimesh) const override;
 
 	virtual void _multimesh_set_custom_aabb(RID p_multimesh, const AABB &p_aabb) override;

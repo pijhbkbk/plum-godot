@@ -1269,6 +1269,50 @@ Error RenderingDevice::buffer_update(RID p_buffer, uint32_t p_offset, uint32_t p
 	return _buffer_update(buffer, p_buffer, p_offset, p_size, p_data);
 }
 
+Error RenderingDevice::buffer_update_indirect_count(RID p_buffer, uint32_t p_commands, uint32_t p_stride, uint32_t p_count) {
+	SubmissionScope submission_scope(this);
+	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
+	ERR_FAIL_COND_V(!frame_recording || local_device_processing || draw_list.active || compute_list.active || raytracing_list.active, ERR_UNAVAILABLE);
+	Buffer *buffer = storage_buffer_owner.get_or_null(p_buffer);
+	ERR_FAIL_NULL_V(buffer, ERR_INVALID_PARAMETER);
+	ERR_FAIL_COND_V(!buffer->usage.has_flag(RDD::BUFFER_USAGE_INDIRECT_BIT) || !buffer->usage.has_flag(RDD::BUFFER_USAGE_TRANSFER_TO_BIT), ERR_INVALID_PARAMETER);
+	ERR_FAIL_COND_V(!p_commands || p_stride < 2 * sizeof(uint32_t) || p_stride % sizeof(uint32_t) || uint64_t(p_commands) * p_stride != buffer->size, ERR_INVALID_PARAMETER);
+
+	// Validate the complete batch before reserving a single source word. No
+	// changes to the destination are visible to the graph until the last call.
+	Vector<RDG::RecordedBufferCopy> copies;
+	RETURN_IF_ERROR(copies.resize(p_commands));
+	uint32_t offset = 0;
+	uint32_t amount = 0;
+	StagingRequiredAction action;
+	RETURN_IF_ERROR(_staging_buffer_allocate(upload_staging_buffers, sizeof(p_count), 32, offset, amount, action));
+	ERR_FAIL_COND_V(amount != sizeof(p_count), ERR_CANT_CREATE);
+	RETURN_IF_ERROR(_staging_buffer_execute_required_action(upload_staging_buffers, action));
+
+	// Retiring older resources during a staging flush may invalidate a RID.
+	buffer = storage_buffer_owner.get_or_null(p_buffer);
+	ERR_FAIL_COND_V(!buffer || uint64_t(p_commands) * p_stride != buffer->size, ERR_INVALID_PARAMETER);
+	ERR_FAIL_COND_V(is_submission_failed() || !frame_recording, ERR_UNAVAILABLE);
+	_check_transfer_worker_buffer(buffer);
+	StagingBufferBlock &block = upload_staging_buffers.blocks.write[upload_staging_buffers.current];
+	memcpy(block.data_ptr + offset, &p_count, sizeof(p_count));
+	block.fill_amount = offset + amount;
+	RDG::RecordedBufferCopy *regions = copies.ptrw();
+	for (uint32_t i = 0; i < p_commands; i++) {
+		regions[i].source = block.driver_id;
+		regions[i].region.src_offset = offset;
+		regions[i].region.dst_offset = i * p_stride + sizeof(uint32_t);
+		regions[i].region.size = sizeof(uint32_t);
+	}
+
+	// Storage buffers have a tracker from creation. Retain the original RID
+	// and every GPU-owned field other than the explicitly requested count.
+	draw_graph.add_buffer_update(buffer->driver_id, buffer->draw_tracker, copies);
+	copy_bytes_count += uint64_t(p_commands) * sizeof(p_count);
+	gpu_copy_count++;
+	return OK;
+}
+
 Error RenderingDevice::driver_callback_add(RDD::DriverCallback p_callback, void *p_userdata, VectorView<CallbackResource> p_resources) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
 

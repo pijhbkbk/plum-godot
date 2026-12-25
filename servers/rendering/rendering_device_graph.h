@@ -273,6 +273,7 @@ public:
 	};
 
 private:
+	friend class RenderingDeviceIndirectCountTest;
 	struct InstructionList {
 		LocalVector<uint8_t> data;
 		LocalVector<ResourceTracker *> command_trackers;

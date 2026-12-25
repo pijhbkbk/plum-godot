@@ -115,8 +115,8 @@ class RenderingServerDefault : public RenderingServer {
 		} else if (kind == MultimeshUpdate::COUNT) {
 			success = RSG::mesh_storage->multimesh_allocate_data(p_multimesh, p_update.count, p_update.format, p_update.colors, p_update.custom_data, false);
 		} else {
-			RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.count);
-			success = true;
+			// An unchanged CPU field cannot confirm a rejected write to a new command buffer.
+			success = RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.count);
 		}
 
 		int visible = -1;
@@ -127,6 +127,9 @@ class RenderingServerDefault : public RenderingServer {
 			}
 		}
 
+		// Dependency notifications invalidate renderer caches inside the storage
+		// call. Resource getters expose the last acknowledged generation until
+		// this point, never a pending or rejected request.
 		Ref<Resource> retired;
 		MutexLock lock(state->mutex);
 		state->finished[kind] = MAX(state->finished[kind], p_update.generation);
