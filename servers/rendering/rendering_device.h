@@ -431,15 +431,21 @@ public:
 	void _texture_ensure_shareable_format(RID p_texture, const DataFormat &p_shareable_format);
 
 	struct TextureGetDataRequest {
-		uint32_t frame_local_index = 0;
-		uint32_t frame_local_count = 0;
+		struct Region {
+			RDD::BufferID staging_buffer;
+			RDD::BufferTextureCopyRegion copy;
+			uint32_t mipmap_offset = 0;
+		};
+
+		LocalVector<Region> regions;
+		PackedByteArray data;
 		Callable callback;
 		uint32_t width = 0;
-		uint32_t height = 0;
-		uint32_t depth = 0;
-		uint32_t mipmaps = 0;
+		uint32_t size = 0;
 		RDD::DataFormat format = RDD::DATA_FORMAT_MAX;
 	};
+
+	Error _texture_read_downloaded_regions(TextureGetDataRequest &r_request);
 
 public:
 	struct TextureView {
@@ -1818,9 +1824,6 @@ private:
 		LocalVector<BufferGetDataRequest> download_buffer_get_data_requests;
 
 		// Pending asynchronous data transfer for textures.
-		LocalVector<RDD::BufferID> download_texture_staging_buffers;
-		LocalVector<RDD::BufferTextureCopyRegion> download_buffer_texture_copy_regions;
-		LocalVector<uint32_t> download_texture_mipmap_offsets;
 		LocalVector<TextureGetDataRequest> download_texture_get_data_requests;
 
 		// The command pool used by the command buffer.

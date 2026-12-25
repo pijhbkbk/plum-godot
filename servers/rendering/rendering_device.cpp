@@ -2868,6 +2868,38 @@ Vector<uint8_t> RenderingDevice::texture_get_data(RID p_texture, uint32_t p_laye
 	}
 }
 
+Error RenderingDevice::_texture_read_downloaded_regions(TextureGetDataRequest &r_request) {
+	if (r_request.data.is_empty()) {
+		RETURN_IF_ERROR(r_request.data.resize(r_request.size));
+	}
+
+	uint32_t block_w, block_h;
+	get_compressed_image_format_block_dimensions(r_request.format, block_w, block_h);
+	const uint32_t unit_size = (block_w == 1 && block_h == 1) ? get_image_format_pixel_size(r_request.format) : get_compressed_image_format_block_byte_size(r_request.format);
+	uint8_t *data = r_request.data.ptrw();
+
+	for (const TextureGetDataRequest::Region &entry : r_request.regions) {
+		const RDD::BufferTextureCopyRegion &region = entry.copy;
+		const uint32_t w = STEPIFY(MAX(1u, r_request.width >> region.texture_subresource.mipmap), block_w);
+		const uint32_t region_w = STEPIFY(region.texture_region_size.x, block_w);
+		const uint32_t region_h = STEPIFY(region.texture_region_size.y, block_h);
+		const uint32_t dst_pitch = (w / block_w) * unit_size;
+		const uint32_t row_size = (region_w / block_w) * unit_size;
+		uint8_t *dst = data + entry.mipmap_offset + (region.texture_offset.y / block_h) * dst_pitch + (region.texture_offset.x / block_w) * unit_size;
+
+		const uint8_t *buffer_data = driver->buffer_map(entry.staging_buffer);
+		ERR_FAIL_NULL_V(buffer_data, ERR_CANT_CREATE);
+		const uint8_t *src = buffer_data + region.buffer_offset;
+		for (uint32_t row = 0; row < region_h / block_h; row++) {
+			memcpy(dst + row * dst_pitch, src + row * region.row_pitch, row_size);
+		}
+		driver->buffer_unmap(entry.staging_buffer);
+	}
+
+	r_request.regions.clear();
+	return OK;
+}
+
 Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, const Callable &p_callback) {
 	ERR_RENDER_THREAD_GUARD_V(ERR_UNAVAILABLE);
 
@@ -2890,12 +2922,15 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 
 	TextureGetDataRequest get_data_request;
 	get_data_request.callback = p_callback;
-	get_data_request.frame_local_index = frames[frame].download_buffer_texture_copy_regions.size();
 	get_data_request.width = tex->width;
-	get_data_request.height = tex->height;
-	get_data_request.depth = tex->depth;
 	get_data_request.format = tex->format;
-	get_data_request.mipmaps = tex->mipmaps;
+	get_data_request.size = get_image_format_required_size(tex->format, tex->width, tex->height, tex->depth, tex->mipmaps);
+
+	auto submit_regions = [&]() {
+		for (const TextureGetDataRequest::Region &entry : get_data_request.regions) {
+			draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, entry.staging_buffer, entry.copy);
+		}
+	};
 
 	uint32_t block_w, block_h;
 	get_compressed_image_format_block_dimensions(tex->format, block_w, block_h);
@@ -2933,22 +2968,22 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 					Error err = _staging_buffer_allocate(download_staging_buffers, to_allocate, required_align, block_write_offset, block_write_amount, required_action, false);
 					ERR_FAIL_COND_V(err, ERR_CANT_CREATE);
 
-					const bool flush_frames = (get_data_request.frame_local_count > 0) && required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL;
-					if (flush_frames) {
-						for (uint32_t j = 0; j < get_data_request.frame_local_count; j++) {
-							uint32_t local_index = get_data_request.frame_local_index + j;
-							draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, frames[frame].download_texture_staging_buffers[local_index], frames[frame].download_buffer_texture_copy_regions[local_index]);
-						}
+					const bool flush_regions = required_action == STAGING_REQUIRED_ACTION_FLUSH_AND_STALL_ALL && !get_data_request.regions.is_empty();
+					if (flush_regions) {
+						submit_regions();
 					}
 
 					_staging_buffer_execute_required_action(download_staging_buffers, required_action);
 
-					if (flush_frames) {
-						get_data_request.frame_local_count = 0;
-						get_data_request.frame_local_index = frames[frame].download_buffer_texture_copy_regions.size();
+					if (flush_regions) {
+						// The fence has completed. Save these rows before reusing their staging blocks.
+						RETURN_IF_ERROR(_texture_read_downloaded_regions(get_data_request));
 					}
 
-					RDD::BufferTextureCopyRegion copy_region;
+					TextureGetDataRequest::Region entry;
+					entry.staging_buffer = download_staging_buffers.blocks[download_staging_buffers.current].driver_id;
+					entry.mipmap_offset = mipmap_offset + (tight_mip_size / d) * z;
+					RDD::BufferTextureCopyRegion &copy_region = entry.copy;
 					copy_region.buffer_offset = block_write_offset;
 					copy_region.row_pitch = region_pitch;
 					copy_region.texture_subresource.aspect = tex->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
@@ -2956,10 +2991,7 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 					copy_region.texture_subresource.layer = p_layer;
 					copy_region.texture_offset = Vector3i(x, y, z);
 					copy_region.texture_region_size = Vector3i(region_logic_w, region_logic_h, 1);
-					frames[frame].download_texture_staging_buffers.push_back(download_staging_buffers.blocks[download_staging_buffers.current].driver_id);
-					frames[frame].download_buffer_texture_copy_regions.push_back(copy_region);
-					frames[frame].download_texture_mipmap_offsets.push_back(mipmap_offset + (tight_mip_size / d) * z);
-					get_data_request.frame_local_count++;
+					get_data_request.regions.push_back(entry);
 
 					download_staging_buffers.blocks.write[download_staging_buffers.current].fill_amount = block_write_offset + block_write_amount;
 				}
@@ -2971,13 +3003,9 @@ Error RenderingDevice::texture_get_data_async(RID p_texture, uint32_t p_layer, c
 		logic_h = MAX(1u, logic_h >> 1);
 	}
 
-	if (get_data_request.frame_local_count > 0) {
-		for (uint32_t i = 0; i < get_data_request.frame_local_count; i++) {
-			uint32_t local_index = get_data_request.frame_local_index + i;
-			draw_graph.add_texture_get_data(tex->driver_id, tex->draw_tracker, frames[frame].download_texture_staging_buffers[local_index], frames[frame].download_buffer_texture_copy_regions[local_index]);
-		}
-
-		frames[frame].download_texture_get_data_requests.push_back(get_data_request);
+	if (!get_data_request.regions.is_empty()) {
+		submit_regions();
+		frames[frame].download_texture_get_data_requests.push_back(std::move(get_data_request));
 	}
 
 	return OK;
@@ -8530,52 +8558,16 @@ void RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 		// Flush any pending requests for asynchronous texture downloads.
 		if (!frames[p_frame].download_texture_get_data_requests.is_empty()) {
 			GodotProfileZoneGrouped(_profile_zone, "flush asynchronous texture downloads");
-			for (uint32_t i = 0; i < frames[p_frame].download_texture_get_data_requests.size(); i++) {
-				const TextureGetDataRequest &request = frames[p_frame].download_texture_get_data_requests[i];
-				uint32_t texture_size = get_image_format_required_size(request.format, request.width, request.height, request.depth, request.mipmaps);
-				packed_byte_array.resize(texture_size);
-
-				// Find the block size of the texture's format.
-				uint32_t block_w = 0;
-				uint32_t block_h = 0;
-				get_compressed_image_format_block_dimensions(request.format, block_w, block_h);
-
-				uint32_t block_size = get_compressed_image_format_block_byte_size(request.format);
-				uint32_t pixel_size = get_image_format_pixel_size(request.format);
-
-				for (uint32_t j = 0; j < request.frame_local_count; j++) {
-					uint32_t local_index = request.frame_local_index + j;
-					const RDD::BufferTextureCopyRegion &region = frames[p_frame].download_buffer_texture_copy_regions[local_index];
-					const uint32_t w = STEPIFY(MAX(1u, request.width >> region.texture_subresource.mipmap), block_w);
-					const uint32_t region_w = STEPIFY(region.texture_region_size.x, block_w);
-					const uint32_t region_h = STEPIFY(region.texture_region_size.y, block_h);
-
-					uint8_t *buffer_data = driver->buffer_map(frames[p_frame].download_texture_staging_buffers[local_index]);
-					const uint8_t *read_ptr = buffer_data + region.buffer_offset;
-					uint8_t *write_ptr = packed_byte_array.ptrw() + frames[p_frame].download_texture_mipmap_offsets[local_index];
-					uint32_t unit_size = pixel_size;
-					if (block_w != 1 || block_h != 1) {
-						unit_size = block_size;
-					}
-
-					write_ptr += ((region.texture_offset.y / block_h) * (w / block_w) + (region.texture_offset.x / block_w)) * unit_size;
-					for (uint32_t y = region_h / block_h; y > 0; y--) {
-						memcpy(write_ptr, read_ptr, (region_w / block_w) * unit_size);
-						write_ptr += (w / block_w) * unit_size;
-						read_ptr += region.row_pitch;
-					}
-
-					driver->buffer_unmap(frames[p_frame].download_texture_staging_buffers[local_index]);
+			// Keep the completed requests separate from any queued by their callbacks.
+			LocalVector<TextureGetDataRequest> requests = std::move(frames[p_frame].download_texture_get_data_requests);
+			for (TextureGetDataRequest &request : requests) {
+				if (_texture_read_downloaded_regions(request) != OK) {
+					ERR_PRINT("Failed to read downloaded texture data.");
+					request.data.clear();
 				}
-
-				request.callback.call(packed_byte_array);
+				request.callback.call(request.data);
+				request.data.clear();
 			}
-
-			GodotProfileZoneGrouped(_profile_zone, "clear buffers");
-			frames[p_frame].download_texture_staging_buffers.clear();
-			frames[p_frame].download_buffer_texture_copy_regions.clear();
-			frames[p_frame].download_texture_mipmap_offsets.clear();
-			frames[p_frame].download_texture_get_data_requests.clear();
 		}
 	}
 }
