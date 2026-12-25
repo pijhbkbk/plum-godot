@@ -45,6 +45,8 @@
 #include "servers/rendering/rendering_device_enums.h"
 #include "servers/rendering/rendering_device_graph.h"
 
+#include <atomic>
+
 class RDTextureFormat;
 class RDTextureView;
 class RDAttachmentFormat;
@@ -85,6 +87,11 @@ private:
 	RenderingContextDriver *context = nullptr;
 	RenderingDeviceDriver *driver = nullptr;
 	RenderingContextDriver::Device device;
+
+	// Shared by the render thread and transfer workers. Failure is sticky:
+	// a late completion can no longer make this device safe for reuse.
+	std::atomic<bool> submission_failed{ false };
+	bool _check_submission(Error p_result);
 
 	bool local_device_processing = false;
 	bool is_main_instance = false;
@@ -177,7 +184,7 @@ private:
 	};
 
 	Error _staging_buffer_allocate(StagingBuffers &p_staging_buffers, uint32_t p_amount, uint32_t p_required_align, uint32_t &r_alloc_offset, uint32_t &r_alloc_size, StagingRequiredAction &r_required_action, bool p_can_segment = true);
-	void _staging_buffer_execute_required_action(StagingBuffers &p_staging_buffers, StagingRequiredAction p_required_action);
+	Error _staging_buffer_execute_required_action(StagingBuffers &p_staging_buffers, StagingRequiredAction p_required_action);
 	Error _insert_staging_block(StagingBuffers &p_staging_buffers);
 
 	StagingBuffers upload_staging_buffers;
@@ -1913,6 +1920,9 @@ public:
 public:
 	Error initialize(RenderingContextDriver *p_context, DisplayServerEnums::WindowID p_main_window = DisplayServerEnums::INVALID_WINDOW_ID);
 	void finalize();
+
+	// A copy queue or another device can stop the backend between frame submissions.
+	bool is_submission_failed() const { return submission_failed.load() || (driver && driver->is_submission_stopped()); }
 
 	void _set_max_fps(int p_max_fps);
 
