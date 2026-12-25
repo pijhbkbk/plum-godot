@@ -2146,6 +2146,7 @@ class TextureResizeWindow : public Window {
 	String order;
 	Vector<Sample> samples;
 	bool watching = false;
+	bool notifying_window = false;
 
 	void record(const char *p_event) {
 		const Ref<ViewportTexture> texture = get_texture();
@@ -2153,6 +2154,11 @@ class TextureResizeWindow : public Window {
 		CHECK(texture->get_size() == Size2(extent));
 		order += p_event;
 		samples.push_back({ extent, _get_render_canvas_transform(), _is_size_allocated() });
+		if (change_margin_on == p_event) {
+			change_margin_on = String();
+			set_size(Size2i(321, 203));
+			set_size(Size2i(321, 205));
+		}
 		if (repeat_on == p_event) {
 			repeat_on = String();
 			set_content_scale_size(get_content_scale_size());
@@ -2178,11 +2184,17 @@ class TextureResizeWindow : public Window {
 protected:
 	void _notification(int p_what) {
 		if (watching && p_what == NOTIFICATION_WM_SIZE_CHANGED) {
+			CHECK_FALSE(notifying_window);
+			notifying_window = true;
+			window_offsets.push_back(get_final_transform().get_origin().y);
 			record("W");
+			notifying_window = false;
 		}
 	}
 
 public:
+	Vector<real_t> window_offsets;
+	String change_margin_on;
 	String repeat_on;
 	bool resize_on_texture = false;
 	bool hide_on_size = false;
@@ -2220,7 +2232,9 @@ public:
 	}
 
 	void check_update(const String &p_order, const Size2i &p_extent, const Transform2D &p_canvas, int p_start = 0, bool p_allocated = true) {
-		if (p_order == "TUSW") {
+		if (p_order == "TUSWW") {
+			CHECK((order == "TUSWW" || order == "UTSWW"));
+		} else if (p_order == "TUSW") {
 			CHECK((order == "TUSW" || order == "UTSW"));
 		} else {
 			CHECK(order == p_order);
@@ -2231,6 +2245,7 @@ public:
 		CHECK(_is_size_allocated() == p_allocated);
 		order.clear();
 		samples.clear();
+		window_offsets.clear();
 	}
 };
 
@@ -2365,6 +2380,33 @@ TEST_CASE("[SceneTree][Viewport] Embedded ViewportTexture canvas during notifica
 			child->set_size(Size2i(321, 201));
 			child->check_update("TUSW", odd, scaled);
 		}
+
+		for (const char *event : { "T", "U", "S", "W" }) {
+			child->set_size(Size2i(320, 200));
+			child->check_update("TUSW", Size2i(400, 250), Transform2D());
+			child->change_margin_on = event;
+			child->repeat_on = "W";
+			child->set_size(Size2i(321, 201));
+			CHECK(child->change_margin_on.is_empty());
+			CHECK(child->repeat_on.is_empty());
+			const bool from_window = String(event) == "W";
+			REQUIRE(child->window_offsets.size() == (from_window ? 2 : 1));
+			if (from_window) {
+				CHECK(child->window_offsets[0] == 1);
+			}
+			CHECK(child->window_offsets[child->window_offsets.size() - 1] == 3);
+			child->check_update(from_window ? "TUSWW" : "TUSW", odd, scaled);
+			check_texture_size(second, odd);
+			child->check_composition(Rect2(0, 3, 321, 200));
+		}
+
+		// A font change starts a viewport batch without an outer window resize.
+		child->set_size(Size2i(321, 201));
+		child->check_update("W", odd, scaled);
+		child->change_margin_on = "T";
+		child->set_oversampling_override(1.75f);
+		child->check_update("TUSW", odd, scaled);
+		child->check_composition(Rect2(0, 3, 321, 200));
 	}
 
 	memdelete(child);

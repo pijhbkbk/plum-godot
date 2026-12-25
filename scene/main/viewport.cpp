@@ -1194,12 +1194,27 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 		RS::get_singleton()->viewport_set_size(viewport, 0, 0, 0);
 	}
 
+	// Font and XR changes can start a texture batch outside Window::_update_viewport_size().
+	// A window write from one of those listeners must still wait for size_changed.
+	Window *window = Object::cast_to<Window>(this);
+	const bool owns_update = window && !window->viewport_update_active;
+	if (owns_update) {
+		window->viewport_update_active = true;
+	}
+	_notify_size_changed(generation);
+	if (owns_update) {
+		window->_finish_viewport_update();
+	}
+	return true;
+}
+
+void Viewport::_notify_size_changed(uint64_t p_generation) {
 	_update_global_transform();
 	update_configuration_warnings();
 
 	update_canvas_items();
-	if (generation != size_update_generation) {
-		return true;
+	if (p_generation != size_update_generation) {
+		return;
 	}
 
 	// Callbacks can detach textures or publish another size before we finish this one.
@@ -1210,8 +1225,8 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	for (const Ref<ViewportTexture> &texture : textures) {
 		if (texture->vp == this) {
 			texture->emit_changed();
-			if (generation != size_update_generation) {
-				return true;
+			if (p_generation != size_update_generation) {
+				return;
 			}
 		}
 	}
@@ -1219,7 +1234,7 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	emit_signal(SNAME("size_changed"));
 
 	Rect2i limit = get_visible_rect();
-	for (int i = 0; generation == size_update_generation && i < gui.sub_windows.size(); ++i) {
+	for (int i = 0; p_generation == size_update_generation && i < gui.sub_windows.size(); ++i) {
 		Window *sw = gui.sub_windows[i].window;
 #ifdef TOOLS_ENABLED
 		if (!is_part_of_edited_scene() && sw->is_part_of_edited_scene()) {
@@ -1236,7 +1251,6 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 			sw->set_size(new_rect.size);
 		}
 	}
-	return true;
 }
 
 void Viewport::_check_xr_size() {

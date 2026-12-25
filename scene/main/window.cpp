@@ -1485,7 +1485,9 @@ void Window::_update_viewport_size() {
 
 	const bool nested = viewport_update_active;
 	viewport_update_active = true;
-	const uint64_t generation = viewport_update_generation;
+	// Store this before calling listeners: a nested update owns the latest geometry,
+	// even when only the margins changed and _set_size() returns false.
+	pending_attach_rect = attach_to_screen_rect;
 	bool viewport_changed = false;
 	if (!is_xr) {
 		const bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
@@ -1499,24 +1501,46 @@ void Window::_update_viewport_size() {
 		}
 	}
 
-	// An equal write from a texture, size or WM listener belongs to the
-	// active update. Only a new publication supersedes the outer window.
-	// A standalone equal write still sends its usual WM notification.
-	if (generation == viewport_update_generation && (!nested || viewport_changed || previous_window_transform != window_transform)) {
-		const uint64_t published = ++viewport_update_generation;
+	// Keep standalone equal writes, but fold listener writes into the active batch.
+	if (!nested || viewport_changed || previous_window_transform != window_transform) {
+		window_size_pending = true;
+	}
+	if (!nested) {
+		_finish_viewport_update();
+	}
+}
+
+void Window::_finish_viewport_update() {
+	// Run only after the last valid texture and size_changed callbacks. A WM
+	// listener can request another pass, but never recurse into notification().
+	constexpr int MAX_PASSES = 8;
+	int passes = 0;
+	while (window_size_pending && passes <= MAX_PASSES) {
+		window_size_pending = false;
 		if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
-			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), attach_to_screen_rect, window_id);
+			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), pending_attach_rect, window_id);
 		} else if (!is_embedded()) {
 			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), Rect2i(), DisplayServerEnums::INVALID_WINDOW_ID);
 		}
 
-		notification(NOTIFICATION_WM_SIZE_CHANGED);
+		++passes;
+		if (passes > MAX_PASSES) {
+			WARN_PRINT_ONCE("Window size keeps changing during NOTIFICATION_WM_SIZE_CHANGED; stopping recursive notifications.");
+		} else {
+			notification(NOTIFICATION_WM_SIZE_CHANGED);
+		}
 
-		if (published == viewport_update_generation && embedder && !is_xr) {
+#ifndef XR_DISABLED
+		if (is_using_xr()) {
+			continue;
+		}
+#endif // XR_DISABLED
+		if (!window_size_pending && embedder) {
 			embedder->_sub_window_update(this);
 		}
 	}
-	viewport_update_active = nested;
+	window_size_pending = false;
+	viewport_update_active = false;
 }
 
 void Window::_update_window_callbacks() {

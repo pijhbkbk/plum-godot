@@ -498,6 +498,7 @@ private:
 	void _drop_physics_mouseover(bool p_paused_only = false);
 
 	void _update_canvas_items(Node *p_node);
+	void _notify_size_changed(uint64_t p_generation);
 
 	friend class Window;
 

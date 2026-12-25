@@ -252,8 +252,10 @@ private:
 	Viewport *embedder = nullptr;
 
 	Transform2D window_transform;
-	uint64_t viewport_update_generation = 0;
+	Rect2i pending_attach_rect;
 	bool viewport_update_active = false;
+	bool window_size_pending = false;
+	void _finish_viewport_update();
 
 	friend class Viewport; //friend back, can call the methods below
 
