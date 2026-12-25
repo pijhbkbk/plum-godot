@@ -33,12 +33,12 @@
 #include "core/templates/paged_allocator.h"
 #include "drivers/metal/metal_allocator.h"
 #include "drivers/metal/metal_device_profile.h"
-#include "drivers/metal/metal_fence.h"
 #include "drivers/metal/metal_objects_shared.h"
 #include "servers/rendering/rendering_device_driver.h"
 
 #include <Metal/Metal.hpp>
 
+#include <atomic>
 #include <optional>
 #include <variant>
 
@@ -54,6 +54,7 @@ class RenderingContextDriverMetal;
 
 namespace MTL3 {
 class MDCommandBuffer;
+class MetalFence;
 }
 namespace MTL4 {
 class MDCommandBuffer;

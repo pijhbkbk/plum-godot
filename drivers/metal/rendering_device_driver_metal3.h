@@ -31,7 +31,6 @@
 #pragma once
 
 #include "drivers/metal/metal3_objects.h"
-#include "drivers/metal/metal_fence.h"
 #include "drivers/metal/rendering_device_driver_metal.h"
 
 #include <Metal/Metal.hpp>
