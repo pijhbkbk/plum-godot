@@ -3292,6 +3292,9 @@ void RendererCanvasRenderRD::_add_to_batch(bool &r_batch_broken, Batch *&r_curre
 	DEV_ASSERT(r_current_batch->command_type == Item::Command::TYPE_RECT ||
 			r_current_batch->command_type == Item::Command::TYPE_NINEPATCH ||
 			r_current_batch->command_type == Item::Command::TYPE_PRIMITIVE);
+	if (unlikely(!state.instance_data || RD::get_singleton()->is_submission_failed())) {
+		return;
+	}
 	r_current_batch->instance_count++;
 	memcpy(&state.instance_data[state.instance_data_index], &state.intermediary_instance_data, sizeof(InstanceData));
 	state.instance_data_index++;

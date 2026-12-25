@@ -69,11 +69,20 @@ void RenderingServerDefault::_free(RID p_rid) {
 
 /* EVENT QUEUING */
 
+static bool _rendering_stopped() {
+	return RSG::rasterizer && RSG::rasterizer->is_rendering_stopped();
+}
+
 void RenderingServerDefault::request_frame_drawn_callback(const Callable &p_callable) {
+	ERR_FAIL_COND(_rendering_stopped());
 	frame_drawn_callbacks.push_back(p_callable);
 }
 
 void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
+	if (_rendering_stopped()) {
+		return;
+	}
+
 	GodotProfileZoneGroupedFirst(_profile_zone, "rasterizer->begin_frame");
 	RSG::rasterizer->begin_frame(frame_step);
 
@@ -121,6 +130,10 @@ void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
 		xr_server->end_frame();
 	}
 #endif // XR_DISABLED
+
+	if (_rendering_stopped()) {
+		return;
+	}
 
 	GodotProfileZoneGrouped(_profile_zone, "update_visibility_notifiers");
 	RSG::canvas->update_visibility_notifiers();
@@ -213,7 +226,7 @@ void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
 }
 
 void RenderingServerDefault::_run_post_draw_steps() {
-	while (frame_drawn_callbacks.front()) {
+	while (frame_drawn_callbacks.front() && !_rendering_stopped()) {
 		Callable c = frame_drawn_callbacks.front()->get();
 		Variant result;
 		Callable::CallError ce;
@@ -226,6 +239,10 @@ void RenderingServerDefault::_run_post_draw_steps() {
 		frame_drawn_callbacks.pop_front();
 	}
 
+	if (_rendering_stopped()) {
+		frame_drawn_callbacks.clear();
+		return;
+	}
 	emit_signal(SNAME("frame_post_draw"));
 }
 
@@ -269,6 +286,7 @@ void RenderingServerDefault::_finish() {
 	RSG::rasterizer->finalize();
 	memdelete(RSG::viewport);
 	memdelete(RSG::rasterizer);
+	RSG::rasterizer = nullptr;
 	memdelete(RSG::scene);
 	memdelete(RSG::camera_attributes);
 }
@@ -444,6 +462,10 @@ void RenderingServerDefault::sync() {
 
 void RenderingServerDefault::draw(bool p_present, double frame_step) {
 	ERR_FAIL_COND_MSG(!Thread::is_main_thread(), "Manually triggering the draw function from the RenderingServer can only be done on the main thread. Call this function from the main thread or use call_deferred().");
+	if (_rendering_stopped()) {
+		frame_drawn_callbacks.clear();
+		return;
+	}
 	// Needs to be done before changes is reset to 0, to not force the editor to redraw.
 	RS::get_singleton()->emit_signal(SNAME("frame_pre_draw"));
 	changes = 0;

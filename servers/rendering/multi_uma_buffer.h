@@ -348,6 +348,9 @@ public:
 	// If you call this function, make sure to have called prepare_for_upload() first.
 	// Do not call _get() then prepare_for_upload().
 	RID _get(uint32_t p_idx) {
+		if (RD::get_singleton()->is_submission_failed()) {
+			return RID();
+		}
 		return buffers[curr_idx * NUM_BUFFERS + p_idx];
 	}
 
@@ -357,6 +360,10 @@ public:
 	 */
 	bool prepare_for_map(bool p_append) {
 		RenderingDevice *rd = RD::RenderingDevice::get_singleton();
+		if (rd->is_submission_failed()) {
+			// Invalidate cached mappings without growing the list on a stopped frame.
+			return true;
+		}
 		const uint64_t frames_drawn = rd->get_frames_drawn();
 
 		if (last_frame_mapped == frames_drawn) {
@@ -390,6 +397,9 @@ public:
 	}
 
 	void *map_raw_for_upload(uint32_t p_idx) {
+		if (RD::get_singleton()->is_submission_failed()) {
+			return nullptr;
+		}
 #ifdef DEV_ENABLED
 		DEV_ASSERT(can_upload[p_idx] && "Forgot to prepare_for_upload first! Or called get_for_upload/upload() twice.");
 		can_upload[p_idx] = false;
@@ -399,6 +409,9 @@ public:
 	}
 
 	RID get_for_upload(uint32_t p_idx) {
+		if (RD::get_singleton()->is_submission_failed()) {
+			return RID();
+		}
 #ifdef DEV_ENABLED
 		DEV_ASSERT(can_upload[p_idx] && "Forgot to prepare_for_upload first! Or called get_for_upload/upload() twice.");
 		can_upload[p_idx] = false;
@@ -407,6 +420,9 @@ public:
 	}
 
 	void upload(uint32_t p_idx, const void *p_src_data, uint32_t p_size_bytes) {
+		if (RD::get_singleton()->is_submission_failed()) {
+			return;
+		}
 #ifdef DEV_ENABLED
 		DEV_ASSERT(can_upload[p_idx] && "Forgot to prepare_for_upload first! Or called get_for_upload/upload() twice.");
 		can_upload[p_idx] = false;

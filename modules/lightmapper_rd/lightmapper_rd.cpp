@@ -908,6 +908,7 @@ LightmapperRD::BakeError LightmapperRD::_pack_l1(RenderingDevice *rd, Ref<RDShad
 
 Error LightmapperRD::_store_pfm(RenderingDevice *p_rd, RID p_atlas_tex, int p_index, const Size2i &p_atlas_size, const String &p_name, bool p_shadowmask) {
 	Vector<uint8_t> data = p_rd->texture_get_data(p_atlas_tex, p_index);
+	ERR_FAIL_COND_V(data.is_empty(), FAILED);
 	Ref<Image> img = Image::create_from_data(p_atlas_size.width, p_atlas_size.height, false, p_shadowmask ? Image::FORMAT_RGBA8 : Image::FORMAT_RGBAH, data);
 	img->convert(Image::FORMAT_RGBF);
 	Vector<uint8_t> data_float = img->get_data();
@@ -956,14 +957,14 @@ LightmapperRD::BakeError LightmapperRD::_denoise_oidn(RenderingDevice *p_rd, RID
 
 	for (int i = 0; i < p_atlas_slices; i++) {
 		String fname_norm_in = EditorPaths::get_singleton()->get_cache_dir().path_join(vformat("temp_norm_%d.pfm", i));
-		_store_pfm(p_rd, p_source_normal_tex, i, p_atlas_size, fname_norm_in, false);
+		ERR_FAIL_COND_V(_store_pfm(p_rd, p_source_normal_tex, i, p_atlas_size, fname_norm_in, false) != OK, BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
 
 		for (int j = 0; j < (p_bake_sh ? 4 : 1); j++) {
 			int index = i * (p_bake_sh ? 4 : 1) + j;
 			String fname_light_in = EditorPaths::get_singleton()->get_cache_dir().path_join(vformat("temp_light_%d.pfm", index));
 			String fname_out = EditorPaths::get_singleton()->get_cache_dir().path_join(vformat("temp_denoised_%d.pfm", index));
 
-			_store_pfm(p_rd, p_source_light_tex, index, p_atlas_size, fname_light_in, p_shadowmask);
+			ERR_FAIL_COND_V(_store_pfm(p_rd, p_source_light_tex, index, p_atlas_size, fname_light_in, p_shadowmask) != OK, BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
 
 			List<String> args;
 			args.push_back("--device");
@@ -1000,6 +1001,7 @@ LightmapperRD::BakeError LightmapperRD::_denoise_oidn(RenderingDevice *p_rd, RID
 			ERR_FAIL_COND_V(img.is_null(), BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
 
 			Vector<uint8_t> old_data = p_rd->texture_get_data(p_source_light_tex, index);
+			ERR_FAIL_COND_V(old_data.is_empty(), BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
 			Vector<uint8_t> new_data = img->get_data();
 			img.unref(); // Avoid copy on write.
 
@@ -1087,6 +1089,7 @@ LightmapperRD::BakeError LightmapperRD::_denoise(RenderingDevice *p_rd, Ref<RDSh
 
 				p_rd->submit();
 				p_rd->sync();
+				ERR_FAIL_COND_V(p_rd->is_submission_failed(), BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
 			}
 		}
 		if (p_step_function) {
@@ -1162,6 +1165,16 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 	}
 
 	ERR_FAIL_NULL_V(rd, BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES);
+
+	// A failed submission must not publish a partial bake or stale probe data.
+	auto discard_bake = [&]() {
+		lightmap_textures.clear();
+		shadowmask_textures.clear();
+		probe_values.clear();
+		memdelete(rd);
+		memdelete(rcd);
+		return BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES;
+	};
 
 	/* STEP 1: Fetch material textures and compute the bounds */
 
@@ -1607,6 +1620,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 
 	rd->submit();
 	rd->sync();
+	if (rd->is_submission_failed()) {
+		return discard_bake();
+	}
 
 	/* STEP 3: Raster the geometry to UV2 coords in the atlas textures GPU*/
 
@@ -1694,6 +1710,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 	Vector3i group_size(Math::division_round_up(atlas_size.x, 8), Math::division_round_up(atlas_size.y, 8), 1);
 	rd->submit();
 	rd->sync();
+	if (rd->is_submission_failed()) {
+		return discard_bake();
+	}
 
 	if (p_step_function) {
 		if (p_step_function(0.49, RTR("Un-occluding geometry"), p_bake_userdata, true)) {
@@ -1872,6 +1891,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 
 					rd->submit();
 					rd->sync();
+					if (rd->is_submission_failed()) {
+						return discard_bake();
+					}
 
 					count++;
 					if (p_step_function) {
@@ -2016,6 +2038,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 						rd->compute_list_end();
 						rd->submit();
 						rd->sync();
+						if (rd->is_submission_failed()) {
+							return discard_bake();
+						}
 
 						count++;
 						if (p_step_function) {
@@ -2129,6 +2154,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 			rd->compute_list_end(); //done
 			rd->submit();
 			rd->sync();
+			if (rd->is_submission_failed()) {
+				return discard_bake();
+			}
 
 			if (p_step_function) {
 				int percent = i * 100 / ray_iterations;
@@ -2199,6 +2227,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 				error = _denoise(rd, compute_shader, compute_base_uniform_set, push_constant, light_accum_tex2, normal_tex, light_accum_tex, unocclude_tex, p_denoiser_strength, p_denoiser_range, atlas_size, atlas_slices, p_bake_sh, p_step_function, p_bake_userdata);
 			}
 			if (unlikely(error != BAKE_OK)) {
+				if (rd->is_submission_failed()) {
+					return discard_bake();
+				}
 				return error;
 			}
 		}
@@ -2214,6 +2245,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 				error = _denoise(rd, compute_shader, compute_base_uniform_set, push_constant, shadowmask_tex2, normal_tex, shadowmask_tex, unocclude_tex, p_denoiser_strength, p_denoiser_range, atlas_size, atlas_slices, false, p_step_function, p_bake_userdata);
 			}
 			if (unlikely(error != BAKE_OK)) {
+				if (rd->is_submission_failed()) {
+					return discard_bake();
+				}
 				return error;
 			}
 		}
@@ -2232,6 +2266,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 			SWAP(shadowmask_tex, shadowmask_tex2);
 			error = _dilate(rd, compute_shader, compute_base_uniform_set, push_constant, shadowmask_tex2, shadowmask_tex, atlas_size, atlas_slices);
 			if (unlikely(error != BAKE_OK)) {
+				if (rd->is_submission_failed()) {
+					return discard_bake();
+				}
 				return error;
 			}
 		}
@@ -2408,6 +2445,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 
 	for (int i = 0; i < atlas_slices * (p_bake_sh ? 4 : 1); i++) {
 		Vector<uint8_t> s = rd->texture_get_data(light_accum_tex, i);
+		if (s.is_empty()) {
+			return discard_bake();
+		}
 		Ref<Image> img = Image::create_from_data(atlas_size.width, atlas_size.height, false, Image::FORMAT_RGBAH, s);
 		img->convert(Image::FORMAT_RGBH); //remove alpha
 		lightmap_textures.push_back(img);
@@ -2416,6 +2456,9 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 	if (p_bake_shadowmask) {
 		for (int i = 0; i < atlas_slices; i++) {
 			Vector<uint8_t> s = rd->texture_get_data(shadowmask_tex, i);
+			if (s.is_empty()) {
+				return discard_bake();
+			}
 			Ref<Image> img = Image::create_from_data(atlas_size.width, atlas_size.height, false, Image::FORMAT_RGBA8, s);
 			img->convert(Image::FORMAT_R8);
 			shadowmask_textures.push_back(img);
@@ -2423,8 +2466,11 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 	}
 
 	if (probe_positions.size() > 0) {
-		probe_values.resize(probe_positions.size() * 9);
 		Vector<uint8_t> probe_data = rd->buffer_get_data(light_probe_buffer);
+		if (uint64_t(probe_data.size()) != uint64_t(probe_positions.size()) * 9 * sizeof(Color)) {
+			return discard_bake();
+		}
+		probe_values.resize(probe_positions.size() * 9);
 		memcpy(probe_values.ptrw(), probe_data.ptr(), probe_data.size());
 		rd->free_rid(light_probe_buffer);
 
@@ -2501,6 +2547,7 @@ Vector3 LightmapperRD::get_bake_probe_point(int p_probe) const {
 
 Vector<Color> LightmapperRD::get_bake_probe_sh(int p_probe) const {
 	ERR_FAIL_INDEX_V(p_probe, probe_positions.size(), Vector<Color>());
+	ERR_FAIL_INDEX_V(p_probe, probe_values.size() / 9, Vector<Color>());
 	Vector<Color> ret;
 	ret.resize(9);
 	memcpy(ret.ptrw(), &probe_values[p_probe * 9], sizeof(Color) * 9);
