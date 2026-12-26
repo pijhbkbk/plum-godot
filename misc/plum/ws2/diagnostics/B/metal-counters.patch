@@ -1,0 +1,77 @@
+diff --git a/drivers/metal/rendering_context_driver_metal.cpp b/drivers/metal/rendering_context_driver_metal.cpp
+index 9cc83df948e5de1c24e7dcd6b3c163ba417d328d..705e7c0deebbafc071a79835a217d16fef146b2a 100644
+--- a/drivers/metal/rendering_context_driver_metal.cpp
++++ b/drivers/metal/rendering_context_driver_metal.cpp
+@@ -40,0 +41,3 @@
++#if TARGET_OS_OSX
++#include <cstdio>
++#endif
+@@ -156,0 +160,18 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) SurfaceLayer final : pub
++#if TARGET_OS_OSX
++	// Per-surface totals on the same serialized path as the queue indices.
++	// An uncached drawable is not proof that a frame can be skipped.
++	struct {
++		unsigned long long acquired = 0;
++		unsigned long long acquire_full = 0;
++		unsigned long long present_calls = 0;
++		unsigned long long present_empty = 0;
++		unsigned long long present_uncached = 0;
++		unsigned long long present_nil = 0;
++		unsigned long long present_encoded = 0;
++		unsigned long long next_calls = 0;
++		unsigned long long next_empty = 0;
++		unsigned long long next_uncached = 0;
++		unsigned long long next_nil = 0;
++	} ws2;
++#endif
++
+@@ -169,0 +191,5 @@ public:
++#if TARGET_OS_OSX
++		std::fprintf(stderr, "PLUM_WS2_SURFACE acquired=%llu acquire_full=%llu present_calls=%llu present_empty=%llu present_uncached=%llu present_nil=%llu present_encoded=%llu next_calls=%llu next_empty=%llu next_uncached=%llu next_nil=%llu pending=%u\n",
++				ws2.acquired, ws2.acquire_full, ws2.present_calls, ws2.present_empty, ws2.present_uncached,
++				ws2.present_nil, ws2.present_encoded, ws2.next_calls, ws2.next_empty, ws2.next_uncached, ws2.next_nil, count);
++#endif
+@@ -236,0 +263,3 @@ public:
++#if TARGET_OS_OSX
++			ws2.acquire_full++;
++#endif
+@@ -246,0 +276,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.acquired++;
++#endif
+@@ -250,0 +283,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.present_calls++;
++#endif
+@@ -251,0 +287,3 @@ public:
++#if TARGET_OS_OSX
++			ws2.present_empty++;
++#endif
+@@ -255,0 +294,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.present_uncached += !frame_buffer.has_texture(0);
++#endif
+@@ -256,0 +298,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.present_nil += drawable == nullptr;
++#endif
+@@ -267,0 +312,3 @@ public:
++#if TARGET_OS_OSX
++			ws2.present_encoded++;
++#endif
+@@ -271,0 +319,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.next_calls++;
++#endif
+@@ -272,0 +323,3 @@ public:
++#if TARGET_OS_OSX
++			ws2.next_empty++;
++#endif
+@@ -276,0 +330,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.next_uncached += !frame_buffer.has_texture(0);
++#endif
+@@ -277,0 +334,3 @@ public:
++#if TARGET_OS_OSX
++		ws2.next_nil += drawable == nullptr;
++#endif
