@@ -37,18 +37,56 @@
 	pr_state = DisplayServerEnums::PROGRESS_STATE_NOPROGRESS;
 	pr_value = 0.f;
 	pr_offset = 0.f;
+	pr_dirty = YES;
 	return self;
 }
 
 - (void)setValue:(float)value {
+	if (pr_value != value && pr_state != DisplayServerEnums::PROGRESS_STATE_NOPROGRESS && pr_state != DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
+		pr_dirty = YES;
+	}
 	pr_value = value;
 }
 
 - (void)setState:(DisplayServerEnums::ProgressState)state {
-	pr_state = state;
+	if (pr_state != state) {
+		pr_dirty = YES;
+		pr_state = state;
+	}
+}
+
+- (void)invalidateDockDisplay {
+	pr_dirty = YES;
+}
+
+- (BOOL)needsDockDisplay {
+	return pr_dirty || pr_state == DisplayServerEnums::PROGRESS_STATE_INDETERMINATE;
+}
+
+- (void)setFrameSize:(NSSize)newSize {
+	const BOOL changed = !NSEqualSizes(self.frame.size, newSize);
+	[super setFrameSize:newSize];
+	if (changed) {
+		pr_dirty = YES;
+	}
+}
+
+- (void)viewDidChangeBackingProperties {
+	[super viewDidChangeBackingProperties];
+	pr_dirty = YES;
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+	if (@available(macOS 10.14, *)) {
+		[super viewDidChangeEffectiveAppearance];
+	}
+	pr_dirty = YES;
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
+	// Consume only when drawn. A change during drawing requests the next refresh.
+	pr_dirty = NO;
+
 	// Icon draw.
 	[[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationHigh];
 	[[NSApp applicationIconImage] drawInRect:self.bounds];
