@@ -182,20 +182,28 @@ public:
 
 		// Metal supports a maximum of 3 drawables.
 		p_desired_framebuffer_count = MIN(3U, p_desired_framebuffer_count);
-		layer->setMaximumDrawableCount(p_desired_framebuffer_count);
-
 #if TARGET_OS_OSX
+		if (layer->maximumDrawableCount() != p_desired_framebuffer_count) {
+			layer->setMaximumDrawableCount(p_desired_framebuffer_count);
+		}
+
 		// Display sync is only supported on macOS.
 		switch (vsync_mode) {
 			case DisplayServerEnums::VSYNC_MAILBOX:
 			case DisplayServerEnums::VSYNC_ADAPTIVE:
 			case DisplayServerEnums::VSYNC_ENABLED:
-				layer->setDisplaySyncEnabled(true);
+				if (!layer->displaySyncEnabled()) {
+					layer->setDisplaySyncEnabled(true);
+				}
 				break;
 			case DisplayServerEnums::VSYNC_DISABLED:
-				layer->setDisplaySyncEnabled(false);
+				if (layer->displaySyncEnabled()) {
+					layer->setDisplaySyncEnabled(false);
+				}
 				break;
 		}
+#else
+		layer->setMaximumDrawableCount(p_desired_framebuffer_count);
 #endif
 		frame_buffers.resize(p_desired_framebuffer_count);
 		for (uint32_t i = 0; i < p_desired_framebuffer_count; i++) {
