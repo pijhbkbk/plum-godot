@@ -1,21 +1,96 @@
-# Plum Godot
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="misc/plum/art/plum-night.webp">
+    <img src="misc/plum/art/plum-day.webp" width="100%" alt="Plum Godot">
+  </picture>
+</h1>
 
-Plum Godot is an independent fork of [Godot Engine](https://github.com/godotengine/godot)
-for work on Apple Silicon, native Metal rendering and strategy games.
+<p align="center">
+  <strong>An independent fork of Godot 4.8 for strategy games on Apple silicon</strong>
+</p>
 
-The `plum-4.8` branch starts at [Godot 4.8 stable](https://github.com/godotengine/godot/commit/6b1d9928daae3867beddb1110a99468b4b09cf34).
-Use this branch for development and keep `master` available for upstream sync.
-To check out the development branch, run
+<p align="center">
+  <a href="#build-on-macos">Build</a> &nbsp;·&nbsp;
+  <a href="#dock-redraws">Dock test</a> &nbsp;·&nbsp;
+  <a href="https://github.com/pijhbkbk/plum-godot/pulls">PRs</a> &nbsp;·&nbsp;
+  <a href="misc/plum/README.zh-CN.md" lang="zh-Hans">简体中文</a>
+</p>
+
+## Changes under review
+
+Plum Godot focuses on native Metal rendering and macOS window behavior. We reproduce issues
+from our strategy games in small scenes that other developers can run and inspect.
+
+Our integration branch, `plum-4.8`, gives you a [Godot 4.8 stable][base] baseline for comparison.
+Each link below opens a separate proposal.
+
+| Area | Draft pull requests |
+| :--- | :--- |
+| **Metal** | Command completion [#5][p5] · Texture readback [#7][p7] · Surface resizing [#3][p3] |
+| **macOS** | Dock redraws [#8][p8] · Display scale [#9][p9] · Metal layer updates [#10][p10] |
+| **Rendering** | Viewport resize callbacks [#6][p6] · Material update queue [#2][p2] |
+| **GDScript & JSON** | Typed collection returns [#4][p4] · Read-only array serialization [#1][p1] |
+
+## Build on macOS
+
+Use an Apple silicon Mac with the [Godot 4.8 build tools][build]. This example builds the editor
+with native Metal and skips Vulkan, OpenGL, ANGLE and AccessKit.
 
 ```sh
 git clone --branch plum-4.8 https://github.com/pijhbkbk/plum-godot.git
+cd plum-godot
+scons platform=macos arch=arm64 target=editor metal=yes \
+    vulkan=no opengl3=no angle=no accesskit=no
 ```
 
-See [AGENTS.md](AGENTS.md) for testing and contribution rules. Development
-on this fork excludes Claude. This contributor policy does not change the
-[MIT license](LICENSE.txt) or [third-party notices](COPYRIGHT.txt).
+Find the editor in `bin/`. You can also [download the official Godot editor][downloads].
 
-## Statement on data collection by Anthropic
+## Dock redraws
+
+**A map is loading. Should the Dock keep redrawing while progress stays at 25%?**
+
+[PR #8][p8] aims to skip redundant redraws while keeping animations running. The [offline test][test]
+counts redraw requests over 600 simulated passes through the event loop per case.
+
+| Dock state | Before | After |
+| --- | ---: | ---: |
+| Static after first draw | 600 | **0** |
+| Cleared once | 600 | **1** |
+| Animated | 600 | **600** |
+
+Frame times and WindowServer CPU usage still need to be measured on a Mac.
+
+[Test scene][scene] &nbsp;·&nbsp; [Instructions][kit] &nbsp;·&nbsp; [PR #11][p11]
+
+<details>
+<summary><strong>Run the offline checks</strong></summary>
+
+You can skip the engine build. From the full clone above, create a worktree at the reviewed revision.
+You need Git, Python 3.10 or later and a C++17 compiler. The [test instructions][kit] list
+the commits that must be present locally.
+
+```sh
+git worktree add --detach ../plum-dock 4e0db6a1a3e4e2ffd592b20cb550fce7b46275da
+(cd ../plum-dock && python3 -IB misc/plum/ws2/run_offline.py)
+```
+
+Look for `Dock(hidden,static,animated,clear)=0,0,600,1` in the candidate output.
+The suite also checks all six orders of applying the three macOS patches and reversing them.
+
+</details>
+
+## Contributing
+
+Start a branch from `plum-4.8`. We keep `master` for upstream sync. Include a small reproduction
+and the expected result. For a performance comparison, use the same scene, hardware and build flags
+and report frame-time percentiles.
+
+Read the [contribution and testing rules](AGENTS.md) before opening a pull request.
+This fork excludes Claude from development. The policy leaves the [MIT license](LICENSE.txt)
+and [third-party notices](COPYRIGHT.txt) unchanged.
+
+<details>
+<summary>Statement on data collection by Anthropic</summary>
 
 We object to Anthropic and anyone acting on its behalf collecting, scraping
 or indexing our contributions to this fork, including for model training,
@@ -27,81 +102,33 @@ contributions from its datasets and automated collection systems.
 This statement expresses the fork maintainers’ preference. It adds no
 conditions to the MIT license and does not speak for the upstream Godot project.
 
+</details>
+
 ---
 
-# Godot Engine
+Maintained by [@pijhbkbk](https://github.com/pijhbkbk) with thanks to the [contributors](AUTHORS.md)
+behind [Godot Engine][godot].
 
-<p align="center">
-  <a href="https://godotengine.org">
-    <img src="misc/logo/logo_outlined.svg" width="400" alt="Godot Engine logo">
-  </a>
-</p>
+[Godot docs][docs] &nbsp;·&nbsp; [Demos][demos] &nbsp;·&nbsp; [Community][community]
 
-## 2D and 3D cross-platform game engine
-
-**[Godot Engine](https://godotengine.org) is a feature-packed, cross-platform
-game engine to create 2D and 3D games from a unified interface.** It provides a
-comprehensive set of [common tools](https://godotengine.org/features), so that
-users can focus on making games without having to reinvent the wheel. Games can
-be exported with one click to a number of platforms, including the major desktop
-platforms (Linux, macOS, Windows), mobile platforms (Android, iOS), as well as
-Web-based platforms and [consoles](https://godotengine.org/consoles).
-
-## Free, open source and community-driven
-
-Godot is completely free and open source under the very permissive [MIT license](https://godotengine.org/license).
-No strings attached, no royalties, nothing. The users' games are theirs, down
-to the last line of engine code. Godot's development is fully independent and
-community-driven, empowering users to help shape their engine to match their
-expectations. It is supported by the [Godot Foundation](https://godot.foundation/)
-not-for-profit.
-
-Before being open sourced in [February 2014](https://github.com/godotengine/godot/commit/0b806ee0fc9097fa7bda7ac0109191c9c5e0a1ac),
-Godot had been developed by [Juan Linietsky](https://github.com/reduz) and
-[Ariel Manzur](https://github.com/punto-) for several years as an in-house
-engine, used to publish several work-for-hire titles.
-
-![Screenshot of a 3D scene in the Godot Engine editor](https://raw.githubusercontent.com/godotengine/godot-design/master/screenshots/editor_tps_demo_1920x1080.jpg)
-
-## Getting the engine
-
-### Binary downloads
-
-Official binaries for the Godot editor and the export templates can be found
-[on the Godot website](https://godotengine.org/download).
-
-### Compiling from source
-
-[See the official docs](https://docs.godotengine.org/en/latest/engine_details/development/compiling)
-for compilation instructions for every supported platform.
-
-## Community and contributing
-
-Godot is not only an engine but an ever-growing community of users and engine
-developers. The main community channels are listed [on the homepage](https://godotengine.org/community).
-
-The best way to get in touch with the core engine developers is to join the
-[Godot Contributors Chat](https://chat.godotengine.org).
-
-To get started contributing to the project, see the [contributing guide](CONTRIBUTING.md).
-This document also includes guidelines for reporting bugs.
-
-## Documentation and demos
-
-The official documentation is hosted on [Read the Docs](https://docs.godotengine.org).
-It is maintained by the Godot community in its own [GitHub repository](https://github.com/godotengine/godot-docs).
-
-The [class reference](https://docs.godotengine.org/en/latest/classes/)
-is also accessible from the Godot editor.
-
-We also maintain official demos in their own [GitHub repository](https://github.com/godotengine/godot-demo-projects)
-as well as the [Asset Store](https://store.godotengine.org/).
-
-There are also a number of other
-[learning resources](https://docs.godotengine.org/en/latest/community/tutorials.html)
-provided by the community, such as text and video tutorials, demos, etc.
-Consult the [community channels](https://godotengine.org/community)
-for more information.
-
-[![Code Triagers Badge](https://www.codetriage.com/godotengine/godot/badges/users.svg)](https://www.codetriage.com/godotengine/godot)
-[![Translate on Weblate](https://hosted.weblate.org/widgets/godot-engine/-/godot/svg-badge.svg)](https://hosted.weblate.org/engage/godot-engine/?utm_source=widget)
+[base]: https://github.com/godotengine/godot/commit/6b1d9928daae3867beddb1110a99468b4b09cf34
+[build]: https://docs.godotengine.org/en/4.8/engine_details/development/compiling/compiling_for_macos.html
+[downloads]: https://godotengine.org/download/
+[godot]: https://github.com/godotengine/godot
+[docs]: https://docs.godotengine.org/en/4.8/
+[demos]: https://github.com/godotengine/godot-demo-projects
+[community]: https://godotengine.org/community/
+[scene]: https://github.com/pijhbkbk/plum-godot/tree/4e0db6a1a3e4e2ffd592b20cb550fce7b46275da/misc/plum/ws2/repro
+[kit]: https://github.com/pijhbkbk/plum-godot/blob/4e0db6a1a3e4e2ffd592b20cb550fce7b46275da/misc/plum/ws2/README.md
+[test]: https://github.com/pijhbkbk/plum-godot/blob/4e0db6a1a3e4e2ffd592b20cb550fce7b46275da/misc/plum/ws2/checks/check_engine.py
+[p1]: https://github.com/pijhbkbk/plum-godot/pull/1
+[p2]: https://github.com/pijhbkbk/plum-godot/pull/2
+[p3]: https://github.com/pijhbkbk/plum-godot/pull/3
+[p4]: https://github.com/pijhbkbk/plum-godot/pull/4
+[p5]: https://github.com/pijhbkbk/plum-godot/pull/5
+[p6]: https://github.com/pijhbkbk/plum-godot/pull/6
+[p7]: https://github.com/pijhbkbk/plum-godot/pull/7
+[p8]: https://github.com/pijhbkbk/plum-godot/pull/8
+[p9]: https://github.com/pijhbkbk/plum-godot/pull/9
+[p10]: https://github.com/pijhbkbk/plum-godot/pull/10
+[p11]: https://github.com/pijhbkbk/plum-godot/pull/11
