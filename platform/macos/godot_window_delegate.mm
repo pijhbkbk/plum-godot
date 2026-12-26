@@ -241,7 +241,7 @@
 		ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_DPI_CHANGE);
 
 		CALayer *layer = [wd.window_view layer];
-		if (layer) {
+		if (layer && layer.contentsScale != scale) {
 			layer.contentsScale = scale;
 		}
 
@@ -274,7 +274,7 @@
 	wd.size.height = content_rect.size.height * scale;
 
 	CALayer *layer = [wd.window_view layer];
-	if (layer) {
+	if (layer && layer.contentsScale != scale) {
 		layer.contentsScale = scale;
 	}
 
