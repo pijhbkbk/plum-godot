@@ -45,13 +45,13 @@ int VideoStreamPlaybackTheora::buffer_data() {
 	return bytes;
 }
 
-int VideoStreamPlaybackTheora::queue_page(ogg_page *page) {
-	ogg_stream_pagein(&to, page);
+int VideoStreamPlaybackTheora::queue_page(ogg_page *p_page) {
+	ogg_stream_pagein(&to, p_page);
 	if (to.e_o_s) {
 		theora_eos = true;
 	}
 	if (has_audio) {
-		ogg_stream_pagein(&vo, page);
+		ogg_stream_pagein(&vo, p_page);
 		if (vo.e_o_s) {
 			vorbis_eos = true;
 		}
@@ -59,11 +59,11 @@ int VideoStreamPlaybackTheora::queue_page(ogg_page *page) {
 	return 0;
 }
 
-int VideoStreamPlaybackTheora::read_page(ogg_page *page) {
+int VideoStreamPlaybackTheora::read_page(ogg_page *p_page) {
 	int ret = 0;
 
 	while (ret <= 0) {
-		ret = ogg_sync_pageout(&oy, page);
+		ret = ogg_sync_pageout(&oy, p_page);
 		if (ret <= 0) {
 			int bytes = buffer_data();
 			if (bytes == 0) {
@@ -75,9 +75,9 @@ int VideoStreamPlaybackTheora::read_page(ogg_page *page) {
 	return ret;
 }
 
-double VideoStreamPlaybackTheora::get_page_time(ogg_page *page) {
-	uint64_t granulepos = ogg_page_granulepos(page);
-	int page_serialno = ogg_page_serialno(page);
+double VideoStreamPlaybackTheora::get_page_time(ogg_page *p_page) {
+	uint64_t granulepos = ogg_page_granulepos(p_page);
+	int page_serialno = ogg_page_serialno(p_page);
 	double page_time = -1;
 
 	if (page_serialno == to.serialno) {
@@ -232,21 +232,21 @@ int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &cur_vide
 	return seek_pos;
 }
 
-void VideoStreamPlaybackTheora::video_write(th_ycbcr_buffer yuv) {
+void VideoStreamPlaybackTheora::video_write(th_ycbcr_buffer p_yuv) {
 	uint8_t *w = frame_data.ptrw();
-	char *dst = (char *)w;
-	uint32_t y_offset = region.position.y * yuv[0].stride + region.position.x;
+	char *destination = (char *)w;
+	uint32_t y_offset = region.position.y * p_yuv[0].stride + region.position.x;
 	uint32_t uv_offset = 0;
 
 	if (px_fmt == TH_PF_444) {
-		uv_offset += region.position.y * yuv[1].stride + region.position.x;
-		yuv444_2_rgb8888((uint8_t *)dst, (uint8_t *)yuv[0].data + y_offset, (uint8_t *)yuv[1].data + uv_offset, (uint8_t *)yuv[2].data + uv_offset, region.size.x, region.size.y, yuv[0].stride, yuv[1].stride, region.size.x << 2);
+		uv_offset += region.position.y * p_yuv[1].stride + region.position.x;
+		yuv444_2_rgb8888((uint8_t *)destination, (uint8_t *)p_yuv[0].data + y_offset, (uint8_t *)p_yuv[1].data + uv_offset, (uint8_t *)p_yuv[2].data + uv_offset, region.size.x, region.size.y, p_yuv[0].stride, p_yuv[1].stride, region.size.x << 2);
 	} else if (px_fmt == TH_PF_422) {
-		uv_offset += region.position.y * yuv[1].stride + region.position.x / 2;
-		yuv422_2_rgb8888((uint8_t *)dst, (uint8_t *)yuv[0].data + y_offset, (uint8_t *)yuv[1].data + uv_offset, (uint8_t *)yuv[2].data + uv_offset, region.size.x, region.size.y, yuv[0].stride, yuv[1].stride, region.size.x << 2);
+		uv_offset += region.position.y * p_yuv[1].stride + region.position.x / 2;
+		yuv422_2_rgb8888((uint8_t *)destination, (uint8_t *)p_yuv[0].data + y_offset, (uint8_t *)p_yuv[1].data + uv_offset, (uint8_t *)p_yuv[2].data + uv_offset, region.size.x, region.size.y, p_yuv[0].stride, p_yuv[1].stride, region.size.x << 2);
 	} else if (px_fmt == TH_PF_420) {
-		uv_offset += region.position.y * yuv[1].stride / 2 + region.position.x / 2;
-		yuv420_2_rgb8888((uint8_t *)dst, (uint8_t *)yuv[0].data + y_offset, (uint8_t *)yuv[1].data + uv_offset, (uint8_t *)yuv[2].data + uv_offset, region.size.x, region.size.y, yuv[0].stride, yuv[1].stride, region.size.x << 2);
+		uv_offset += region.position.y * p_yuv[1].stride / 2 + region.position.x / 2;
+		yuv420_2_rgb8888((uint8_t *)destination, (uint8_t *)p_yuv[0].data + y_offset, (uint8_t *)p_yuv[1].data + uv_offset, (uint8_t *)p_yuv[2].data + uv_offset, region.size.x, region.size.y, p_yuv[0].stride, p_yuv[1].stride, region.size.x << 2);
 	}
 
 	Ref<Image> img;

@@ -333,25 +333,25 @@ Error MovieWriterOGV::write_frame(const Ref<Image> &p_image, const int32_t *p_au
 	return OK;
 }
 
-void MovieWriterOGV::save_page(ogg_page page) {
-	unsigned int page_size = page.header_len + page.body_len;
+void MovieWriterOGV::save_page(ogg_page p_page) {
+	unsigned int page_size = p_page.header_len + p_page.body_len;
 	if (page_size > backup_page_size) {
 		backup_page_data = (unsigned char *)memrealloc(backup_page_data, page_size);
 		backup_page_size = page_size;
 	}
 	backup_page.header = backup_page_data;
-	backup_page.header_len = page.header_len;
-	backup_page.body = backup_page_data + page.header_len;
-	backup_page.body_len = page.body_len;
-	memcpy(backup_page.header, page.header, page.header_len);
-	memcpy(backup_page.body, page.body, page.body_len);
+	backup_page.header_len = p_page.header_len;
+	backup_page.body = backup_page_data + p_page.header_len;
+	backup_page.body_len = p_page.body_len;
+	memcpy(backup_page.header, p_page.header, p_page.header_len);
+	memcpy(backup_page.body, p_page.body, p_page.body_len);
 }
 
-void MovieWriterOGV::restore_page(ogg_page *page) {
-	page->header = backup_page.header;
-	page->header_len = backup_page.header_len;
-	page->body = backup_page.body;
-	page->body_len = backup_page.body_len;
+void MovieWriterOGV::restore_page(ogg_page *p_page) {
+	p_page->header = backup_page.header;
+	p_page->header_len = backup_page.header_len;
+	p_page->body = backup_page.body;
+	p_page->body_len = backup_page.body_len;
 }
 
 // The added complexity here is because we have to ensure pages are written in ascending timestamp order.

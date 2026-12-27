@@ -57,14 +57,14 @@ class VideoStreamPlaybackTheora : public VideoStreamPlayback {
 	int audio_ptr_end = 0;
 
 	int buffer_data();
-	int queue_page(ogg_page *page);
-	int read_page(ogg_page *page);
+	int queue_page(ogg_page *p_page);
+	int read_page(ogg_page *p_page);
 	int feed_pages();
-	double get_page_time(ogg_page *page);
+	double get_page_time(ogg_page *p_page);
 	int64_t seek_streams(double p_time, int64_t &video_granulepos, int64_t &audio_granulepos);
 	void find_streams(th_setup_info *&ts);
 	void read_headers(th_setup_info *&ts);
-	void video_write(th_ycbcr_buffer yuv);
+	void video_write(th_ycbcr_buffer p_yuv);
 	double get_time() const;
 
 	bool theora_eos = false;
