@@ -506,15 +506,15 @@ Vector<uint8_t> save_dds_buffer(const Ref<Image> &p_img) {
 
 			stream_buffer->put_data(data.ptr(), data.size());
 		} else {
-			int64_t ofs, size;
+			int64_t offset, size;
 
-			image->get_mipmap_offset_and_size(mip_i, ofs, size);
+			image->get_mipmap_offset_and_size(mip_i, offset, size);
 
 			ERR_FAIL_COND_V_MSG(size != expected_size, Vector<uint8_t>(),
 					"Image data size mismatch for mipmap level " + itos(mip_i) +
 							". Expected size: " + itos(expected_size) + ", actual size: " + itos(size) + ".");
 
-			stream_buffer->put_data(image->ptr() + ofs, size);
+			stream_buffer->put_data(image->ptr() + offset, size);
 		}
 	}
 

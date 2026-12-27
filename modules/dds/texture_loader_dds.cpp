@@ -742,8 +742,8 @@ static Ref<Resource> _dds_load_from_file(const String &p_path, Error *r_error) {
 		*r_error = ERR_CANT_OPEN;
 	}
 
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &error);
 	if (f.is_null()) {
 		return Ref<Resource>();
 	}
