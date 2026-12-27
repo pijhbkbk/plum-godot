@@ -1485,9 +1485,9 @@ RD::VertexFormatID MeshStorage::_mesh_surface_generate_vertex_format(uint64_t p_
 	return RD::get_singleton()->vertex_format_create(attributes);
 }
 
-void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &v, Mesh::Surface *p_surface, uint64_t p_input_mask, bool p_input_motion_vectors, bool p_point_size_emulated, MeshInstance::Surface *p_mesh_instance_surface, uint32_t p_current_buffer, uint32_t p_previous_buffer) {
+void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &r_version, Mesh::Surface *p_surface, uint64_t p_input_mask, bool p_input_motion_vectors, bool p_point_size_emulated, MeshInstance::Surface *p_mesh_instance_surface, uint32_t p_current_buffer, uint32_t p_previous_buffer) {
 	uint32_t position_stride = 0;
-	v.vertex_format = _mesh_surface_generate_vertex_format(p_surface->format, p_input_mask, p_mesh_instance_surface != nullptr, p_input_motion_vectors, p_point_size_emulated, position_stride);
+	r_version.vertex_format = _mesh_surface_generate_vertex_format(p_surface->format, p_input_mask, p_mesh_instance_surface != nullptr, p_input_motion_vectors, p_point_size_emulated, position_stride);
 
 	Vector<RID> buffers;
 	Vector<uint64_t> offsets;
@@ -1547,12 +1547,12 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 		}
 	}
 
-	v.input_mask = p_input_mask;
-	v.current_buffer = p_current_buffer;
-	v.previous_buffer = p_previous_buffer;
-	v.input_motion_vectors = p_input_motion_vectors;
-	v.point_size_emulated = p_point_size_emulated;
-	v.vertex_array = RD::get_singleton()->vertex_array_create(p_point_size_emulated ? 0 : p_surface->vertex_count, v.vertex_format, buffers, offsets);
+	r_version.input_mask = p_input_mask;
+	r_version.current_buffer = p_current_buffer;
+	r_version.previous_buffer = p_previous_buffer;
+	r_version.input_motion_vectors = p_input_motion_vectors;
+	r_version.point_size_emulated = p_point_size_emulated;
+	r_version.vertex_array = RD::get_singleton()->vertex_array_create(p_point_size_emulated ? 0 : p_surface->vertex_count, r_version.vertex_format, buffers, offsets);
 }
 
 ////////////////// MULTIMESH
