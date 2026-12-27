@@ -594,10 +594,10 @@ Error NetSocketUnix::recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddre
 	ERR_FAIL_COND_V(_family != Family::INET, ERR_UNAVAILABLE);
 
 	struct sockaddr_storage from;
-	socklen_t len = sizeof(struct sockaddr_storage);
-	memset(&from, 0, len);
+	socklen_t length = sizeof(struct sockaddr_storage);
+	memset(&from, 0, length);
 
-	r_read = ::recvfrom(_sock, p_buffer, p_len, p_peek ? MSG_PEEK : 0, (struct sockaddr *)&from, &len);
+	r_read = ::recvfrom(_sock, p_buffer, p_len, p_peek ? MSG_PEEK : 0, (struct sockaddr *)&from, &length);
 
 	if (r_read < 0) {
 		NetError err = _get_socket_error();
@@ -745,20 +745,20 @@ bool NetSocketUnix::is_open() const {
 int NetSocketUnix::get_available_bytes() const {
 	ERR_FAIL_COND_V(!is_open(), -1);
 
-	int len;
-	int ret = ioctl(_sock, FIONREAD, &len);
+	int length;
+	int ret = ioctl(_sock, FIONREAD, &length);
 	if (ret == -1) {
 		_get_socket_error();
 		print_verbose("Error when checking available bytes on socket.");
 		return -1;
 	}
-	return len;
+	return length;
 }
 
 Error NetSocketUnix::_inet_get_socket_address(IPAddress *r_ip, uint16_t *r_port) const {
 	struct sockaddr_storage saddr;
-	socklen_t len = sizeof(saddr);
-	if (getsockname(_sock, (struct sockaddr *)&saddr, &len) != 0) {
+	socklen_t length = sizeof(saddr);
+	if (getsockname(_sock, (struct sockaddr *)&saddr, &length) != 0) {
 		_get_socket_error();
 		print_verbose("Error when reading local socket address.");
 		return FAILED;

@@ -116,13 +116,13 @@ void IPUnix::_resolve_hostname(List<IPAddress> &r_addresses, const String &p_hos
 }
 
 void IPUnix::get_local_interfaces(HashMap<String, Interface_Info> *r_interfaces) const {
-	struct ifaddrs *ifAddrStruct = nullptr;
+	struct ifaddrs *interface_addresses = nullptr;
 	struct ifaddrs *ifa = nullptr;
 	int family;
 
-	getifaddrs(&ifAddrStruct);
+	getifaddrs(&interface_addresses);
 
-	for (ifa = ifAddrStruct; ifa != nullptr; ifa = ifa->ifa_next) {
+	for (ifa = interface_addresses; ifa != nullptr; ifa = ifa->ifa_next) {
 		if (!ifa->ifa_addr) {
 			continue;
 		}
@@ -147,8 +147,8 @@ void IPUnix::get_local_interfaces(HashMap<String, Interface_Info> *r_interfaces)
 		info.ip_addresses.push_front(_sockaddr2ip(ifa->ifa_addr));
 	}
 
-	if (ifAddrStruct != nullptr) {
-		freeifaddrs(ifAddrStruct);
+	if (interface_addresses != nullptr) {
+		freeifaddrs(interface_addresses);
 	}
 }
 
