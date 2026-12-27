@@ -95,22 +95,22 @@ Vector<Ref<Image>> Noise::_get_image(int p_width, int p_height, int p_depth, boo
 
 		real_t min_val = FLT_MAX;
 		real_t max_val = -FLT_MAX;
-		int idx = 0;
+		int index = 0;
 		for (int d = 0; d < p_depth; d++) {
 			for (int y = 0; y < p_height; y++) {
 				for (int x = 0; x < p_width; x++) {
-					values[idx] = p_in_3d_space ? get_noise_3d(x, y, d) : get_noise_2d(x, y);
-					if (values[idx] > max_val) {
-						max_val = values[idx];
+					values[index] = p_in_3d_space ? get_noise_3d(x, y, d) : get_noise_2d(x, y);
+					if (values[index] > max_val) {
+						max_val = values[index];
 					}
-					if (values[idx] < min_val) {
-						min_val = values[idx];
+					if (values[index] < min_val) {
+						min_val = values[index];
 					}
-					idx++;
+					index++;
 				}
 			}
 		}
-		idx = 0;
+		index = 0;
 		// Normalize values and write to texture.
 		for (int d = 0; d < p_depth; d++) {
 			Vector<uint8_t> data;
@@ -124,7 +124,7 @@ Vector<Ref<Image>> Noise::_get_image(int p_width, int p_height, int p_depth, boo
 					if (max_val == min_val) {
 						ivalue = 0;
 					} else {
-						ivalue = static_cast<uint8_t>(CLAMP((values[idx] - min_val) / (max_val - min_val) * 255.f, 0, 255));
+						ivalue = static_cast<uint8_t>(CLAMP((values[index] - min_val) / (max_val - min_val) * 255.f, 0, 255));
 					}
 
 					if (p_invert) {
@@ -132,7 +132,7 @@ Vector<Ref<Image>> Noise::_get_image(int p_width, int p_height, int p_depth, boo
 					}
 
 					wd8[x + y * p_width] = ivalue;
-					idx++;
+					index++;
 				}
 			}
 			Ref<Image> img = memnew(Image(p_width, p_height, false, Image::FORMAT_L8, data));
@@ -148,13 +148,13 @@ Vector<Ref<Image>> Noise::_get_image(int p_width, int p_height, int p_depth, boo
 			uint8_t *wd8 = data.ptrw();
 
 			uint8_t ivalue;
-			int idx = 0;
+			int index = 0;
 			for (int y = 0; y < p_height; y++) {
 				for (int x = 0; x < p_width; x++) {
 					float value = (p_in_3d_space ? get_noise_3d(x, y, d) : get_noise_2d(x, y));
 					ivalue = static_cast<uint8_t>(CLAMP(value * 127.5f + 127.5f, 0.0f, 255.0f));
-					wd8[idx] = p_invert ? (255 - ivalue) : ivalue;
-					idx++;
+					wd8[index] = p_invert ? (255 - ivalue) : ivalue;
+					index++;
 				}
 			}
 
