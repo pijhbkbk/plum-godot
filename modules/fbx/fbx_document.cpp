@@ -60,14 +60,14 @@
 
 #include <ufbx.h>
 
-static size_t _file_access_read_fn(void *user, void *data, size_t size) {
-	FileAccess *file = static_cast<FileAccess *>(user);
-	return (size_t)file->get_buffer((uint8_t *)data, (uint64_t)size);
+static size_t _file_access_read_fn(void *p_user_data, void *p_data, size_t p_size) {
+	FileAccess *file = static_cast<FileAccess *>(p_user_data);
+	return (size_t)file->get_buffer((uint8_t *)p_data, (uint64_t)p_size);
 }
 
-static bool _file_access_skip_fn(void *user, size_t size) {
-	FileAccess *file = static_cast<FileAccess *>(user);
-	file->seek(file->get_position() + size);
+static bool _file_access_skip_fn(void *p_user_data, size_t p_size) {
+	FileAccess *file = static_cast<FileAccess *>(p_user_data);
+	file->seek(file->get_position() + p_size);
 	return true;
 }
 
@@ -135,11 +135,11 @@ static const ufbx_texture *_get_file_texture(const ufbx_texture *p_texture) {
 	return nullptr;
 }
 
-static Ref<Image> _get_decompressed_image(Ref<Texture2D> texture) {
-	if (texture.is_null()) {
+static Ref<Image> _get_decompressed_image(Ref<Texture2D> p_texture) {
+	if (p_texture.is_null()) {
 		return Ref<Image>();
 	}
-	Ref<Image> image = texture->get_image();
+	Ref<Image> image = p_texture->get_image();
 	if (image.is_null()) {
 		return Ref<Image>();
 	}
@@ -235,29 +235,29 @@ struct ThreadPoolFBX {
 	Group groups[UFBX_THREAD_GROUP_COUNT] = {};
 };
 
-static void _thread_pool_task(void *user, uint32_t index) {
-	ThreadPoolFBX::Group *group = (ThreadPoolFBX::Group *)user;
-	ufbx_thread_pool_run_task(group->ctx, group->start_index + index);
+static void _thread_pool_task(void *p_user_data, uint32_t p_index) {
+	ThreadPoolFBX::Group *group = (ThreadPoolFBX::Group *)p_user_data;
+	ufbx_thread_pool_run_task(group->ctx, group->start_index + p_index);
 }
 
-static bool _thread_pool_init_fn(void *user, ufbx_thread_pool_context ctx, const ufbx_thread_pool_info *info) {
-	ThreadPoolFBX *pool = (ThreadPoolFBX *)user;
+static bool _thread_pool_init_fn(void *p_user_data, ufbx_thread_pool_context p_context, const ufbx_thread_pool_info *p_info) {
+	ThreadPoolFBX *pool = (ThreadPoolFBX *)p_user_data;
 	for (ThreadPoolFBX::Group &group : pool->groups) {
-		group.ctx = ctx;
+		group.ctx = p_context;
 	}
 	return true;
 }
 
-static void _thread_pool_run_fn(void *user, ufbx_thread_pool_context ctx, uint32_t group, uint32_t start_index, uint32_t count) {
-	ThreadPoolFBX *pool = (ThreadPoolFBX *)user;
-	ThreadPoolFBX::Group &pool_group = pool->groups[group];
-	pool_group.start_index = start_index;
-	pool_group.task_id = pool->pool->add_native_group_task(_thread_pool_task, &pool_group, (int)count, -1, true, "ufbx");
+static void _thread_pool_run_fn(void *p_user_data, ufbx_thread_pool_context p_context, uint32_t p_group, uint32_t p_start_index, uint32_t p_count) {
+	ThreadPoolFBX *pool = (ThreadPoolFBX *)p_user_data;
+	ThreadPoolFBX::Group &pool_group = pool->groups[p_group];
+	pool_group.start_index = p_start_index;
+	pool_group.task_id = pool->pool->add_native_group_task(_thread_pool_task, &pool_group, (int)p_count, -1, true, "ufbx");
 }
 
-static void _thread_pool_wait_fn(void *user, ufbx_thread_pool_context ctx, uint32_t group, uint32_t max_index) {
-	ThreadPoolFBX *pool = (ThreadPoolFBX *)user;
-	pool->pool->wait_for_group_task_completion(pool->groups[group].task_id);
+static void _thread_pool_wait_fn(void *p_user_data, ufbx_thread_pool_context p_context, uint32_t p_group, uint32_t p_max_index) {
+	ThreadPoolFBX *pool = (ThreadPoolFBX *)p_user_data;
+	pool->pool->wait_for_group_task_completion(pool->groups[p_group].task_id);
 }
 
 String FBXDocument::_gen_unique_name(HashSet<String> &unique_names, const String &p_name) {
@@ -1650,8 +1650,8 @@ void FBXDocument::_generate_scene_node(Ref<FBXState> p_state, const GLTFNodeInde
 	// Add the node we generated and set the owner to the scene root.
 	p_scene_parent->add_child(current_node, true);
 	if (current_node != p_scene_root) {
-		Array args = { p_scene_root };
-		current_node->propagate_call(StringName("set_owner"), args);
+		Array arguments = { p_scene_root };
+		current_node->propagate_call(StringName("set_owner"), arguments);
 	}
 	current_node->set_transform(fbx_node->transform);
 	current_node->set_name(fbx_node->get_name());
@@ -1737,8 +1737,8 @@ void FBXDocument::_generate_skeleton_bone_node(Ref<FBXState> p_state, const GLTF
 		// Add the node we generated and set the owner to the scene root.
 		p_scene_parent->add_child(current_node, true);
 		if (current_node != p_scene_root) {
-			Array args = { p_scene_root };
-			current_node->propagate_call(StringName("set_owner"), args);
+			Array arguments = { p_scene_root };
+			current_node->propagate_call(StringName("set_owner"), arguments);
 		}
 		// Do not set transform here. Transform is already applied to our bone.
 		current_node->set_name(fbx_node->get_name());
@@ -2290,10 +2290,10 @@ void FBXDocument::_process_uv_set(PackedVector2Array &uv_array) {
 	}
 }
 
-void FBXDocument::_zero_unused_elements(Vector<float> &cur_custom, int start, int end, int num_channels) {
-	for (int32_t uv_i = start; uv_i < end; uv_i++) {
-		int index = uv_i * num_channels;
-		for (int channel = 0; channel < num_channels; channel++) {
+void FBXDocument::_zero_unused_elements(Vector<float> &cur_custom, int p_start, int p_end, int p_num_channels) {
+	for (int32_t uv_i = p_start; uv_i < p_end; uv_i++) {
+		int index = uv_i * p_num_channels;
+		for (int channel = 0; channel < p_num_channels; channel++) {
 			cur_custom.write[index + channel] = 0;
 		}
 	}
@@ -2443,15 +2443,15 @@ Error FBXDocument::_parse_skins(Ref<FBXState> p_state) {
 		}
 	}
 	p_state->original_skin_indices = p_state->skin_indices.duplicate();
-	Error err = SkinTool::_asset_parse_skins(
+	Error error = SkinTool::_asset_parse_skins(
 			p_state->original_skin_indices,
 			p_state->skins.duplicate(),
 			p_state->nodes.duplicate(),
 			p_state->skin_indices,
 			p_state->skins,
 			joint_mapping);
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	}
 	for (int i = 0; i < p_state->skins.size(); ++i) {
 		Ref<GLTFSkin> skin = p_state->skins.write[i];

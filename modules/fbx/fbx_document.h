@@ -68,7 +68,7 @@ public:
 private:
 	String _get_texture_path(const String &p_base_directory, const String &p_source_file_path) const;
 	void _process_uv_set(PackedVector2Array &uv_array);
-	void _zero_unused_elements(Vector<float> &cur_custom, int start, int end, int num_channels);
+	void _zero_unused_elements(Vector<float> &cur_custom, int p_start, int p_end, int p_num_channels);
 	Error _parse_scenes(Ref<FBXState> p_state);
 	Error _parse_nodes(Ref<FBXState> p_state);
 	String _sanitize_animation_name(const String &p_name);

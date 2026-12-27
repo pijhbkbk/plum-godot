@@ -77,8 +77,8 @@ Node *EditorSceneFormatImporterUFBX::import_scene(const String &p_path, uint32_t
 	}
 	p_flags |= EditorSceneFormatImporter::IMPORT_USE_NAMED_SKIN_BINDS;
 	state->set_bake_fps(p_options["animation/fps"]);
-	Error err = fbx->append_from_file(path, state, p_flags, p_path.get_base_dir());
-	if (err != OK) {
+	Error error = fbx->append_from_file(path, state, p_flags, p_path.get_base_dir());
+	if (error != OK) {
 		if (r_err) {
 			*r_err = FAILED;
 		}
