@@ -104,9 +104,9 @@ Error SceneMultiplayer::poll() {
 				const Variant sv = sender;
 				const Variant pbav = pba;
 				const Variant *argv[2] = { &sv, &pbav };
-				Variant ret;
+				Variant call_result;
 				Callable::CallError ce;
-				auth_callback.callp(argv, 2, ret, ce);
+				auth_callback.callp(argv, 2, call_result, ce);
 				ERR_CONTINUE_MSG(ce.error != Callable::CallError::CALL_OK, "Failed to call authentication callback");
 			} else {
 				// Remote complete notification.
@@ -545,12 +545,12 @@ bool SceneMultiplayer::is_refusing_new_connections() const {
 Vector<int> SceneMultiplayer::get_peer_ids() {
 	ERR_FAIL_COND_V_MSG(multiplayer_peer.is_null(), Vector<int>(), "No multiplayer peer is assigned. Assume no peers are connected.");
 
-	Vector<int> ret;
+	Vector<int> peer_ids;
 	for (const int &E : connected_peers) {
-		ret.push_back(E);
+		peer_ids.push_back(E);
 	}
 
-	return ret;
+	return peer_ids;
 }
 
 Vector<int> SceneMultiplayer::get_authenticating_peer_ids() {
