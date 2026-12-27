@@ -311,7 +311,7 @@ def configure(env: "SConsEnvironment"):
 
     # callMain for manual start, cwrap for the mono version.
     # Make sure also to have those memory-related functions available.
-    heap_arrays = [f"HEAP{heap_type}{heap_size}" for heap_size in [8, 16, 32, 64] for heap_type in ["", "U"]] + [
+    heap_arrays = [f"HEAP{sign_prefix}{bits}" for bits in [8, 16, 32, 64] for sign_prefix in ["", "U"]] + [
         "HEAPF32",
         "HEAPF64",
     ]

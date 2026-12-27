@@ -78,16 +78,16 @@ def lipo(prefix, suffix):
 
     target_bin = ""
     lipo_command = ["lipo", "-create"]
-    arch_found = 0
+    architecture_count = 0
 
     for arch in architectures:
         bin_name = prefix + "." + arch + suffix
         if Path(bin_name).is_file():
             target_bin = bin_name
             lipo_command += [bin_name]
-            arch_found += 1
+            architecture_count += 1
 
-    if arch_found > 1:
+    if architecture_count > 1:
         target_bin = prefix + ".fat" + suffix
         lipo_command += ["-output", target_bin]
         subprocess.run(lipo_command)

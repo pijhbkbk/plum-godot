@@ -113,15 +113,15 @@ def generate_bundle(target, source, env):
 
 
 def make_debug_macos(target, source, env):
-    dst = str(target[0])
+    binary_path = str(target[0])
     if env["macports_clang"] != "no":
-        mpprefix = os.environ.get("MACPORTS_PREFIX", "/opt/local")
-        mpclangver = env["macports_clang"]
-        dsymutil = f"{mpprefix}/libexec/llvm-{mpclangver}/bin/llvm-dsymutil"
+        macports_prefix = os.environ.get("MACPORTS_PREFIX", "/opt/local")
+        clang_version = env["macports_clang"]
+        dsymutil = f"{macports_prefix}/libexec/llvm-{clang_version}/bin/llvm-dsymutil"
     else:
         dsymutil = "dsymutil"
-    subprocess.run([dsymutil, dst, "-o", f"{dst}.dSYM"], check=True)
+    subprocess.run([dsymutil, binary_path, "-o", f"{binary_path}.dSYM"], check=True)
     if "APPLE_LLVM_CROSS" in os.environ or "osxcross" in env:
-        subprocess.run(["llvm-strip", dst], check=True)
+        subprocess.run(["llvm-strip", binary_path], check=True)
     else:
-        subprocess.run(["strip", "-u", "-r", dst], check=True)
+        subprocess.run(["strip", "-u", "-r", binary_path], check=True)

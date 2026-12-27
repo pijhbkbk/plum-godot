@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from SCons.Script.SConscript import SConsEnvironment
 
 # To match other platforms
-STACK_SIZE = 8388608
-STACK_SIZE_SANITIZERS = 30 * 1024 * 1024
+STACK_SIZE_BYTES = 8388608
+SANITIZER_STACK_SIZE_BYTES = 30 * 1024 * 1024
 
 
 def get_name():
@@ -573,9 +573,9 @@ def configure_msvc(env: "SConsEnvironment"):
     env.Append(LINKFLAGS=["/NATVIS:platform\\windows\\godot.natvis"])
 
     if env["use_asan"]:
-        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE_SANITIZERS)])
+        env.AppendUnique(LINKFLAGS=["/STACK:" + str(SANITIZER_STACK_SIZE_BYTES)])
     else:
-        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE)])
+        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE_BYTES)])
 
 
 def get_ar_version(env):
@@ -776,9 +776,9 @@ def configure_mingw(env: "SConsEnvironment"):
             env.Append(LINKFLAGS=["-fno-use-linker-plugin", "-fwhole-program"])
 
     if env["use_asan"]:
-        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE_SANITIZERS)])
+        env.Append(LINKFLAGS=["-Wl,--stack," + str(SANITIZER_STACK_SIZE_BYTES)])
     else:
-        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE)])
+        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE_BYTES)])
 
     if env["debug_symbols"]:
         env.Append(LINKFLAGS=["-Wl,--build-id"])
