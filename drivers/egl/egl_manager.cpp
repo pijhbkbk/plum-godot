@@ -117,9 +117,9 @@ int EGLManager::_get_gldisplay_id(void *p_display) {
 		ERR_FAIL_V_MSG(-1, "OpenGL not supported.");
 	}
 
-	Error err = _gldisplay_create_context(new_gldisplay);
+	Error error = _gldisplay_create_context(new_gldisplay);
 
-	if (err != OK) {
+	if (error != OK) {
 		eglTerminate(new_gldisplay.egl_display);
 		ERR_FAIL_V(-1);
 	}
@@ -160,9 +160,9 @@ void EGLManager::_set_cache(const void *p_key, EGLsizeiANDROID p_key_size, const
 	String name = CryptoCore::b64_encode_str((const uint8_t *)p_key, p_key_size).replace_char('/', '_');
 	String path = shader_cache_dir.path_join(name) + ".cache";
 
-	Error err = OK;
-	Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE, &err);
-	if (err != OK) {
+	Error error = OK;
+	Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE, &error);
+	if (error != OK) {
 		return;
 	}
 	file->store_buffer((const uint8_t *)p_value, p_value_size);
@@ -172,16 +172,16 @@ EGLsizeiANDROID EGLManager::_get_cache(const void *p_key, EGLsizeiANDROID p_key_
 	String name = CryptoCore::b64_encode_str((const uint8_t *)p_key, p_key_size).replace_char('/', '_');
 	String path = shader_cache_dir.path_join(name) + ".cache";
 
-	Error err = OK;
-	Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ, &err);
-	if (err != OK) {
+	Error error = OK;
+	Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ, &error);
+	if (error != OK) {
 		return 0;
 	}
-	EGLsizeiANDROID len = file->get_length();
-	if (len <= p_value_size) {
-		file->get_buffer((uint8_t *)p_value, len);
+	EGLsizeiANDROID cache_entry_bytes = file->get_length();
+	if (cache_entry_bytes <= p_value_size) {
+		file->get_buffer((uint8_t *)p_value, cache_entry_bytes);
 	}
-	return len;
+	return cache_entry_bytes;
 }
 #endif
 
@@ -516,17 +516,17 @@ Error EGLManager::initialize(void *p_native_display) {
 	if (shader_cache_dir.is_empty()) {
 		shader_cache_dir = "user://";
 	}
-	Error err = OK;
+	Error error = OK;
 	Ref<DirAccess> da = DirAccess::open(shader_cache_dir);
 	if (da.is_null()) {
 		ERR_PRINT("EGL: Can't create shader cache folder, no shader caching will happen: " + shader_cache_dir);
 		shader_cache_dir = String();
 	} else {
-		err = da->change_dir(String("shader_cache").path_join("EGL"));
-		if (err != OK) {
-			err = da->make_dir_recursive(String("shader_cache").path_join("EGL"));
+		error = da->change_dir(String("shader_cache").path_join("EGL"));
+		if (error != OK) {
+			error = da->make_dir_recursive(String("shader_cache").path_join("EGL"));
 		}
-		if (err != OK) {
+		if (error != OK) {
 			ERR_PRINT("EGL: Can't create shader cache folder, no shader caching will happen: " + shader_cache_dir);
 			shader_cache_dir = String();
 		} else {
