@@ -403,10 +403,10 @@ void ReplicationEditor::_add_pressed() {
 		return;
 	}
 
-	int idx = np_text.find_char(':');
-	if (idx == -1) {
+	int index = np_text.find_char(':');
+	if (index == -1) {
 		np_text = ".:" + np_text;
-	} else if (idx == 0) {
+	} else if (index == 0) {
 		np_text = "." + np_text;
 	}
 	NodePath path = NodePath(np_text);
@@ -480,13 +480,13 @@ void ReplicationEditor::_dialog_closed(bool p_confirmed) {
 	}
 	if (p_confirmed) {
 		const NodePath prop = deleting;
-		int idx = config->property_get_index(prop);
+		int index = config->property_get_index(prop);
 		bool spawn = config->property_get_spawn(prop);
 		SceneReplicationConfig::ReplicationMode mode = config->property_get_replication_mode(prop);
 		EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 		undo_redo->create_action(TTR("Remove Property"));
 		undo_redo->add_do_method(config.ptr(), "remove_property", prop);
-		undo_redo->add_undo_method(config.ptr(), "add_property", prop, idx);
+		undo_redo->add_undo_method(config.ptr(), "add_property", prop, index);
 		undo_redo->add_undo_method(config.ptr(), "property_set_spawn", prop, spawn);
 		undo_redo->add_undo_method(config.ptr(), "property_set_replication_mode", prop, mode);
 		undo_redo->add_do_method(this, "_update_config");

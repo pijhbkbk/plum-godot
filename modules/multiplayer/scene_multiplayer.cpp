@@ -143,9 +143,9 @@ Error SceneMultiplayer::poll() {
 	}
 	if (pending_peers.size() && auth_timeout) {
 		HashSet<int> to_drop;
-		uint64_t time = OS::get_singleton()->get_ticks_msec();
+		uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
 		for (const KeyValue<int, PendingPeer> &pending : pending_peers) {
-			if (pending.value.time + auth_timeout <= time) {
+			if (pending.value.time + auth_timeout <= ticks_msec) {
 				multiplayer_peer->disconnect_peer(pending.key);
 				to_drop.insert(pending.key);
 			}
@@ -302,7 +302,7 @@ void SceneMultiplayer::_process_sys(int p_from, const uint8_t *p_packet, int p_p
 			ERR_FAIL_COND(!server_relay || !multiplayer_peer->is_server_relay_supported());
 			ERR_FAIL_COND(p_packet_len < SYS_CMD_SIZE + 1);
 			const uint8_t *packet = p_packet + SYS_CMD_SIZE;
-			int len = p_packet_len - SYS_CMD_SIZE;
+			int length = p_packet_len - SYS_CMD_SIZE;
 			bool should_process = false;
 			if (get_unique_id() == 1) { // I am the server.
 				// The requested target might have disconnected while the packet was in transit.
@@ -314,7 +314,7 @@ void SceneMultiplayer::_process_sys(int p_from, const uint8_t *p_packet, int p_p
 				relay_buffer->put_u8(NETWORK_COMMAND_SYS);
 				relay_buffer->put_u8(SYS_COMMAND_RELAY);
 				relay_buffer->put_32(p_from); // Set the source.
-				relay_buffer->put_data(packet, len);
+				relay_buffer->put_data(packet, length);
 				const Vector<uint8_t> data = relay_buffer->get_data_array();
 				multiplayer_peer->set_transfer_mode(p_mode);
 				multiplayer_peer->set_transfer_channel(p_channel);
@@ -344,7 +344,7 @@ void SceneMultiplayer::_process_sys(int p_from, const uint8_t *p_packet, int p_p
 			}
 			if (should_process) {
 				remote_sender_id = peer;
-				_process_packet(peer, packet, len);
+				_process_packet(peer, packet, length);
 				remote_sender_id = 0;
 			}
 		} break;
@@ -368,20 +368,20 @@ void SceneMultiplayer::_add_peer(int p_id) {
 void SceneMultiplayer::_admit_peer(int p_id) {
 	if (server_relay && get_unique_id() == 1 && multiplayer_peer->is_server_relay_supported()) {
 		// Notify others of connection, and send connected peers to newly connected one.
-		uint8_t buf[SYS_CMD_SIZE];
-		buf[0] = NETWORK_COMMAND_SYS;
-		buf[1] = SYS_COMMAND_ADD_PEER;
+		uint8_t buffer[SYS_CMD_SIZE];
+		buffer[0] = NETWORK_COMMAND_SYS;
+		buffer[1] = SYS_COMMAND_ADD_PEER;
 		multiplayer_peer->set_transfer_channel(0);
 		multiplayer_peer->set_transfer_mode(MultiplayerPeer::TRANSFER_MODE_RELIABLE);
 		for (const int &P : connected_peers) {
 			// Send new peer to already connected.
-			encode_uint32(p_id, &buf[2]);
+			encode_uint32(p_id, &buffer[2]);
 			multiplayer_peer->set_target_peer(P);
-			_send(buf, sizeof(buf));
+			_send(buffer, sizeof(buffer));
 			// Send already connected to new peer.
-			encode_uint32(P, &buf[2]);
+			encode_uint32(P, &buffer[2]);
 			multiplayer_peer->set_target_peer(p_id);
-			_send(buf, sizeof(buf));
+			_send(buffer, sizeof(buffer));
 		}
 	}
 
@@ -405,18 +405,18 @@ void SceneMultiplayer::_del_peer(int p_id) {
 
 	if (server_relay && get_unique_id() == 1 && multiplayer_peer->is_server_relay_supported()) {
 		// Notify others of disconnection.
-		uint8_t buf[SYS_CMD_SIZE];
-		buf[0] = NETWORK_COMMAND_SYS;
-		buf[1] = SYS_COMMAND_DEL_PEER;
+		uint8_t buffer[SYS_CMD_SIZE];
+		buffer[0] = NETWORK_COMMAND_SYS;
+		buffer[1] = SYS_COMMAND_DEL_PEER;
 		multiplayer_peer->set_transfer_channel(0);
 		multiplayer_peer->set_transfer_mode(MultiplayerPeer::TRANSFER_MODE_RELIABLE);
-		encode_uint32(p_id, &buf[2]);
+		encode_uint32(p_id, &buffer[2]);
 		for (const int &P : connected_peers) {
 			if (P == p_id) {
 				continue;
 			}
 			multiplayer_peer->set_target_peer(P);
-			_send(buf, sizeof(buf));
+			_send(buffer, sizeof(buffer));
 		}
 	}
 
@@ -482,11 +482,11 @@ Error SceneMultiplayer::complete_auth(int p_peer) {
 	pending_peers[p_peer].local = true;
 
 	// Notify the remote peer that the authentication has completed.
-	uint8_t buf[2] = { NETWORK_COMMAND_SYS, SYS_COMMAND_AUTH };
+	uint8_t buffer[2] = { NETWORK_COMMAND_SYS, SYS_COMMAND_AUTH };
 	multiplayer_peer->set_target_peer(p_peer);
 	multiplayer_peer->set_transfer_channel(0);
 	multiplayer_peer->set_transfer_mode(MultiplayerPeer::TRANSFER_MODE_RELIABLE);
-	Error err = _send(buf, 2);
+	Error error = _send(buffer, 2);
 
 	// The remote peer already reported the authentication as completed, so admit the peer.
 	// May generate new packets, so it must happen after sending confirmation.
@@ -494,7 +494,7 @@ Error SceneMultiplayer::complete_auth(int p_peer) {
 		pending_peers.erase(p_peer);
 		_admit_peer(p_peer);
 	}
-	return err;
+	return error;
 }
 
 void SceneMultiplayer::set_auth_callback(Callable p_callback) {
@@ -518,11 +518,11 @@ void SceneMultiplayer::_process_raw(int p_from, const uint8_t *p_packet, int p_p
 	ERR_FAIL_COND_MSG(p_packet_len < 2, "Invalid packet received. Size too small.");
 
 	Vector<uint8_t> out;
-	int len = p_packet_len - 1;
-	out.resize(len);
+	int length = p_packet_len - 1;
+	out.resize(length);
 	{
 		uint8_t *w = out.ptrw();
-		memcpy(&w[0], &p_packet[1], len);
+		memcpy(&w[0], &p_packet[1], length);
 	}
 	emit_signal(SNAME("peer_packet"), p_from, out);
 }
@@ -556,9 +556,9 @@ Vector<int> SceneMultiplayer::get_peer_ids() {
 Vector<int> SceneMultiplayer::get_authenticating_peer_ids() {
 	Vector<int> out;
 	out.resize(pending_peers.size());
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<int, PendingPeer> &E : pending_peers) {
-		out.write[idx++] = E.key;
+		out.write[index++] = E.key;
 	}
 	return out;
 }
