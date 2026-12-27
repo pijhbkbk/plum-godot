@@ -83,11 +83,11 @@ Error GLTFDocumentExtensionPhysics::import_preflight(Ref<GLTFState> p_state, con
 }
 
 Vector<String> GLTFDocumentExtensionPhysics::get_supported_extensions() {
-	Vector<String> ret;
-	ret.push_back("OMI_collider");
-	ret.push_back("OMI_physics_body");
-	ret.push_back("OMI_physics_shape");
-	return ret;
+	Vector<String> supported_extensions;
+	supported_extensions.push_back("OMI_collider");
+	supported_extensions.push_back("OMI_physics_body");
+	supported_extensions.push_back("OMI_physics_shape");
+	return supported_extensions;
 }
 
 Error GLTFDocumentExtensionPhysics::parse_node_extensions(Ref<GLTFState> p_state, Ref<GLTFNode> p_gltf_node, const Dictionary &p_extensions) {
@@ -408,9 +408,9 @@ Array _get_ancestor_compound_trigger_nodes(const Ref<GLTFState> &p_state, const 
 	if (compound_trigger_nodes.is_array()) {
 		return compound_trigger_nodes;
 	}
-	Array ret;
-	ancestor_gltf_node->set_additional_data(StringName("GLTFPhysicsCompoundTriggerNodes"), ret);
-	return ret;
+	Array ancestor_compound_trigger_nodes;
+	ancestor_gltf_node->set_additional_data(StringName("GLTFPhysicsCompoundTriggerNodes"), ancestor_compound_trigger_nodes);
+	return ancestor_compound_trigger_nodes;
 }
 
 Node3D *GLTFDocumentExtensionPhysics::generate_scene_node(Ref<GLTFState> p_state, Ref<GLTFNode> p_gltf_node, Node *p_scene_parent) {

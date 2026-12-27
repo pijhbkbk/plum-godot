@@ -39,9 +39,9 @@ Error GLTFDocumentExtensionTextureWebP::import_preflight(Ref<GLTFState> p_state,
 }
 
 Vector<String> GLTFDocumentExtensionTextureWebP::get_supported_extensions() {
-	Vector<String> ret;
-	ret.push_back("EXT_texture_webp");
-	return ret;
+	Vector<String> supported_extensions;
+	supported_extensions.push_back("EXT_texture_webp");
+	return supported_extensions;
 }
 
 Error GLTFDocumentExtensionTextureWebP::parse_image_data(Ref<GLTFState> p_state, const PackedByteArray &p_image_data, const String &p_mime_type, Ref<Image> r_image) {
@@ -70,10 +70,10 @@ Error GLTFDocumentExtensionTextureWebP::parse_texture_json(Ref<GLTFState> p_stat
 }
 
 Vector<String> GLTFDocumentExtensionTextureWebP::get_saveable_image_formats() {
-	Vector<String> ret;
-	ret.push_back("Lossless WebP");
-	ret.push_back("Lossy WebP");
-	return ret;
+	Vector<String> saveable_image_formats;
+	saveable_image_formats.push_back("Lossless WebP");
+	saveable_image_formats.push_back("Lossy WebP");
+	return saveable_image_formats;
 }
 
 PackedByteArray GLTFDocumentExtensionTextureWebP::serialize_image_to_bytes(Ref<GLTFState> p_state, Ref<Image> p_image, Dictionary &r_image_dict, const String &p_image_format, float p_lossy_quality) {

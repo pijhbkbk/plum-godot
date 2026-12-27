@@ -1247,38 +1247,38 @@ GLTFAccessor::GLTFComponentType GLTFAccessor::get_minimal_integer_component_type
 		}
 	}
 	if (has_negative) {
-		GLTFComponentType ret = GLTFAccessor::COMPONENT_TYPE_SIGNED_BYTE;
+		GLTFComponentType minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_SIGNED_BYTE;
 		for (int64_t i = 0; i < p_numbers.size(); i++) {
 			const int64_t num = p_numbers[i];
-			if (ret == GLTFAccessor::COMPONENT_TYPE_SIGNED_BYTE && (num < -128LL || num > 127LL)) {
-				ret = GLTFAccessor::COMPONENT_TYPE_SIGNED_SHORT;
+			if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_SIGNED_BYTE && (num < -128LL || num > 127LL)) {
+				minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_SIGNED_SHORT;
 			}
-			if (ret == GLTFAccessor::COMPONENT_TYPE_SIGNED_SHORT && (num < -32768LL || num > 32767LL)) {
-				ret = GLTFAccessor::COMPONENT_TYPE_SIGNED_INT;
+			if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_SIGNED_SHORT && (num < -32768LL || num > 32767LL)) {
+				minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_SIGNED_INT;
 			}
-			if (ret == GLTFAccessor::COMPONENT_TYPE_SIGNED_INT && (num < -2147483648LL || num > 2147483647LL)) {
+			if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_SIGNED_INT && (num < -2147483648LL || num > 2147483647LL)) {
 				return GLTFAccessor::COMPONENT_TYPE_SIGNED_LONG;
 			}
 		}
-		return ret;
+		return minimal_integer_component_type_from_ints;
 	}
-	GLTFComponentType ret = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_BYTE;
+	GLTFComponentType minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_BYTE;
 	for (int64_t i = 0; i < p_numbers.size(); i++) {
 		const int64_t num = p_numbers[i];
 		// 3.7.2.1. indices accessor MUST NOT contain the maximum possible value for the component type used
 		// (i.e., 255 for unsigned bytes, 65535 for unsigned shorts, 4294967295 for unsigned ints).
 		// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes-overview
-		if (ret == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_BYTE && num > 254LL) {
-			ret = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_SHORT;
+		if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_BYTE && num > 254LL) {
+			minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_SHORT;
 		}
-		if (ret == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_SHORT && num > 65534LL) {
-			ret = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_INT;
+		if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_SHORT && num > 65534LL) {
+			minimal_integer_component_type_from_ints = GLTFAccessor::COMPONENT_TYPE_UNSIGNED_INT;
 		}
-		if (ret == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_INT && num > 4294967294LL) {
+		if (minimal_integer_component_type_from_ints == GLTFAccessor::COMPONENT_TYPE_UNSIGNED_INT && num > 4294967294LL) {
 			return GLTFAccessor::COMPONENT_TYPE_UNSIGNED_LONG;
 		}
 	}
-	return ret;
+	return minimal_integer_component_type_from_ints;
 }
 
 PackedByteArray GLTFAccessor::encode_floats_as_bytes(const PackedFloat64Array &p_input_numbers) {

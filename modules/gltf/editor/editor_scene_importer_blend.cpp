@@ -440,9 +440,9 @@ bool EditorFileSystemImportFormatSupportQueryBlend::is_active() const {
 	return false;
 }
 Vector<String> EditorFileSystemImportFormatSupportQueryBlend::get_file_extensions() const {
-	Vector<String> ret;
-	ret.push_back("blend");
-	return ret;
+	Vector<String> file_extensions;
+	file_extensions.push_back("blend");
+	return file_extensions;
 }
 
 void EditorFileSystemImportFormatSupportQueryBlend::_validate_path(String p_path) {

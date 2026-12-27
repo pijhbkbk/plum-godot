@@ -39,9 +39,9 @@ Error GLTFDocumentExtensionTextureKTX::import_preflight(Ref<GLTFState> p_state, 
 }
 
 Vector<String> GLTFDocumentExtensionTextureKTX::get_supported_extensions() {
-	Vector<String> ret;
-	ret.push_back("KHR_texture_basisu");
-	return ret;
+	Vector<String> supported_extensions;
+	supported_extensions.push_back("KHR_texture_basisu");
+	return supported_extensions;
 }
 
 Error GLTFDocumentExtensionTextureKTX::parse_image_data(Ref<GLTFState> p_state, const PackedByteArray &p_image_data, const String &p_mime_type, Ref<Image> r_image) {
