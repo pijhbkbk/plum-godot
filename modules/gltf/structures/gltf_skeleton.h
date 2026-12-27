@@ -98,7 +98,7 @@ public:
 	//	VariantConversion::set_from_dict(godot_bone_node, p_indict);
 	//}
 
-	BoneAttachment3D *get_bone_attachment(int idx);
+	BoneAttachment3D *get_bone_attachment(int p_index);
 
 	int32_t get_bone_attachment_count();
 };

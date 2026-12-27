@@ -97,5 +97,5 @@ public:
 			Vector<Ref<GLTFSkeleton>> &r_skeletons,
 			HashMap<GLTFNodeIndex, Node *> &r_scene_nodes,
 			int p_naming_version);
-	static Error _create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool use_named_skin_binds, HashSet<String> &unique_names);
+	static Error _create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &unique_names);
 };

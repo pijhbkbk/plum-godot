@@ -46,7 +46,7 @@ protected:
 
 public:
 	GLTFImageIndex get_src_image() const;
-	void set_src_image(GLTFImageIndex val);
+	void set_src_image(GLTFImageIndex p_value);
 	GLTFTextureSamplerIndex get_sampler() const;
-	void set_sampler(GLTFTextureSamplerIndex val);
+	void set_sampler(GLTFTextureSamplerIndex p_value);
 };

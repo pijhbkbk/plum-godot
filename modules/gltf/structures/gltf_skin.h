@@ -113,5 +113,5 @@ public:
 	void set_godot_skin(const Ref<Skin> &p_godot_skin);
 
 	Dictionary to_dictionary();
-	Error from_dictionary(const Dictionary &dict);
+	Error from_dictionary(const Dictionary &p_dict);
 };

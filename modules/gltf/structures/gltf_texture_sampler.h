@@ -56,32 +56,32 @@ public:
 		return mag_filter;
 	}
 
-	void set_mag_filter(const int filter_mode) {
-		mag_filter = (FilterMode)filter_mode;
+	void set_mag_filter(const int p_filter_mode) {
+		mag_filter = (FilterMode)p_filter_mode;
 	}
 
 	int get_min_filter() const {
 		return min_filter;
 	}
 
-	void set_min_filter(const int filter_mode) {
-		min_filter = (FilterMode)filter_mode;
+	void set_min_filter(const int p_filter_mode) {
+		min_filter = (FilterMode)p_filter_mode;
 	}
 
 	int get_wrap_s() const {
 		return wrap_s;
 	}
 
-	void set_wrap_s(const int wrap_mode) {
-		wrap_s = (WrapMode)wrap_mode;
+	void set_wrap_s(const int p_wrap_mode) {
+		wrap_s = (WrapMode)p_wrap_mode;
 	}
 
 	int get_wrap_t() const {
 		return wrap_t;
 	}
 
-	void set_wrap_t(const int wrap_mode) {
-		wrap_t = (WrapMode)wrap_mode;
+	void set_wrap_t(const int p_wrap_mode) {
+		wrap_t = (WrapMode)p_wrap_mode;
 	}
 
 	StandardMaterial3D::TextureFilter get_filter_mode() const {
@@ -102,10 +102,10 @@ public:
 		}
 	}
 
-	void set_filter_mode(StandardMaterial3D::TextureFilter mode) {
+	void set_filter_mode(StandardMaterial3D::TextureFilter p_mode) {
 		using TextureFilter = StandardMaterial3D::TextureFilter;
 
-		switch (mode) {
+		switch (p_mode) {
 			case TextureFilter::TEXTURE_FILTER_NEAREST:
 				min_filter = FilterMode::NEAREST;
 				mag_filter = FilterMode::NEAREST;
@@ -135,8 +135,8 @@ public:
 		return (wrap_s == WrapMode::REPEAT) && (wrap_t == WrapMode::REPEAT);
 	}
 
-	void set_wrap_mode(bool mat_repeats) {
-		if (mat_repeats) {
+	void set_wrap_mode(bool p_mat_repeats) {
+		if (p_mat_repeats) {
 			wrap_s = WrapMode::REPEAT;
 			wrap_t = WrapMode::REPEAT;
 		} else {

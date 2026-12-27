@@ -49,12 +49,12 @@ SkinNodeIndex SkinTool::_find_highest_node(Vector<Ref<GLTFNode>> &r_nodes, const
 	return best_node;
 }
 
-bool SkinTool::_capture_nodes_in_skin(const Vector<Ref<GLTFNode>> &nodes, Ref<GLTFSkin> p_skin, const SkinNodeIndex p_node_index) {
+bool SkinTool::_capture_nodes_in_skin(const Vector<Ref<GLTFNode>> &p_nodes, Ref<GLTFSkin> p_skin, const SkinNodeIndex p_node_index) {
 	bool found_joint = false;
-	Ref<GLTFNode> current_node = nodes[p_node_index];
+	Ref<GLTFNode> current_node = p_nodes[p_node_index];
 
 	for (int i = 0; i < current_node->children.size(); ++i) {
-		found_joint |= _capture_nodes_in_skin(nodes, p_skin, current_node->children[i]);
+		found_joint |= _capture_nodes_in_skin(p_nodes, p_skin, current_node->children[i]);
 	}
 
 	if (found_joint) {
@@ -93,14 +93,14 @@ void SkinTool::_capture_nodes_for_multirooted_skin(Vector<Ref<GLTFNode>> &r_node
 		return;
 	}
 
-	int maxHeight = -1;
+	int max_height = -1;
 
 	// Determine the max height rooted tree
 	for (int i = 0; i < roots.size(); ++i) {
 		const SkinNodeIndex root = roots[i];
 
-		if (maxHeight == -1 || r_nodes[root]->height < maxHeight) {
-			maxHeight = r_nodes[root]->height;
+		if (max_height == -1 || r_nodes[root]->height < max_height) {
+			max_height = r_nodes[root]->height;
 		}
 	}
 
@@ -108,7 +108,7 @@ void SkinTool::_capture_nodes_for_multirooted_skin(Vector<Ref<GLTFNode>> &r_node
 	// This sucks, but 99% of all game engines (not just Godot) would have this same issue.
 	for (int i = 0; i < roots.size(); ++i) {
 		SkinNodeIndex current_node = roots[i];
-		while (r_nodes[current_node]->height > maxHeight) {
+		while (r_nodes[current_node]->height > max_height) {
 			SkinNodeIndex parent = r_nodes[current_node]->parent;
 
 			if (r_nodes[parent]->joint && !p_skin->joints.has(parent)) {
@@ -681,7 +681,7 @@ Error SkinTool::_map_skin_joints_indices_to_skeleton_bone_indices(
 	return OK;
 }
 
-Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool use_named_skin_binds, HashSet<String> &unique_names) {
+Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &unique_names) {
 	for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
 		Ref<GLTFSkin> gltf_skin = skins.write[skin_i];
 		ERR_CONTINUE(gltf_skin.is_null());
@@ -701,7 +701,7 @@ Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>
 				xform = gltf_skin->inverse_binds[joint_i];
 			}
 
-			if (use_named_skin_binds) {
+			if (p_use_named_skin_binds) {
 				skin->add_named_bind(bone_name, xform);
 			} else {
 				int32_t bone_i = gltf_skin->joint_i_to_bone_i[joint_i];
@@ -816,9 +816,9 @@ String SkinTool::_gen_unique_bone_name(HashSet<String> &r_unique_names, const St
 }
 
 Error SkinTool::_asset_parse_skins(
-		const Vector<SkinNodeIndex> &input_skin_indices,
-		const Vector<Ref<GLTFSkin>> &input_skins,
-		const Vector<Ref<GLTFNode>> &input_nodes,
+		const Vector<SkinNodeIndex> &p_input_skin_indices,
+		const Vector<Ref<GLTFSkin>> &p_input_skins,
+		const Vector<Ref<GLTFNode>> &p_input_nodes,
 		Vector<SkinNodeIndex> &output_skin_indices,
 		Vector<Ref<GLTFSkin>> &output_skins,
 		HashMap<GLTFNodeIndex, bool> &joint_mapping) {
@@ -826,12 +826,12 @@ Error SkinTool::_asset_parse_skins(
 	output_skins.clear();
 	joint_mapping.clear();
 
-	for (int i = 0; i < input_skin_indices.size(); ++i) {
-		SkinNodeIndex skin_index = input_skin_indices[i];
-		if (skin_index >= 0 && skin_index < input_skins.size()) {
+	for (int i = 0; i < p_input_skin_indices.size(); ++i) {
+		SkinNodeIndex skin_index = p_input_skin_indices[i];
+		if (skin_index >= 0 && skin_index < p_input_skins.size()) {
 			output_skin_indices.push_back(skin_index);
-			output_skins.push_back(input_skins[skin_index]);
-			Ref<GLTFSkin> skin = input_skins[skin_index];
+			output_skins.push_back(p_input_skins[skin_index]);
+			Ref<GLTFSkin> skin = p_input_skins[skin_index];
 			Vector<SkinNodeIndex> skin_joints = skin->get_joints();
 			for (int j = 0; j < skin_joints.size(); ++j) {
 				SkinNodeIndex joint_index = skin_joints[j];
