@@ -77,9 +77,9 @@ platform_apis = []
 for x in sorted(glob.glob("platform/*")):
     if not os.path.isdir(x) or not os.path.exists(x + "/detect.py"):
         continue
-    tmppath = "./" + x
+    platform_import_path = "./" + x
 
-    sys.path.insert(0, tmppath)
+    sys.path.insert(0, platform_import_path)
     import detect
 
     # Get doc classes paths (if present)
@@ -105,7 +105,7 @@ for x in sorted(glob.glob("platform/*")):
         platform_flags[x] = detect.get_flags()
         if isinstance(platform_flags[x], list):  # backwards compatibility
             platform_flags[x] = {flag[0]: flag[1] for flag in platform_flags[x]}
-    sys.path.remove(tmppath)
+    sys.path.remove(platform_import_path)
     sys.modules.pop("detect")
 
 # We let SCons build its default ENV as it includes OS-specific things which we don't
@@ -460,9 +460,9 @@ module_search_paths = ["modules"]  # Built-in path.
 
 if env["custom_modules"]:
     paths = env["custom_modules"].split(",")
-    for p in paths:
+    for module_path in paths:
         try:
-            module_search_paths.append(methods.convert_custom_modules_path(p))
+            module_search_paths.append(methods.convert_custom_modules_path(module_path))
         except ValueError as e:
             print_error(e)
             Exit(255)
@@ -518,8 +518,8 @@ Help(opts.GenerateHelpText(env))
 # FIXME: Tool assignment happening at this stage is a direct consequence of getting the platform logic AFTER the SCons
 # environment was already been constructed. Fixing this would require a broader refactor where all options are setup
 # ahead of time with native validator/converter functions.
-tmppath = "./platform/" + env["platform"]
-sys.path.insert(0, tmppath)
+platform_import_path = "./platform/" + env["platform"]
+sys.path.insert(0, platform_import_path)
 import detect
 
 custom_tools = ["default"]
@@ -664,13 +664,13 @@ if env["build_profile"] != "":
     import json
 
     try:
-        ft = json.load(open(env["build_profile"], "r", encoding="utf-8"))
-        if "disabled_classes" in ft:
-            env.disabled_classes = ft["disabled_classes"]
-        if "disabled_build_options" in ft:
-            dbo = ft["disabled_build_options"]
-            for c in dbo:
-                env[c] = dbo[c]
+        feature_profile = json.load(open(env["build_profile"], "r", encoding="utf-8"))
+        if "disabled_classes" in feature_profile:
+            env.disabled_classes = feature_profile["disabled_classes"]
+        if "disabled_build_options" in feature_profile:
+            disabled_build_options = feature_profile["disabled_build_options"]
+            for c in disabled_build_options:
+                env[c] = disabled_build_options[c]
     except json.JSONDecodeError as err:
         print_error(f'Failed to open feature build profile due to JSON decoding error: "{env["build_profile"]}"\n{err}')
         Exit(255)
@@ -1064,7 +1064,7 @@ if not env["threads"]:
 
 suffix += env.extra_suffix
 
-sys.path.remove(tmppath)
+sys.path.remove(platform_import_path)
 sys.modules.pop("detect")
 
 if env.editor_build:
