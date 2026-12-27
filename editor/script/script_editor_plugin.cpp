@@ -2270,12 +2270,12 @@ Vector<String> DocumentEditorContainer::_get_breakpoints() {
 	List<String> bpoints_list;
 	get_breakpoints(&bpoints_list);
 
-	Vector<String> ret;
+	Vector<String> breakpoints;
 	for (const String &E : bpoints_list) {
-		ret.push_back(E);
+		breakpoints.push_back(E);
 	}
 
-	return ret;
+	return breakpoints;
 }
 
 void DocumentEditorContainer::get_breakpoints(List<String> *p_breakpoints) {
@@ -4484,12 +4484,12 @@ Ref<Script> ScriptEditor::_get_current_script() {
 }
 
 TypedArray<Script> ScriptEditor::_get_open_scripts() const {
-	TypedArray<Script> ret;
+	TypedArray<Script> open_scripts;
 	Vector<Ref<Script>> scripts = get_open_scripts();
 	for (const Ref<Script> &script : scripts) {
-		ret.push_back(script);
+		open_scripts.push_back(script);
 	}
-	return ret;
+	return open_scripts;
 }
 
 void ScriptEditor::set_scene_root_script(const Ref<Script> &p_script) {
