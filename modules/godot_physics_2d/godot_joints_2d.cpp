@@ -333,7 +333,7 @@ GodotPinJoint2D::GodotPinJoint2D(const Vector2 &p_pos, GodotBody2D *p_body_a, Go
 //////////////////////////////////////////////
 
 static inline void
-k_tensor(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r1, Vector2 p_r2, Vector2 *k1, Vector2 *k2) {
+k_tensor(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r1, Vector2 p_r2, Vector2 *r_inverse_row_x, Vector2 *r_inverse_row_y) {
 	// calculate mass matrix
 	// If I wasn't lazy and wrote a proper matrix class, this wouldn't be so gross...
 	real_t k11, k12, k21, k22;
@@ -373,8 +373,8 @@ k_tensor(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r1, Vector2 p_r
 	ERR_FAIL_COND(determinant == 0.0);
 
 	real_t det_inv = 1.0f / determinant;
-	*k1 = Vector2(k22 * det_inv, -k12 * det_inv);
-	*k2 = Vector2(-k21 * det_inv, k11 * det_inv);
+	*r_inverse_row_x = Vector2(k22 * det_inv, -k12 * det_inv);
+	*r_inverse_row_y = Vector2(-k21 * det_inv, k11 * det_inv);
 }
 
 static _FORCE_INLINE_ Vector2

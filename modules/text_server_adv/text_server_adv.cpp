@@ -924,11 +924,11 @@ class DistancePixelConversion {
 public:
 	_FORCE_INLINE_ explicit DistancePixelConversion(double p_range) :
 			invRange(1 / p_range) {}
-	_FORCE_INLINE_ void operator()(float *pixels, const msdfgen::MultiAndTrueDistance &p_distance) const {
-		pixels[0] = float(invRange * p_distance.r + .5);
-		pixels[1] = float(invRange * p_distance.g + .5);
-		pixels[2] = float(invRange * p_distance.b + .5);
-		pixels[3] = float(invRange * p_distance.a + .5);
+	_FORCE_INLINE_ void operator()(float *r_pixels, const msdfgen::MultiAndTrueDistance &p_distance) const {
+		r_pixels[0] = float(invRange * p_distance.r + .5);
+		r_pixels[1] = float(invRange * p_distance.g + .5);
+		r_pixels[2] = float(invRange * p_distance.b + .5);
+		r_pixels[3] = float(invRange * p_distance.a + .5);
 	}
 };
 

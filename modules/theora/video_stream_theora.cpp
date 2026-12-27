@@ -113,7 +113,7 @@ int VideoStreamPlaybackTheora::feed_pages() {
 
 // Seek the video and audio streams simultaneously to find the granulepos where we should start decoding.
 // It will return the position where we should start reading pages, and the video and audio granulepos.
-int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &cur_video_granulepos, int64_t &cur_audio_granulepos) {
+int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &r_video_granule_position, int64_t &r_audio_granule_position) {
 	// Backtracking less than this is probably a waste of time.
 	const int64_t min_seek = 512 * 1024;
 	int64_t target_video_granulepos;
@@ -149,8 +149,8 @@ int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &cur_vide
 	int64_t last_video_granule_seek_pos = seek_pos;
 	int64_t last_audio_granule_seek_pos = seek_pos;
 
-	cur_video_granulepos = -1;
-	cur_audio_granulepos = -1;
+	r_video_granule_position = -1;
+	r_audio_granule_position = -1;
 
 	while (!video_catch || (has_audio && !audio_catch)) { // Backtracking loop
 		if (seek_pos < stream_data_offset) {
@@ -179,26 +179,26 @@ int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &cur_vide
 				if (!video_catch && page_serialno == to.serialno) {
 					if (cur_granulepos >= target_video_granulepos) {
 						video_catch = true;
-						if (cur_video_granulepos < 0) {
+						if (r_video_granule_position < 0) {
 							// Adding 1s helps catching the start of the page and avoids backtrack_time = 0.
 							backtrack_time = MAX(backtrack_time, 1 + th_granule_time(td, cur_granulepos) - target_time);
 						}
 					} else {
 						video_seek_pos = last_video_granule_seek_pos;
-						cur_video_granulepos = cur_granulepos;
+						r_video_granule_position = cur_granulepos;
 					}
 					last_video_granule_seek_pos = last_seek_pos;
 				}
 				if ((has_audio && !audio_catch) && page_serialno == vo.serialno) {
 					if (cur_granulepos >= target_audio_granulepos) {
 						audio_catch = true;
-						if (cur_audio_granulepos < 0) {
+						if (r_audio_granule_position < 0) {
 							// Adding 1s helps catching the start of the page and avoids backtrack_time = 0.
 							backtrack_time = MAX(backtrack_time, 1 + vorbis_granule_time(&vd, cur_granulepos) - target_time);
 						}
 					} else {
 						audio_seek_pos = last_audio_granule_seek_pos;
-						cur_audio_granulepos = cur_granulepos;
+						r_audio_granule_position = cur_granulepos;
 					}
 					last_audio_granule_seek_pos = last_seek_pos;
 				}
@@ -211,18 +211,18 @@ int64_t VideoStreamPlaybackTheora::seek_streams(double p_time, int64_t &cur_vide
 			int64_t delta_seek = MAX(backtrack_time * stream_data_size / stream_length, min_seek);
 			seek_pos -= delta_seek;
 		}
-		video_catch = cur_video_granulepos != -1;
-		audio_catch = cur_audio_granulepos != -1;
+		video_catch = r_video_granule_position != -1;
+		audio_catch = r_audio_granule_position != -1;
 	}
 
-	if (cur_video_granulepos < (1LL << ti.keyframe_granule_shift)) {
+	if (r_video_granule_position < (1LL << ti.keyframe_granule_shift)) {
 		video_seek_pos = stream_data_offset;
-		cur_video_granulepos = 1LL << ti.keyframe_granule_shift;
+		r_video_granule_position = 1LL << ti.keyframe_granule_shift;
 	}
 	if (has_audio) {
-		if (cur_audio_granulepos == -1) {
+		if (r_audio_granule_position == -1) {
 			audio_seek_pos = stream_data_offset;
-			cur_audio_granulepos = 0;
+			r_audio_granule_position = 0;
 		}
 		seek_pos = MIN(video_seek_pos, audio_seek_pos);
 	} else {
