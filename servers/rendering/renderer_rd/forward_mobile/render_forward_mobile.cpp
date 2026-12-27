@@ -93,13 +93,13 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 
 	uint32_t index = 0;
 	for (uint32_t i = 0; i < p_instance->omni_light_count; i++) {
-		uint32_t ofs = index < 4 ? 0 : 1;
+		uint32_t offset = index < 4 ? 0 : 1;
 		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].last_pass[p_instance->omni_lights[i]] == current_frame) {
-			p_instance_data->omni_lights[ofs] &= mask;
-			p_instance_data->omni_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].map[p_instance->omni_lights[i]]) << shift;
+			p_instance_data->omni_lights[offset] &= mask;
+			p_instance_data->omni_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].map[p_instance->omni_lights[i]]) << shift;
 			index++;
 		}
 	}
@@ -109,12 +109,12 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 
 	index = 0;
 	for (uint32_t i = 0; i < p_instance->spot_light_count; i++) {
-		uint32_t ofs = index < 4 ? 0 : 1;
+		uint32_t offset = index < 4 ? 0 : 1;
 		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].last_pass[p_instance->spot_lights[i]] == current_frame) {
-			p_instance_data->spot_lights[ofs] &= mask;
-			p_instance_data->spot_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].map[p_instance->spot_lights[i]]) << shift;
+			p_instance_data->spot_lights[offset] &= mask;
+			p_instance_data->spot_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].map[p_instance->spot_lights[i]]) << shift;
 			index++;
 		}
 	}
@@ -124,12 +124,12 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 
 	index = 0;
 	for (uint32_t i = 0; i < p_instance->area_light_count; i++) {
-		uint32_t ofs = index < 4 ? 0 : 1;
+		uint32_t offset = index < 4 ? 0 : 1;
 		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].last_pass[p_instance->area_lights[i]] == current_frame) {
-			p_instance_data->area_lights[ofs] &= mask;
-			p_instance_data->area_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].map[p_instance->area_lights[i]]) << shift;
+			p_instance_data->area_lights[offset] &= mask;
+			p_instance_data->area_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].map[p_instance->area_lights[i]]) << shift;
 			index++;
 		}
 	}
@@ -139,12 +139,12 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 
 	index = 0;
 	for (uint32_t i = 0; i < p_instance->decals_count; i++) {
-		uint32_t ofs = index < 4 ? 0 : 1;
+		uint32_t offset = index < 4 ? 0 : 1;
 		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].last_pass[p_instance->decals[i]] == current_frame) {
-			p_instance_data->decals[ofs] &= mask;
-			p_instance_data->decals[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].map[p_instance->decals[i]]) << shift;
+			p_instance_data->decals[offset] &= mask;
+			p_instance_data->decals[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].map[p_instance->decals[i]]) << shift;
 			index++;
 		}
 	}
@@ -163,12 +163,12 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 
 	index = 0;
 	for (uint32_t i = 0; i < p_instance->reflection_probe_count; i++) {
-		uint32_t ofs = index < 4 ? 0 : 1;
+		uint32_t offset = index < 4 ? 0 : 1;
 		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].last_pass[sorted_reflection_probes[i].forward_id] == current_frame) {
-			p_instance_data->reflection_probes[ofs] &= mask;
-			p_instance_data->reflection_probes[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].map[sorted_reflection_probes[i].forward_id]) << shift;
+			p_instance_data->reflection_probes[offset] &= mask;
+			p_instance_data->reflection_probes[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].map[sorted_reflection_probes[i].forward_id]) << shift;
 			index++;
 		}
 	}

@@ -1210,7 +1210,7 @@ private:
 	bool is_supported_frag_only_funcs = false;
 	bool is_discard_supported = false;
 
-	bool _get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &identifier);
+	bool _get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &r_identifier);
 	static const BuiltinFuncDef builtin_func_defs[];
 	static const BuiltinFuncOutArgs builtin_func_out_args[];
 	static const BuiltinFuncConstArgs builtin_func_const_args[];

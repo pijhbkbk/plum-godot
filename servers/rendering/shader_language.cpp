@@ -5535,15 +5535,15 @@ int ShaderLanguage::get_cardinality(DataType p_type) {
 	return cardinality_table[p_type];
 }
 
-bool ShaderLanguage::_get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &identifier) {
-	identifier = StringName();
+bool ShaderLanguage::_get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &r_identifier) {
+	r_identifier = StringName();
 
 	TkPos pos = { 0, 0 };
 
 	Token tk = _get_token();
 
 	if (tk.type == TK_IDENTIFIER) {
-		identifier = tk.text;
+		r_identifier = tk.text;
 		pos = _get_tkpos();
 		tk = _get_token();
 	}
@@ -5557,12 +5557,12 @@ bool ShaderLanguage::_get_completable_identifier(BlockNode *p_block, CompletionT
 		tk = _get_token();
 
 		if (tk.type == TK_IDENTIFIER) {
-			identifier = identifier.string() + tk.text.string();
+			r_identifier = r_identifier.string() + tk.text.string();
 		} else {
 			_set_tkpos(pos);
 		}
 		return true;
-	} else if (identifier != StringName()) {
+	} else if (r_identifier != StringName()) {
 		_set_tkpos(pos);
 	}
 
@@ -11873,7 +11873,7 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 					matches.insert(String(shader->vfunctions[i].rname), EditorLanguage::CompletionKind::FUNCTION);
 				}
 
-				int idx = 0;
+				int index = 0;
 				bool low_end = RenderingServer::get_singleton()->is_low_end();
 
 				if (stages) {
@@ -11888,29 +11888,29 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 					}
 				}
 
-				while (builtin_func_defs[idx].name) {
-					if ((low_end && builtin_func_defs[idx].high_end) || _check_restricted_func(builtin_func_defs[idx].name, skip_function)) {
-						idx++;
+				while (builtin_func_defs[index].name) {
+					if ((low_end && builtin_func_defs[index].high_end) || _check_restricted_func(builtin_func_defs[index].name, skip_function)) {
+						index++;
 						continue;
 					}
 
-					matches.insert(String(builtin_func_defs[idx].name), EditorLanguage::CompletionKind::FUNCTION);
-					idx++;
+					matches.insert(String(builtin_func_defs[index].name), EditorLanguage::CompletionKind::FUNCTION);
+					index++;
 				}
 
 			} else { // sub-class
-				int idx = 0;
+				int index = 0;
 				bool low_end = RenderingServer::get_singleton()->is_low_end();
 
-				while (builtin_func_defs[idx].name) {
-					if (low_end && builtin_func_defs[idx].high_end) {
-						idx++;
+				while (builtin_func_defs[index].name) {
+					if (low_end && builtin_func_defs[index].high_end) {
+						index++;
 						continue;
 					}
-					if (builtin_func_defs[idx].tag == completion_class) {
-						matches.insert(String(builtin_func_defs[idx].name), EditorLanguage::CompletionKind::FUNCTION);
+					if (builtin_func_defs[index].tag == completion_class) {
+						matches.insert(String(builtin_func_defs[index].name), EditorLanguage::CompletionKind::FUNCTION);
 					}
-					idx++;
+					index++;
 				}
 			}
 
@@ -12059,19 +12059,19 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 				}
 			}
 
-			int idx = 0;
+			int index = 0;
 			bool low_end = RenderingServer::get_singleton()->is_low_end();
 
-			while (builtin_func_defs[idx].name) {
-				if ((low_end && builtin_func_defs[idx].high_end) || _check_restricted_func(builtin_func_defs[idx].name, block_function)) {
-					idx++;
+			while (builtin_func_defs[index].name) {
+				if ((low_end && builtin_func_defs[index].high_end) || _check_restricted_func(builtin_func_defs[index].name, block_function)) {
+					index++;
 					continue;
 				}
 
 				int idx2 = 0;
 				HashSet<int> out_args;
 				while (builtin_func_out_args[idx2].name != nullptr) {
-					if (builtin_func_out_args[idx2].name == builtin_func_defs[idx].name) {
+					if (builtin_func_out_args[idx2].name == builtin_func_defs[index].name) {
 						for (int i = 0; i < BuiltinFuncOutArgs::MAX_ARGS; i++) {
 							int arg = builtin_func_out_args[idx2].arguments[i];
 							if (arg == -1) {
@@ -12084,9 +12084,9 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 					idx2++;
 				}
 
-				if (completion_function == builtin_func_defs[idx].name) {
-					if (builtin_func_defs[idx].tag != completion_class) {
-						idx++;
+				if (completion_function == builtin_func_defs[index].name) {
+					if (builtin_func_defs[index].tag != completion_class) {
+						index++;
 						continue;
 					}
 
@@ -12094,14 +12094,14 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 						calltip += "\n";
 					}
 
-					calltip += get_datatype_name(builtin_func_defs[idx].rettype);
+					calltip += get_datatype_name(builtin_func_defs[index].rettype);
 					calltip += " ";
-					calltip += builtin_func_defs[idx].name;
+					calltip += builtin_func_defs[index].name;
 					calltip += "(";
 
 					bool found_arg = false;
 					for (int i = 0; i < BuiltinFuncDef::MAX_ARGS - 1; i++) {
-						if (builtin_func_defs[idx].args[i] == TYPE_VOID) {
+						if (builtin_func_defs[index].args[i] == TYPE_VOID) {
 							break;
 						}
 
@@ -12119,9 +12119,9 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 							calltip += "out ";
 						}
 
-						calltip += get_datatype_name(builtin_func_defs[idx].args[i]);
+						calltip += get_datatype_name(builtin_func_defs[index].args[i]);
 
-						String arg_name = (String)builtin_func_defs[idx].args_names[i];
+						String arg_name = (String)builtin_func_defs[index].args_names[i];
 						if (!arg_name.is_empty()) {
 							calltip += " ";
 							calltip += arg_name;
@@ -12139,7 +12139,7 @@ Error ShaderLanguage::complete(const String &p_code, const ShaderCompileInfo &p_
 					}
 					calltip += ")";
 				}
-				idx++;
+				index++;
 			}
 
 			r_call_hint = calltip;

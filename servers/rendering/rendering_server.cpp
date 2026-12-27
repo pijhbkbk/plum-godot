@@ -432,21 +432,21 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 					Vector<Vector2> array = p_arrays[ai];
 					ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-					const Vector2 *src = array.ptr();
+					const Vector2 *source = array.ptr();
 
 					// Setting vertices means regenerating the AABB.
 					Rect2 aabb;
 
 					{
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							float vector[2] = { (float)src[i].x, (float)src[i].y };
+							float vector[2] = { (float)source[i].x, (float)source[i].y };
 
 							memcpy(&vw[p_offsets[ai] + i * p_vertex_stride], vector, sizeof(float) * 2);
 
 							if (i == 0) {
-								aabb = Rect2(src[i], SMALL_VEC2); // Must have a bit of size.
+								aabb = Rect2(source[i], SMALL_VEC2); // Must have a bit of size.
 							} else {
-								aabb.expand_to(src[i]);
+								aabb.expand_to(source[i]);
 							}
 						}
 					}
@@ -457,16 +457,16 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 					Vector<Vector3> array = p_arrays[ai];
 					ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-					const Vector3 *src = array.ptr();
+					const Vector3 *source = array.ptr();
 
-					r_aabb = _compute_aabb_from_points(src, p_vertex_array_len);
+					r_aabb = _compute_aabb_from_points(source, p_vertex_array_len);
 					r_aabb.size = r_aabb.size.max(SMALL_VEC3);
 
 					if (p_format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
 						if (!(p_format & RSE::ARRAY_FORMAT_NORMAL)) {
 							// Early out if we are only setting vertex positions.
 							for (int i = 0; i < p_vertex_array_len; i++) {
-								Vector3 pos = (src[i] - r_aabb.position) / r_aabb.size;
+								Vector3 pos = (source[i] - r_aabb.position) / r_aabb.size;
 								uint16_t vector[4] = {
 									(uint16_t)CLAMP(pos.x * 65535, 0, 65535),
 									(uint16_t)CLAMP(pos.y * 65535, 0, 65535),
@@ -515,7 +515,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 								// Store vertex position + angle.
 								{
-									Vector3 pos = (src[i] - r_aabb.position) / r_aabb.size;
+									Vector3 pos = (source[i] - r_aabb.position) / r_aabb.size;
 									uint16_t vector[4] = {
 										(uint16_t)CLAMP(pos.x * 65535, 0, 65535),
 										(uint16_t)CLAMP(pos.y * 65535, 0, 65535),
@@ -551,7 +551,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 								// Store vertex position + angle.
 								{
-									Vector3 pos = (src[i] - r_aabb.position) / r_aabb.size;
+									Vector3 pos = (source[i] - r_aabb.position) / r_aabb.size;
 									uint16_t vector[4] = {
 										(uint16_t)CLAMP(pos.x * 65535, 0, 65535),
 										(uint16_t)CLAMP(pos.y * 65535, 0, 65535),
@@ -586,7 +586,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 								// Store vertex position + angle.
 								{
-									Vector3 pos = (src[i] - r_aabb.position) / r_aabb.size;
+									Vector3 pos = (source[i] - r_aabb.position) / r_aabb.size;
 									uint16_t vector[4] = {
 										(uint16_t)CLAMP(pos.x * 65535, 0, 65535),
 										(uint16_t)CLAMP(pos.y * 65535, 0, 65535),
@@ -600,7 +600,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 						}
 					} else {
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							float vector[3] = { (float)src[i].x, (float)src[i].y, (float)src[i].z };
+							float vector[3] = { (float)source[i].x, (float)source[i].y, (float)source[i].z };
 
 							memcpy(&vw[p_offsets[ai] + i * p_vertex_stride], vector, sizeof(float) * 3);
 						}
@@ -616,9 +616,9 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 					Vector<Vector3> array = p_arrays[ai];
 					ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-					const Vector3 *src = array.ptr();
+					const Vector3 *source = array.ptr();
 					for (int i = 0; i < p_vertex_array_len; i++) {
-						Vector2 res = src[i].octahedron_encode();
+						Vector2 res = source[i].octahedron_encode();
 						uint16_t vector[2] = {
 							(uint16_t)CLAMP(res.x * 65535, 0, 65535),
 							(uint16_t)CLAMP(res.y * 65535, 0, 65535),
@@ -641,8 +641,8 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 						const float *src_ptr = array.ptr();
 
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							const Vector3 src(src_ptr[i * 4 + 0], src_ptr[i * 4 + 1], src_ptr[i * 4 + 2]);
-							Vector2 res = src.octahedron_tangent_encode(src_ptr[i * 4 + 3]);
+							const Vector3 source(src_ptr[i * 4 + 0], src_ptr[i * 4 + 1], src_ptr[i * 4 + 2]);
+							Vector2 res = source.octahedron_tangent_encode(src_ptr[i * 4 + 3]);
 							uint16_t vector[2] = {
 								(uint16_t)CLAMP(res.x * 65535, 0, 65535),
 								(uint16_t)CLAMP(res.y * 65535, 0, 65535),
@@ -662,8 +662,8 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 						const double *src_ptr = array.ptr();
 
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							const Vector3 src(src_ptr[i * 4 + 0], src_ptr[i * 4 + 1], src_ptr[i * 4 + 2]);
-							Vector2 res = src.octahedron_tangent_encode(src_ptr[i * 4 + 3]);
+							const Vector3 source(src_ptr[i * 4 + 0], src_ptr[i * 4 + 1], src_ptr[i * 4 + 2]);
+							Vector2 res = source.octahedron_tangent_encode(src_ptr[i * 4 + 3]);
 							uint16_t vector[2] = {
 								(uint16_t)CLAMP(res.x * 65535, 0, 65535),
 								(uint16_t)CLAMP(res.y * 65535, 0, 65535),
@@ -712,13 +712,13 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 				ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-				const Color *src = array.ptr();
+				const Color *source = array.ptr();
 				for (int i = 0; i < p_vertex_array_len; i++) {
 					uint8_t color8[4] = {
-						uint8_t(CLAMP(src[i].r * 255.0, 0.0, 255.0)),
-						uint8_t(CLAMP(src[i].g * 255.0, 0.0, 255.0)),
-						uint8_t(CLAMP(src[i].b * 255.0, 0.0, 255.0)),
-						uint8_t(CLAMP(src[i].a * 255.0, 0.0, 255.0))
+						uint8_t(CLAMP(source[i].r * 255.0, 0.0, 255.0)),
+						uint8_t(CLAMP(source[i].g * 255.0, 0.0, 255.0)),
+						uint8_t(CLAMP(source[i].b * 255.0, 0.0, 255.0)),
+						uint8_t(CLAMP(source[i].a * 255.0, 0.0, 255.0))
 					};
 					memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], color8, 4);
 				}
@@ -730,10 +730,10 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 				ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-				const Vector2 *src = array.ptr();
+				const Vector2 *source = array.ptr();
 				if (p_format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
 					for (int i = 0; i < p_vertex_array_len; i++) {
-						Vector2 vec = src[i];
+						Vector2 vec = source[i];
 						if (!r_uv_scale.is_zero_approx()) {
 							// Normalize into 0-1 from possible range -uv_scale - uv_scale.
 							vec = vec / (Vector2(r_uv_scale.x, r_uv_scale.y)) + Vector2(0.5, 0.5);
@@ -744,7 +744,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 					}
 				} else {
 					for (int i = 0; i < p_vertex_array_len; i++) {
-						float uv[2] = { (float)src[i].x, (float)src[i].y };
+						float uv[2] = { (float)source[i].x, (float)source[i].y };
 						memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], uv, 2 * 4);
 					}
 				}
@@ -757,11 +757,11 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 				ERR_FAIL_COND_V(array.size() != p_vertex_array_len, ERR_INVALID_PARAMETER);
 
-				const Vector2 *src = array.ptr();
+				const Vector2 *source = array.ptr();
 
 				if (p_format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
 					for (int i = 0; i < p_vertex_array_len; i++) {
-						Vector2 vec = src[i];
+						Vector2 vec = source[i];
 						if (!r_uv_scale.is_zero_approx()) {
 							// Normalize into 0-1 from possible range -uv_scale - uv_scale.
 							vec = vec / (Vector2(r_uv_scale.z, r_uv_scale.w)) + Vector2(0.5, 0.5);
@@ -771,7 +771,7 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 					}
 				} else {
 					for (int i = 0; i < p_vertex_array_len; i++) {
-						float uv[2] = { (float)src[i].x, (float)src[i].y };
+						float uv[2] = { (float)source[i].x, (float)source[i].y };
 						memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], uv, 2 * 4);
 					}
 				}
@@ -792,10 +792,10 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 						ERR_FAIL_COND_V(array.size() != p_vertex_array_len * 4, ERR_INVALID_PARAMETER);
 
-						const uint8_t *src = array.ptr();
+						const uint8_t *source = array.ptr();
 
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &src[i * 4], 4);
+							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &source[i * 4], 4);
 						}
 
 					} break;
@@ -807,10 +807,10 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 						ERR_FAIL_COND_V(array.size() != p_vertex_array_len * 8, ERR_INVALID_PARAMETER);
 
-						const uint8_t *src = array.ptr();
+						const uint8_t *source = array.ptr();
 
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &src[i * 8], 8);
+							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &source[i * 8], 8);
 						}
 					} break;
 					case RSE::ARRAY_CUSTOM_R_FLOAT:
@@ -825,10 +825,10 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 						ERR_FAIL_COND_V(array.size() != p_vertex_array_len * s, ERR_INVALID_PARAMETER);
 
-						const float *src = array.ptr();
+						const float *source = array.ptr();
 
 						for (int i = 0; i < p_vertex_array_len; i++) {
-							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &src[i * s], sizeof(float) * s);
+							memcpy(&aw[p_offsets[ai] + i * p_attrib_stride], &source[i * s], sizeof(float) * s);
 						}
 					} break;
 					default: {
@@ -843,12 +843,12 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 				if (type == Variant::PACKED_FLOAT32_ARRAY) {
 					Vector<float> array = p_arrays[ai];
 					ERR_FAIL_COND_V(array.size() != (int32_t)(p_vertex_array_len * bone_count), ERR_INVALID_PARAMETER);
-					const float *src = array.ptr();
+					const float *source = array.ptr();
 					{
 						uint16_t data[8];
 						for (int i = 0; i < p_vertex_array_len; i++) {
 							for (uint32_t j = 0; j < bone_count; j++) {
-								data[j] = CLAMP(src[i * bone_count + j] * 65535, 0, 65535);
+								data[j] = CLAMP(source[i * bone_count + j] * 65535, 0, 65535);
 							}
 
 							memcpy(&sw[p_offsets[ai] + i * p_skin_stride], data, 2 * bone_count);
@@ -857,12 +857,12 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 				} else { // PACKED_FLOAT64_ARRAY
 					Vector<double> array = p_arrays[ai];
 					ERR_FAIL_COND_V(array.size() != (int32_t)(p_vertex_array_len * bone_count), ERR_INVALID_PARAMETER);
-					const double *src = array.ptr();
+					const double *source = array.ptr();
 					{
 						uint16_t data[8];
 						for (int i = 0; i < p_vertex_array_len; i++) {
 							for (uint32_t j = 0; j < bone_count; j++) {
-								data[j] = CLAMP(src[i * bone_count + j] * 65535, 0, 65535);
+								data[j] = CLAMP(source[i * bone_count + j] * 65535, 0, 65535);
 							}
 
 							memcpy(&sw[p_offsets[ai] + i * p_skin_stride], data, 2 * bone_count);
@@ -879,13 +879,13 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 				ERR_FAIL_COND_V(array.size() != (int32_t)(p_vertex_array_len * bone_count), ERR_INVALID_PARAMETER);
 
-				const int *src = array.ptr();
+				const int *source = array.ptr();
 
 				uint16_t data[8];
 
 				for (int i = 0; i < p_vertex_array_len; i++) {
 					for (uint32_t j = 0; j < bone_count; j++) {
-						data[j] = src[i * bone_count + j];
+						data[j] = source[i * bone_count + j];
 						max_bone = MAX(data[j], max_bone);
 					}
 
@@ -905,15 +905,15 @@ Error RenderingServer::_surface_set_data(Array p_arrays, uint64_t p_format, uint
 
 				/* determine whether using 16 or 32 bits indices */
 
-				const int *src = indices.ptr();
+				const int *source = indices.ptr();
 
 				for (int i = 0; i < p_index_array_len; i++) {
 					if (p_vertex_array_len <= (1 << 16) && p_vertex_array_len > 0) {
-						uint16_t v = src[i];
+						uint16_t v = source[i];
 
 						memcpy(&iw[i * 2], &v, 2);
 					} else {
-						uint32_t v = src[i];
+						uint32_t v = source[i];
 
 						memcpy(&iw[i * 4], &v, 4);
 					}
@@ -2112,37 +2112,37 @@ Vector<uint8_t> _convert_surface_version_1_to_surface_version_2(uint64_t p_forma
 			case RSE::ARRAY_VERTEX: {
 				if (p_format & RSE::ARRAY_FLAG_USE_2D_VERTICES) {
 					for (uint32_t i = 0; i < p_vertex_count; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * p_old_stride];
-						float *dst = (float *)&dst_vertex_ptr[i * p_position_stride];
-						dst[0] = src[0];
-						dst[1] = src[1];
+						const float *source = (const float *)&src_vertex_ptr[i * p_old_stride];
+						float *destination = (float *)&dst_vertex_ptr[i * p_position_stride];
+						destination[0] = source[0];
+						destination[1] = source[1];
 					}
 				} else {
 					for (uint32_t i = 0; i < p_vertex_count; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * p_old_stride];
-						float *dst = (float *)&dst_vertex_ptr[i * p_position_stride];
-						dst[0] = src[0];
-						dst[1] = src[1];
-						dst[2] = src[2];
+						const float *source = (const float *)&src_vertex_ptr[i * p_old_stride];
+						float *destination = (float *)&dst_vertex_ptr[i * p_position_stride];
+						destination[0] = source[0];
+						destination[1] = source[1];
+						destination[2] = source[2];
 					}
 				}
 			} break;
 			case RSE::ARRAY_NORMAL: {
 				for (uint32_t i = 0; i < p_vertex_count; i++) {
-					const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * p_old_stride + p_vertex_size];
-					uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * p_normal_tangent_stride + position_size];
+					const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * p_old_stride + p_vertex_size];
+					uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * p_normal_tangent_stride + position_size];
 
-					dst[0] = src[0];
-					dst[1] = src[1];
+					destination[0] = source[0];
+					destination[1] = source[1];
 				}
 			} break;
 			case RSE::ARRAY_TANGENT: {
 				for (uint32_t i = 0; i < p_vertex_count; i++) {
-					const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * p_old_stride + p_vertex_size + p_normal_size];
-					uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * p_normal_tangent_stride + position_size + p_normal_size];
+					const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * p_old_stride + p_vertex_size + p_normal_size];
+					uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * p_normal_tangent_stride + position_size + p_normal_size];
 
-					dst[0] = src[0];
-					dst[1] = src[1];
+					destination[0] = source[0];
+					destination[1] = source[1];
 				}
 			} break;
 		}

@@ -526,26 +526,26 @@ AABB LightStorage::light_get_aabb(RID p_light) const {
 
 	switch (light->type) {
 		case RSE::LIGHT_SPOT: {
-			float len = light->param[RSE::LIGHT_PARAM_RANGE];
+			float length = light->param[RSE::LIGHT_PARAM_RANGE];
 			float angle = Math::deg_to_rad(light->param[RSE::LIGHT_PARAM_SPOT_ANGLE]);
 
 			if (angle > Math::PI * 0.5) {
 				// Light casts backwards as well.
-				return AABB(Vector3(-1, -1, -1) * len, Vector3(2, 2, 2) * len);
+				return AABB(Vector3(-1, -1, -1) * length, Vector3(2, 2, 2) * length);
 			}
 
-			float size = Math::sin(angle) * len;
-			return AABB(Vector3(-size, -size, -len), Vector3(size * 2, size * 2, len));
+			float size = Math::sin(angle) * length;
+			return AABB(Vector3(-size, -size, -length), Vector3(size * 2, size * 2, length));
 		};
 		case RSE::LIGHT_OMNI: {
 			float r = light->param[RSE::LIGHT_PARAM_RANGE];
 			return AABB(-Vector3(r, r, r), Vector3(r, r, r) * 2);
 		};
 		case RSE::LIGHT_AREA: {
-			float len = light->param[RSE::LIGHT_PARAM_RANGE];
-			float width = light->area_size.x / 2.0 + len;
-			float height = light->area_size.y / 2.0 + len;
-			return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -len));
+			float length = light->param[RSE::LIGHT_PARAM_RANGE];
+			float width = light->area_size.x / 2.0 + length;
+			float height = light->area_size.y / 2.0 + length;
+			return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -length));
 		};
 		case RSE::LIGHT_DIRECTIONAL: {
 			return AABB();
