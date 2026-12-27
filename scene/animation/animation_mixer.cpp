@@ -1339,8 +1339,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 							Quaternion rot;
 							if (!backward) {
 								if (Animation::is_greater_approx(prev_time, time)) {
-									Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-									if (err != OK) {
+									Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+									if (error != OK) {
 										continue;
 									}
 									loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1355,8 +1355,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 								}
 							} else {
 								if (Animation::is_less_approx(prev_time, time)) {
-									Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-									if (err != OK) {
+									Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+									if (error != OK) {
 										continue;
 									}
 									loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1370,8 +1370,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 									prev_time = end;
 								}
 							}
-							Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-							if (err != OK) {
+							Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+							if (error != OK) {
 								continue;
 							}
 							loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1387,8 +1387,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 							Vector3 loc[2];
 							if (!backward) {
 								if (Animation::is_greater_approx(prev_time, time)) {
-									Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-									if (err != OK) {
+									Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+									if (error != OK) {
 										continue;
 									}
 									loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1399,8 +1399,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 								}
 							} else {
 								if (Animation::is_less_approx(prev_time, time)) {
-									Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-									if (err != OK) {
+									Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+									if (error != OK) {
 										continue;
 									}
 									loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1410,8 +1410,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 									prev_time = end;
 								}
 							}
-							Error err = a->try_position_track_interpolate(i, prev_time, &loc[0]);
-							if (err != OK) {
+							Error error = a->try_position_track_interpolate(i, prev_time, &loc[0]);
+							if (error != OK) {
 								continue;
 							}
 							loc[0] = post_process_key_value(a, i, loc[0], t->object_id, t->bone_idx);
@@ -1423,8 +1423,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 					}
 					{
 						Vector3 loc;
-						Error err = a->try_position_track_interpolate(i, time, &loc);
-						if (err != OK) {
+						Error error = a->try_position_track_interpolate(i, time, &loc);
+						if (error != OK) {
 							continue;
 						}
 						loc = post_process_key_value(a, i, loc, t->object_id, t->bone_idx);
@@ -1476,8 +1476,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 						Quaternion rot[2];
 						if (!backward) {
 							if (Animation::is_greater_approx(prev_time, time)) {
-								Error err = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
-								if (err != OK) {
+								Error error = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
+								if (error != OK) {
 									continue;
 								}
 								rot[0] = post_process_key_value(a, i, rot[0], t->object_id, t->bone_idx);
@@ -1488,8 +1488,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 							}
 						} else {
 							if (Animation::is_less_approx(prev_time, time)) {
-								Error err = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
-								if (err != OK) {
+								Error error = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
+								if (error != OK) {
 									continue;
 								}
 								rot[0] = post_process_key_value(a, i, rot[0], t->object_id, t->bone_idx);
@@ -1499,8 +1499,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 								prev_time = end;
 							}
 						}
-						Error err = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
-						if (err != OK) {
+						Error error = a->try_rotation_track_interpolate(i, prev_time, &rot[0]);
+						if (error != OK) {
 							continue;
 						}
 						rot[0] = post_process_key_value(a, i, rot[0], t->object_id, t->bone_idx);
@@ -1511,8 +1511,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 					}
 					{
 						Quaternion rot;
-						Error err = a->try_rotation_track_interpolate(i, time, &rot);
-						if (err != OK) {
+						Error error = a->try_rotation_track_interpolate(i, time, &rot);
+						if (error != OK) {
 							continue;
 						}
 						rot = post_process_key_value(a, i, rot, t->object_id, t->bone_idx);
@@ -1564,8 +1564,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 						Vector3 scale[2];
 						if (!backward) {
 							if (Animation::is_greater_approx(prev_time, time)) {
-								Error err = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
-								if (err != OK) {
+								Error error = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
+								if (error != OK) {
 									continue;
 								}
 								scale[0] = post_process_key_value(a, i, scale[0], t->object_id, t->bone_idx);
@@ -1576,8 +1576,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 							}
 						} else {
 							if (Animation::is_less_approx(prev_time, time)) {
-								Error err = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
-								if (err != OK) {
+								Error error = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
+								if (error != OK) {
 									continue;
 								}
 								scale[0] = post_process_key_value(a, i, scale[0], t->object_id, t->bone_idx);
@@ -1587,8 +1587,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 								prev_time = end;
 							}
 						}
-						Error err = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
-						if (err != OK) {
+						Error error = a->try_scale_track_interpolate(i, prev_time, &scale[0]);
+						if (error != OK) {
 							continue;
 						}
 						scale[0] = post_process_key_value(a, i, scale[0], t->object_id, t->bone_idx);
@@ -1599,8 +1599,8 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 					}
 					{
 						Vector3 scale;
-						Error err = a->try_scale_track_interpolate(i, time, &scale);
-						if (err != OK) {
+						Error error = a->try_scale_track_interpolate(i, time, &scale);
+						if (error != OK) {
 							continue;
 						}
 						scale = post_process_key_value(a, i, scale, t->object_id, t->bone_idx);
@@ -1615,9 +1615,9 @@ void AnimationMixer::_blend_process(double p_delta, bool p_update_only) {
 					}
 					TrackCacheBlendShape *t = static_cast<TrackCacheBlendShape *>(track);
 					float value;
-					Error err = a->try_blend_shape_track_interpolate(i, time, &value);
+					Error error = a->try_blend_shape_track_interpolate(i, time, &value);
 					//ERR_CONTINUE(err!=OK); //used for testing, should be removed
-					if (err != OK) {
+					if (error != OK) {
 						continue;
 					}
 					value = post_process_key_value(a, i, value, t->object_id, t->shape_index);
