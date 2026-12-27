@@ -1093,19 +1093,19 @@ void Viewport::update_canvas_items() {
 
 	if (is_embedding_subwindows()) {
 		// Size listeners can hide or reparent windows, invalidating the live list.
-		LocalVector<ObjectID> windows;
+		LocalVector<ObjectID> window_ids;
 		for (const SubWindow &w : gui.sub_windows) {
 			if (w.window && !w.pending_window_update) {
-				windows.push_back(w.window->get_instance_id());
+				window_ids.push_back(w.window->get_instance_id());
 			}
 		}
-		for (const ObjectID &id : windows) {
-			Window *window = ObjectDB::get_instance<Window>(id);
+		for (const ObjectID &window_id : window_ids) {
+			Window *window = ObjectDB::get_instance<Window>(window_id);
 			if (!window || window->embedder != this) {
 				continue;
 			}
 			window->_update_viewport_size();
-			window = ObjectDB::get_instance<Window>(id);
+			window = ObjectDB::get_instance<Window>(window_id);
 			if (window && window->embedder == this) {
 				callable_mp(this, &Viewport::_sub_window_update).call_deferred(window);
 			}
@@ -1197,12 +1197,12 @@ bool Viewport::_set_size(const Size2i &p_size, const int p_view_count, const Siz
 	// Font and XR changes can start a texture batch outside Window::_update_viewport_size().
 	// A window write from one of those listeners must still wait for size_changed.
 	Window *window = Object::cast_to<Window>(this);
-	const bool owns_update = window && !window->viewport_update_active;
-	if (owns_update) {
+	const bool owns_viewport_update = window && !window->viewport_update_active;
+	if (owns_viewport_update) {
 		window->viewport_update_active = true;
 	}
 	_notify_size_changed(generation);
-	if (owns_update) {
+	if (owns_viewport_update) {
 		window->_finish_viewport_update();
 	}
 	return true;
@@ -1218,11 +1218,11 @@ void Viewport::_notify_size_changed(uint64_t p_generation) {
 	}
 
 	// Callbacks can detach textures or publish another size before we finish this one.
-	LocalVector<Ref<ViewportTexture>> textures;
+	LocalVector<Ref<ViewportTexture>> texture_snapshot;
 	for (ViewportTexture *texture : viewport_textures) {
-		textures.push_back(texture);
+		texture_snapshot.push_back(texture);
 	}
-	for (const Ref<ViewportTexture> &texture : textures) {
+	for (const Ref<ViewportTexture> &texture : texture_snapshot) {
 		if (texture->vp == this) {
 			texture->emit_changed();
 			if (p_generation != size_update_generation) {
@@ -1331,11 +1331,11 @@ Transform2D Viewport::_get_render_canvas_transform() const {
 		// The embedder maps this texture onto window_transform * stretch_transform
 		// of the logical visible rect. Cancel the texture-to-rect step per axis,
 		// including any rounding of the backing dimensions.
-		const Size2 visible = get_visible_rect().size;
-		if (visible.x > 0 && visible.y > 0) {
-			Transform2D to_texture;
-			to_texture.scale(Size2(texture_size) / visible);
-			return to_texture * global_canvas_transform;
+		const Size2 visible_size = get_visible_rect().size;
+		if (visible_size.x > 0 && visible_size.y > 0) {
+			Transform2D visible_to_texture;
+			visible_to_texture.scale(Size2(texture_size) / visible_size);
+			return visible_to_texture * global_canvas_transform;
 		}
 	}
 	return stretch_transform * global_canvas_transform;
