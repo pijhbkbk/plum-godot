@@ -43,11 +43,11 @@ Error PackedSceneEditorTranslationParserPlugin::parse_file(const String &p_path,
 	// Parse specific scene Node's properties (see in constructor) that are auto-translated by the engine when set. E.g Label's text property.
 	// These properties are translated with the tr() function in the C++ code when being set or updated.
 
-	Error err;
-	Ref<Resource> loaded_res = ResourceLoader::load(p_path, "PackedScene", ResourceFormatLoader::CACHE_MODE_REUSE, &err);
-	if (err) {
+	Error error;
+	Ref<Resource> loaded_res = ResourceLoader::load(p_path, "PackedScene", ResourceFormatLoader::CACHE_MODE_REUSE, &error);
+	if (error) {
 		ERR_PRINT("Failed to load " + p_path);
-		return err;
+		return error;
 	}
 	Ref<PackedScene> packed_scene = loaded_res;
 	ERR_FAIL_COND_V_MSG(packed_scene.is_null(), ERR_FILE_UNRECOGNIZED, vformat("'%s' is not a valid PackedScene resource.", p_path));

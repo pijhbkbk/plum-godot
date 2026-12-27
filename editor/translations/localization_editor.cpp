@@ -150,12 +150,12 @@ void LocalizationEditor::_translation_res_file_open() {
 }
 
 void LocalizationEditor::_translation_res_add(const PackedStringArray &p_paths) {
-	Variant prev;
+	Variant previous;
 	Dictionary remaps;
 
 	if (ProjectSettings::get_singleton()->has_setting("internationalization/locale/translation_remaps")) {
 		remaps = GLOBAL_GET("internationalization/locale/translation_remaps");
-		prev = remaps;
+		previous = remaps;
 	}
 
 	int count = 0;
@@ -173,7 +173,7 @@ void LocalizationEditor::_translation_res_add(const PackedStringArray &p_paths) 
 	EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 	undo_redo->create_action(vformat(TTRN("Translation Resource Remap: Add %d Path", "Translation Resource Remap: Add %d Paths", count), count));
 	undo_redo->add_do_property(ProjectSettings::get_singleton(), "internationalization/locale/translation_remaps", remaps);
-	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/translation_remaps", prev);
+	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/translation_remaps", previous);
 	undo_redo->add_do_method(this, "update_translations");
 	undo_redo->add_undo_method(this, "update_translations");
 	undo_redo->add_do_method(this, "emit_signal", localization_changed);
@@ -255,13 +255,13 @@ void LocalizationEditor::_translation_res_option_changed() {
 	ERR_FAIL_NULL(ed);
 
 	String key = k->get_metadata(0);
-	int idx = ed->get_metadata(0);
+	int index = ed->get_metadata(0);
 	String path = ed->get_metadata(1);
 	String locale = ed->get_tooltip_text(1);
 
 	ERR_FAIL_COND(!remaps.has(key));
 	PackedStringArray r = remaps[key];
-	r.set(idx, path + ":" + locale);
+	r.set(index, path + ":" + locale);
 	remaps[key] = r;
 
 	updating_translations = true;

@@ -132,12 +132,12 @@ void EditorLocaleDialog::_filter_lang_option_changed() {
 	String lang = t->get_metadata(0);
 	bool checked = t->is_checked(0);
 
-	Variant prev;
+	Variant previous;
 	Array f_lang_all;
 
 	if (ProjectSettings::get_singleton()->has_setting("internationalization/locale/language_filter")) {
 		f_lang_all = GLOBAL_GET("internationalization/locale/language_filter");
-		prev = f_lang_all;
+		previous = f_lang_all;
 	}
 
 	int l_idx = f_lang_all.find(lang);
@@ -157,7 +157,7 @@ void EditorLocaleDialog::_filter_lang_option_changed() {
 	EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 	undo_redo->create_action(TTR("Changed Locale Language Filter"));
 	undo_redo->add_do_property(ProjectSettings::get_singleton(), "internationalization/locale/language_filter", f_lang_all);
-	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/language_filter", prev);
+	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/language_filter", previous);
 	undo_redo->commit_action();
 }
 
@@ -166,12 +166,12 @@ void EditorLocaleDialog::_filter_script_option_changed() {
 	String scr_code = t->get_metadata(0);
 	bool checked = t->is_checked(0);
 
-	Variant prev;
+	Variant previous;
 	Array f_script_all;
 
 	if (ProjectSettings::get_singleton()->has_setting("internationalization/locale/script_filter")) {
 		f_script_all = GLOBAL_GET("internationalization/locale/script_filter");
-		prev = f_script_all;
+		previous = f_script_all;
 	}
 
 	int l_idx = f_script_all.find(scr_code);
@@ -191,7 +191,7 @@ void EditorLocaleDialog::_filter_script_option_changed() {
 	EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 	undo_redo->create_action(TTR("Changed Locale Script Filter"));
 	undo_redo->add_do_property(ProjectSettings::get_singleton(), "internationalization/locale/script_filter", f_script_all);
-	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/script_filter", prev);
+	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/script_filter", previous);
 	undo_redo->commit_action();
 }
 
@@ -200,12 +200,12 @@ void EditorLocaleDialog::_filter_cnt_option_changed() {
 	String cnt = t->get_metadata(0);
 	bool checked = t->is_checked(0);
 
-	Variant prev;
+	Variant previous;
 	Array f_cnt_all;
 
 	if (ProjectSettings::get_singleton()->has_setting("internationalization/locale/country_filter")) {
 		f_cnt_all = GLOBAL_GET("internationalization/locale/country_filter");
-		prev = f_cnt_all;
+		previous = f_cnt_all;
 	}
 
 	int l_idx = f_cnt_all.find(cnt);
@@ -225,22 +225,22 @@ void EditorLocaleDialog::_filter_cnt_option_changed() {
 	EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 	undo_redo->create_action(TTR("Changed Locale Country Filter"));
 	undo_redo->add_do_property(ProjectSettings::get_singleton(), "internationalization/locale/country_filter", f_cnt_all);
-	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/country_filter", prev);
+	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/country_filter", previous);
 	undo_redo->commit_action();
 }
 
 void EditorLocaleDialog::_filter_mode_changed(int p_mode) {
 	int f_mode = filter_mode->get_selected_id();
-	Variant prev;
+	Variant previous;
 
 	if (ProjectSettings::get_singleton()->has_setting("internationalization/locale/locale_filter_mode")) {
-		prev = GLOBAL_GET("internationalization/locale/locale_filter_mode");
+		previous = GLOBAL_GET("internationalization/locale/locale_filter_mode");
 	}
 
 	EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 	undo_redo->create_action(TTR("Changed Locale Filter Mode"));
 	undo_redo->add_do_property(ProjectSettings::get_singleton(), "internationalization/locale/locale_filter_mode", f_mode);
-	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/locale_filter_mode", prev);
+	undo_redo->add_undo_property(ProjectSettings::get_singleton(), "internationalization/locale/locale_filter_mode", previous);
 	undo_redo->commit_action();
 
 	_update_tree();
