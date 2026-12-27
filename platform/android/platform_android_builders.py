@@ -5,30 +5,30 @@ import sys
 
 
 def generate_android_binaries(target, source, env):
-    gradle_process = []
+    gradle_command = []
 
     if sys.platform.startswith("win"):
-        gradle_process = [
+        gradle_command = [
             "cmd",
             "/c",
             "gradlew.bat",
         ]
     else:
-        gradle_process = ["./gradlew"]
+        gradle_command = ["./gradlew"]
 
     if env["target"] == "editor":
-        gradle_process += ["generateGodotEditor", "generateGodotHorizonOSEditor", "generateGodotPicoOSEditor"]
+        gradle_command += ["generateGodotEditor", "generateGodotHorizonOSEditor", "generateGodotPicoOSEditor"]
     else:
         if env["module_mono_enabled"]:
-            gradle_process += ["generateGodotMonoTemplates"]
+            gradle_command += ["generateGodotMonoTemplates"]
         else:
-            gradle_process += ["generateGodotTemplates"]
-    gradle_process += ["--quiet"]
+            gradle_command += ["generateGodotTemplates"]
+    gradle_command += ["--quiet"]
 
     if env["debug_symbols"] and not env["separate_debug_symbols"]:
-        gradle_process += ["-PdoNotStrip=true"]
+        gradle_command += ["-PdoNotStrip=true"]
 
     subprocess.run(
-        gradle_process,
+        gradle_command,
         cwd="platform/android/java",
     )

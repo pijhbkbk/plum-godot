@@ -70,10 +70,10 @@ env.servers_sources += thirdparty_obj
 
 # Godot source files
 
-module_obj = []
+effect_objects = []
 
-env_effects.add_source_files(module_obj, "*.cpp")
-env.servers_sources += module_obj
+env_effects.add_source_files(effect_objects, "*.cpp")
+env.servers_sources += effect_objects
 
 # Needed to force rebuilding the module files when the thirdparty library is updated.
-env.Depends(module_obj, thirdparty_obj)
+env.Depends(effect_objects, thirdparty_obj)

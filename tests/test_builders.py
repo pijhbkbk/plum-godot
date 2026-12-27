@@ -26,13 +26,13 @@ void ForceLink::force_link_tests() {{
 
 def force_link_builder(target, source, env):
     names = [RE_PATH_SPLIT.search(str(path)).group() for path in source[0].read()]
-    declares = [f"TEST_DLL_PRIVATE void force_link_{name}();" for name in names]
-    calls = [f"force_link_{name}();" for name in names]
+    declarations = [f"TEST_DLL_PRIVATE void force_link_{name}();" for name in names]
+    call_statements = [f"force_link_{name}();" for name in names]
 
     with methods.generated_wrapper(str(target[0])) as file:
         file.write(
             TEMPLATE.format(
-                TESTS_DECLARE="\n\t".join(declares),
-                TESTS_CALL="\n\t".join(calls),
+                TESTS_DECLARE="\n\t".join(declarations),
+                TESTS_CALL="\n\t".join(call_statements),
             )
         )

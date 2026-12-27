@@ -17,12 +17,12 @@ for platform in env.platform_exporters:
 
 
 # Register platform-exclusive APIs
-register_platform_apis = env.CommandNoCache(
+registration_source = env.CommandNoCache(
     "register_platform_apis.gen.cpp",
     env.Value(env.platform_apis),
     env.Run(platform_builders.register_platform_apis_builder),
 )
-env.add_source_files(env.platform_sources, register_platform_apis)
+env.add_source_files(env.platform_sources, registration_source)
 for platform in env.platform_apis:
     env.add_source_files(env.platform_sources, f"{platform}/api/*.cpp")
 

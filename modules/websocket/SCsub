@@ -4,7 +4,7 @@ from misc.utility.scons_hints import *
 Import("env")
 Import("env_modules")
 
-env_ws = env_modules.Clone()
+env_websocket = env_modules.Clone()
 
 thirdparty_obj = []
 
@@ -23,15 +23,15 @@ elif env["builtin_wslay"]:
     ]
     thirdparty_sources = [thirdparty_dir + s for s in thirdparty_sources]
 
-    env_ws.Prepend(CPPPATH=[thirdparty_dir])
-    env_ws.Append(CPPDEFINES=["HAVE_CONFIG_H"])
+    env_websocket.Prepend(CPPPATH=[thirdparty_dir])
+    env_websocket.Append(CPPDEFINES=["HAVE_CONFIG_H"])
 
     if env["platform"] == "windows":
-        env_ws.Append(CPPDEFINES=["HAVE_WINSOCK2_H"])
+        env_websocket.Append(CPPDEFINES=["HAVE_WINSOCK2_H"])
     else:
-        env_ws.Append(CPPDEFINES=["HAVE_NETINET_IN_H"])
+        env_websocket.Append(CPPDEFINES=["HAVE_NETINET_IN_H"])
 
-    env_thirdparty = env_ws.Clone()
+    env_thirdparty = env_websocket.Clone()
     env_thirdparty.disable_warnings()
     env_thirdparty.add_source_files(thirdparty_obj, thirdparty_sources)
     env.modules_sources += thirdparty_obj
@@ -41,9 +41,9 @@ elif env["builtin_wslay"]:
 
 module_obj = []
 
-env_ws.add_source_files(module_obj, "*.cpp")
+env_websocket.add_source_files(module_obj, "*.cpp")
 if env.editor_build:
-    env_ws.add_source_files(module_obj, "editor/*.cpp")
+    env_websocket.add_source_files(module_obj, "editor/*.cpp")
 env.modules_sources += module_obj
 
 # Needed to force rebuilding the module files when the thirdparty library is updated.
