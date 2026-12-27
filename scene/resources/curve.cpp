@@ -69,11 +69,11 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 	p_position.x = CLAMP(p_position.x, _min_domain, _max_domain);
 	p_position.y = CLAMP(p_position.y, _min_value, _max_value);
 
-	int ret = -1;
+	int point_index = -1;
 
 	if (_points.is_empty()) {
 		_points.push_back(Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-		ret = 0;
+		point_index = 0;
 
 	} else if (_points.size() == 1) {
 		// TODO Is the `else` able to handle this block already?
@@ -82,10 +82,10 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 
 		if (diff > 0) {
 			_points.push_back(Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 1;
+			point_index = 1;
 		} else {
 			_points.insert(0, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 0;
+			point_index = 0;
 		}
 
 	} else {
@@ -94,36 +94,36 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 		if (i == 0 && p_position.x < _points[0].position.x) {
 			// Insert before anything else.
 			_points.insert(0, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 0;
+			point_index = 0;
 		} else {
 			// Insert between i and i+1.
 			++i;
 			_points.insert(i, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = i;
+			point_index = i;
 		}
 	}
 
-	update_auto_tangents(ret);
+	update_auto_tangents(point_index);
 
 	if (p_mark_dirty) {
 		mark_dirty();
 	}
 
-	return ret;
+	return point_index;
 }
 
 int Curve::add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_tangent, TangentMode p_left_mode, TangentMode p_right_mode) {
-	int ret = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
+	int point_index = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
 	notify_property_list_changed();
 
-	return ret;
+	return point_index;
 }
 
 // TODO: Needed to make the curve editor function properly until https://github.com/godotengine/godot/issues/76985 is fixed.
 int Curve::add_point_no_update(Vector2 p_position, real_t p_left_tangent, real_t p_right_tangent, TangentMode p_left_mode, TangentMode p_right_mode) {
-	int ret = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
+	int point_index = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
 
-	return ret;
+	return point_index;
 }
 
 int Curve::get_index(real_t p_offset) const {

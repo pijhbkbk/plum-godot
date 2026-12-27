@@ -1149,9 +1149,9 @@ int Animation::position_track_insert_key(int p_track, double p_time, const Vecto
 	tkey.time = p_time;
 	tkey.value = p_position;
 
-	int ret = _insert(p_time, tt->positions, tkey);
+	int key_index = _insert(p_time, tt->positions, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::position_track_get_key(int p_track, int p_key, Vector3 *r_position) const {
@@ -1229,9 +1229,9 @@ int Animation::rotation_track_insert_key(int p_track, double p_time, const Quate
 	tkey.time = p_time;
 	tkey.value = p_rotation;
 
-	int ret = _insert(p_time, rt->rotations, tkey);
+	int key_index = _insert(p_time, rt->rotations, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::rotation_track_get_key(int p_track, int p_key, Quaternion *r_rotation) const {
@@ -1309,9 +1309,9 @@ int Animation::scale_track_insert_key(int p_track, double p_time, const Vector3 
 	tkey.time = p_time;
 	tkey.value = p_scale;
 
-	int ret = _insert(p_time, st->scales, tkey);
+	int key_index = _insert(p_time, st->scales, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::scale_track_get_key(int p_track, int p_key, Vector3 *r_scale) const {
@@ -1389,9 +1389,9 @@ int Animation::blend_shape_track_insert_key(int p_track, double p_time, float p_
 	tkey.time = p_time;
 	tkey.value = p_blend_shape;
 
-	int ret = _insert(p_time, st->blend_shapes, tkey);
+	int key_index = _insert(p_time, st->blend_shapes, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::blend_shape_track_get_key(int p_track, int p_key, float *r_blend_shape) const {
@@ -1720,31 +1720,31 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 	ERR_FAIL_UNSIGNED_INDEX_V((uint32_t)p_track, tracks.size(), -1);
 	Track *t = tracks[p_track];
 
-	int ret = -1;
+	int key_index = -1;
 
 	switch (t->type) {
 		case TYPE_POSITION_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::VECTOR3) && (p_key.get_type() != Variant::VECTOR3I), -1);
-			ret = position_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = position_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_ROTATION_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::QUATERNION) && (p_key.get_type() != Variant::BASIS), -1);
-			ret = rotation_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = rotation_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_SCALE_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::VECTOR3) && (p_key.get_type() != Variant::VECTOR3I), -1);
-			ret = scale_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = scale_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_BLEND_SHAPE: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::FLOAT) && (p_key.get_type() != Variant::INT), -1);
-			ret = blend_shape_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = blend_shape_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_VALUE: {
@@ -1754,7 +1754,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.time = p_time;
 			k.transition = p_transition;
 			k.value = p_key;
-			ret = _insert(p_time, vt->values, k);
+			key_index = _insert(p_time, vt->values, k);
 
 		} break;
 		case TYPE_METHOD: {
@@ -1773,7 +1773,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.method = d["method"];
 			k.params = d["args"];
 
-			ret = _insert(p_time, mt->methods, k);
+			key_index = _insert(p_time, mt->methods, k);
 
 		} break;
 		case TYPE_BEZIER: {
@@ -1789,15 +1789,15 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.value.in_handle.y = arr[2];
 			k.value.out_handle.x = arr[3];
 			k.value.out_handle.y = arr[4];
-			ret = _insert(p_time, bt->values, k);
+			key_index = _insert(p_time, bt->values, k);
 
 			Vector<int> key_neighborhood;
-			key_neighborhood.push_back(ret);
-			if (ret > 0) {
-				key_neighborhood.push_back(ret - 1);
+			key_neighborhood.push_back(key_index);
+			if (key_index > 0) {
+				key_neighborhood.push_back(key_index - 1);
 			}
-			if (ret < track_get_key_count(p_track) - 1) {
-				key_neighborhood.push_back(ret + 1);
+			if (key_index < track_get_key_count(p_track) - 1) {
+				key_neighborhood.push_back(key_index + 1);
 			}
 		} break;
 		case TYPE_AUDIO: {
@@ -1813,7 +1813,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			ak.value.start_offset = k["start_offset"];
 			ak.value.end_offset = k["end_offset"];
 			ak.value.stream = k["stream"];
-			ret = _insert(p_time, at->values, ak);
+			key_index = _insert(p_time, at->values, ak);
 
 		} break;
 		case TYPE_ANIMATION: {
@@ -1823,14 +1823,14 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			ak.time = p_time;
 			ak.value = p_key;
 
-			ret = _insert(p_time, at->values, ak);
+			key_index = _insert(p_time, at->values, ak);
 
 		} break;
 	}
 
 	emit_changed();
 
-	return ret;
+	return key_index;
 }
 
 int Animation::track_get_key_count(int p_track) const {

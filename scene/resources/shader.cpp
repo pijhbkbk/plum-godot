@@ -262,11 +262,11 @@ void Shader::_update_shader() const {
 Array Shader::_get_shader_uniform_list(bool p_get_groups) {
 	List<PropertyInfo> uniform_list;
 	get_shader_uniform_list(&uniform_list, p_get_groups);
-	Array ret;
+	Array shader_uniform_list;
 	for (const PropertyInfo &pi : uniform_list) {
-		ret.push_back(pi.operator Dictionary());
+		shader_uniform_list.push_back(pi.operator Dictionary());
 	}
-	return ret;
+	return shader_uniform_list;
 }
 
 void Shader::_bind_methods() {

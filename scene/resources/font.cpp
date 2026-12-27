@@ -230,44 +230,44 @@ real_t Font::get_ascent(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t ascent = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_ascent(rids.get(i), p_font_size));
+		ascent = MAX(ascent, TS->font_get_ascent(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_TOP);
+	return ascent + get_spacing(TextServer::SPACING_TOP);
 }
 
 real_t Font::get_descent(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t descent = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_descent(rids.get(i), p_font_size));
+		descent = MAX(descent, TS->font_get_descent(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_BOTTOM);
+	return descent + get_spacing(TextServer::SPACING_BOTTOM);
 }
 
 real_t Font::get_underline_position(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t underline_position = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_underline_position(rids.get(i), p_font_size));
+		underline_position = MAX(underline_position, TS->font_get_underline_position(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_TOP);
+	return underline_position + get_spacing(TextServer::SPACING_TOP);
 }
 
 real_t Font::get_underline_thickness(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t underline_thickness = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_underline_thickness(rids.get(i), p_font_size));
+		underline_thickness = MAX(underline_thickness, TS->font_get_underline_thickness(rids.get(i), p_font_size));
 	}
-	return ret;
+	return underline_thickness;
 }
 
 String Font::get_font_name() const {

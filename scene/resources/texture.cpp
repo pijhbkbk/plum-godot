@@ -156,12 +156,12 @@ Texture2D::Texture2D() {
 TypedArray<Image> Texture3D::_get_datai() const {
 	Vector<Ref<Image>> data = get_data();
 
-	TypedArray<Image> ret;
-	ret.resize(data.size());
+	TypedArray<Image> images;
+	images.resize(data.size());
 	for (int i = 0; i < data.size(); i++) {
-		ret[i] = data[i];
+		images[i] = data[i];
 	}
-	return ret;
+	return images;
 }
 
 Image::Format Texture3D::get_format() const {

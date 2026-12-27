@@ -2482,24 +2482,24 @@ bool SceneState::rename_group_references(const StringName &p_old_name, const Str
 }
 
 HashSet<StringName> SceneState::get_all_groups() {
-	HashSet<StringName> ret;
+	HashSet<StringName> all_groups;
 	for (const NodeData &node : nodes) {
 		for (const int &group : node.groups) {
-			ret.insert(names[group]);
+			all_groups.insert(names[group]);
 		}
 	}
-	return ret;
+	return all_groups;
 }
 
 Vector<String> SceneState::_get_node_groups(int p_idx) const {
 	Vector<StringName> groups = get_node_groups(p_idx);
-	Vector<String> ret;
+	Vector<String> node_groups;
 
 	for (int i = 0; i < groups.size(); i++) {
-		ret.push_back(groups[i]);
+		node_groups.push_back(groups[i]);
 	}
 
-	return ret;
+	return node_groups;
 }
 
 void SceneState::_bind_methods() {
@@ -2638,7 +2638,7 @@ HashSet<StringName> PackedScene::get_scene_groups(const String &p_path) {
 		Ref<FileAccess> scene_file = FileAccess::open(p_path, FileAccess::READ);
 		ERR_FAIL_COND_V(scene_file.is_null(), HashSet<StringName>());
 
-		HashSet<StringName> ret;
+		HashSet<StringName> scene_groups;
 		while (!scene_file->eof_reached()) {
 			const String line = scene_file->get_line();
 			if (!line.begins_with("[node")) {
@@ -2662,11 +2662,11 @@ HashSet<StringName> PackedScene::get_scene_groups(const String &p_path) {
 					break;
 				}
 
-				ret.insert(line.substr(i + 1, k - i - 1));
+				scene_groups.insert(line.substr(i + 1, k - i - 1));
 				i = k + 1;
 			}
 		}
-		return ret;
+		return scene_groups;
 	} else {
 		Ref<PackedScene> packed_scene = ResourceLoader::load(p_path);
 		ERR_FAIL_COND_V(packed_scene.is_null(), HashSet<StringName>());

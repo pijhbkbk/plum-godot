@@ -95,13 +95,13 @@ Ref<Animation> AnimationLibrary::get_animation(const StringName &p_name) const {
 }
 
 TypedArray<StringName> AnimationLibrary::_get_animation_list() const {
-	TypedArray<StringName> ret;
+	TypedArray<StringName> animation_list;
 	LocalVector<StringName> names;
 	get_animation_list(&names);
 	for (const StringName &K : names) {
-		ret.push_back(K);
+		animation_list.push_back(K);
 	}
-	return ret;
+	return animation_list;
 }
 
 void AnimationLibrary::_animation_changed(const StringName &p_name) {
