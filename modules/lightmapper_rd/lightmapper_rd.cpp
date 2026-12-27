@@ -435,7 +435,7 @@ Lightmapper::BakeError LightmapperRD::_blit_meshes_into_atlas(int p_max_texture_
 	return BAKE_OK;
 }
 
-void LightmapperRD::_create_acceleration_structures(RenderingDevice *rd, Size2i atlas_size, int atlas_slices, AABB &bounds, int grid_size, uint32_t p_cluster_size, Vector<Probe> &p_probe_positions, GenerateProbes p_generate_probes, Vector<int> &slice_triangle_count, Vector<int> &slice_seam_count, RID &vertex_buffer, RID &triangle_buffer, RID &lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &probe_positions_buffer, RID &grid_texture, RID &seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata) {
+void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering_device, Size2i atlas_size, int p_atlas_slices, AABB &bounds, int grid_size, uint32_t p_cluster_size, Vector<Probe> &p_probe_positions, GenerateProbes p_generate_probes, Vector<int> &slice_triangle_count, Vector<int> &slice_seam_count, RID &vertex_buffer, RID &triangle_buffer, RID &lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &probe_positions_buffer, RID &grid_texture, RID &seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata) {
 	HashMap<Vertex, uint32_t, VertexHash> vertex_map;
 
 	//fill triangles array and vertex array
@@ -443,10 +443,10 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *rd, Size2i 
 	LocalVector<Vertex> vertex_array;
 	LocalVector<Seam> seams;
 
-	slice_triangle_count.resize(atlas_slices);
-	slice_seam_count.resize(atlas_slices);
+	slice_triangle_count.resize(p_atlas_slices);
+	slice_seam_count.resize(p_atlas_slices);
 
-	for (int i = 0; i < atlas_slices; i++) {
+	for (int i = 0; i < p_atlas_slices; i++) {
 		slice_triangle_count.write[i] = 0;
 		slice_seam_count.write[i] = 0;
 	}
@@ -702,30 +702,30 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *rd, Size2i 
 	}
 
 	{ //buffers
-		vertex_buffer = rd->storage_buffer_create(vertex_array.size() * sizeof(Vertex), vertex_array.span().reinterpret<uint8_t>());
+		vertex_buffer = p_rendering_device->storage_buffer_create(vertex_array.size() * sizeof(Vertex), vertex_array.span().reinterpret<uint8_t>());
 
-		triangle_buffer = rd->storage_buffer_create(triangles.size() * sizeof(Triangle), triangles.span().reinterpret<uint8_t>());
+		triangle_buffer = p_rendering_device->storage_buffer_create(triangles.size() * sizeof(Triangle), triangles.span().reinterpret<uint8_t>());
 
-		r_triangle_indices_buffer = rd->storage_buffer_create(triangle_indices.size() * sizeof(uint32_t), triangle_indices.span().reinterpret<uint8_t>());
+		r_triangle_indices_buffer = p_rendering_device->storage_buffer_create(triangle_indices.size() * sizeof(uint32_t), triangle_indices.span().reinterpret<uint8_t>());
 
-		r_cluster_indices_buffer = rd->storage_buffer_create(cluster_indices.size() * sizeof(uint32_t), cluster_indices.span().reinterpret<uint8_t>());
+		r_cluster_indices_buffer = p_rendering_device->storage_buffer_create(cluster_indices.size() * sizeof(uint32_t), cluster_indices.span().reinterpret<uint8_t>());
 
-		r_cluster_aabbs_buffer = rd->storage_buffer_create(cluster_aabbs.size() * sizeof(ClusterAABB), cluster_aabbs.span().reinterpret<uint8_t>());
+		r_cluster_aabbs_buffer = p_rendering_device->storage_buffer_create(cluster_aabbs.size() * sizeof(ClusterAABB), cluster_aabbs.span().reinterpret<uint8_t>());
 
 		// Even when there are no lights, the buffer must exist.
 		static const Light empty_lights[1];
 		Span<uint8_t> lb = (lights.is_empty() ? Span(empty_lights) : lights.span()).reinterpret<uint8_t>();
-		lights_buffer = rd->storage_buffer_create(lb.size(), lb);
+		lights_buffer = p_rendering_device->storage_buffer_create(lb.size(), lb);
 
 		// Even when there are no seams, the buffer must exist.
 		static const Vector2i empty_seams[2] = {};
 		Span<uint8_t> sb = (seam_buffer_vec.is_empty() ? Span(empty_seams) : seam_buffer_vec.span()).reinterpret<uint8_t>();
-		seams_buffer = rd->storage_buffer_create(sb.size(), sb);
+		seams_buffer = p_rendering_device->storage_buffer_create(sb.size(), sb);
 
 		// Even when there are no probes, the buffer must exist.
 		static const Probe empty_probes[1];
 		Span<uint8_t> pb = (p_probe_positions.is_empty() ? Span(empty_probes) : p_probe_positions.span()).reinterpret<uint8_t>();
-		probe_positions_buffer = rd->storage_buffer_create(pb.size(), pb);
+		probe_positions_buffer = p_rendering_device->storage_buffer_create(pb.size(), pb);
 	}
 
 	{ //grid
@@ -742,23 +742,23 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *rd, Size2i 
 		//grid and indices
 		tf.format = RD::DATA_FORMAT_R32G32_UINT;
 		texdata.write[0] = grid_indices.to_byte_array();
-		grid_texture = rd->texture_create(tf, RD::TextureView(), texdata);
+		grid_texture = p_rendering_device->texture_create(tf, RD::TextureView(), texdata);
 	}
 }
 
-void LightmapperRD::_raster_geometry(RenderingDevice *rd, Size2i atlas_size, int atlas_slices, int grid_size, AABB bounds, float p_bias, Vector<int> slice_triangle_count, RID position_tex, RID unocclude_tex, RID normal_tex, RID raster_depth_buffer, RID rasterize_shader, RID raster_base_uniform) {
+void LightmapperRD::_raster_geometry(RenderingDevice *p_rendering_device, Size2i p_atlas_size, int p_atlas_slices, int p_grid_size, AABB p_bounds, float p_bias, Vector<int> p_slice_triangle_count, RID p_position_tex, RID p_unocclude_tex, RID p_normal_tex, RID p_raster_depth_buffer, RID p_rasterize_shader, RID p_raster_base_uniform) {
 	Vector<RID> framebuffers;
 
-	for (int i = 0; i < atlas_slices; i++) {
-		RID slice_pos_tex = rd->texture_create_shared_from_slice(RD::TextureView(), position_tex, i, 0);
-		RID slice_unoc_tex = rd->texture_create_shared_from_slice(RD::TextureView(), unocclude_tex, i, 0);
-		RID slice_norm_tex = rd->texture_create_shared_from_slice(RD::TextureView(), normal_tex, i, 0);
+	for (int i = 0; i < p_atlas_slices; i++) {
+		RID slice_pos_tex = p_rendering_device->texture_create_shared_from_slice(RD::TextureView(), p_position_tex, i, 0);
+		RID slice_unoc_tex = p_rendering_device->texture_create_shared_from_slice(RD::TextureView(), p_unocclude_tex, i, 0);
+		RID slice_norm_tex = p_rendering_device->texture_create_shared_from_slice(RD::TextureView(), p_normal_tex, i, 0);
 		Vector<RID> fb;
 		fb.push_back(slice_pos_tex);
 		fb.push_back(slice_norm_tex);
 		fb.push_back(slice_unoc_tex);
-		fb.push_back(raster_depth_buffer);
-		framebuffers.push_back(rd->framebuffer_create(fb));
+		fb.push_back(p_raster_depth_buffer);
+		framebuffers.push_back(p_rendering_device->framebuffer_create(fb));
 	}
 
 	RD::PipelineDepthStencilState ds;
@@ -766,12 +766,12 @@ void LightmapperRD::_raster_geometry(RenderingDevice *rd, Size2i atlas_size, int
 	ds.enable_depth_write = true;
 	ds.depth_compare_operator = RD::COMPARE_OP_LESS; //so it does render same pixel twice
 
-	RID raster_pipeline = rd->render_pipeline_create(rasterize_shader, rd->framebuffer_get_format(framebuffers[0]), RD::INVALID_FORMAT_ID, RD::RENDER_PRIMITIVE_TRIANGLES, RD::PipelineRasterizationState(), RD::PipelineMultisampleState(), ds, RD::PipelineColorBlendState::create_disabled(3), 0);
+	RID raster_pipeline = p_rendering_device->render_pipeline_create(p_rasterize_shader, p_rendering_device->framebuffer_get_format(framebuffers[0]), RD::INVALID_FORMAT_ID, RD::RENDER_PRIMITIVE_TRIANGLES, RD::PipelineRasterizationState(), RD::PipelineMultisampleState(), ds, RD::PipelineColorBlendState::create_disabled(3), 0);
 	RID raster_pipeline_wire;
 	{
 		RD::PipelineRasterizationState rw;
 		rw.wireframe = true;
-		raster_pipeline_wire = rd->render_pipeline_create(rasterize_shader, rd->framebuffer_get_format(framebuffers[0]), RD::INVALID_FORMAT_ID, RD::RENDER_PRIMITIVE_TRIANGLES, rw, RD::PipelineMultisampleState(), ds, RD::PipelineColorBlendState::create_disabled(3), 0);
+		raster_pipeline_wire = p_rendering_device->render_pipeline_create(p_rasterize_shader, p_rendering_device->framebuffer_get_format(framebuffers[0]), RD::INVALID_FORMAT_ID, RD::RENDER_PRIMITIVE_TRIANGLES, rw, RD::PipelineMultisampleState(), ds, RD::PipelineColorBlendState::create_disabled(3), 0);
 	}
 
 	uint32_t triangle_offset = 0;
@@ -780,43 +780,43 @@ void LightmapperRD::_raster_geometry(RenderingDevice *rd, Size2i atlas_size, int
 	clear_colors.push_back(Color(0, 0, 0, 0));
 	clear_colors.push_back(Color(0, 0, 0, 0));
 
-	for (int i = 0; i < atlas_slices; i++) {
+	for (int i = 0; i < p_atlas_slices; i++) {
 		RasterPushConstant raster_push_constant;
-		raster_push_constant.atlas_size[0] = atlas_size.x;
-		raster_push_constant.atlas_size[1] = atlas_size.y;
+		raster_push_constant.atlas_size[0] = p_atlas_size.x;
+		raster_push_constant.atlas_size[1] = p_atlas_size.y;
 		raster_push_constant.base_triangle = triangle_offset;
-		raster_push_constant.to_cell_offset[0] = bounds.position.x;
-		raster_push_constant.to_cell_offset[1] = bounds.position.y;
-		raster_push_constant.to_cell_offset[2] = bounds.position.z;
+		raster_push_constant.to_cell_offset[0] = p_bounds.position.x;
+		raster_push_constant.to_cell_offset[1] = p_bounds.position.y;
+		raster_push_constant.to_cell_offset[2] = p_bounds.position.z;
 		raster_push_constant.bias = p_bias;
-		raster_push_constant.to_cell_size[0] = (1.0 / bounds.size.x) * float(grid_size);
-		raster_push_constant.to_cell_size[1] = (1.0 / bounds.size.y) * float(grid_size);
-		raster_push_constant.to_cell_size[2] = (1.0 / bounds.size.z) * float(grid_size);
-		raster_push_constant.grid_size[0] = grid_size;
-		raster_push_constant.grid_size[1] = grid_size;
-		raster_push_constant.grid_size[2] = grid_size;
+		raster_push_constant.to_cell_size[0] = (1.0 / p_bounds.size.x) * float(p_grid_size);
+		raster_push_constant.to_cell_size[1] = (1.0 / p_bounds.size.y) * float(p_grid_size);
+		raster_push_constant.to_cell_size[2] = (1.0 / p_bounds.size.z) * float(p_grid_size);
+		raster_push_constant.grid_size[0] = p_grid_size;
+		raster_push_constant.grid_size[1] = p_grid_size;
+		raster_push_constant.grid_size[2] = p_grid_size;
 
 		// Half pixel offset is required so the rasterizer doesn't output face edges directly aligned into pixels.
 		// This fixes artifacts where the pixel would be traced from the edge of a face, causing half the rays to
 		// be outside of the boundaries of the geometry. See <https://github.com/godotengine/godot/issues/69126>.
-		raster_push_constant.uv_offset[0] = -0.5f / float(atlas_size.x);
-		raster_push_constant.uv_offset[1] = -0.5f / float(atlas_size.y);
+		raster_push_constant.uv_offset[0] = -0.5f / float(p_atlas_size.x);
+		raster_push_constant.uv_offset[1] = -0.5f / float(p_atlas_size.y);
 
-		RD::DrawListID draw_list = rd->draw_list_begin(framebuffers[i], RD::DRAW_CLEAR_ALL, clear_colors, 1.0f, 0, Rect2(), RDD::BreadcrumbMarker::LIGHTMAPPER_PASS);
+		RD::DrawListID draw_list = p_rendering_device->draw_list_begin(framebuffers[i], RD::DRAW_CLEAR_ALL, clear_colors, 1.0f, 0, Rect2(), RDD::BreadcrumbMarker::LIGHTMAPPER_PASS);
 		//draw opaque
-		rd->draw_list_bind_render_pipeline(draw_list, raster_pipeline);
-		rd->draw_list_bind_uniform_set(draw_list, raster_base_uniform, 0);
-		rd->draw_list_set_push_constant(draw_list, &raster_push_constant, sizeof(RasterPushConstant));
-		rd->draw_list_draw(draw_list, false, 1, slice_triangle_count[i] * 3);
+		p_rendering_device->draw_list_bind_render_pipeline(draw_list, raster_pipeline);
+		p_rendering_device->draw_list_bind_uniform_set(draw_list, p_raster_base_uniform, 0);
+		p_rendering_device->draw_list_set_push_constant(draw_list, &raster_push_constant, sizeof(RasterPushConstant));
+		p_rendering_device->draw_list_draw(draw_list, false, 1, p_slice_triangle_count[i] * 3);
 		//draw wire
-		rd->draw_list_bind_render_pipeline(draw_list, raster_pipeline_wire);
-		rd->draw_list_bind_uniform_set(draw_list, raster_base_uniform, 0);
-		rd->draw_list_set_push_constant(draw_list, &raster_push_constant, sizeof(RasterPushConstant));
-		rd->draw_list_draw(draw_list, false, 1, slice_triangle_count[i] * 3);
+		p_rendering_device->draw_list_bind_render_pipeline(draw_list, raster_pipeline_wire);
+		p_rendering_device->draw_list_bind_uniform_set(draw_list, p_raster_base_uniform, 0);
+		p_rendering_device->draw_list_set_push_constant(draw_list, &raster_push_constant, sizeof(RasterPushConstant));
+		p_rendering_device->draw_list_draw(draw_list, false, 1, p_slice_triangle_count[i] * 3);
 
-		rd->draw_list_end();
+		p_rendering_device->draw_list_end();
 
-		triangle_offset += slice_triangle_count[i];
+		triangle_offset += p_slice_triangle_count[i];
 	}
 }
 
@@ -877,31 +877,31 @@ LightmapperRD::BakeError LightmapperRD::_dilate(RenderingDevice *rd, Ref<RDShade
 	return BAKE_OK;
 }
 
-LightmapperRD::BakeError LightmapperRD::_pack_l1(RenderingDevice *rd, Ref<RDShaderFile> &compute_shader, RID &compute_base_uniform_set, PushConstant &push_constant, RID &source_light_tex, RID &dest_light_tex, const Size2i &atlas_size, int atlas_slices) {
+LightmapperRD::BakeError LightmapperRD::_pack_l1(RenderingDevice *p_rendering_device, Ref<RDShaderFile> &compute_shader, RID &compute_base_uniform_set, PushConstant &push_constant, RID &source_light_tex, RID &dest_light_tex, const Size2i &p_atlas_size, int p_atlas_slices) {
 	Vector<RD::Uniform> uniforms = dilate_or_denoise_common_uniforms(source_light_tex, dest_light_tex);
 
-	RID compute_shader_pack = rd->shader_create_from_spirv(compute_shader->get_spirv_stages("pack_coeffs"));
+	RID compute_shader_pack = p_rendering_device->shader_create_from_spirv(compute_shader->get_spirv_stages("pack_coeffs"));
 	ERR_FAIL_COND_V(compute_shader_pack.is_null(), BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES); //internal check, should not happen
-	RID compute_shader_pack_pipeline = rd->compute_pipeline_create(compute_shader_pack);
+	RID compute_shader_pack_pipeline = p_rendering_device->compute_pipeline_create(compute_shader_pack);
 
-	RID dilate_uniform_set = rd->uniform_set_create(uniforms, compute_shader_pack, 1);
+	RID dilate_uniform_set = p_rendering_device->uniform_set_create(uniforms, compute_shader_pack, 1);
 
-	RD::ComputeListID compute_list = rd->compute_list_begin();
-	rd->compute_list_bind_compute_pipeline(compute_list, compute_shader_pack_pipeline);
-	rd->compute_list_bind_uniform_set(compute_list, compute_base_uniform_set, 0);
-	rd->compute_list_bind_uniform_set(compute_list, dilate_uniform_set, 1);
+	RD::ComputeListID compute_list = p_rendering_device->compute_list_begin();
+	p_rendering_device->compute_list_bind_compute_pipeline(compute_list, compute_shader_pack_pipeline);
+	p_rendering_device->compute_list_bind_uniform_set(compute_list, compute_base_uniform_set, 0);
+	p_rendering_device->compute_list_bind_uniform_set(compute_list, dilate_uniform_set, 1);
 	push_constant.region_ofs[0] = 0;
 	push_constant.region_ofs[1] = 0;
-	Vector3i group_size(Math::division_round_up(atlas_size.x, 8), Math::division_round_up(atlas_size.y, 8), 1); //restore group size
+	Vector3i group_size(Math::division_round_up(p_atlas_size.x, 8), Math::division_round_up(p_atlas_size.y, 8), 1); //restore group size
 
-	for (int i = 0; i < atlas_slices; i++) {
+	for (int i = 0; i < p_atlas_slices; i++) {
 		push_constant.atlas_slice = i;
-		rd->compute_list_set_push_constant(compute_list, &push_constant, sizeof(PushConstant));
-		rd->compute_list_dispatch(compute_list, group_size.x, group_size.y, group_size.z);
+		p_rendering_device->compute_list_set_push_constant(compute_list, &push_constant, sizeof(PushConstant));
+		p_rendering_device->compute_list_dispatch(compute_list, group_size.x, group_size.y, group_size.z);
 		//no barrier, let them run all together
 	}
-	rd->compute_list_end();
-	rd->free_rid(compute_shader_pack);
+	p_rendering_device->compute_list_end();
+	p_rendering_device->free_rid(compute_shader_pack);
 
 	return BAKE_OK;
 }
@@ -965,30 +965,30 @@ LightmapperRD::BakeError LightmapperRD::_denoise_oidn(RenderingDevice *p_rd, RID
 
 			_store_pfm(p_rd, p_source_light_tex, index, p_atlas_size, fname_light_in, p_shadowmask);
 
-			List<String> args;
-			args.push_back("--device");
-			args.push_back("default");
+			List<String> arguments;
+			arguments.push_back("--device");
+			arguments.push_back("default");
 
-			args.push_back("--filter");
-			args.push_back("RTLightmap");
+			arguments.push_back("--filter");
+			arguments.push_back("RTLightmap");
 
-			args.push_back(p_shadowmask ? "--ldr" : "--hdr");
-			args.push_back(fname_light_in);
+			arguments.push_back(p_shadowmask ? "--ldr" : "--hdr");
+			arguments.push_back(fname_light_in);
 
-			args.push_back("--nrm");
-			args.push_back(fname_norm_in);
+			arguments.push_back("--nrm");
+			arguments.push_back(fname_norm_in);
 
-			args.push_back("--output");
-			args.push_back(fname_out);
+			arguments.push_back("--output");
+			arguments.push_back(fname_out);
 
 			String str;
 			int exitcode = 0;
 
-			Error err = OS::get_singleton()->execute(p_exe, args, &str, &exitcode, true);
+			Error error = OS::get_singleton()->execute(p_exe, arguments, &str, &exitcode, true);
 
 			da->remove(fname_light_in);
 
-			if (err != OK || exitcode != 0) {
+			if (error != OK || exitcode != 0) {
 				da->remove(fname_out);
 				print_verbose(str);
 				ERR_FAIL_V_MSG(BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES, vformat("OIDN denoiser failed, return code: %d", exitcode));
@@ -1004,10 +1004,10 @@ LightmapperRD::BakeError LightmapperRD::_denoise_oidn(RenderingDevice *p_rd, RID
 			img.unref(); // Avoid copy on write.
 
 			uint32_t count = old_data.size() / 2;
-			const uint16_t *src = (const uint16_t *)old_data.ptr();
-			uint16_t *dst = (uint16_t *)new_data.ptrw();
+			const uint16_t *source = (const uint16_t *)old_data.ptr();
+			uint16_t *destination = (uint16_t *)new_data.ptrw();
 			for (uint32_t k = 0; k < count; k += 4) {
-				dst[k + 3] = src[k + 3];
+				destination[k + 3] = source[k + 3];
 			}
 
 			p_rd->texture_update(p_dest_light_tex, index, new_data);
