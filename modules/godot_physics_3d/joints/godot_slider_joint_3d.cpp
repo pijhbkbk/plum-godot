@@ -59,8 +59,8 @@ April 04, 2008
 
 GodotSliderJoint3D::GodotSliderJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_in_a, const Transform3D &p_frame_in_b) :
 		GodotJoint3D(_arr, 2),
-		m_frameInA(p_frame_in_a),
-		m_frameInB(p_frame_in_b) {
+		frame_in_a(p_frame_in_a),
+		frame_in_b(p_frame_in_b) {
 	A = p_body_a;
 	B = p_body_b;
 
@@ -79,41 +79,41 @@ bool GodotSliderJoint3D::setup(real_t p_step) {
 	}
 
 	//calculate transforms
-	m_calculatedTransformA = A->get_transform() * m_frameInA;
-	m_calculatedTransformB = B->get_transform() * m_frameInB;
-	m_realPivotAInW = m_calculatedTransformA.origin;
-	m_realPivotBInW = m_calculatedTransformB.origin;
-	m_sliderAxis = m_calculatedTransformA.basis.get_column(0); // along X
-	m_delta = m_realPivotBInW - m_realPivotAInW;
-	m_projPivotInW = m_realPivotAInW + m_sliderAxis.dot(m_delta) * m_sliderAxis;
-	m_relPosA = m_projPivotInW - A->get_transform().origin;
-	m_relPosB = m_realPivotBInW - B->get_transform().origin;
+	calculated_transform_a = A->get_transform() * frame_in_a;
+	calculated_transform_b = B->get_transform() * frame_in_b;
+	pivot_a_world = calculated_transform_a.origin;
+	pivot_b_world = calculated_transform_b.origin;
+	slider_axis_world = calculated_transform_a.basis.get_column(0); // along X
+	pivot_delta_world = pivot_b_world - pivot_a_world;
+	projected_pivot_world = pivot_a_world + slider_axis_world.dot(pivot_delta_world) * slider_axis_world;
+	offset_from_body_a = projected_pivot_world - A->get_transform().origin;
+	offset_from_body_b = pivot_b_world - B->get_transform().origin;
 	Vector3 normalWorld;
 	int i;
 	//linear part
 	for (i = 0; i < 3; i++) {
-		normalWorld = m_calculatedTransformA.basis.get_column(i);
+		normalWorld = calculated_transform_a.basis.get_column(i);
 		memnew_placement(
-				&m_jacLin[i],
+				&linear_jacobians[i],
 				GodotJacobianEntry3D(
 						A->get_principal_inertia_axes().transposed(),
 						B->get_principal_inertia_axes().transposed(),
-						m_relPosA - A->get_center_of_mass(),
-						m_relPosB - B->get_center_of_mass(),
+						offset_from_body_a - A->get_center_of_mass(),
+						offset_from_body_b - B->get_center_of_mass(),
 						normalWorld,
 						A->get_inv_inertia(),
 						A->get_inv_mass(),
 						B->get_inv_inertia(),
 						B->get_inv_mass()));
-		m_jacLinDiagABInv[i] = real_t(1.) / m_jacLin[i].getDiagonal();
-		m_depth[i] = m_delta.dot(normalWorld);
+		inverse_linear_jacobian_diagonals[i] = real_t(1.) / linear_jacobians[i].getDiagonal();
+		axis_depth[i] = pivot_delta_world.dot(normalWorld);
 	}
 	testLinLimits();
 	// angular part
 	for (i = 0; i < 3; i++) {
-		normalWorld = m_calculatedTransformA.basis.get_column(i);
+		normalWorld = calculated_transform_a.basis.get_column(i);
 		memnew_placement(
-				&m_jacAng[i],
+				&angular_jacobians[i],
 				GodotJacobianEntry3D(
 						normalWorld,
 						A->get_principal_inertia_axes().transposed(),
@@ -122,11 +122,11 @@ bool GodotSliderJoint3D::setup(real_t p_step) {
 						B->get_inv_inertia()));
 	}
 	testAngLimits();
-	Vector3 axis_a = m_calculatedTransformA.basis.get_column(0);
-	m_kAngle = real_t(1.0) / (A->compute_angular_impulse_denominator(axis_a) + B->compute_angular_impulse_denominator(axis_a));
+	Vector3 axis_a = calculated_transform_a.basis.get_column(0);
+	angular_impulse_factor = real_t(1.0) / (A->compute_angular_impulse_denominator(axis_a) + B->compute_angular_impulse_denominator(axis_a));
 	// clear accumulator for motors
-	m_accumulatedLinMotorImpulse = real_t(0.0);
-	m_accumulatedAngMotorImpulse = real_t(0.0);
+	accumulated_linear_motor_impulse = real_t(0.0);
+	accumulated_angular_motor_impulse = real_t(0.0);
 
 	return true;
 }
@@ -136,59 +136,59 @@ bool GodotSliderJoint3D::setup(real_t p_step) {
 void GodotSliderJoint3D::solve(real_t p_step) {
 	int i;
 	// linear
-	Vector3 velocity_a = A->get_velocity_in_local_point(m_relPosA);
-	Vector3 velocity_b = B->get_velocity_in_local_point(m_relPosB);
+	Vector3 velocity_a = A->get_velocity_in_local_point(offset_from_body_a);
+	Vector3 velocity_b = B->get_velocity_in_local_point(offset_from_body_b);
 	Vector3 vel = velocity_a - velocity_b;
 	for (i = 0; i < 3; i++) {
-		const Vector3 &normal = m_jacLin[i].linear_joint_axis;
+		const Vector3 &normal = linear_jacobians[i].linear_joint_axis;
 		real_t rel_vel = normal.dot(vel);
 		// calculate positional error
-		real_t depth = m_depth[i];
+		real_t depth = axis_depth[i];
 		// get parameters
-		real_t softness = (i) ? m_softnessOrthoLin : (m_solveLinLim ? m_softnessLimLin : m_softnessDirLin);
-		real_t restitution = (i) ? m_restitutionOrthoLin : (m_solveLinLim ? m_restitutionLimLin : m_restitutionDirLin);
-		real_t damping = (i) ? m_dampingOrthoLin : (m_solveLinLim ? m_dampingLimLin : m_dampingDirLin);
+		real_t softness = (i) ? linear_orthogonal_softness : (solve_linear_limit ? linear_limit_softness : linear_direction_softness);
+		real_t restitution = (i) ? linear_orthogonal_restitution : (solve_linear_limit ? linear_limit_restitution : linear_direction_restitution);
+		real_t damping = (i) ? linear_orthogonal_damping : (solve_linear_limit ? linear_limit_damping : linear_direction_damping);
 		// Calculate and apply impulse.
-		real_t normal_impulse = softness * (restitution * depth / p_step - damping * rel_vel) * m_jacLinDiagABInv[i];
+		real_t normal_impulse = softness * (restitution * depth / p_step - damping * rel_vel) * inverse_linear_jacobian_diagonals[i];
 		Vector3 impulse_vector = normal * normal_impulse;
 		if (dynamic_A) {
-			A->apply_impulse(impulse_vector, m_relPosA);
+			A->apply_impulse(impulse_vector, offset_from_body_a);
 		}
 		if (dynamic_B) {
-			B->apply_impulse(-impulse_vector, m_relPosB);
+			B->apply_impulse(-impulse_vector, offset_from_body_b);
 		}
-		if (m_poweredLinMotor && (!i)) { // apply linear motor
-			if (m_accumulatedLinMotorImpulse < m_maxLinMotorForce) {
-				real_t desiredMotorVel = m_targetLinMotorVelocity;
+		if (linear_motor_enabled && (!i)) { // apply linear motor
+			if (accumulated_linear_motor_impulse < max_linear_motor_force) {
+				real_t desiredMotorVel = target_linear_motor_velocity;
 				real_t motor_relvel = desiredMotorVel + rel_vel;
-				normal_impulse = -motor_relvel * m_jacLinDiagABInv[i];
+				normal_impulse = -motor_relvel * inverse_linear_jacobian_diagonals[i];
 				// clamp accumulated impulse
-				real_t new_acc = m_accumulatedLinMotorImpulse + Math::abs(normal_impulse);
-				if (new_acc > m_maxLinMotorForce) {
-					new_acc = m_maxLinMotorForce;
+				real_t new_acc = accumulated_linear_motor_impulse + Math::abs(normal_impulse);
+				if (new_acc > max_linear_motor_force) {
+					new_acc = max_linear_motor_force;
 				}
-				real_t del = new_acc - m_accumulatedLinMotorImpulse;
+				real_t del = new_acc - accumulated_linear_motor_impulse;
 				if (normal_impulse < real_t(0.0)) {
 					normal_impulse = -del;
 				} else {
 					normal_impulse = del;
 				}
-				m_accumulatedLinMotorImpulse = new_acc;
+				accumulated_linear_motor_impulse = new_acc;
 				// apply clamped impulse
 				impulse_vector = normal * normal_impulse;
 				if (dynamic_A) {
-					A->apply_impulse(impulse_vector, m_relPosA);
+					A->apply_impulse(impulse_vector, offset_from_body_a);
 				}
 				if (dynamic_B) {
-					B->apply_impulse(-impulse_vector, m_relPosB);
+					B->apply_impulse(-impulse_vector, offset_from_body_b);
 				}
 			}
 		}
 	}
 	// angular
 	// get axes in world space
-	Vector3 axis_a = m_calculatedTransformA.basis.get_column(0);
-	Vector3 axis_b = m_calculatedTransformB.basis.get_column(0);
+	Vector3 axis_a = calculated_transform_a.basis.get_column(0);
+	Vector3 axis_b = calculated_transform_b.basis.get_column(0);
 
 	const Vector3 &ang_vel_a = A->get_angular_velocity();
 	const Vector3 &ang_vel_b = B->get_angular_velocity();
@@ -204,7 +204,7 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	if (len > real_t(0.00001)) {
 		Vector3 normal = velrel_orthog.normalized();
 		real_t denom = A->compute_angular_impulse_denominator(normal) + B->compute_angular_impulse_denominator(normal);
-		velrel_orthog *= (real_t(1.) / denom) * m_dampingOrthoAng * m_softnessOrthoAng;
+		velrel_orthog *= (real_t(1.) / denom) * angular_orthogonal_damping * angular_orthogonal_softness;
 	}
 	//solve angular positional correction
 	Vector3 angular_error = axis_a.cross(axis_b) * (real_t(1.) / p_step);
@@ -212,7 +212,7 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	if (len2 > real_t(0.00001)) {
 		Vector3 normal2 = angular_error.normalized();
 		real_t denom2 = A->compute_angular_impulse_denominator(normal2) + B->compute_angular_impulse_denominator(normal2);
-		angular_error *= (real_t(1.) / denom2) * m_restitutionOrthoAng * m_softnessOrthoAng;
+		angular_error *= (real_t(1.) / denom2) * angular_orthogonal_restitution * angular_orthogonal_softness;
 	}
 	// apply impulse
 	if (dynamic_A) {
@@ -223,12 +223,12 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	}
 	real_t impulse_magnitude;
 	//solve angular limits
-	if (m_solveAngLim) {
-		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * m_dampingLimAng + m_angDepth * m_restitutionLimAng / p_step;
-		impulse_magnitude *= m_kAngle * m_softnessLimAng;
+	if (solve_angular_limit) {
+		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * angular_limit_damping + angular_limit_depth * angular_limit_restitution / p_step;
+		impulse_magnitude *= angular_impulse_factor * angular_limit_softness;
 	} else {
-		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * m_dampingDirAng + m_angDepth * m_restitutionDirAng / p_step;
-		impulse_magnitude *= m_kAngle * m_softnessDirAng;
+		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * angular_direction_damping + angular_limit_depth * angular_direction_restitution / p_step;
+		impulse_magnitude *= angular_impulse_factor * angular_direction_softness;
 	}
 	Vector3 impulse = axis_a * impulse_magnitude;
 	if (dynamic_A) {
@@ -238,27 +238,27 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 		B->apply_torque_impulse(-impulse);
 	}
 	//apply angular motor
-	if (m_poweredAngMotor) {
-		if (m_accumulatedAngMotorImpulse < m_maxAngMotorForce) {
+	if (angular_motor_enabled) {
+		if (accumulated_angular_motor_impulse < max_angular_motor_force) {
 			Vector3 velrel = ang_vel_around_axis_a - ang_vel_around_axis_b;
 			real_t projected_relative_velocity = velrel.dot(axis_a);
 
-			real_t desiredMotorVel = m_targetAngMotorVelocity;
+			real_t desiredMotorVel = target_angular_motor_velocity;
 			real_t motor_relvel = desiredMotorVel - projected_relative_velocity;
 
-			real_t ang_impulse = m_kAngle * motor_relvel;
+			real_t ang_impulse = angular_impulse_factor * motor_relvel;
 			// clamp accumulated impulse
-			real_t new_acc = m_accumulatedAngMotorImpulse + Math::abs(ang_impulse);
-			if (new_acc > m_maxAngMotorForce) {
-				new_acc = m_maxAngMotorForce;
+			real_t new_acc = accumulated_angular_motor_impulse + Math::abs(ang_impulse);
+			if (new_acc > max_angular_motor_force) {
+				new_acc = max_angular_motor_force;
 			}
-			real_t del = new_acc - m_accumulatedAngMotorImpulse;
+			real_t del = new_acc - accumulated_angular_motor_impulse;
 			if (ang_impulse < real_t(0.0)) {
 				ang_impulse = -del;
 			} else {
 				ang_impulse = del;
 			}
-			m_accumulatedAngMotorImpulse = new_acc;
+			accumulated_angular_motor_impulse = new_acc;
 			// apply clamped impulse
 			Vector3 motor_impulse = ang_impulse * axis_a;
 			if (dynamic_A) {
@@ -274,58 +274,58 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 //-----------------------------------------------------------------------------
 
 void GodotSliderJoint3D::calculateTransforms() {
-	m_calculatedTransformA = A->get_transform() * m_frameInA;
-	m_calculatedTransformB = B->get_transform() * m_frameInB;
-	m_realPivotAInW = m_calculatedTransformA.origin;
-	m_realPivotBInW = m_calculatedTransformB.origin;
-	m_sliderAxis = m_calculatedTransformA.basis.get_column(0); // along X
-	m_delta = m_realPivotBInW - m_realPivotAInW;
-	m_projPivotInW = m_realPivotAInW + m_sliderAxis.dot(m_delta) * m_sliderAxis;
+	calculated_transform_a = A->get_transform() * frame_in_a;
+	calculated_transform_b = B->get_transform() * frame_in_b;
+	pivot_a_world = calculated_transform_a.origin;
+	pivot_b_world = calculated_transform_b.origin;
+	slider_axis_world = calculated_transform_a.basis.get_column(0); // along X
+	pivot_delta_world = pivot_b_world - pivot_a_world;
+	projected_pivot_world = pivot_a_world + slider_axis_world.dot(pivot_delta_world) * slider_axis_world;
 	Vector3 normal_world;
 	int i;
 	//linear part
 	for (i = 0; i < 3; i++) {
-		normal_world = m_calculatedTransformA.basis.get_column(i);
-		m_depth[i] = m_delta.dot(normal_world);
+		normal_world = calculated_transform_a.basis.get_column(i);
+		axis_depth[i] = pivot_delta_world.dot(normal_world);
 	}
 }
 
 //-----------------------------------------------------------------------------
 
 void GodotSliderJoint3D::testLinLimits() {
-	m_solveLinLim = false;
-	m_linPos = m_depth[0];
-	if (m_lowerLinLimit <= m_upperLinLimit) {
-		if (m_depth[0] > m_upperLinLimit) {
-			m_depth[0] -= m_upperLinLimit;
-			m_solveLinLim = true;
-		} else if (m_depth[0] < m_lowerLinLimit) {
-			m_depth[0] -= m_lowerLinLimit;
-			m_solveLinLim = true;
+	solve_linear_limit = false;
+	linear_position = axis_depth[0];
+	if (lower_linear_limit <= upper_linear_limit) {
+		if (axis_depth[0] > upper_linear_limit) {
+			axis_depth[0] -= upper_linear_limit;
+			solve_linear_limit = true;
+		} else if (axis_depth[0] < lower_linear_limit) {
+			axis_depth[0] -= lower_linear_limit;
+			solve_linear_limit = true;
 		} else {
-			m_depth[0] = real_t(0.);
+			axis_depth[0] = real_t(0.);
 		}
 	} else {
-		m_depth[0] = real_t(0.);
+		axis_depth[0] = real_t(0.);
 	}
 }
 
 //-----------------------------------------------------------------------------
 
 void GodotSliderJoint3D::testAngLimits() {
-	m_angDepth = real_t(0.);
-	m_solveAngLim = false;
-	if (m_lowerAngLimit <= m_upperAngLimit) {
-		const Vector3 axis_a0 = m_calculatedTransformA.basis.get_column(1);
-		const Vector3 axis_a1 = m_calculatedTransformA.basis.get_column(2);
-		const Vector3 axis_b0 = m_calculatedTransformB.basis.get_column(1);
+	angular_limit_depth = real_t(0.);
+	solve_angular_limit = false;
+	if (lower_angular_limit <= upper_angular_limit) {
+		const Vector3 axis_a0 = calculated_transform_a.basis.get_column(1);
+		const Vector3 axis_a1 = calculated_transform_a.basis.get_column(2);
+		const Vector3 axis_b0 = calculated_transform_b.basis.get_column(1);
 		real_t rot = atan2fast(axis_b0.dot(axis_a1), axis_b0.dot(axis_a0));
-		if (rot < m_lowerAngLimit) {
-			m_angDepth = rot - m_lowerAngLimit;
-			m_solveAngLim = true;
-		} else if (rot > m_upperAngLimit) {
-			m_angDepth = rot - m_upperAngLimit;
-			m_solveAngLim = true;
+		if (rot < lower_angular_limit) {
+			angular_limit_depth = rot - lower_angular_limit;
+			solve_angular_limit = true;
+		} else if (rot > upper_angular_limit) {
+			angular_limit_depth = rot - upper_angular_limit;
+			solve_angular_limit = true;
 		}
 	}
 }
@@ -334,7 +334,7 @@ void GodotSliderJoint3D::testAngLimits() {
 
 Vector3 GodotSliderJoint3D::getAncorInA() {
 	Vector3 ancor_in_a;
-	ancor_in_a = m_realPivotAInW + (m_lowerLinLimit + m_upperLinLimit) * real_t(0.5) * m_sliderAxis;
+	ancor_in_a = pivot_a_world + (lower_linear_limit + upper_linear_limit) * real_t(0.5) * slider_axis_world;
 	ancor_in_a = A->get_transform().inverse().xform(ancor_in_a);
 	return ancor_in_a;
 }
@@ -343,78 +343,78 @@ Vector3 GodotSliderJoint3D::getAncorInA() {
 
 Vector3 GodotSliderJoint3D::getAncorInB() {
 	Vector3 ancor_in_b;
-	ancor_in_b = m_frameInB.origin;
+	ancor_in_b = frame_in_b.origin;
 	return ancor_in_b;
 }
 
 void GodotSliderJoint3D::set_param(PS3DE::SliderJointParam p_param, real_t p_value) {
 	switch (p_param) {
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_UPPER:
-			m_upperLinLimit = p_value;
+			upper_linear_limit = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_LOWER:
-			m_lowerLinLimit = p_value;
+			lower_linear_limit = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_SOFTNESS:
-			m_softnessLimLin = p_value;
+			linear_limit_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_RESTITUTION:
-			m_restitutionLimLin = p_value;
+			linear_limit_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_DAMPING:
-			m_dampingLimLin = p_value;
+			linear_limit_damping = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_SOFTNESS:
-			m_softnessDirLin = p_value;
+			linear_direction_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_RESTITUTION:
-			m_restitutionDirLin = p_value;
+			linear_direction_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_DAMPING:
-			m_dampingDirLin = p_value;
+			linear_direction_damping = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_SOFTNESS:
-			m_softnessOrthoLin = p_value;
+			linear_orthogonal_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_RESTITUTION:
-			m_restitutionOrthoLin = p_value;
+			linear_orthogonal_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_DAMPING:
-			m_dampingOrthoLin = p_value;
+			linear_orthogonal_damping = p_value;
 			break;
 
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_UPPER:
-			m_upperAngLimit = p_value;
+			upper_angular_limit = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_LOWER:
-			m_lowerAngLimit = p_value;
+			lower_angular_limit = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_SOFTNESS:
-			m_softnessLimAng = p_value;
+			angular_limit_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_RESTITUTION:
-			m_restitutionLimAng = p_value;
+			angular_limit_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_DAMPING:
-			m_dampingLimAng = p_value;
+			angular_limit_damping = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_SOFTNESS:
-			m_softnessDirAng = p_value;
+			angular_direction_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_RESTITUTION:
-			m_restitutionDirAng = p_value;
+			angular_direction_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_DAMPING:
-			m_dampingDirAng = p_value;
+			angular_direction_damping = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_SOFTNESS:
-			m_softnessOrthoAng = p_value;
+			angular_orthogonal_softness = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_RESTITUTION:
-			m_restitutionOrthoAng = p_value;
+			angular_orthogonal_restitution = p_value;
 			break;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_DAMPING:
-			m_dampingOrthoAng = p_value;
+			angular_orthogonal_damping = p_value;
 			break;
 
 		case PS3DE::SLIDER_JOINT_MAX:
@@ -425,50 +425,50 @@ void GodotSliderJoint3D::set_param(PS3DE::SliderJointParam p_param, real_t p_val
 real_t GodotSliderJoint3D::get_param(PS3DE::SliderJointParam p_param) const {
 	switch (p_param) {
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_UPPER:
-			return m_upperLinLimit;
+			return upper_linear_limit;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_LOWER:
-			return m_lowerLinLimit;
+			return lower_linear_limit;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_SOFTNESS:
-			return m_softnessLimLin;
+			return linear_limit_softness;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_RESTITUTION:
-			return m_restitutionLimLin;
+			return linear_limit_restitution;
 		case PS3DE::SLIDER_JOINT_LINEAR_LIMIT_DAMPING:
-			return m_dampingLimLin;
+			return linear_limit_damping;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_SOFTNESS:
-			return m_softnessDirLin;
+			return linear_direction_softness;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_RESTITUTION:
-			return m_restitutionDirLin;
+			return linear_direction_restitution;
 		case PS3DE::SLIDER_JOINT_LINEAR_MOTION_DAMPING:
-			return m_dampingDirLin;
+			return linear_direction_damping;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_SOFTNESS:
-			return m_softnessOrthoLin;
+			return linear_orthogonal_softness;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_RESTITUTION:
-			return m_restitutionOrthoLin;
+			return linear_orthogonal_restitution;
 		case PS3DE::SLIDER_JOINT_LINEAR_ORTHOGONAL_DAMPING:
-			return m_dampingOrthoLin;
+			return linear_orthogonal_damping;
 
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_UPPER:
-			return m_upperAngLimit;
+			return upper_angular_limit;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_LOWER:
-			return m_lowerAngLimit;
+			return lower_angular_limit;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_SOFTNESS:
-			return m_softnessLimAng;
+			return angular_limit_softness;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_RESTITUTION:
-			return m_restitutionLimAng;
+			return angular_limit_restitution;
 		case PS3DE::SLIDER_JOINT_ANGULAR_LIMIT_DAMPING:
-			return m_dampingLimAng;
+			return angular_limit_damping;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_SOFTNESS:
-			return m_softnessDirAng;
+			return angular_direction_softness;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_RESTITUTION:
-			return m_restitutionDirAng;
+			return angular_direction_restitution;
 		case PS3DE::SLIDER_JOINT_ANGULAR_MOTION_DAMPING:
-			return m_dampingDirAng;
+			return angular_direction_damping;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_SOFTNESS:
-			return m_softnessOrthoAng;
+			return angular_orthogonal_softness;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_RESTITUTION:
-			return m_restitutionOrthoAng;
+			return angular_orthogonal_restitution;
 		case PS3DE::SLIDER_JOINT_ANGULAR_ORTHOGONAL_DAMPING:
-			return m_dampingOrthoAng;
+			return angular_orthogonal_damping;
 
 		case PS3DE::SLIDER_JOINT_MAX:
 			break; // Can't happen, but silences warning

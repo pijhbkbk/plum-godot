@@ -62,37 +62,37 @@ class GodotHingeJoint3D : public GodotJoint3D {
 		GodotBody3D *_arr[2] = {};
 	};
 
-	GodotJacobianEntry3D m_jac[3]; //3 orthogonal linear constraints
-	GodotJacobianEntry3D m_jacAng[3]; //2 orthogonal angular constraints+ 1 for limit/motor
+	GodotJacobianEntry3D linear_jacobians[3]; //3 orthogonal linear constraints
+	GodotJacobianEntry3D angular_jacobians[3]; //2 orthogonal angular constraints+ 1 for limit/motor
 
-	Transform3D m_rbAFrame; // constraint axii. Assumes z is hinge axis.
-	Transform3D m_rbBFrame;
+	Transform3D frame_in_a; // constraint axii. Assumes z is hinge axis.
+	Transform3D frame_in_b;
 
-	real_t m_motorTargetVelocity = 0.0;
-	real_t m_maxMotorImpulse = 0.0;
+	real_t motor_target_velocity = 0.0;
+	real_t max_motor_impulse = 0.0;
 
-	real_t m_limitSoftness = 0.9;
-	real_t m_biasFactor = 0.3;
-	real_t m_relaxationFactor = 1.0;
+	real_t limit_softness = 0.9;
+	real_t bias_factor = 0.3;
+	real_t relaxation_factor = 1.0;
 
-	real_t m_lowerLimit = Math::PI;
-	real_t m_upperLimit = -Math::PI;
+	real_t lower_limit = Math::PI;
+	real_t upper_limit = -Math::PI;
 
-	real_t m_kHinge = 0.0;
+	real_t hinge_impulse_factor = 0.0;
 
-	real_t m_limitSign = 0.0;
-	real_t m_correction = 0.0;
+	real_t limit_sign = 0.0;
+	real_t limit_correction = 0.0;
 
-	real_t m_accLimitImpulse = 0.0;
+	real_t accumulated_limit_impulse = 0.0;
 
 	real_t tau = 0.3;
 
-	bool m_useLimit = false;
-	bool m_angularOnly = false;
-	bool m_enableAngularMotor = false;
-	bool m_solveLimit = false;
+	bool limit_enabled = false;
+	bool angular_only = false;
+	bool angular_motor_enabled = false;
+	bool solve_limit = false;
 
-	real_t m_appliedImpulse = 0.0;
+	real_t applied_impulse = 0.0;
 
 public:
 	virtual PS3DE::JointType get_type() const override { return PS3DE::JOINT_TYPE_HINGE; }

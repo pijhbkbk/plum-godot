@@ -62,15 +62,15 @@ class GodotPinJoint3D : public GodotJoint3D {
 		GodotBody3D *_arr[2] = {};
 	};
 
-	real_t m_tau = 0.3; //bias
-	real_t m_damping = 1.0;
-	real_t m_impulseClamp = 0.0;
-	real_t m_appliedImpulse = 0.0;
+	real_t position_bias = 0.3; //bias
+	real_t damping = 1.0;
+	real_t impulse_clamp = 0.0;
+	real_t applied_impulse = 0.0;
 
-	GodotJacobianEntry3D m_jac[3] = {}; //3 orthogonal linear constraints
+	GodotJacobianEntry3D linear_jacobians[3] = {}; //3 orthogonal linear constraints
 
-	Vector3 m_pivotInA;
-	Vector3 m_pivotInB;
+	Vector3 pivot_in_a;
+	Vector3 pivot_in_b;
 
 public:
 	virtual PS3DE::JointType get_type() const override { return PS3DE::JOINT_TYPE_PIN; }
@@ -81,11 +81,11 @@ public:
 	void set_param(PS3DE::PinJointParam p_param, real_t p_value);
 	real_t get_param(PS3DE::PinJointParam p_param) const;
 
-	void set_pos_a(const Vector3 &p_pos) { m_pivotInA = p_pos; }
-	void set_pos_b(const Vector3 &p_pos) { m_pivotInB = p_pos; }
+	void set_pos_a(const Vector3 &p_pos) { pivot_in_a = p_pos; }
+	void set_pos_b(const Vector3 &p_pos) { pivot_in_b = p_pos; }
 
-	Vector3 get_position_a() { return m_pivotInA; }
-	Vector3 get_position_b() { return m_pivotInB; }
+	Vector3 get_position_a() { return pivot_in_a; }
+	Vector3 get_position_b() { return pivot_in_b; }
 
 	GodotPinJoint3D(GodotBody3D *p_body_a, const Vector3 &p_pos_a, GodotBody3D *p_body_b, const Vector3 &p_pos_b);
 	~GodotPinJoint3D();

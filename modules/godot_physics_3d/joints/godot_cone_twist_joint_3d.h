@@ -69,36 +69,36 @@ public:
 		GodotBody3D *_arr[2] = { nullptr, nullptr };
 	};
 
-	GodotJacobianEntry3D m_jac[3] = {}; //3 orthogonal linear constraints
+	GodotJacobianEntry3D linear_jacobians[3] = {}; //3 orthogonal linear constraints
 
-	real_t m_appliedImpulse = 0.0;
-	Transform3D m_rbAFrame;
-	Transform3D m_rbBFrame;
+	real_t applied_impulse = 0.0;
+	Transform3D frame_in_a;
+	Transform3D frame_in_b;
 
-	real_t m_limitSoftness = 0.0;
-	real_t m_biasFactor = 0.3;
-	real_t m_relaxationFactor = 1.0;
+	real_t limit_softness = 0.0;
+	real_t bias_factor = 0.3;
+	real_t relaxation_factor = 1.0;
 
-	real_t m_swingSpan1 = Math::TAU / 8.0;
-	real_t m_swingSpan2 = 0.0;
-	real_t m_twistSpan = 0.0;
+	real_t swing_span_xy = Math::TAU / 8.0;
+	real_t swing_span_xz = 0.0;
+	real_t twist_span = 0.0;
 
-	Vector3 m_swingAxis;
-	Vector3 m_twistAxis;
+	Vector3 swing_axis;
+	Vector3 twist_axis;
 
-	real_t m_kSwing = 0.0;
-	real_t m_kTwist = 0.0;
+	real_t swing_impulse_factor = 0.0;
+	real_t twist_impulse_factor = 0.0;
 
-	real_t m_twistLimitSign = 0.0;
-	real_t m_swingCorrection = 0.0;
-	real_t m_twistCorrection = 0.0;
+	real_t twist_limit_sign = 0.0;
+	real_t swing_correction = 0.0;
+	real_t twist_correction = 0.0;
 
-	real_t m_accSwingLimitImpulse = 0.0;
-	real_t m_accTwistLimitImpulse = 0.0;
+	real_t accumulated_swing_limit_impulse = 0.0;
+	real_t accumulated_twist_limit_impulse = 0.0;
 
-	bool m_angularOnly = false;
-	bool m_solveTwistLimit = false;
-	bool m_solveSwingLimit = false;
+	bool angular_only = false;
+	bool solve_twist_limit = false;
+	bool solve_swing_limit = false;
 
 public:
 	virtual PS3DE::JointType get_type() const override { return PS3DE::JOINT_TYPE_CONE_TWIST; }
@@ -109,29 +109,29 @@ public:
 	GodotConeTwistJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_rb_a_frame, const Transform3D &p_rb_b_frame);
 
 	void setAngularOnly(bool p_angular_only) {
-		m_angularOnly = p_angular_only;
+		angular_only = p_angular_only;
 	}
 
 	void setLimit(real_t p_swing_span1, real_t p_swing_span2, real_t p_twist_span, real_t p_softness = 0.8f, real_t p_bias_factor = 0.3f, real_t p_relaxation_factor = 1.0f) {
-		m_swingSpan1 = p_swing_span1;
-		m_swingSpan2 = p_swing_span2;
-		m_twistSpan = p_twist_span;
+		swing_span_xy = p_swing_span1;
+		swing_span_xz = p_swing_span2;
+		twist_span = p_twist_span;
 
-		m_limitSoftness = p_softness;
-		m_biasFactor = p_bias_factor;
-		m_relaxationFactor = p_relaxation_factor;
+		limit_softness = p_softness;
+		bias_factor = p_bias_factor;
+		relaxation_factor = p_relaxation_factor;
 	}
 
 	inline int getSolveTwistLimit() {
-		return m_solveTwistLimit;
+		return solve_twist_limit;
 	}
 
 	inline int getSolveSwingLimit() {
-		return m_solveTwistLimit;
+		return solve_twist_limit;
 	}
 
 	inline real_t getTwistLimitSign() {
-		return m_twistLimitSign;
+		return twist_limit_sign;
 	}
 
 	void set_param(PS3DE::ConeTwistJointParam p_param, real_t p_value);

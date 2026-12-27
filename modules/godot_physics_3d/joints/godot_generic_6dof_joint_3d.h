@@ -66,39 +66,39 @@ class GodotG6DOFRotationalLimitMotor3D {
 public:
 	//! limit_parameters
 	//!@{
-	real_t m_loLimit = -1e30; //!< joint limit
-	real_t m_hiLimit = 1e30; //!< joint limit
-	real_t m_targetVelocity = 0.0; //!< target motor velocity
-	real_t m_maxMotorForce = 0.1; //!< max force on motor
-	real_t m_maxLimitForce = 300.0; //!< max force on limit
-	real_t m_damping = 1.0; //!< Damping.
-	real_t m_limitSoftness = 0.5; //! Relaxation factor
-	real_t m_ERP = 0.5; //!< Error tolerance factor when joint is at limit
-	real_t m_bounce = 0.0; //!< restitution factor
-	bool m_enableMotor = false;
-	bool m_enableLimit = false;
+	real_t lower_limit = -1e30; //!< joint limit
+	real_t upper_limit = 1e30; //!< joint limit
+	real_t motor_target_velocity = 0.0; //!< target motor velocity
+	real_t motor_force_limit = 0.1; //!< max force on motor
+	real_t max_limit_force = 300.0; //!< max force on limit
+	real_t damping = 1.0; //!< Damping.
+	real_t limit_softness = 0.5; //! Relaxation factor
+	real_t error_reduction_factor = 0.5; //!< Error tolerance factor when joint is at limit
+	real_t bounce = 0.0; //!< restitution factor
+	bool motor_enabled = false;
+	bool limit_enabled = false;
 
 	//!@}
 
 	//! temp_variables
 	//!@{
-	real_t m_currentLimitError = 0.0; //!< How much is violated this limit
-	int m_currentLimit = 0; //!< 0=free, 1=at lo limit, 2=at hi limit
-	real_t m_accumulatedImpulse = 0.0;
+	real_t limit_error = 0.0; //!< How much is violated this limit
+	int active_limit = 0; //!< 0=free, 1=at lo limit, 2=at hi limit
+	real_t accumulated_impulse = 0.0;
 	//!@}
 
 	GodotG6DOFRotationalLimitMotor3D() {}
 
 	bool isLimited() {
-		return (m_loLimit < m_hiLimit);
+		return (lower_limit < upper_limit);
 	}
 
 	// Need apply correction.
 	bool needApplyTorques() {
-		return (m_enableMotor || m_currentLimit != 0);
+		return (motor_enabled || active_limit != 0);
 	}
 
-	// Calculates m_currentLimit and m_currentLimitError.
+	// Calculates active_limit and limit_error.
 	int testLimitValue(real_t p_test_value);
 
 	// Apply the correction impulses for two bodies.
@@ -107,14 +107,14 @@ public:
 
 class GodotG6DOFTranslationalLimitMotor3D {
 public:
-	Vector3 m_lowerLimit = Vector3(0.0, 0.0, 0.0); //!< the constraint lower limits
-	Vector3 m_upperLimit = Vector3(0.0, 0.0, 0.0); //!< the constraint upper limits
-	Vector3 m_accumulatedImpulse = Vector3(0.0, 0.0, 0.0);
+	Vector3 lower_limit = Vector3(0.0, 0.0, 0.0); //!< the constraint lower limits
+	Vector3 upper_limit = Vector3(0.0, 0.0, 0.0); //!< the constraint upper limits
+	Vector3 accumulated_impulse = Vector3(0.0, 0.0, 0.0);
 	//! Linear_Limit_parameters
 	//!@{
-	Vector3 m_limitSoftness = Vector3(0.7, 0.7, 0.7); //!< Softness for linear limit
-	Vector3 m_damping = Vector3(1.0, 1.0, 1.0); //!< Damping for linear limit
-	Vector3 m_restitution = Vector3(0.5, 0.5, 0.5); //! Bounce parameter for linear limit
+	Vector3 limit_softness = Vector3(0.7, 0.7, 0.7); //!< Softness for linear limit
+	Vector3 damping = Vector3(1.0, 1.0, 1.0); //!< Damping for linear limit
+	Vector3 restitution = Vector3(0.5, 0.5, 0.5); //! Bounce parameter for linear limit
 	//!@}
 	bool enable_limit[3] = { true, true, true };
 
@@ -126,7 +126,7 @@ public:
 	 * - limitIndex: first 3 are linear, next 3 are angular
 	 */
 	inline bool isLimited(int p_limit_index) {
-		return (m_upperLimit[p_limit_index] >= m_lowerLimit[p_limit_index]);
+		return (upper_limit[p_limit_index] >= lower_limit[p_limit_index]);
 	}
 
 	real_t solveLinearAxis(
@@ -153,40 +153,40 @@ protected:
 
 	//! relative_frames
 	//!@{
-	Transform3D m_frameInA; //!< the constraint space w.r.t body A
-	Transform3D m_frameInB; //!< the constraint space w.r.t body B
+	Transform3D frame_in_a; //!< the constraint space w.r.t body A
+	Transform3D frame_in_b; //!< the constraint space w.r.t body B
 	//!@}
 
 	//! Jacobians
 	//!@{
-	GodotJacobianEntry3D m_jacLinear[3]; //!< 3 orthogonal linear constraints
-	GodotJacobianEntry3D m_jacAng[3]; //!< 3 orthogonal angular constraints
+	GodotJacobianEntry3D linear_jacobians[3]; //!< 3 orthogonal linear constraints
+	GodotJacobianEntry3D angular_jacobians[3]; //!< 3 orthogonal angular constraints
 	//!@}
 
 	//! Linear_Limit_parameters
 	//!@{
-	GodotG6DOFTranslationalLimitMotor3D m_linearLimits;
-	real_t m_linearDriveForceLimit[3] = { FLT_MAX, FLT_MAX, FLT_MAX };
+	GodotG6DOFTranslationalLimitMotor3D linear_limits;
+	real_t linear_drive_force_limit[3] = { FLT_MAX, FLT_MAX, FLT_MAX };
 	//!@}
 
 	//! hinge_parameters
 	//!@{
-	GodotG6DOFRotationalLimitMotor3D m_angularLimits[3];
-	real_t m_angularDriveTorqueLimit[3] = { FLT_MAX, FLT_MAX, FLT_MAX };
+	GodotG6DOFRotationalLimitMotor3D angular_limits[3];
+	real_t angular_drive_torque_limit[3] = { FLT_MAX, FLT_MAX, FLT_MAX };
 	//!@}
 
 protected:
 	//! temporal variables
 	//!@{
-	real_t m_timeStep = 0.0;
-	Transform3D m_calculatedTransformA;
-	Transform3D m_calculatedTransformB;
-	Vector3 m_calculatedAxisAngleDiff;
-	Vector3 m_calculatedAxis[3];
+	real_t time_step = 0.0;
+	Transform3D calculated_transform_a;
+	Transform3D calculated_transform_b;
+	Vector3 relative_euler_angles;
+	Vector3 calculated_axes[3];
 
-	Vector3 m_AnchorPos; // point between pivots of bodies A and B to solve linear axes
+	Vector3 anchor_world; // point between pivots of bodies A and B to solve linear axes
 
-	bool m_useLinearReferenceFrameA = false;
+	bool use_linear_reference_frame_a = false;
 
 	//!@}
 
@@ -215,28 +215,28 @@ public:
 
 	// Gets the global transform of the offset for body A.
 	const Transform3D &getCalculatedTransformA() const {
-		return m_calculatedTransformA;
+		return calculated_transform_a;
 	}
 
 	// Gets the global transform of the offset for body B.
 	const Transform3D &getCalculatedTransformB() const {
-		return m_calculatedTransformB;
+		return calculated_transform_b;
 	}
 
 	const Transform3D &getFrameOffsetA() const {
-		return m_frameInA;
+		return frame_in_a;
 	}
 
 	const Transform3D &getFrameOffsetB() const {
-		return m_frameInB;
+		return frame_in_b;
 	}
 
 	Transform3D &getFrameOffsetA() {
-		return m_frameInA;
+		return frame_in_a;
 	}
 
 	Transform3D &getFrameOffsetB() {
-		return m_frameInB;
+		return frame_in_b;
 	}
 
 	// Performs Jacobian calculation, and also calculates angle differences and axis.
@@ -252,43 +252,43 @@ public:
 	bool testAngularLimitMotor(int p_axis_index);
 
 	void setLinearLowerLimit(const Vector3 &p_linear_lower) {
-		m_linearLimits.m_lowerLimit = p_linear_lower;
+		linear_limits.lower_limit = p_linear_lower;
 	}
 
 	void setLinearUpperLimit(const Vector3 &p_linear_upper) {
-		m_linearLimits.m_upperLimit = p_linear_upper;
+		linear_limits.upper_limit = p_linear_upper;
 	}
 
 	void setAngularLowerLimit(const Vector3 &p_angular_lower) {
-		m_angularLimits[0].m_loLimit = p_angular_lower.x;
-		m_angularLimits[1].m_loLimit = p_angular_lower.y;
-		m_angularLimits[2].m_loLimit = p_angular_lower.z;
+		angular_limits[0].lower_limit = p_angular_lower.x;
+		angular_limits[1].lower_limit = p_angular_lower.y;
+		angular_limits[2].lower_limit = p_angular_lower.z;
 	}
 
 	void setAngularUpperLimit(const Vector3 &p_angular_upper) {
-		m_angularLimits[0].m_hiLimit = p_angular_upper.x;
-		m_angularLimits[1].m_hiLimit = p_angular_upper.y;
-		m_angularLimits[2].m_hiLimit = p_angular_upper.z;
+		angular_limits[0].upper_limit = p_angular_upper.x;
+		angular_limits[1].upper_limit = p_angular_upper.y;
+		angular_limits[2].upper_limit = p_angular_upper.z;
 	}
 
 	// Retrieves the angular limit information.
 	GodotG6DOFRotationalLimitMotor3D *getRotationalLimitMotor(int p_index) {
-		return &m_angularLimits[p_index];
+		return &angular_limits[p_index];
 	}
 
 	// Retrieves the limit information.
 	GodotG6DOFTranslationalLimitMotor3D *getTranslationalLimitMotor() {
-		return &m_linearLimits;
+		return &linear_limits;
 	}
 
 	// First 3 are linear, next 3 are angular.
 	void setLimit(int p_axis, real_t p_lo, real_t p_hi) {
 		if (p_axis < 3) {
-			m_linearLimits.m_lowerLimit[p_axis] = p_lo;
-			m_linearLimits.m_upperLimit[p_axis] = p_hi;
+			linear_limits.lower_limit[p_axis] = p_lo;
+			linear_limits.upper_limit[p_axis] = p_hi;
 		} else {
-			m_angularLimits[p_axis - 3].m_loLimit = p_lo;
-			m_angularLimits[p_axis - 3].m_hiLimit = p_hi;
+			angular_limits[p_axis - 3].lower_limit = p_lo;
+			angular_limits[p_axis - 3].upper_limit = p_hi;
 		}
 	}
 
@@ -301,9 +301,9 @@ public:
 	 */
 	bool isLimited(int p_limit_index) {
 		if (p_limit_index < 3) {
-			return m_linearLimits.isLimited(p_limit_index);
+			return linear_limits.isLimited(p_limit_index);
 		}
-		return m_angularLimits[p_limit_index - 3].isLimited();
+		return angular_limits[p_limit_index - 3].isLimited();
 	}
 
 	const GodotBody3D *getRigidBodyA() const {

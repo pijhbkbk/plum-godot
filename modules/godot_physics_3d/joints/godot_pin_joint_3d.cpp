@@ -57,19 +57,19 @@ bool GodotPinJoint3D::setup(real_t p_step) {
 		return false;
 	}
 
-	m_appliedImpulse = real_t(0.);
+	applied_impulse = real_t(0.);
 
 	Vector3 normal(0, 0, 0);
 
 	for (int i = 0; i < 3; i++) {
 		normal[i] = 1;
 		memnew_placement(
-				&m_jac[i],
+				&linear_jacobians[i],
 				GodotJacobianEntry3D(
 						A->get_principal_inertia_axes().transposed(),
 						B->get_principal_inertia_axes().transposed(),
-						A->get_transform().xform(m_pivotInA) - A->get_transform().origin - A->get_center_of_mass(),
-						B->get_transform().xform(m_pivotInB) - B->get_transform().origin - B->get_center_of_mass(),
+						A->get_transform().xform(pivot_in_a) - A->get_transform().origin - A->get_center_of_mass(),
+						B->get_transform().xform(pivot_in_b) - B->get_transform().origin - B->get_center_of_mass(),
 						normal,
 						A->get_inv_inertia(),
 						A->get_inv_mass(),
@@ -82,8 +82,8 @@ bool GodotPinJoint3D::setup(real_t p_step) {
 }
 
 void GodotPinJoint3D::solve(real_t p_step) {
-	Vector3 pivot_a_world = A->get_transform().xform(m_pivotInA);
-	Vector3 pivot_b_world = B->get_transform().xform(m_pivotInB);
+	Vector3 pivot_a_world = A->get_transform().xform(pivot_in_a);
+	Vector3 pivot_b_world = B->get_transform().xform(pivot_in_b);
 
 	Vector3 normal(0, 0, 0);
 
@@ -92,7 +92,7 @@ void GodotPinJoint3D::solve(real_t p_step) {
 
 	for (int i = 0; i < 3; i++) {
 		normal[i] = 1;
-		real_t inverse_jacobian_diagonal = real_t(1.) / m_jac[i].getDiagonal();
+		real_t inverse_jacobian_diagonal = real_t(1.) / linear_jacobians[i].getDiagonal();
 
 		Vector3 rel_pos1 = pivot_a_world - A->get_transform().origin;
 		Vector3 rel_pos2 = pivot_b_world - B->get_transform().origin;
@@ -107,16 +107,16 @@ void GodotPinJoint3D::solve(real_t p_step) {
 
 		/*
 		//velocity error (first order error)
-		real_t rel_vel = m_jac[i].getRelativeVelocity(A->getLinearVelocity(),angvelA,
+		real_t rel_vel = linear_jacobians[i].getRelativeVelocity(A->getLinearVelocity(),angvelA,
 														B->getLinearVelocity(),angvelB);
 	*/
 
 		//positional error (zeroth order error)
 		real_t depth = -(pivot_a_world - pivot_b_world).dot(normal); //this is the error projected on the normal
 
-		real_t impulse = depth * m_tau / p_step * inverse_jacobian_diagonal - m_damping * rel_vel * inverse_jacobian_diagonal;
+		real_t impulse = depth * position_bias / p_step * inverse_jacobian_diagonal - damping * rel_vel * inverse_jacobian_diagonal;
 
-		real_t impulseClamp = m_impulseClamp;
+		real_t impulseClamp = impulse_clamp;
 		if (impulseClamp > 0) {
 			if (impulse < -impulseClamp) {
 				impulse = -impulseClamp;
@@ -126,7 +126,7 @@ void GodotPinJoint3D::solve(real_t p_step) {
 			}
 		}
 
-		m_appliedImpulse += impulse;
+		applied_impulse += impulse;
 		Vector3 impulse_vector = normal * impulse;
 		if (dynamic_A) {
 			A->apply_impulse(impulse_vector, pivot_a_world - A->get_transform().origin);
@@ -142,13 +142,13 @@ void GodotPinJoint3D::solve(real_t p_step) {
 void GodotPinJoint3D::set_param(PS3DE::PinJointParam p_param, real_t p_value) {
 	switch (p_param) {
 		case PS3DE::PIN_JOINT_BIAS:
-			m_tau = p_value;
+			position_bias = p_value;
 			break;
 		case PS3DE::PIN_JOINT_DAMPING:
-			m_damping = p_value;
+			damping = p_value;
 			break;
 		case PS3DE::PIN_JOINT_IMPULSE_CLAMP:
-			m_impulseClamp = p_value;
+			impulse_clamp = p_value;
 			break;
 	}
 }
@@ -156,11 +156,11 @@ void GodotPinJoint3D::set_param(PS3DE::PinJointParam p_param, real_t p_value) {
 real_t GodotPinJoint3D::get_param(PS3DE::PinJointParam p_param) const {
 	switch (p_param) {
 		case PS3DE::PIN_JOINT_BIAS:
-			return m_tau;
+			return position_bias;
 		case PS3DE::PIN_JOINT_DAMPING:
-			return m_damping;
+			return damping;
 		case PS3DE::PIN_JOINT_IMPULSE_CLAMP:
-			return m_impulseClamp;
+			return impulse_clamp;
 	}
 
 	return 0;
@@ -170,8 +170,8 @@ GodotPinJoint3D::GodotPinJoint3D(GodotBody3D *p_body_a, const Vector3 &p_pos_a, 
 		GodotJoint3D(_arr, 2) {
 	A = p_body_a;
 	B = p_body_b;
-	m_pivotInA = p_pos_a;
-	m_pivotInB = p_pos_b;
+	pivot_in_a = p_pos_a;
+	pivot_in_b = p_pos_b;
 
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
