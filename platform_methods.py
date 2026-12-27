@@ -62,15 +62,15 @@ def get_build_version(short):
     name = "custom_build"
     if os.getenv("BUILD_NAME") is not None:
         name = os.getenv("BUILD_NAME")
-    v = f"{version.major}.{version.minor}"
+    build_version = f"{version.major}.{version.minor}"
     if version.patch > 0:
-        v += f".{version.patch}"
+        build_version += f".{version.patch}"
     status = version.status
     if not short:
         if os.getenv("GODOT_VERSION_STATUS") is not None:
             status = str(os.getenv("GODOT_VERSION_STATUS"))
-        v += f".{status}.{name}"
-    return v
+        build_version += f".{status}.{name}"
+    return build_version
 
 
 def lipo(prefix, suffix):

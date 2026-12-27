@@ -128,9 +128,9 @@ def install_ndk_if_needed(env: "SConsEnvironment"):
 
 
 def detect_swappy():
-    archs = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+    architectures = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
     has_swappy = True
-    for arch in archs:
+    for arch in architectures:
         if not os.path.isfile(f"thirdparty/swappy-frame-pacing/{arch}/libswappy_static.a"):
             has_swappy = False
     return has_swappy

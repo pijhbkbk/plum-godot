@@ -127,23 +127,23 @@ if sys.platform == "win32":
                 raise WinError()
             return args
 
-        GetStdHandle = WINFUNCTYPE(HANDLE, DWORD)(("GetStdHandle", windll.kernel32), ((1, "nStdHandle"),))
-        GetConsoleMode = WINFUNCTYPE(BOOL, HANDLE, POINTER(DWORD))(
+        get_std_handle = WINFUNCTYPE(HANDLE, DWORD)(("GetStdHandle", windll.kernel32), ((1, "nStdHandle"),))
+        get_console_mode = WINFUNCTYPE(BOOL, HANDLE, POINTER(DWORD))(
             ("GetConsoleMode", windll.kernel32),
             ((1, "hConsoleHandle"), (2, "lpMode")),
         )
-        GetConsoleMode.errcheck = err_handler
-        SetConsoleMode = WINFUNCTYPE(BOOL, HANDLE, DWORD)(
+        get_console_mode.errcheck = err_handler
+        set_console_mode = WINFUNCTYPE(BOOL, HANDLE, DWORD)(
             ("SetConsoleMode", windll.kernel32),
             ((1, "hConsoleHandle"), (1, "dwMode")),
         )
-        SetConsoleMode.errcheck = err_handler
+        set_console_mode.errcheck = err_handler
 
         for handle_id in [STDOUT_HANDLE, STDERR_HANDLE]:
             try:
-                handle = GetStdHandle(handle_id)
-                flags = GetConsoleMode(handle)
-                SetConsoleMode(handle, flags | ENABLE_VIRTUAL_TERMINAL_PROCESSING)
+                handle = get_std_handle(handle_id)
+                flags = get_console_mode(handle)
+                set_console_mode(handle, flags | ENABLE_VIRTUAL_TERMINAL_PROCESSING)
             except OSError:
                 pass
 
