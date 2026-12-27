@@ -663,13 +663,13 @@ void ScenePaint2DEditor::_update_scene_picker(int p_mode, Control *p_control) {
 		case PICK_CUSTOM_SOURCE: {
 			Callable callback = custom_sources[p_control];
 			Callable::CallError ce;
-			Variant ret;
+			Variant call_result;
 			const Variant *args[1];
-			callback.callp(args, 0, ret, ce);
+			callback.callp(args, 0, call_result, ce);
 			if (ce.error != Callable::CallError::CALL_OK) {
 				ERR_PRINT(vformat("Error calling scene provider callback: %s", Variant::get_callable_error_text(callback, args, 1, ce)));
 			}
-			node_2d = Object::cast_to<Node2D>(ret.get_validated_object());
+			node_2d = Object::cast_to<Node2D>(call_result.get_validated_object());
 		} break;
 	}
 

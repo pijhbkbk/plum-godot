@@ -2679,13 +2679,13 @@ bool Node3DEditor::is_current_selected_gizmo(const EditorNode3DGizmo *p_gizmo) {
 Vector<int> Node3DEditor::get_subgizmo_selection() {
 	Node3DEditorSelectedItem *se = selected ? editor_selection->get_node_editor_data<Node3DEditorSelectedItem>(selected) : nullptr;
 
-	Vector<int> ret;
+	Vector<int> subgizmo_selection;
 	if (se) {
 		for (const KeyValue<int, Transform3D> &E : se->subgizmos) {
-			ret.push_back(E.key);
+			subgizmo_selection.push_back(E.key);
 		}
 	}
-	return ret;
+	return subgizmo_selection;
 }
 
 void Node3DEditor::clear_subgizmo_selection(Object *p_obj) {
