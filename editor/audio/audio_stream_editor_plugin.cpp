@@ -95,14 +95,14 @@ void AudioStreamEditor::_draw_preview() {
 	points.resize(width * 2);
 
 	for (int i = 0; i < width; i++) {
-		float ofs = i * preview_len / size.width;
+		float offset = i * preview_len / size.width;
 		float ofs_n = (i + 1) * preview_len / size.width;
-		float max = preview->get_max(ofs, ofs_n) * 0.5 + 0.5;
-		float min = preview->get_min(ofs, ofs_n) * 0.5 + 0.5;
+		float max = preview->get_max(offset, ofs_n) * 0.5 + 0.5;
+		float min = preview->get_min(offset, ofs_n) * 0.5 + 0.5;
 
-		int idx = i;
-		points.write[idx * 2 + 0] = Vector2(i + 1, rect.position.y + min * rect.size.y);
-		points.write[idx * 2 + 1] = Vector2(i + 1, rect.position.y + max * rect.size.y);
+		int index = i;
+		points.write[index * 2 + 0] = Vector2(i + 1, rect.position.y + min * rect.size.y);
+		points.write[index * 2 + 1] = Vector2(i + 1, rect.position.y + max * rect.size.y);
 	}
 
 	Vector<Color> colors = { get_theme_color(SNAME("contrast_color_2"), EditorStringName(Editor)) };
@@ -162,13 +162,13 @@ void AudioStreamEditor::_draw_indicator() {
 	}
 
 	Rect2 rect = _preview->get_rect();
-	float len = stream->get_length();
-	if (len <= 0.0f) {
+	float length = stream->get_length();
+	if (length <= 0.0f) {
 		_current_label->set_text(String::num(_current, 2).pad_decimals(2) + " /");
 		return;
 	}
 
-	float ofs_x = _current / len * rect.size.width;
+	float ofs_x = _current / length * rect.size.width;
 	const Color col = get_theme_color(SNAME("accent_color"), EditorStringName(Editor));
 	Ref<Texture2D> icon = get_editor_theme_icon(SNAME("TimelineIndicator"));
 	_indicator->draw_line(Point2(ofs_x, 0), Point2(ofs_x, rect.size.height), col, Math::round(2 * EDSCALE));

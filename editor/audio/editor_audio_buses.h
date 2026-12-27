@@ -126,9 +126,9 @@ class EditorAudioBus : public PanelContainer {
 	void _name_changed(const String &p_new_name);
 	void _name_focus_exit() { _name_changed(track_name->get_text()); }
 	void _volume_changed(float p_normalized);
-	float _normalized_volume_to_scaled_db(float normalized);
-	float _scaled_db_to_normalized_volume(float db);
-	void _show_value(float slider_value);
+	float _normalized_volume_to_scaled_db(float p_normalized);
+	float _scaled_db_to_normalized_volume(float p_db);
+	void _show_value(float p_slider_value);
 	void _hide_value_preview();
 	void _enable_indicator_fall();
 	void _solo_toggled();
@@ -257,22 +257,22 @@ private:
 		float db_value = 0;
 		bool render_db_value = false;
 
-		_FORCE_INLINE_ AudioNotch(float r_pos, float db_v, bool rndr_val) {
+		_FORCE_INLINE_ AudioNotch(float r_pos, float p_db_v, bool p_rndr_val) {
 			relative_position = r_pos;
-			db_value = db_v;
-			render_db_value = rndr_val;
+			db_value = p_db_v;
+			render_db_value = p_rndr_val;
 		}
 
-		_FORCE_INLINE_ AudioNotch(const AudioNotch &n) {
-			relative_position = n.relative_position;
-			db_value = n.db_value;
-			render_db_value = n.render_db_value;
+		_FORCE_INLINE_ AudioNotch(const AudioNotch &p_n) {
+			relative_position = p_n.relative_position;
+			db_value = p_n.db_value;
+			render_db_value = p_n.render_db_value;
 		}
 
-		_FORCE_INLINE_ void operator=(const EditorAudioMeterNotches::AudioNotch &n) {
-			relative_position = n.relative_position;
-			db_value = n.db_value;
-			render_db_value = n.render_db_value;
+		_FORCE_INLINE_ void operator=(const EditorAudioMeterNotches::AudioNotch &p_n) {
+			relative_position = p_n.relative_position;
+			db_value = p_n.db_value;
+			render_db_value = p_n.render_db_value;
 		}
 
 		_FORCE_INLINE_ AudioNotch() {}
