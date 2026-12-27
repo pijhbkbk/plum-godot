@@ -1975,9 +1975,9 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 	}
 
 	//export rest of the files
-	int ret = unzGoToFirstFile(src_pkg_zip);
+	int archive_status = unzGoToFirstFile(src_pkg_zip);
 	Vector<uint8_t> project_file_data;
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 #if defined(MACOS_ENABLED) || defined(LINUXBSD_ENABLED)
 		bool is_execute = false;
 #endif
@@ -1985,8 +1985,8 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 		//get filename
 		unz_file_info info;
 		char fname[16384];
-		ret = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -2023,7 +2023,7 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 				}
 			}
 			if (!is_lib || file.ends_with(String("/empty"))) {
-				ret = unzGoToNextFile(src_pkg_zip);
+				archive_status = unzGoToNextFile(src_pkg_zip);
 				continue; //ignore!
 			}
 			if (file.ends_with("Info.plist")) {
@@ -2080,7 +2080,7 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 #endif
 		}
 
-		ret = unzGoToNextFile(src_pkg_zip);
+		archive_status = unzGoToNextFile(src_pkg_zip);
 	}
 
 	// We're done with our source zip.

@@ -564,9 +564,9 @@ Error AndroidSDKManager::_extract_java_sdk(const String &p_file, const String &p
 		arguments.push_back(p_target_path);
 		arguments.push_back("--strip-components=" + String::num_uint64(strip_components));
 
-		int retval;
-		Error err = OS::get_singleton()->execute("tar", arguments, nullptr, &retval, false);
-		if (err != OK || retval != 0) {
+		int exit_code;
+		Error err = OS::get_singleton()->execute("tar", arguments, nullptr, &exit_code, false);
+		if (err != OK || exit_code != 0) {
 			ERR_PRINT("Failed to extract Java SDK using tar.");
 			return FAILED;
 		}
@@ -855,7 +855,7 @@ String AndroidSDKManager::get_apksigner_path(int p_target_sdk, bool p_check_exec
 	List<String> arguments;
 	arguments.push_back("--version");
 	String output;
-	int retval;
+	int exit_code;
 	Error error;
 	for (i = 0; i < versions.size(); i++) {
 		// Check if the tool is here.
@@ -867,8 +867,8 @@ String AndroidSDKManager::get_apksigner_path(int p_target_sdk, bool p_check_exec
 				break;
 			}
 			// we only check to see if it executes on export because it is slow to load
-			error = OS::get_singleton()->execute(apksigner_path, arguments, &output, &retval, false);
-			if (error || retval) {
+			error = OS::get_singleton()->execute(apksigner_path, arguments, &output, &exit_code, false);
+			if (error || exit_code) {
 				failed = true;
 			} else {
 				break;

@@ -1523,25 +1523,25 @@ Error ExportTemplateManager::install_android_template_from_file(const String &p_
 	unzFile pkg = unzOpen2(p_file.utf8().get_data(), &io);
 	ERR_FAIL_NULL_V_MSG(pkg, ERR_CANT_OPEN, "Android sources not in ZIP format.");
 
-	int ret = unzGoToFirstFile(pkg);
+	int archive_status = unzGoToFirstFile(pkg);
 	int total_files = 0;
 	// Count files to unzip.
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		total_files++;
-		ret = unzGoToNextFile(pkg);
+		archive_status = unzGoToNextFile(pkg);
 	}
-	ret = unzGoToFirstFile(pkg);
+	archive_status = unzGoToFirstFile(pkg);
 
 	ProgressDialog::get_singleton()->add_task("uncompress_src", TTR("Uncompressing Android Build Sources"), total_files);
 
 	HashSet<String> dirs_tested;
 	int index = 0;
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		// Get file path.
 		unz_file_info info;
 		char fpath[16384];
-		ret = unzGetCurrentFileInfo(pkg, &info, fpath, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(pkg, &info, fpath, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -1578,7 +1578,7 @@ Error ExportTemplateManager::install_android_template_from_file(const String &p_
 		ProgressDialog::get_singleton()->task_step("uncompress_src", path, index);
 
 		index++;
-		ret = unzGoToNextFile(pkg);
+		archive_status = unzGoToNextFile(pkg);
 	}
 
 	ProgressDialog::get_singleton()->end_task("uncompress_src");

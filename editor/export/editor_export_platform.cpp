@@ -237,12 +237,12 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 	const char *pck_name = "assets.sparsepck";
 	String pck_base_dir;
 
-	int ret = unzGoToFirstFile(zip_file);
-	while (ret == UNZ_OK) {
+	int archive_status = unzGoToFirstFile(zip_file);
+	while (archive_status == UNZ_OK) {
 		unz_file_info64 file_info = {};
 		char file_name_buf[16384];
-		ret = unzGetCurrentFileInfo64(zip_file, &file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo64(zip_file, &file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -252,10 +252,10 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 			break;
 		}
 
-		ret = unzGoToNextFile(zip_file);
+		archive_status = unzGoToNextFile(zip_file);
 	}
 
-	if (ret != UNZ_OK || pck_base_dir.is_empty()) {
+	if (archive_status != UNZ_OK || pck_base_dir.is_empty()) {
 		unzClose(zip_file);
 		return ERR_FILE_UNRECOGNIZED;
 	}
@@ -268,8 +268,8 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 
 	String temp_dir_path = temp_dir->get_current_dir();
 
-	ret = unzGoToFirstFile(zip_file);
-	while (ret == UNZ_OK) {
+	archive_status = unzGoToFirstFile(zip_file);
+	while (archive_status == UNZ_OK) {
 		unz_file_info64 zip_file_info = {};
 		char file_name_buf[16384];
 		if (unzGetCurrentFileInfo64(zip_file, &zip_file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0) != UNZ_OK) {
@@ -279,13 +279,13 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 
 		String file_name = String::utf8(file_name_buf);
 		if (!file_name.begins_with(pck_base_dir)) {
-			ret = unzGoToNextFile(zip_file);
+			archive_status = unzGoToNextFile(zip_file);
 			continue;
 		}
 
 		String file_path_relative = file_name.trim_prefix(pck_base_dir).simplify_path();
 		if (file_path_relative.is_empty()) {
-			ret = unzGoToNextFile(zip_file);
+			archive_status = unzGoToNextFile(zip_file);
 			continue;
 		}
 
@@ -320,7 +320,7 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 			break;
 		}
 
-		ret = unzGoToNextFile(zip_file);
+		archive_status = unzGoToNextFile(zip_file);
 	}
 
 	unzClose(zip_file);
@@ -1232,7 +1232,7 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 	Callable cb = ((ScriptCallbackData *)p_userdata)->file_cb;
 	ERR_FAIL_COND_V(!cb.is_valid(), FAILED);
 
-	Variant ret;
+	Variant call_result;
 
 #ifndef DISABLE_DEPRECATED
 	if (cb.get_argument_count() == 7) {
@@ -1252,7 +1252,7 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 
 		Callable::CallError ce;
 		const Variant *args[7] = { &v_path, &v_data, &v_file_index, &v_file_count, &v_enc_in_filter, &v_enc_ex_filter, &v_enc_key };
-		cb.callp(args, 7, ret, ce);
+		cb.callp(args, 7, call_result, ce);
 		ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute file save callback: %s.", Variant::get_callable_error_text(cb, args, 7, ce)));
 	} else
 #endif
@@ -1268,11 +1268,11 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 
 		Callable::CallError ce;
 		const Variant *args[2] = { &v_info, &v_data };
-		cb.callp(args, 2, ret, ce);
+		cb.callp(args, 2, call_result, ce);
 		ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute file save callback: %s.", Variant::get_callable_error_text(cb, args, 2, ce)));
 	}
 
-	return (Error)ret.operator int();
+	return (Error)call_result.operator int();
 }
 
 Error EditorExportPlatform::_script_add_shared_object(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SharedObject &p_so) {
@@ -1285,14 +1285,14 @@ Error EditorExportPlatform::_script_add_shared_object(const Ref<EditorExportPres
 	Variant tags = p_so.tags;
 	Variant target = p_so.target;
 
-	Variant ret;
+	Variant call_result;
 	Callable::CallError ce;
 	const Variant *args[3] = { &path, &tags, &target };
 
-	cb.callp(args, 3, ret, ce);
+	cb.callp(args, 3, call_result, ce);
 	ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute shared object save callback: %s.", Variant::get_callable_error_text(cb, args, 3, ce)));
 
-	return (Error)ret.operator int();
+	return (Error)call_result.operator int();
 }
 
 Error EditorExportPlatform::_export_project_files(const Ref<EditorExportPreset> &p_preset, bool p_debug, const Callable &p_save_func, const Callable &p_so_func) {
@@ -2688,14 +2688,14 @@ Error EditorExportPlatform::ssh_push_to_remote(const String &p_host, const Strin
 }
 
 Array EditorExportPlatform::get_current_presets() const {
-	Array ret;
+	Array current_presets;
 	for (int i = 0; i < EditorExport::get_singleton()->get_export_preset_count(); i++) {
 		Ref<EditorExportPreset> ep = EditorExport::get_singleton()->get_export_preset(i);
 		if (ep->get_platform() == this) {
-			ret.push_back(ep);
+			current_presets.push_back(ep);
 		}
 	}
-	return ret;
+	return current_presets;
 }
 
 String EditorExportPlatform::simplify_path(const String &p_path) {
