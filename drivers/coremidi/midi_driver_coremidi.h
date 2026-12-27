@@ -56,7 +56,7 @@ class MIDIDriverCoreMidi : public MIDIDriver {
 	static Mutex mutex;
 	static bool core_midi_closed;
 
-	static void read(const MIDIPacketList *packet_list, void *read_proc_ref_con, void *src_conn_ref_con);
+	static void read(const MIDIPacketList *p_packet_list, void *p_read_proc_ref_con, void *p_src_conn_ref_con);
 
 public:
 	virtual Error open() override;
