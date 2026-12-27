@@ -1101,42 +1101,42 @@ PackedByteArray OpenXRSpatialEntityExtension::_get_uint8_buffer(RID p_spatial_sn
 }
 
 PackedInt32Array OpenXRSpatialEntityExtension::_get_uint16_buffer(RID p_spatial_snapshot, uint64_t p_buffer_id) const {
-	PackedInt32Array ret;
+	PackedInt32Array uint16_buffer;
 	Vector<uint16_t> buffer = get_uint16_buffer(p_spatial_snapshot, (XrSpatialBufferIdEXT)p_buffer_id);
 
 	if (!buffer.is_empty()) {
 		// We don't have PackedInt16Array so we convert to PackedInt32Array
 
-		ret.resize(buffer.size());
+		uint16_buffer.resize(buffer.size());
 
-		int size = ret.size();
-		int32_t *ptr = ret.ptrw();
+		int size = uint16_buffer.size();
+		int32_t *ptr = uint16_buffer.ptrw();
 		for (int i = 0; i < size; i++) {
 			ptr[i] = buffer[i];
 		}
 	}
 
-	return ret;
+	return uint16_buffer;
 }
 
 PackedInt32Array OpenXRSpatialEntityExtension::_get_uint32_buffer(RID p_spatial_snapshot, uint64_t p_buffer_id) const {
-	PackedInt32Array ret;
+	PackedInt32Array uint32_buffer;
 	Vector<uint32_t> buffer = get_uint32_buffer(p_spatial_snapshot, (XrSpatialBufferIdEXT)p_buffer_id);
 
 	if (!buffer.is_empty()) {
 		// Note, we don't have a UINT32 array that we can use with GDScript and using an INT64 array is overkill.
 		// Bit wasteful this but...
 
-		ret.resize(buffer.size());
+		uint32_buffer.resize(buffer.size());
 
-		int size = ret.size();
-		int32_t *ptr = ret.ptrw();
+		int size = uint32_buffer.size();
+		int32_t *ptr = uint32_buffer.ptrw();
 		for (int i = 0; i < size; i++) {
 			ptr[i] = buffer[i];
 		}
 	}
 
-	return ret;
+	return uint32_buffer;
 }
 
 PackedFloat32Array OpenXRSpatialEntityExtension::_get_float_buffer(RID p_spatial_snapshot, uint64_t p_buffer_id) const {

@@ -105,7 +105,7 @@ String OpenXRUtil::get_handle_as_hex_string(void *p_handle) {
 }
 
 String OpenXRUtil::string_from_xruuid(const XrUuid &p_xr_uuid) {
-	String ret;
+	String assembled_text;
 	bool non_zero = false;
 
 	for (int i = 0; i < XR_UUID_SIZE; i++) {
@@ -115,20 +115,20 @@ String OpenXRUtil::string_from_xruuid(const XrUuid &p_xr_uuid) {
 		char b = p_xr_uuid.data[i] & 0x0F;
 
 		if (a < 10) {
-			ret += '0' + a;
+			assembled_text += '0' + a;
 		} else {
-			ret += 'a' + a - 10;
+			assembled_text += 'a' + a - 10;
 		}
 
 		if (b < 10) {
-			ret += '0' + b;
+			assembled_text += '0' + b;
 		} else {
-			ret += 'a' + b - 10;
+			assembled_text += 'a' + b - 10;
 		}
 	}
 
 	if (non_zero) {
-		return ret;
+		return assembled_text;
 	} else {
 		return "";
 	}

@@ -75,10 +75,10 @@ String OpenXRExportPlugin::_get_export_option_warning(const Ref<EditorExportPlat
 }
 
 PackedStringArray OpenXRExportPlugin::get_android_dependencies(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	PackedStringArray ret;
+	PackedStringArray android_dependencies;
 
 	if (!supports_platform(p_export_platform)) {
-		return ret;
+		return android_dependencies;
 	}
 
 	if (is_openxr_mode()) {
@@ -88,10 +88,10 @@ PackedStringArray OpenXRExportPlugin::get_android_dependencies(const Ref<EditorE
 		int patch = XR_VERSION_PATCH(XR_CURRENT_API_VERSION);
 		String openxr_loader = "org.khronos.openxr:openxr_loader_for_android:" + String::num_int64(major) + "." + String::num_int64(minor) + "." + String::num_int64(patch);
 
-		ret.push_back(openxr_loader);
+		android_dependencies.push_back(openxr_loader);
 	}
 
-	return ret;
+	return android_dependencies;
 }
 
 PackedStringArray OpenXRExportPlugin::_get_export_features(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {

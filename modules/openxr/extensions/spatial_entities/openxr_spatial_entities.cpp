@@ -460,15 +460,15 @@ PackedInt32Array OpenXRSpatialComponentMesh2DList::get_indices(RID p_snapshot, i
 	OpenXRSpatialEntityExtension *se_extension = OpenXRSpatialEntityExtension::get_singleton();
 	ERR_FAIL_NULL_V(se_extension, PackedInt32Array());
 
-	PackedInt32Array ret;
+	PackedInt32Array indices;
 
 	switch (buffer.bufferType) {
 		case XR_SPATIAL_BUFFER_TYPE_UINT8_EXT: {
 			PackedByteArray data = se_extension->get_uint8_buffer(p_snapshot, buffer.bufferId);
 
-			ret.resize(data.size());
-			int count = ret.size();
-			int32_t *ptr = ret.ptrw();
+			indices.resize(data.size());
+			int count = indices.size();
+			int32_t *ptr = indices.ptrw();
 			for (int i = 0; i < count; i++) {
 				ptr[i] = data[i];
 			}
@@ -476,9 +476,9 @@ PackedInt32Array OpenXRSpatialComponentMesh2DList::get_indices(RID p_snapshot, i
 		case XR_SPATIAL_BUFFER_TYPE_UINT16_EXT: {
 			Vector<uint16_t> data = se_extension->get_uint16_buffer(p_snapshot, buffer.bufferId);
 
-			ret.resize(data.size());
-			int count = ret.size();
-			int32_t *ptr = ret.ptrw();
+			indices.resize(data.size());
+			int count = indices.size();
+			int32_t *ptr = indices.ptrw();
 			for (int i = 0; i < count; i++) {
 				ptr[i] = data[i];
 			}
@@ -486,9 +486,9 @@ PackedInt32Array OpenXRSpatialComponentMesh2DList::get_indices(RID p_snapshot, i
 		case XR_SPATIAL_BUFFER_TYPE_UINT32_EXT: {
 			Vector<uint32_t> data = se_extension->get_uint32_buffer(p_snapshot, buffer.bufferId);
 
-			ret.resize(data.size());
-			int count = ret.size();
-			int32_t *ptr = ret.ptrw();
+			indices.resize(data.size());
+			int count = indices.size();
+			int32_t *ptr = indices.ptrw();
 			for (int i = 0; i < count; i++) {
 				ptr[i] = data[i];
 			}
@@ -498,7 +498,7 @@ PackedInt32Array OpenXRSpatialComponentMesh2DList::get_indices(RID p_snapshot, i
 		} break;
 	}
 
-	return ret;
+	return indices;
 }
 
 ////////////////////////////////////////////////////////////////////////////

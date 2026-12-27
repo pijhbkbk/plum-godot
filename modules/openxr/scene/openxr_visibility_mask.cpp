@@ -78,13 +78,13 @@ PackedStringArray OpenXRVisibilityMask::get_configuration_warnings() const {
 }
 
 AABB OpenXRVisibilityMask::get_aabb() const {
-	AABB ret;
+	AABB aabb;
 
 	// Make sure it's always visible, this is positioned through its shader.
-	ret.position = Vector3(-1000.0, -1000.0, -1000.0);
-	ret.size = Vector3(2000.0, 2000.0, 2000.0);
+	aabb.position = Vector3(-1000.0, -1000.0, -1000.0);
+	aabb.size = Vector3(2000.0, 2000.0, 2000.0);
 
-	return ret;
+	return aabb;
 }
 
 OpenXRVisibilityMask::OpenXRVisibilityMask() {

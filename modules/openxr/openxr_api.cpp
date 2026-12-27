@@ -3299,7 +3299,7 @@ void OpenXRAPI::set_foveation_with_subsampled_images(bool p_enabled) {
 }
 
 Size2 OpenXRAPI::get_play_space_bounds() const {
-	Size2 ret;
+	Size2 play_space_bounds;
 
 	ERR_FAIL_COND_V(session == XR_NULL_HANDLE, Size2());
 
@@ -3308,13 +3308,13 @@ Size2 OpenXRAPI::get_play_space_bounds() const {
 	XrResult result = xrGetReferenceSpaceBoundsRect(session, reference_space, &extents);
 	if (XR_FAILED(result)) {
 		print_line("OpenXR: failed to get play space bounds! [", get_error_string(result), "]");
-		return ret;
+		return play_space_bounds;
 	}
 
-	ret.width = extents.width;
-	ret.height = extents.height;
+	play_space_bounds.width = extents.width;
+	play_space_bounds.height = extents.height;
 
-	return ret;
+	return play_space_bounds;
 }
 
 PackedInt64Array OpenXRAPI::get_supported_swapchain_formats() {
