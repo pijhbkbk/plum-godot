@@ -1163,9 +1163,9 @@ void ScriptTextEditor::_code_complete_script(const String &p_code, List<EditorLa
 		base = _find_node_for_script(base, base, script);
 	}
 	String hint;
-	Error err = script->get_language()->get_editor_language()->complete_code(p_code, script->get_path(), base, r_options, r_force, hint);
+	Error error = script->get_language()->get_editor_language()->complete_code(p_code, script->get_path(), base, r_options, r_force, hint);
 
-	if (err == OK) {
+	if (error == OK) {
 		code_editor->get_text_editor()->set_code_hint(hint);
 	}
 }
@@ -1511,9 +1511,9 @@ void ScriptTextEditor::_show_symbol_tooltip(const String &p_symbol, int p_row, i
 	}
 }
 
-String ScriptTextEditor::_get_absolute_path(const String &rel_path) {
+String ScriptTextEditor::_get_absolute_path(const String &p_rel_path) {
 	String base_path = edited_res->get_path().get_base_dir();
-	String path = base_path.path_join(rel_path);
+	String path = base_path.path_join(p_rel_path);
 	return path.replace("///", "//").simplify_path();
 }
 
@@ -2067,13 +2067,13 @@ static Node *_find_script_node(Node *p_current_node, const Ref<Script> &script) 
 	return nullptr;
 }
 
-static String _quote_drop_data(const String &str) {
+static String _quote_drop_data(const String &p_string) {
 	// This function prepares a string for being "dropped" into the script editor.
 	// The string can be a resource path, node path or property name.
 
 	const bool using_single_quotes = EDITOR_GET("text_editor/completion/use_single_quotes");
 
-	String escaped = str.c_escape();
+	String escaped = p_string.c_escape();
 
 	// If string is double quoted, there is no need to escape single quotes.
 	// We can revert the extra escaping added in c_escape().

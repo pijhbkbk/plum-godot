@@ -1074,8 +1074,8 @@ void FindInFilesResultsPanel::_on_result_found(const String &p_fpath, int p_line
 				lines.write[p_line_number - 1] = current_line.insert(p_begin, String::chr(0xFFFF));
 
 				EditorLanguage::LookupResult result;
-				Error err = source_script->get_language()->get_editor_language()->lookup_code_for_rename(String("\n").join(lines), current_line.substr(p_begin, p_end - p_begin), source_script->get_path(), result);
-				if (err == OK) {
+				Error error = source_script->get_language()->get_editor_language()->lookup_code_for_rename(String("\n").join(lines), current_line.substr(p_begin, p_end - p_begin), source_script->get_path(), result);
+				if (error == OK) {
 					check_item = result.type == symbol_rename.type &&
 							result.class_name == symbol_rename.class_name &&
 							result.class_member == symbol_rename.class_member &&

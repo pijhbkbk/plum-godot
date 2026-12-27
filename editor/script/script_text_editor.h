@@ -193,7 +193,7 @@ protected:
 
 	void _set_drop_info_text(const Dictionary &p_info) const;
 
-	String _get_absolute_path(const String &rel_path);
+	String _get_absolute_path(const String &p_rel_path);
 
 	void _goto_line(int p_line);
 

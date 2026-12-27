@@ -695,8 +695,8 @@ void TextEditorBase::enable_editor() {
 }
 
 void TextEditorBase::set_tooltip_request_func(const Callable &p_toolip_callback) {
-	Variant args[1] = { this };
-	const Variant *argp[] = { &args[0] };
+	Variant arguments[1] = { this };
+	const Variant *argp[] = { &arguments[0] };
 	code_editor->get_text_editor()->set_tooltip_request_func(p_toolip_callback.bindp(argp, 1));
 }
 

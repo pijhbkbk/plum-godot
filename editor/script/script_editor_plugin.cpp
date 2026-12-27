@@ -1053,10 +1053,10 @@ void DocumentEditorContainer::_compress_history_patterns(bool p_once) {
 			bool found_duplicate = false;
 			int max_possible_len = (end_idx + 1) / 2;
 
-			for (int len = 1; len <= max_possible_len; len++) {
+			for (int length = 1; length <= max_possible_len; length++) {
 				// Compare [first_start, first_start + len) and [second_start, second_start + len)
-				int second_start = end_idx - len + 1;
-				int first_start = second_start - len;
+				int second_start = end_idx - length + 1;
+				int first_start = second_start - length;
 
 				if (first_start < 0) {
 					continue;
@@ -1064,7 +1064,7 @@ void DocumentEditorContainer::_compress_history_patterns(bool p_once) {
 
 				bool is_match = true;
 
-				for (int k = 0; k < len; k++) {
+				for (int k = 0; k < length; k++) {
 					const ScriptHistory &h1 = history[first_start + k];
 					const ScriptHistory &h2 = history[second_start + k];
 
@@ -1075,12 +1075,12 @@ void DocumentEditorContainer::_compress_history_patterns(bool p_once) {
 				}
 
 				if (is_match) {
-					for (int r = 0; r < len; r++) {
+					for (int r = 0; r < length; r++) {
 						history.remove_at(first_start);
 					}
 
 					if (history_pos >= second_start) {
-						history_pos -= len;
+						history_pos -= length;
 					} else if (first_start <= history_pos && history_pos < second_start) {
 						history_pos = first_start;
 					}
@@ -1223,8 +1223,8 @@ void DocumentEditorContainer::_open_recent_script(int p_idx) {
 			}
 		}
 
-		Error err;
-		Ref<TextFile> text_file = _load_text_file(path, &err);
+		Error error;
+		Ref<TextFile> text_file = _load_text_file(path, &error);
 		if (text_file.is_valid()) {
 			edit(text_file, true);
 			return;
@@ -1300,21 +1300,21 @@ void DocumentEditorContainer::_close_tab(int p_idx, bool p_save) {
 
 	_compress_history_patterns(false);
 
-	int idx = tab_container->get_current_tab();
+	int index = tab_container->get_current_tab();
 	if (TextEditorBase *current = Object::cast_to<TextEditorBase>(tselected)) {
 		_save_editor_state(current);
 	}
 	memdelete(tselected);
 
 	if (script_close_queue.is_empty()) {
-		if (idx >= tab_container->get_tab_count()) {
-			idx = tab_container->get_tab_count() - 1;
+		if (index >= tab_container->get_tab_count()) {
+			index = tab_container->get_tab_count() - 1;
 		}
-		if (idx >= 0) {
+		if (index >= 0) {
 			if (history_pos >= 0) {
-				idx = tab_container->get_tab_idx_from_control(history[history_pos].control);
+				index = tab_container->get_tab_idx_from_control(history[history_pos].control);
 			}
-			_go_to_tab(idx, true);
+			_go_to_tab(index, true);
 		} else {
 			_update_history_arrows();
 		}
@@ -1393,11 +1393,11 @@ void DocumentEditorContainer::_close_all_tabs() {
 
 void DocumentEditorContainer::_queue_close_tabs() {
 	while (!script_close_queue.is_empty()) {
-		int idx = script_close_queue.front()->get();
+		int index = script_close_queue.front()->get();
 		script_close_queue.pop_front();
 
-		tab_container->set_current_tab(idx);
-		ScriptEditorBase *seb = Object::cast_to<ScriptEditorBase>(tab_container->get_tab_control(idx));
+		tab_container->set_current_tab(index);
+		ScriptEditorBase *seb = Object::cast_to<ScriptEditorBase>(tab_container->get_tab_control(index));
 		if (seb) {
 			// Maybe there are unsaved changes.
 			if (seb->is_unsaved()) {
@@ -1649,12 +1649,12 @@ void _import_text_editor_theme(const String &p_file) {
 
 	const String theme_dir = EditorPaths::get_singleton()->get_text_editor_themes_dir();
 	Ref<DirAccess> d = DirAccess::open(theme_dir);
-	Error err = FAILED;
+	Error error = FAILED;
 	if (d.is_valid()) {
-		err = d->copy(p_file, theme_dir.path_join(p_file.get_file()));
+		error = d->copy(p_file, theme_dir.path_join(p_file.get_file()));
 	}
 
-	if (err != OK) {
+	if (error != OK) {
 		EditorToaster::get_singleton()->popup_str(TTR("Importing theme failed. Failed to copy theme file."), EditorToaster::SEVERITY_ERROR);
 		return;
 	}
@@ -2489,8 +2489,8 @@ bool DocumentEditorContainer::edit(const Ref<Resource> &p_resource, int p_line, 
 
 	if (scr.is_valid() && scr->get_language()->overrides_external_editor()) {
 		if (should_open) {
-			Error err = scr->get_language()->open_in_external_editor(scr, p_line >= 0 ? p_line : 0, p_col);
-			if (err != OK) {
+			Error error = scr->get_language()->open_in_external_editor(scr, p_line >= 0 ? p_line : 0, p_col);
+			if (error != OK) {
 				ERR_PRINT("Couldn't open script in the overridden external text editor");
 			}
 		}
@@ -2997,9 +2997,9 @@ bool DocumentEditorContainer::can_open_file(const String &p_file) const {
 	}
 
 	if (is_main_editor && textfile_extensions.has(p_file.get_extension())) {
-		Error err;
-		Ref<TextFile> text_file = _load_text_file(p_file, &err);
-		if (text_file.is_valid() && err == OK) {
+		Error error;
+		Ref<TextFile> text_file = _load_text_file(p_file, &error);
+		if (text_file.is_valid() && error == OK) {
 			return true;
 		}
 	}
@@ -3390,15 +3390,15 @@ struct SortItemData {
 	int index = 0;
 	Node *editor = nullptr;
 
-	bool operator<(const SortItemData &id) const {
-		if (category == id.category) {
-			if (sort_key == id.sort_key) {
-				return index < id.index;
+	bool operator<(const SortItemData &p_id) const {
+		if (category == p_id.category) {
+			if (sort_key == p_id.sort_key) {
+				return index < p_id.index;
 			} else {
-				return sort_key.filenocasecmp_to(id.sort_key) < 0;
+				return sort_key.filenocasecmp_to(p_id.sort_key) < 0;
 			}
 		} else {
-			return category < id.category;
+			return category < p_id.category;
 		}
 	}
 };
@@ -4365,23 +4365,23 @@ void ScriptEditor::_apply_editor_settings() {
 	set_allow_switch_screen(!bool(EDITOR_GET("text_editor/behavior/navigation/stay_in_script_editor_on_node_selected")));
 }
 
-void ScriptEditor::_on_find_in_files_result_selected(const String &fpath, int line_number, int begin, int end) {
+void ScriptEditor::_on_find_in_files_result_selected(const String &p_file_path, int p_line_number, int p_begin, int p_end) {
 	ScriptEditorNavigationMarker::get_singleton()->locate_begin();
-	if (ResourceLoader::exists(fpath)) {
-		Ref<Resource> res = ResourceLoader::load(fpath);
+	if (ResourceLoader::exists(p_file_path)) {
+		Ref<Resource> res = ResourceLoader::load(p_file_path);
 
-		if (fpath.has_extension("gdshader") || fpath.has_extension("gdshaderinc")) {
+		if (p_file_path.has_extension("gdshader") || p_file_path.has_extension("gdshaderinc")) {
 			ShaderEditorPlugin *shader_editor = Object::cast_to<ShaderEditorPlugin>(EditorNode::get_editor_data().get_editor_by_name("Shader"));
 			shader_editor->edit(res.ptr());
 			shader_editor->set_current();
 			if (ShaderTextEditor *shader_te = Object::cast_to<ShaderTextEditor>(shader_editor->get_shader_container()->get_resource_editor(res))) {
-				shader_te->goto_line_selection(line_number - 1, begin, end);
+				shader_te->goto_line_selection(p_line_number - 1, p_begin, p_end);
 			}
 			ScriptEditorNavigationMarker::get_singleton()->locate_end();
 			return;
-		} else if (fpath.has_extension("tscn")) {
-			const PackedStringArray lines = FileAccess::get_file_as_string(fpath).split("\n");
-			if (line_number > lines.size()) {
+		} else if (p_file_path.has_extension("tscn")) {
+			const PackedStringArray lines = FileAccess::get_file_as_string(p_file_path).split("\n");
+			if (p_line_number > lines.size()) {
 				ScriptEditorNavigationMarker::get_singleton()->locate_end();
 				return;
 			}
@@ -4391,12 +4391,12 @@ void ScriptEditor::_on_find_in_files_result_selected(const String &fpath, int li
 			String script_id;
 
 			// Search the scene backwards from the found line.
-			int scan_line = line_number - 1;
+			int scan_line = p_line_number - 1;
 			while (scan_line >= 0) {
 				const String &line = lines[scan_line];
 				if (line.begins_with(source_header)) {
 					// Adjust line relative to the script beginning.
-					line_number -= scan_line + 1;
+					p_line_number -= scan_line + 1;
 				} else if (line.begins_with(scr_header)) {
 					script_id = line.trim_prefix(scr_header).get_slicec('"', 0);
 					break;
@@ -4404,20 +4404,20 @@ void ScriptEditor::_on_find_in_files_result_selected(const String &fpath, int li
 				scan_line--;
 			}
 
-			EditorNode::get_singleton()->open_scene(fpath);
+			EditorNode::get_singleton()->open_scene(p_file_path);
 			if (!script_id.is_empty()) {
-				Ref<Script> scr = ResourceLoader::load(fpath + "::" + script_id, "Script");
+				Ref<Script> scr = ResourceLoader::load(p_file_path + "::" + script_id, "Script");
 				if (scr.is_valid()) {
 					edit(scr);
 					ScriptTextEditor *ste = Object::cast_to<ScriptTextEditor>(get_current_editor());
 
 					if (ste) {
 						callable_mp(this, &ScriptEditor::focus_editor).call_deferred();
-						if (line_number == 0) {
+						if (p_line_number == 0) {
 							const int source_len = strlen(source_header);
-							ste->goto_line_selection(line_number, begin - source_len, end - source_len);
+							ste->goto_line_selection(p_line_number, p_begin - source_len, p_end - source_len);
 						} else {
-							ste->goto_line_selection(line_number, begin, end);
+							ste->goto_line_selection(p_line_number, p_begin, p_end);
 						}
 					}
 				}
@@ -4434,7 +4434,7 @@ void ScriptEditor::_on_find_in_files_result_selected(const String &fpath, int li
 				ScriptTextEditor *ste = Object::cast_to<ScriptTextEditor>(get_current_editor());
 				if (ste) {
 					focus_script_editor(res);
-					ste->goto_line_selection(line_number - 1, begin, end);
+					ste->goto_line_selection(p_line_number - 1, p_begin, p_end);
 				}
 				ScriptEditorNavigationMarker::get_singleton()->locate_end();
 				return;
@@ -4443,11 +4443,11 @@ void ScriptEditor::_on_find_in_files_result_selected(const String &fpath, int li
 	}
 
 	// If the file is not a valid resource/script, load it as a text file.
-	Ref<Resource> text_file = script_container->open_file(fpath);
+	Ref<Resource> text_file = script_container->open_file(p_file_path);
 	if (text_file.is_valid()) {
 		TextEditor *te = Object::cast_to<TextEditor>(get_current_editor());
 		if (te) {
-			te->goto_line_selection(line_number - 1, begin, end);
+			te->goto_line_selection(p_line_number - 1, p_begin, p_end);
 		}
 	}
 	ScriptEditorNavigationMarker::get_singleton()->locate_end();
@@ -4583,7 +4583,7 @@ bool ScriptEditorPlugin::open_in_external_editor(const String &p_path, int p_lin
 
 	String flags = EDITOR_GET("text_editor/external/exec_flags");
 
-	List<String> args;
+	List<String> arguments;
 	bool has_file_flag = false;
 
 	if (!flags.is_empty()) {
@@ -4615,7 +4615,7 @@ bool ScriptEditorPlugin::open_in_external_editor(const String &p_path, int p_lin
 					arg = arg.replacen("{project}", ProjectSettings::get_singleton()->get_resource_path());
 				}
 				arg = arg.replacen("{file}", p_path);
-				args.push_back(arg);
+				arguments.push_back(arg);
 
 				from = i + 1;
 				num_chars = 0;
@@ -4627,9 +4627,9 @@ bool ScriptEditorPlugin::open_in_external_editor(const String &p_path, int p_lin
 
 	// Default to passing script path if no {file} flag is specified.
 	if (!has_file_flag) {
-		args.push_back(p_path);
+		arguments.push_back(p_path);
 	}
-	return OS::get_singleton()->create_process(path, args) == OK;
+	return OS::get_singleton()->create_process(path, arguments) == OK;
 }
 
 void ScriptEditorPlugin::edit(Object *p_object) {
