@@ -1716,10 +1716,10 @@ bool DocumentEditorContainer::_script_exists(const String &p_path) const {
 void DocumentEditorContainer::_file_dialog_action(const String &p_file) {
 	switch (file_dialog_option) {
 		case FILE_MENU_NEW_TEXTFILE: {
-			Error err;
+			Error error;
 			{
-				Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
-				if (err) {
+				Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &error);
+				if (error) {
 					EditorNode::get_singleton()->show_warning(TTR("Error writing TextFile:") + "\n" + p_file, TTR("Error!"));
 					break;
 				}
@@ -1739,9 +1739,9 @@ void DocumentEditorContainer::_file_dialog_action(const String &p_file) {
 			if (ScriptEditorBase *current = _get_current_editor()) {
 				Ref<Resource> resource = current->get_edited_resource();
 				String path = ProjectSettings::get_singleton()->localize_path(p_file);
-				Error err = _save_text_file(resource, path);
+				Error error = _save_text_file(resource, path);
 
-				if (err != OK) {
+				if (error != OK) {
 					EditorNode::get_singleton()->show_warning(TTR("Error saving file!"));
 					return;
 				}
