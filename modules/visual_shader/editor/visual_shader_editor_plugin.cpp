@@ -1657,14 +1657,14 @@ void VisualShaderGraphPlugin::add_node(VisualShader::Type p_type, int p_id, bool
 			continue;
 		}
 
-		int idx = is_first_hbox ? 1 : i + port_offset;
+		int index = is_first_hbox ? 1 : i + port_offset;
 		if (is_reroute) {
-			idx = 0;
+			index = 0;
 		}
 		if (!is_frame) {
 			GraphNode *graph_node = Object::cast_to<GraphNode>(node);
 
-			graph_node->set_slot(idx, valid_left, port_left, type_color[port_left], valid_right, port_right, type_color[port_right]);
+			graph_node->set_slot(index, valid_left, port_left, type_color[port_left], valid_right, port_right, type_color[port_right]);
 
 			if (vsnode->_is_output_port_expanded(i)) {
 				switch (vsnode->get_output_port_type(i)) {
@@ -1997,13 +1997,13 @@ void VisualShaderEditor::_restore_graph_context(int p_shader_type, TypedArray<Vi
 	// Check if group edit stack changed.
 	bool stack_changed = (int)group_edit_stack.size() != p_group_stack.size();
 	if (!stack_changed) {
-		int idx = 0;
+		int index = 0;
 		for (const Ref<VisualShaderGroup> &g : group_edit_stack) {
-			if (g != Ref<VisualShaderGroup>(p_group_stack[idx])) {
+			if (g != Ref<VisualShaderGroup>(p_group_stack[index])) {
 				stack_changed = true;
 				break;
 			}
-			idx++;
+			index++;
 		}
 	}
 
@@ -3249,20 +3249,20 @@ void VisualShaderEditor::_exit_group() {
 // Updates all group-related nodes (group instances, group inputs/outputs) in the edited graph.
 void VisualShaderEditor::_update_group_related_nodes() {
 	List<int> nodes_to_update;
-	for (const int idx : edited_shader_graph->get_node_ids()) {
-		Ref<VisualShaderNodeGroup> group_node = edited_shader_graph->get_node(idx);
+	for (const int index : edited_shader_graph->get_node_ids()) {
+		Ref<VisualShaderNodeGroup> group_node = edited_shader_graph->get_node(index);
 		if (group_node.is_valid()) {
-			nodes_to_update.push_back(idx);
+			nodes_to_update.push_back(index);
 			continue;
 		}
-		Ref<VisualShaderNodeGroupInput> group_input = edited_shader_graph->get_node(idx);
+		Ref<VisualShaderNodeGroupInput> group_input = edited_shader_graph->get_node(index);
 		if (group_input.is_valid()) {
-			nodes_to_update.push_back(idx);
+			nodes_to_update.push_back(index);
 			continue;
 		}
-		Ref<VisualShaderNodeGroupOutput> group_output = edited_shader_graph->get_node(idx);
+		Ref<VisualShaderNodeGroupOutput> group_output = edited_shader_graph->get_node(index);
 		if (group_output.is_valid()) {
-			nodes_to_update.push_back(idx);
+			nodes_to_update.push_back(index);
 		}
 	}
 
@@ -4121,15 +4121,15 @@ void VisualShaderEditor::_parameter_line_edit_changed(const String &p_text, int 
 	undo_redo->commit_action();
 }
 
-void VisualShaderEditor::_parameter_line_edit_focus_out(Object *line_edit, int p_node_id) {
-	_parameter_line_edit_changed(Object::cast_to<LineEdit>(line_edit)->get_text(), p_node_id);
+void VisualShaderEditor::_parameter_line_edit_focus_out(Object *p_line_edit, int p_node_id) {
+	_parameter_line_edit_changed(Object::cast_to<LineEdit>(p_line_edit)->get_text(), p_node_id);
 }
 
-void VisualShaderEditor::_port_name_focus_out(Object *line_edit, int p_node_id, int p_port_id, bool p_output) {
+void VisualShaderEditor::_port_name_focus_out(Object *p_line_edit, int p_node_id, int p_port_id, bool p_output) {
 	if (!p_output) {
-		_change_input_port_name(Object::cast_to<LineEdit>(line_edit)->get_text(), line_edit, p_node_id, p_port_id);
+		_change_input_port_name(Object::cast_to<LineEdit>(p_line_edit)->get_text(), p_line_edit, p_node_id, p_port_id);
 	} else {
-		_change_output_port_name(Object::cast_to<LineEdit>(line_edit)->get_text(), line_edit, p_node_id, p_port_id);
+		_change_output_port_name(Object::cast_to<LineEdit>(p_line_edit)->get_text(), p_line_edit, p_node_id, p_port_id);
 	}
 }
 
@@ -5927,14 +5927,14 @@ void VisualShaderEditor::_graph_gui_input(const Ref<InputEvent> &p_event) {
 	}
 }
 
-void VisualShaderEditor::_show_members_dialog(bool at_mouse_pos, VisualShaderNode::PortType p_input_port_type, VisualShaderNode::PortType p_output_port_type) {
+void VisualShaderEditor::_show_members_dialog(bool p_at_mouse_pos, VisualShaderNode::PortType p_input_port_type, VisualShaderNode::PortType p_output_port_type) {
 	if (members_input_port_type != p_input_port_type || members_output_port_type != p_output_port_type) {
 		members_input_port_type = p_input_port_type;
 		members_output_port_type = p_output_port_type;
 		_update_options_menu();
 	}
 
-	if (at_mouse_pos) {
+	if (p_at_mouse_pos) {
 		saved_node_pos_dirty = true;
 		saved_node_pos = graph->get_local_mouse_position();
 
@@ -7198,7 +7198,7 @@ void VisualShaderEditor::_member_selected() {
 void VisualShaderEditor::_member_create() {
 	TreeItem *item = members->get_selected();
 	if (item != nullptr && item->has_meta("id")) {
-		int idx = members->get_selected()->get_meta("id");
+		int index = members->get_selected()->get_meta("id");
 		if (connection_node_insert_requested) {
 			from_node = String(clicked_connection->from_node).to_int();
 			from_slot = clicked_connection->from_port;
@@ -7220,7 +7220,7 @@ void VisualShaderEditor::_member_create() {
 			float zoom = graph->get_zoom();
 			saved_node_pos = 0.5 * (from_graph_element->get_position() + zoom * from_graph_element->get_output_port_position(from_slot) + to_graph_element->get_position() + zoom * to_graph_element->get_input_port_position(to_slot));
 		}
-		_add_node(idx, add_options[idx].ops);
+		_add_node(index, add_options[index].ops);
 		members_dialog->hide();
 	}
 }
@@ -7475,14 +7475,14 @@ void VisualShaderEditor::_connection_menu_id_pressed(int p_idx) {
 			saved_node_pos -= Vector2(11 * EDSCALE * graph->get_zoom(), 50 * EDSCALE * graph->get_zoom());
 
 			// Find reroute addoptions.
-			int idx = -1;
+			int index = -1;
 			for (int i = 0; i < add_options.size(); i++) {
 				if (add_options[i].name == "Reroute") {
-					idx = i;
+					index = i;
 					break;
 				}
 			}
-			_add_node(idx, add_options[idx].ops);
+			_add_node(index, add_options[index].ops);
 		} break;
 		case ConnectionMenuOptions::MAKE_GROUP: {
 			_make_group_from_selection();

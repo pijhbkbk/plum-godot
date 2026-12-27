@@ -2856,51 +2856,51 @@ bool VisualShaderNodeInput::_is_global_built_in(Shader::Mode p_mode, const char 
 
 LocalVector<int> VisualShaderNodeInput::_get_filtered_port_indices() const {
 	LocalVector<int> filtered_indices;
-	int idx = 0;
+	int index = 0;
 
 	// In groups show only global built-ins.
 	if (shader_mode != Shader::MODE_MAX && shader_type == VisualShader::TYPE_MAX) {
 		HashSet<String> seen_names; // ports[] can contain duplicate entries for the same builtin, e.g. TIME (fragment and vertex).
-		while (ports[idx].mode != Shader::MODE_MAX) {
-			if (ports[idx].mode == shader_mode && _is_global_built_in(shader_mode, ports[idx].string)) {
-				const String port_name = ports[idx].name;
+		while (ports[index].mode != Shader::MODE_MAX) {
+			if (ports[index].mode == shader_mode && _is_global_built_in(shader_mode, ports[index].string)) {
+				const String port_name = ports[index].name;
 				if (!seen_names.has(port_name)) {
 					seen_names.insert(port_name);
-					filtered_indices.push_back(idx);
+					filtered_indices.push_back(index);
 				}
 			}
-			idx++;
+			index++;
 		}
 		return filtered_indices;
 	}
 
-	while (ports[idx].mode != Shader::MODE_MAX) {
-		if (ports[idx].mode == shader_mode && ports[idx].shader_type == shader_type) {
-			filtered_indices.push_back(idx);
+	while (ports[index].mode != Shader::MODE_MAX) {
+		if (ports[index].mode == shader_mode && ports[index].shader_type == shader_type) {
+			filtered_indices.push_back(index);
 		}
-		idx++;
+		index++;
 	}
 	return filtered_indices;
 }
 
 int VisualShaderNodeInput::_find_port_by_name(const String &p_name, const Port *p_port_array) const {
-	int idx = 0;
+	int index = 0;
 
-	while (p_port_array[idx].mode != Shader::MODE_MAX) {
-		if (p_port_array[idx].mode == shader_mode && p_port_array[idx].shader_type == shader_type && p_port_array[idx].name == p_name) {
-			return idx;
+	while (p_port_array[index].mode != Shader::MODE_MAX) {
+		if (p_port_array[index].mode == shader_mode && p_port_array[index].shader_type == shader_type && p_port_array[index].name == p_name) {
+			return index;
 		}
-		idx++;
+		index++;
 	}
 
 	// Fallback for global builtins.
 	if (shader_mode != Shader::MODE_MAX && shader_type == VisualShader::TYPE_MAX) {
-		idx = 0;
-		while (p_port_array[idx].mode != Shader::MODE_MAX) {
-			if (p_port_array[idx].mode == shader_mode && p_port_array[idx].name == p_name) {
-				return idx;
+		index = 0;
+		while (p_port_array[index].mode != Shader::MODE_MAX) {
+			if (p_port_array[index].mode == shader_mode && p_port_array[index].name == p_name) {
+				return index;
 			}
-			idx++;
+			index++;
 		}
 	}
 
@@ -2983,17 +2983,17 @@ String VisualShaderNodeInput::get_input_name() const {
 }
 
 String VisualShaderNodeInput::get_input_real_name() const {
-	const int idx = _find_port_by_name(input_name, ports);
-	if (idx != -1) {
-		return String(ports[idx].string);
+	const int index = _find_port_by_name(input_name, ports);
+	if (index != -1) {
+		return String(ports[index].string);
 	}
 	return "";
 }
 
 VisualShaderNodeInput::PortType VisualShaderNodeInput::get_input_type_by_name(String p_name) const {
-	const int idx = _find_port_by_name(p_name, ports);
-	if (idx != -1) {
-		return ports[idx].type;
+	const int index = _find_port_by_name(p_name, ports);
+	if (index != -1) {
+		return ports[index].type;
 	}
 	return PORT_TYPE_SCALAR;
 }
@@ -3447,48 +3447,48 @@ const VisualShaderNodeOutput::Port VisualShaderNodeOutput::ports[] = {
 };
 
 int VisualShaderNodeOutput::get_input_port_count() const {
-	int idx = 0;
+	int index = 0;
 	int count = 0;
 
-	while (ports[idx].mode != Shader::MODE_MAX) {
-		if (ports[idx].mode == shader_mode && ports[idx].shader_type == shader_type) {
+	while (ports[index].mode != Shader::MODE_MAX) {
+		if (ports[index].mode == shader_mode && ports[index].shader_type == shader_type) {
 			count++;
 		}
-		idx++;
+		index++;
 	}
 
 	return count;
 }
 
 VisualShaderNodeOutput::PortType VisualShaderNodeOutput::get_input_port_type(int p_port) const {
-	int idx = 0;
+	int index = 0;
 	int count = 0;
 
-	while (ports[idx].mode != Shader::MODE_MAX) {
-		if (ports[idx].mode == shader_mode && ports[idx].shader_type == shader_type) {
+	while (ports[index].mode != Shader::MODE_MAX) {
+		if (ports[index].mode == shader_mode && ports[index].shader_type == shader_type) {
 			if (count == p_port) {
-				return ports[idx].type;
+				return ports[index].type;
 			}
 			count++;
 		}
-		idx++;
+		index++;
 	}
 
 	return PORT_TYPE_SCALAR;
 }
 
 String VisualShaderNodeOutput::get_input_port_name(int p_port) const {
-	int idx = 0;
+	int index = 0;
 	int count = 0;
 
-	while (ports[idx].mode != Shader::MODE_MAX) {
-		if (ports[idx].mode == shader_mode && ports[idx].shader_type == shader_type) {
+	while (ports[index].mode != Shader::MODE_MAX) {
+		if (ports[index].mode == shader_mode && ports[index].shader_type == shader_type) {
 			if (count == p_port) {
-				return String(ports[idx].name);
+				return String(ports[index].name);
 			}
 			count++;
 		}
-		idx++;
+		index++;
 	}
 
 	return String();
@@ -3527,14 +3527,14 @@ String VisualShaderNodeOutput::get_caption() const {
 }
 
 String VisualShaderNodeOutput::generate_code(Shader::Mode p_mode, VisualShader::Type p_type, int p_id, const String *p_input_vars, const String *p_output_vars, bool p_for_preview) const {
-	int idx = 0;
+	int index = 0;
 	int count = 0;
 
 	String shader_code;
-	while (ports[idx].mode != Shader::MODE_MAX) {
-		if (ports[idx].mode == shader_mode && ports[idx].shader_type == shader_type) {
+	while (ports[index].mode != Shader::MODE_MAX) {
+		if (ports[index].mode == shader_mode && ports[index].shader_type == shader_type) {
 			if (!p_input_vars[count].is_empty()) {
-				String s = ports[idx].string;
+				String s = ports[index].string;
 				if (s.contains_char(':')) {
 					shader_code += "	" + s.get_slicec(':', 0) + " = " + p_input_vars[count] + "." + s.get_slicec(':', 1) + ";\n";
 				} else {
@@ -3543,7 +3543,7 @@ String VisualShaderNodeOutput::generate_code(Shader::Mode p_mode, VisualShader::
 			}
 			count++;
 		}
-		idx++;
+		index++;
 	}
 
 	return shader_code;
