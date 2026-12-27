@@ -1578,19 +1578,19 @@ void Node::_validate_child_name(Node *p_child, bool p_force_human_readable) {
 }
 
 // Return s + 1 as if it were an integer
-String increase_numeric_string(const String &p_s) {
-	String res = p_s;
+String increase_numeric_string(const String &p_string) {
+	String res = p_string;
 	bool carry = res.length() > 0;
 
 	for (int i = res.length() - 1; i >= 0; i--) {
 		if (!carry) {
 			break;
 		}
-		char32_t n = p_s[i];
+		char32_t n = p_string[i];
 		if (n == '9') { // keep carry as true: 9 + 1
 			res[i] = '0';
 		} else {
-			res[i] = p_s[i] + 1;
+			res[i] = p_string[i] + 1;
 			carry = false;
 		}
 	}

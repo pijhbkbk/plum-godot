@@ -158,8 +158,8 @@ public:
 			return *this;
 		}
 
-		_FORCE_INLINE_ bool operator==(const ChildrenIterator &p_b) const { return _ptr == p_b._ptr; }
-		_FORCE_INLINE_ bool operator!=(const ChildrenIterator &p_b) const { return _ptr != p_b._ptr; }
+		_FORCE_INLINE_ bool operator==(const ChildrenIterator &p_other) const { return _ptr == p_other._ptr; }
+		_FORCE_INLINE_ bool operator!=(const ChildrenIterator &p_other) const { return _ptr != p_other._ptr; }
 
 		ChildrenIterator(Node **p_ptr) { _ptr = p_ptr; }
 		ChildrenIterator() {}
