@@ -90,7 +90,7 @@ using ::UniformSet;
 using RDM = ::RenderingDeviceDriverMetal;
 
 struct ResourceUsageEntry {
-	StageResourceUsage usage = ResourceUnused;
+	StageResourceUsage usage = RESOURCE_UNUSED;
 	uint32_t unused = 0;
 
 	ResourceUsageEntry() {}
@@ -326,7 +326,7 @@ private:
 
 #pragma mark - Synchronization
 
-	RDM::SyncMode sync_mode = RDM::SyncMode::Barriers;
+	RDM::SyncMode sync_mode = RDM::SyncMode::BARRIERS;
 
 	void _fence_wait(MTL::RenderCommandEncoder *p_enc);
 	void _fence_wait(MTL::ComputeCommandEncoder *p_enc);
@@ -351,8 +351,8 @@ private:
 	MTL::BlitCommandEncoder *_ensure_blit_encoder();
 
 	enum class CopySource {
-		Buffer,
-		Texture,
+		BUFFER,
+		TEXTURE,
 	};
 	void _copy_texture_buffer(CopySource p_source,
 			RDD::TextureID p_texture,
@@ -378,7 +378,7 @@ protected:
 	RenderStateBase &get_render_state_base() override { return render; }
 	uint32_t get_current_view_count() const override { return render.get_subpass().view_count; }
 	MDRenderPass *get_render_pass() const override { return render.pass; }
-	MDFrameBuffer *get_frame_buffer() const override { return render.frameBuffer; }
+	MDFrameBuffer *get_frame_buffer() const override { return render.framebuffer; }
 	const MDSubpass &get_current_subpass() const override { return render.get_subpass(); }
 	LocalVector<RDD::RenderPassClearValue> &get_clear_values() override { return render.clear_values; }
 	const Rect2i &get_render_area() const override { return render.render_area; }
@@ -390,7 +390,7 @@ protected:
 public:
 	struct RenderState : public RenderStateBase {
 		MDRenderPass *pass = nullptr;
-		MDFrameBuffer *frameBuffer = nullptr;
+		MDFrameBuffer *framebuffer = nullptr;
 		MDRenderPipeline *pipeline = nullptr;
 		LocalVector<RDD::RenderPassClearValue> clear_values;
 		MDSubpass *current_subpass = nullptr;
@@ -650,7 +650,7 @@ public:
 } // namespace MTL3
 
 // C++ helper to get mipmap level size from texture
-_FORCE_INLINE_ static MTL::Size mipmapLevelSizeFromTexture(MTL::Texture *p_tex, NS::UInteger p_level) {
+_FORCE_INLINE_ static MTL::Size mipmap_level_size_from_texture(MTL::Texture *p_tex, NS::UInteger p_level) {
 	MTL::Size mip_size;
 	mip_size.width = MAX(p_tex->width() >> p_level, 1UL);
 	mip_size.height = MAX(p_tex->height() >> p_level, 1UL);

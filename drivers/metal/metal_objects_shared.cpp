@@ -387,16 +387,16 @@ void MDAttachment::linkToSubpass(const MDRenderPass &p_pass) {
 	}
 }
 
-MTL::StoreAction MDAttachment::getMTLStoreAction(const MDSubpass &p_subpass,
+MTL::StoreAction MDAttachment::get_metal_store_action(const MDSubpass &p_subpass,
 		bool p_is_rendering_entire_area,
 		bool p_has_resolve,
 		bool p_can_resolve,
 		bool p_is_stencil) const {
-	if (!p_is_rendering_entire_area || !isLastUseOf(p_subpass)) {
+	if (!p_is_rendering_entire_area || !is_last_use_of(p_subpass)) {
 		return p_has_resolve && p_can_resolve ? MTL::StoreActionStoreAndMultisampleResolve : MTL::StoreActionStore;
 	}
 
-	switch (p_is_stencil ? stencilStoreAction : storeAction) {
+	switch (p_is_stencil ? stencil_store_action : store_action) {
 		case MTL::StoreActionStore:
 			return p_has_resolve && p_can_resolve ? MTL::StoreActionStoreAndMultisampleResolve : MTL::StoreActionStore;
 		case MTL::StoreActionDontCare:
@@ -412,7 +412,7 @@ bool MDAttachment::shouldClear(const MDSubpass &p_subpass, bool p_is_stencil) co
 	if (p_subpass.subpass_index != firstUseSubpassIndex) {
 		return false;
 	}
-	return (p_is_stencil ? stencilLoadAction : loadAction) == MTL::LoadActionClear;
+	return (p_is_stencil ? stencil_load_action : load_action) == MTL::LoadActionClear;
 }
 
 MDRenderPass::MDRenderPass(LocalVector<MDAttachment> &&p_attachments, LocalVector<MDSubpass> &&p_subpasses) :

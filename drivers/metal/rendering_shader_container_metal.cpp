@@ -299,15 +299,15 @@ MetalDeviceProfile::MinimumRequirements RenderingShaderContainerMetal::inspect_s
 			switch (binding.image.image_format) {
 				case SpvImageFormatR32ui:
 				case SpvImageFormatR32i:
-					if (reqs.gpu < MetalDeviceProfile::GPU::Apple6) {
-						reqs.gpu = MetalDeviceProfile::GPU::Apple6;
+					if (reqs.gpu < MetalDeviceProfile::GPU::APPLE6) {
+						reqs.gpu = MetalDeviceProfile::GPU::APPLE6;
 					}
 					reqs.msl_version = MAX(reqs.msl_version, MSL_VERSION_31);
 					break;
 				case SpvImageFormatRg32ui:
 				case SpvImageFormatRg32i:
-					if (reqs.gpu < MetalDeviceProfile::GPU::Apple8) {
-						reqs.gpu = MetalDeviceProfile::GPU::Apple8;
+					if (reqs.gpu < MetalDeviceProfile::GPU::APPLE8) {
+						reqs.gpu = MetalDeviceProfile::GPU::APPLE8;
 					}
 					reqs.msl_version = MAX(reqs.msl_version, MSL_VERSION_31);
 					break;
@@ -380,7 +380,7 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 	msl_options.platform = device_profile->platform == MetalDeviceProfile::Platform::macOS ? CompilerMSL::Options::macOS : CompilerMSL::Options::iOS;
 
 	if (device_profile->platform == MetalDeviceProfile::Platform::iOS) {
-		msl_options.ios_use_simdgroup_functions = device_profile->features.simdPermute;
+		msl_options.ios_use_simdgroup_functions = device_profile->features.supports_simd_permute;
 		msl_options.ios_support_base_vertex_instance = true;
 	}
 
@@ -423,9 +423,9 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 	MSLResourceBinding push_constant_resource_binding;
 	{
 		enum IndexType {
-			Texture,
-			Buffer,
-			Sampler,
+			TEXTURE,
+			BUFFER,
+			SAMPLER,
 			Max,
 		};
 
@@ -522,7 +522,7 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 				switch (type) {
 					case RDC::UNIFORM_TYPE_SAMPLER: {
 						found->data_type = MTL::DataTypeSampler;
-						found->get_indexes(UniformData::IndexType::SLOT).sampler = next_index(Sampler, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).sampler = next_index(SAMPLER, binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).sampler = next_arg_index(binding_stride);
 
 						rb.basetype = SPIRType::BaseType::Sampler;
@@ -531,8 +531,8 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 					case RDC::UNIFORM_TYPE_SAMPLER_WITH_TEXTURE:
 					case RDC::UNIFORM_TYPE_SAMPLER_WITH_TEXTURE_BUFFER: {
 						found->data_type = MTL::DataTypeTexture;
-						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(Texture, binding_stride);
-						found->get_indexes(UniformData::IndexType::SLOT).sampler = next_index(Sampler, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(TEXTURE, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).sampler = next_index(SAMPLER, binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).texture = next_arg_index(binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).sampler = next_arg_index(binding_stride);
 						rb.basetype = SPIRType::BaseType::SampledImage;
@@ -541,7 +541,7 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 					case RDC::UNIFORM_TYPE_IMAGE:
 					case RDC::UNIFORM_TYPE_TEXTURE_BUFFER: {
 						found->data_type = MTL::DataTypeTexture;
-						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(Texture, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(TEXTURE, binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).texture = next_arg_index(binding_stride);
 						rb.basetype = SPIRType::BaseType::Image;
 					} break;
@@ -553,13 +553,13 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 					case RDC::UNIFORM_TYPE_UNIFORM_BUFFER:
 					case RDC::UNIFORM_TYPE_STORAGE_BUFFER: {
 						found->data_type = MTL::DataTypePointer;
-						found->get_indexes(UniformData::IndexType::SLOT).buffer = next_index(Buffer, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).buffer = next_index(BUFFER, binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).buffer = next_arg_index(binding_stride);
 						rb.basetype = SPIRType::BaseType::Void;
 					} break;
 					case RDC::UNIFORM_TYPE_INPUT_ATTACHMENT: {
 						found->data_type = MTL::DataTypeTexture;
-						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(Texture, binding_stride);
+						found->get_indexes(UniformData::IndexType::SLOT).texture = next_index(TEXTURE, binding_stride);
 						found->get_indexes(UniformData::IndexType::ARG).texture = next_arg_index(binding_stride);
 						rb.basetype = SPIRType::BaseType::Image;
 					} break;
@@ -644,7 +644,7 @@ bool RenderingShaderContainerMetal::_set_code_from_spirv(const ReflectShader &p_
 			if (msl_options.argument_buffers) {
 				push_constant_resource_binding.msl_buffer = dset_count;
 			} else {
-				push_constant_resource_binding.msl_buffer = next_index(Buffer, 1);
+				push_constant_resource_binding.msl_buffer = next_index(BUFFER, 1);
 			}
 		}
 	}

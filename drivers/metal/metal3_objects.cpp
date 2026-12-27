@@ -530,11 +530,11 @@ void MDCommandBuffer::clear_color_texture(RDD::TextureID p_texture, RDD::Texture
 
 			// If a 3D image, we need to get the depth for each level.
 			if (is_3d) {
-				layerCnt = mipmapLevelSizeFromTexture(src_tex, mipLvl).depth;
+				layerCnt = mipmap_level_size_from_texture(src_tex, mipLvl).depth;
 				layer_end_exclusive = first_layer + layerCnt;
 			}
 
-			if ((features.layeredRendering && src_tex->sampleCount() == 1) || features.multisampleLayeredRendering) {
+			if ((features.supports_layered_rendering && src_tex->sampleCount() == 1) || features.supports_multisample_layered_rendering) {
 				// We can clear all layers at once.
 				if (is_3d) {
 					color_attachment_descriptor->setDepthPlane(first_layer);
@@ -645,11 +645,11 @@ void MDCommandBuffer::clear_depth_stencil_texture(RDD::TextureID p_texture, RDD:
 
 			// If a 3D image, we need to get the depth for each level.
 			if (is_3d) {
-				layerCnt = mipmapLevelSizeFromTexture(src_tex, mipLvl).depth;
+				layerCnt = mipmap_level_size_from_texture(src_tex, mipLvl).depth;
 				layer_end_exclusive = first_layer + layerCnt;
 			}
 
-			if ((features.layeredRendering && src_tex->sampleCount() == 1) || features.multisampleLayeredRendering) {
+			if ((features.supports_layered_rendering && src_tex->sampleCount() == 1) || features.supports_multisample_layered_rendering) {
 				// We can clear all layers at once.
 				if (is_3d) {
 					if (clear_depth) {
@@ -751,15 +751,15 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		RDD::TextureCopyRegion region = p_regions[i];
 
-		MTL::Size extent = MTLSizeFromVector3i(region.size);
+		MTL::Size extent = metal_size_from_vector3i(region.size);
 
 		// If copies can be performed using direct texture-texture copying, do so.
 		uint32_t src_level = region.src_subresources.mipmap;
 		uint32_t src_base_layer = region.src_subresources.base_layer;
-		MTL::Size src_extent = mipmapLevelSizeFromTexture(source, src_level);
+		MTL::Size src_extent = mipmap_level_size_from_texture(source, src_level);
 		uint32_t dst_level = region.dst_subresources.mipmap;
 		uint32_t dst_base_layer = region.dst_subresources.base_layer;
-		MTL::Size dst_extent = mipmapLevelSizeFromTexture(dst, dst_level);
+		MTL::Size dst_extent = mipmap_level_size_from_texture(dst, dst_level);
 
 		// All layers may be copied at once, if the extent completely covers both images.
 		if (src_extent == extent && dst_extent == extent) {
@@ -767,8 +767,8 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 					dst, dst_base_layer, dst_level,
 					region.src_subresources.layer_count, 1);
 		} else {
-			MTL::Origin src_origin = MTLOriginFromVector3i(region.src_offset);
-			MTL::Size src_size = clampMTLSize(extent, src_origin, src_extent);
+			MTL::Origin src_origin = metal_origin_from_vector3i(region.src_offset);
+			MTL::Size src_size = clamp_metal_size(extent, src_origin, src_extent);
 			uint32_t layer_count = 0;
 			if ((source->textureType() == MTL::TextureType3D) != (dst->textureType() == MTL::TextureType3D)) {
 				// In the case, the number of layers to copy is in extent.depth. Use that value,
@@ -778,7 +778,7 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 			} else {
 				layer_count = region.src_subresources.layer_count;
 			}
-			MTL::Origin dst_origin = MTLOriginFromVector3i(region.dst_offset);
+			MTL::Origin dst_origin = metal_origin_from_vector3i(region.dst_offset);
 
 			for (uint32_t layer = 0; layer < layer_count; layer++) {
 				// We can copy between a 3D and a 2D image easily. Just copy between
@@ -802,11 +802,11 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 }
 
 void MDCommandBuffer::copy_buffer_to_texture(RDD::BufferID p_src_buffer, RDD::TextureID p_dst_texture, VectorView<RDD::BufferTextureCopyRegion> p_regions) {
-	_copy_texture_buffer(CopySource::Buffer, p_dst_texture, p_src_buffer, p_regions);
+	_copy_texture_buffer(CopySource::BUFFER, p_dst_texture, p_src_buffer, p_regions);
 }
 
 void MDCommandBuffer::copy_texture_to_buffer(RDD::TextureID p_src_texture, RDD::BufferID p_dst_buffer, VectorView<RDD::BufferTextureCopyRegion> p_regions) {
-	_copy_texture_buffer(CopySource::Texture, p_src_texture, p_dst_buffer, p_regions);
+	_copy_texture_buffer(CopySource::TEXTURE, p_src_texture, p_dst_buffer, p_regions);
 }
 
 void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
@@ -831,8 +831,8 @@ void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
 
 		uint32_t mip_level = region.texture_subresource.mipmap;
 		MTL::Origin txt_origin = MTL::Origin(region.texture_offset.x, region.texture_offset.y, region.texture_offset.z);
-		MTL::Size src_extent = mipmapLevelSizeFromTexture(texture, mip_level);
-		MTL::Size txt_size = clampMTLSize(MTL::Size(region.texture_region_size.x, region.texture_region_size.y, region.texture_region_size.z),
+		MTL::Size src_extent = mipmap_level_size_from_texture(texture, mip_level);
+		MTL::Size txt_size = clamp_metal_size(MTL::Size(region.texture_region_size.x, region.texture_region_size.y, region.texture_region_size.z),
 				txt_origin,
 				src_extent);
 
@@ -860,11 +860,11 @@ void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
 			}
 		}
 
-		if (!isArrayTexture(texture->textureType())) {
+		if (!is_array_texture(texture->textureType())) {
 			bytes_per_image = 0;
 		}
 
-		if (p_source == CopySource::Buffer) {
+		if (p_source == CopySource::BUFFER) {
 			enc->copyFromBuffer(buffer->buffer.get(), region.buffer_offset,
 					bytes_per_row, bytes_per_image, txt_size,
 					texture, region.texture_subresource.layer, mip_level, txt_origin, blit_options);
@@ -949,7 +949,7 @@ void MDCommandBuffer::render_clear_attachments(VectorView<RDD::AttachmentClear> 
 	simd::float4 *vertices = ALLOCA_ARRAY(simd::float4, vertex_count);
 	simd::float4 clear_colors[ClearAttKey::ATTACHMENT_COUNT];
 
-	Size2i size = render.frameBuffer->size;
+	Size2i size = render.framebuffer->size;
 	Rect2i render_area = render.clip_to_render_area({ { 0, 0 }, size });
 	size = Size2i(render_area.position.x + render_area.size.width, render_area.position.y + render_area.size.height);
 	_populate_vertices(vertices, size, p_rects);
@@ -1198,13 +1198,13 @@ void ResourceTracker::encode(MTL::ComputeCommandEncoder *p_enc) {
 void ResourceTracker::reset() {
 	// Keep the keys for now, as they are likely to be used repeatedly.
 	for (KeyValue<MTL::Resource *, ResourceUsageEntry> &v : _previous) {
-		if (v.value.usage == ResourceUnused) {
+		if (v.value.usage == RESOURCE_UNUSED) {
 			v.value.unused++;
 			if (v.value.unused >= RESOURCE_UNUSED_CLEANUP_COUNT) {
 				_scratch.push_back(v.key);
 			}
 		} else {
-			v.value = ResourceUnused;
+			v.value = RESOURCE_UNUSED;
 			v.value.unused = 0;
 		}
 	}
@@ -1263,7 +1263,7 @@ void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::Fr
 		render.clear_values[i] = p_clear_values[i];
 	}
 	render.is_rendering_entire_area = (p_rect.position == Point2i(0, 0)) && p_rect.size == fb->size;
-	render.frameBuffer = fb;
+	render.framebuffer = fb;
 	render_next_subpass();
 }
 
@@ -1281,7 +1281,7 @@ void MDCommandBuffer::render_next_subpass() {
 			? &render.pass->subpasses[0]
 			: prev_subpass + 1;
 
-	const MDFrameBuffer &fb = *render.frameBuffer;
+	const MDFrameBuffer &fb = *render.framebuffer;
 	const MDRenderPass &pass = *render.pass;
 	const MDSubpass &subpass = render.get_subpass();
 
@@ -1544,7 +1544,7 @@ void MDCommandBuffer::RenderState::reset() {
 	clear_arg_buffer_cache();
 	encoder_raster = MDRenderPipeline::RasterState();
 	pass = nullptr;
-	frameBuffer = nullptr;
+	framebuffer = nullptr;
 	pipeline = nullptr;
 	current_subpass = nullptr;
 	render_area = {};

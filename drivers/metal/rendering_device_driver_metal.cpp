@@ -1154,15 +1154,15 @@ static_assert(is_layout_compatible<UniformInfo::Indexes, RenderingShaderContaine
 API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0))
 static void update_uniform_info(const RenderingShaderContainerMetal::UniformData &p_data, UniformInfo &r_ui) {
 	r_ui.active_stages = p_data.active_stages;
-	r_ui.dataType = static_cast<MTL::DataType>(p_data.data_type);
+	r_ui.data_type = static_cast<MTL::DataType>(p_data.data_type);
 	memcpy(&r_ui.slot, &p_data.slot, sizeof(UniformInfo::Indexes));
 	memcpy(&r_ui.arg_buffer, &p_data.arg_buffer, sizeof(UniformInfo::Indexes));
 	r_ui.access = static_cast<MTL::BindingAccess>(p_data.access);
 	r_ui.usage = static_cast<MTL::ResourceUsage>(p_data.usage);
-	r_ui.textureType = static_cast<MTL::TextureType>(p_data.texture_type);
-	r_ui.imageFormat = p_data.image_format;
-	r_ui.arrayLength = p_data.array_length;
-	r_ui.isMultisampled = p_data.is_multisampled;
+	r_ui.texture_type = static_cast<MTL::TextureType>(p_data.texture_type);
+	r_ui.image_format = p_data.image_format;
+	r_ui.array_length = p_data.array_length;
+	r_ui.is_multisampled = p_data.is_multisampled;
 }
 
 RDD::ShaderID RenderingDeviceDriverMetal::shader_create_from_container(const Ref<RenderingShaderContainer> &p_shader_container, const Vector<ImmutableSampler> &p_immutable_samplers) {
@@ -1303,7 +1303,7 @@ RDD::ShaderID RenderingDeviceDriverMetal::shader_create_from_container(const Ref
 			}
 #define VAL(x) (x == UINT32_MAX ? 0 : x)
 			uint32_t max = std::max({ VAL(ui.arg_buffer.texture), VAL(ui.arg_buffer.buffer), VAL(ui.arg_buffer.sampler) });
-			max += ui.arrayLength > 0 ? ui.arrayLength - 1 : 0;
+			max += ui.array_length > 0 ? ui.array_length - 1 : 0;
 			set.buffer_size = std::max(set.buffer_size, (max + 1) * (uint32_t)sizeof(uint64_t));
 #undef VAL
 		}
@@ -1378,7 +1378,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 		auto add_usage = [&bound_resources](MTL::Resource *res, BitField<RDD::ShaderStage> stage, MTL::ResourceUsage usage) {
 			StageResourceUsage *sru = bound_resources.getptr(res);
 			if (sru == nullptr) {
-				sru = &bound_resources.insert(res, ResourceUnused)->value;
+				sru = &bound_resources.insert(res, RESOURCE_UNUSED)->value;
 			}
 			if (stage.has_flag(RDD::SHADER_STAGE_VERTEX_BIT)) {
 				*sru |= stage_resource_usage(RDD::SHADER_STAGE_VERTEX, usage);
@@ -1728,8 +1728,8 @@ RDD::RenderPassID RenderingDeviceDriverMetal::render_pass_create(VectorView<Atta
 		if (a.samples > TEXTURE_SAMPLES_1) {
 			mda.samples = (*device_properties).find_nearest_supported_sample_count(a.samples);
 		}
-		mda.loadAction = LOAD_ACTIONS[a.load_op];
-		mda.storeAction = STORE_ACTIONS[a.store_op];
+		mda.load_action = LOAD_ACTIONS[a.load_op];
+		mda.store_action = STORE_ACTIONS[a.store_op];
 		bool is_depth = pf.isDepthFormat(format);
 		if (is_depth) {
 			mda.type |= MDAttachmentType::Depth;
@@ -1737,8 +1737,8 @@ RDD::RenderPassID RenderingDeviceDriverMetal::render_pass_create(VectorView<Atta
 		bool is_stencil = pf.isStencilFormat(format);
 		if (is_stencil) {
 			mda.type |= MDAttachmentType::Stencil;
-			mda.stencilLoadAction = LOAD_ACTIONS[a.stencil_load_op];
-			mda.stencilStoreAction = STORE_ACTIONS[a.stencil_store_op];
+			mda.stencil_load_action = LOAD_ACTIONS[a.stencil_load_op];
+			mda.stencil_store_action = STORE_ACTIONS[a.stencil_store_op];
 		}
 		if (!is_depth && !is_stencil) {
 			mda.type |= MDAttachmentType::Color;
@@ -2669,86 +2669,86 @@ uint64_t RenderingDeviceDriverMetal::limit_get(Limit p_limit) {
 	// clang-format off
 	switch (p_limit) {
 		case LIMIT_MAX_BOUND_UNIFORM_SETS:
-			return limits.maxBoundDescriptorSets;
+			return limits.max_bound_descriptor_sets;
 		case LIMIT_MAX_FRAMEBUFFER_COLOR_ATTACHMENTS:
-			return limits.maxColorAttachments;
+			return limits.max_color_attachments;
 		case LIMIT_MAX_TEXTURES_PER_UNIFORM_SET:
-			return limits.maxTexturesPerArgumentBuffer;
+			return limits.max_textures_per_argument_buffer;
 		case LIMIT_MAX_SAMPLERS_PER_UNIFORM_SET:
-			return limits.maxSamplersPerArgumentBuffer;
+			return limits.max_samplers_per_argument_buffer;
 		case LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET:
-			return limits.maxBuffersPerArgumentBuffer;
+			return limits.max_buffers_per_argument_buffer;
 		case LIMIT_MAX_STORAGE_IMAGES_PER_UNIFORM_SET:
-			return limits.maxTexturesPerArgumentBuffer;
+			return limits.max_textures_per_argument_buffer;
 		case LIMIT_MAX_UNIFORM_BUFFERS_PER_UNIFORM_SET:
-			return limits.maxBuffersPerArgumentBuffer;
+			return limits.max_buffers_per_argument_buffer;
 		case LIMIT_MAX_DRAW_INDEXED_INDEX:
-			return limits.maxDrawIndexedIndexValue;
+			return limits.max_draw_indexed_index_value;
 		case LIMIT_MAX_FRAMEBUFFER_HEIGHT:
-			return limits.maxFramebufferHeight;
+			return limits.max_framebuffer_height_pixels;
 		case LIMIT_MAX_FRAMEBUFFER_WIDTH:
-			return limits.maxFramebufferWidth;
+			return limits.max_framebuffer_width_pixels;
 		case LIMIT_MAX_TEXTURE_ARRAY_LAYERS:
-			return limits.maxImageArrayLayers;
+			return limits.max_image_array_layers;
 		case LIMIT_MAX_TEXTURE_SIZE_1D:
-			return limits.maxImageDimension1D;
+			return limits.max_image_dimension_1d;
 		case LIMIT_MAX_TEXTURE_SIZE_2D:
-			return limits.maxImageDimension2D;
+			return limits.max_image_dimension_2d;
 		case LIMIT_MAX_TEXTURE_SIZE_3D:
-			return limits.maxImageDimension3D;
+			return limits.max_image_dimension_3d;
 		case LIMIT_MAX_TEXTURE_SIZE_CUBE:
-			return limits.maxImageDimensionCube;
+			return limits.max_image_dimension_cube;
 		case LIMIT_MAX_TEXTURES_PER_SHADER_STAGE:
-			return limits.maxTexturesPerArgumentBuffer;
+			return limits.max_textures_per_argument_buffer;
 		case LIMIT_MAX_SAMPLERS_PER_SHADER_STAGE:
-			return limits.maxSamplersPerArgumentBuffer;
+			return limits.max_samplers_per_argument_buffer;
 		case LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE:
-			return limits.maxBuffersPerArgumentBuffer;
+			return limits.max_buffers_per_argument_buffer;
 		case LIMIT_MAX_STORAGE_IMAGES_PER_SHADER_STAGE:
-			return limits.maxTexturesPerArgumentBuffer;
+			return limits.max_textures_per_argument_buffer;
 		case LIMIT_MAX_UNIFORM_BUFFERS_PER_SHADER_STAGE:
-			return limits.maxBuffersPerArgumentBuffer;
+			return limits.max_buffers_per_argument_buffer;
 		case LIMIT_MAX_PUSH_CONSTANT_SIZE:
-			return limits.maxBufferLength;
+			return limits.max_buffer_length_bytes;
 		case LIMIT_MAX_UNIFORM_BUFFER_SIZE:
-			return limits.maxBufferLength;
+			return limits.max_buffer_length_bytes;
 		case LIMIT_MAX_VERTEX_INPUT_ATTRIBUTE_OFFSET:
-			return limits.maxVertexDescriptorLayoutStride;
+			return limits.max_vertex_descriptor_layout_stride_bytes;
 		case LIMIT_MAX_VERTEX_INPUT_ATTRIBUTES:
-			return limits.maxVertexInputAttributes;
+			return limits.max_vertex_input_attributes;
 		case LIMIT_MAX_VERTEX_INPUT_BINDINGS:
-			return limits.maxVertexInputBindings;
+			return limits.max_vertex_input_bindings;
 		case LIMIT_MAX_VERTEX_INPUT_BINDING_STRIDE:
-			return limits.maxVertexInputBindingStride;
+			return limits.max_vertex_input_binding_stride_bytes;
 		case LIMIT_MIN_UNIFORM_BUFFER_OFFSET_ALIGNMENT:
 			return limits.minUniformBufferOffsetAlignment;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_X:
-			return limits.maxComputeWorkGroupCount.width;
+			return limits.max_compute_workgroup_count.width;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_Y:
-			return limits.maxComputeWorkGroupCount.height;
+			return limits.max_compute_workgroup_count.height;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_Z:
-			return limits.maxComputeWorkGroupCount.depth;
+			return limits.max_compute_workgroup_count.depth;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_INVOCATIONS:
-			return std::max({ limits.maxThreadsPerThreadGroup.width, limits.maxThreadsPerThreadGroup.height, limits.maxThreadsPerThreadGroup.depth });
+			return std::max({ limits.max_threads_per_threadgroup.width, limits.max_threads_per_threadgroup.height, limits.max_threads_per_threadgroup.depth });
 		case LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_X:
-			return limits.maxThreadsPerThreadGroup.width;
+			return limits.max_threads_per_threadgroup.width;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Y:
-			return limits.maxThreadsPerThreadGroup.height;
+			return limits.max_threads_per_threadgroup.height;
 		case LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Z:
-			return limits.maxThreadsPerThreadGroup.depth;
+			return limits.max_threads_per_threadgroup.depth;
 		case LIMIT_MAX_COMPUTE_SHARED_MEMORY_SIZE:
-			return limits.maxThreadGroupMemoryAllocation;
+			return limits.max_threadgroup_memory_bytes;
 		case LIMIT_MAX_VIEWPORT_DIMENSIONS_X:
-			return limits.maxViewportDimensionX;
+			return limits.max_viewport_dimension_x;
 		case LIMIT_MAX_VIEWPORT_DIMENSIONS_Y:
-			return limits.maxViewportDimensionY;
+			return limits.max_viewport_dimension_y;
 		case LIMIT_SUBGROUP_SIZE:
 			// MoltenVK sets the subgroupSize to the same as the maxSubgroupSize.
-			return limits.maxSubgroupSize;
+			return limits.max_subgroup_size;
 		case LIMIT_SUBGROUP_MIN_SIZE:
-			return limits.minSubgroupSize;
+			return limits.min_subgroup_size;
 		case LIMIT_SUBGROUP_MAX_SIZE:
-			return limits.maxSubgroupSize;
+			return limits.max_subgroup_size;
 		case LIMIT_SUBGROUP_IN_SHADERS:
 			return (uint64_t)limits.subgroupSupportedShaderStages;
 		case LIMIT_SUBGROUP_OPERATIONS:
@@ -2758,7 +2758,7 @@ uint64_t RenderingDeviceDriverMetal::limit_get(Limit p_limit) {
 		case LIMIT_METALFX_TEMPORAL_SCALER_MAX_SCALE:
 			return (uint64_t)((1.0 / limits.temporalScalerInputContentMinScale) * 1000'000);
 		case LIMIT_MAX_SHADER_VARYINGS:
-			return limits.maxShaderVaryings;
+			return limits.max_shader_varyings;
 		default: {
 #ifdef DEV_ENABLED
 			WARN_PRINT("Returning maximum value for unknown limit " + itos(p_limit) + ".");
@@ -2773,7 +2773,7 @@ uint64_t RenderingDeviceDriverMetal::limit_get(Limit p_limit) {
 uint64_t RenderingDeviceDriverMetal::api_trait_get(ApiTrait p_trait) {
 	switch (p_trait) {
 		case API_TRAIT_HONORS_PIPELINE_BARRIERS:
-			return sync_mode == Barriers;
+			return sync_mode == BARRIERS;
 		case API_TRAIT_BUFFER_CLEARS_WITH_COPY_ENGINE:
 			return true;
 		case API_TRAIT_TEXTURE_CLEARS_WITH_COPY_ENGINE:
@@ -2967,37 +2967,37 @@ static MetalDeviceProfile device_profile_from_properties(MetalDeviceProperties *
 	res.features = {
 		.msl_version = p_device_properties->features.msl_target_version,
 		.use_argument_buffers = p_device_properties->features.argument_buffers_enabled(),
-		.simdPermute = p_device_properties->features.simdPermute,
+		.supports_simd_permute = p_device_properties->features.supports_simd_permute,
 	};
 
 	// highestFamily will only be set to an Apple GPU family
 	switch (p_device_properties->features.highestFamily) {
 		case MTL::GPUFamilyApple1:
-			res.gpu = DP::GPU::Apple1;
+			res.gpu = DP::GPU::APPLE1;
 			break;
 		case MTL::GPUFamilyApple2:
-			res.gpu = DP::GPU::Apple2;
+			res.gpu = DP::GPU::APPLE2;
 			break;
 		case MTL::GPUFamilyApple3:
-			res.gpu = DP::GPU::Apple3;
+			res.gpu = DP::GPU::APPLE3;
 			break;
 		case MTL::GPUFamilyApple4:
-			res.gpu = DP::GPU::Apple4;
+			res.gpu = DP::GPU::APPLE4;
 			break;
 		case MTL::GPUFamilyApple5:
-			res.gpu = DP::GPU::Apple5;
+			res.gpu = DP::GPU::APPLE5;
 			break;
 		case MTL::GPUFamilyApple6:
-			res.gpu = DP::GPU::Apple6;
+			res.gpu = DP::GPU::APPLE6;
 			break;
 		case MTL::GPUFamilyApple7:
-			res.gpu = DP::GPU::Apple7;
+			res.gpu = DP::GPU::APPLE7;
 			break;
 		case MTL::GPUFamilyApple8:
-			res.gpu = DP::GPU::Apple8;
+			res.gpu = DP::GPU::APPLE8;
 			break;
 		case MTL::GPUFamilyApple9:
-			res.gpu = DP::GPU::Apple9;
+			res.gpu = DP::GPU::APPLE9;
 			break;
 		default: {
 			// Programming error if the default case is hit.
@@ -3024,7 +3024,7 @@ Error RenderingDeviceDriverMetal::_initialize(uint32_t p_device_index, uint32_t 
 	// buffer from the allocator. Barriers mode implies heap suballocation:
 	// on Metal 3 it is the residency mechanism (useHeaps), and Metal 4 always
 	// runs barriers.
-	bool use_heaps = sync_mode == Barriers;
+	bool use_heaps = sync_mode == BARRIERS;
 	allocator = MetalAllocator::create(device, use_heaps);
 	if (use_heaps) {
 		print_verbose("Metal: heap suballocation enabled.");
@@ -3033,7 +3033,7 @@ Error RenderingDeviceDriverMetal::_initialize(uint32_t p_device_index, uint32_t 
 	device_properties = memnew(MetalDeviceProperties(device));
 	pixel_formats = memnew(PixelFormats(device, device_properties->features));
 	device_profile = device_profile_from_properties(device_properties);
-	resource_cache = std::make_unique<MDResourceCache>(device, *pixel_formats, device_properties->limits.maxPerStageBufferCount);
+	resource_cache = std::make_unique<MDResourceCache>(device, *pixel_formats, device_properties->limits.max_per_stage_buffer_count);
 	shader_container_format = memnew(RenderingShaderContainerFormatMetal(&device_profile));
 
 	_check_capabilities();
@@ -3046,9 +3046,9 @@ Error RenderingDeviceDriverMetal::_initialize(uint32_t p_device_index, uint32_t 
 	// Set the pipeline cache ID based on the Metal version.
 	pipeline_cache_id = "metal-driver-" + get_api_version();
 
-	if (device_properties->features.layeredRendering) {
+	if (device_properties->features.supports_layered_rendering) {
 		multiview_capabilities.is_supported = true;
-		multiview_capabilities.max_view_count = device_properties->limits.maxViewports;
+		multiview_capabilities.max_view_count = device_properties->limits.max_viewports;
 		// NOTE: I'm not sure what the limit is as I don't see it referenced anywhere
 		multiview_capabilities.max_instance_count = UINT32_MAX;
 
@@ -3062,7 +3062,7 @@ Error RenderingDeviceDriverMetal::_initialize(uint32_t p_device_index, uint32_t 
 	// The Metal renderer requires Apple4 family. This is 2017 era A11 chips and newer.
 	if (device_properties->features.highestFamily < MTL::GPUFamilyApple4) {
 		String error_string = vformat("Your Apple GPU does not support the following features, which are required to use Metal-based renderers in Godot:\n\n");
-		if (!device_properties->features.imageCubeArray) {
+		if (!device_properties->features.supports_image_cube_array) {
 			error_string += "- No support for image cube arrays.\n";
 		}
 

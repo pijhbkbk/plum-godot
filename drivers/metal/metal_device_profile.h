@@ -95,35 +95,35 @@ struct MetalDeviceProfile {
 	 * NOTE: These values match Apple's MTLGPUFamily
 	 */
 	enum class GPU : uint32_t {
-		Apple1 = 1001,
-		Apple2 = 1002,
-		Apple3 = 1003,
-		Apple4 = 1004,
-		Apple5 = 1005,
-		Apple6 = 1006,
-		Apple7 = 1007,
-		Apple8 = 1008,
-		Apple9 = 1009,
+		APPLE1 = 1001,
+		APPLE2 = 1002,
+		APPLE3 = 1003,
+		APPLE4 = 1004,
+		APPLE5 = 1005,
+		APPLE6 = 1006,
+		APPLE7 = 1007,
+		APPLE8 = 1008,
+		APPLE9 = 1009,
 	};
 
 	enum class ArgumentBuffersTier : uint32_t {
-		Tier1 = 0,
-		Tier2 = 1,
+		TIER1 = 0,
+		TIER2 = 1,
 	};
 
 	struct Features {
 		uint32_t msl_version = 0;
 		bool use_argument_buffers = false;
-		bool simdPermute = false;
+		bool supports_simd_permute = false;
 	};
 
 	Platform platform = Platform::macOS;
-	GPU gpu = GPU::Apple4;
+	GPU gpu = GPU::APPLE4;
 	MinOsVersion min_os_version;
 	Features features;
 
 	struct MinimumRequirements {
-		GPU gpu = GPU::Apple1;
+		GPU gpu = GPU::APPLE1;
 		uint32_t msl_version = 0;
 
 		bool operator>(const MinimumRequirements &p_other) const {

@@ -70,7 +70,7 @@ class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) RenderingDeviceDriverMet
 public:
 	enum SyncMode {
 		HazardTracking = 0,
-		Barriers,
+		BARRIERS,
 	};
 
 #pragma mark - Generic
@@ -161,7 +161,7 @@ protected:
 	NS::SharedPtr<MTL::ResidencySet> main_residency_set;
 	GODOT_CLANG_WARNING_POP
 
-	SyncMode sync_mode = Barriers;
+	SyncMode sync_mode = BARRIERS;
 	// Shared by the command buffers of the graphics family, which record in order.
 	// Created only when sync_mode uses fences.
 	MDLevelFences main_level_fences;
@@ -571,7 +571,7 @@ public:
 	const MetalDeviceProperties &get_device_properties() const { return *device_properties; }
 
 	_FORCE_INLINE_ uint32_t get_metal_buffer_index_for_vertex_attribute_binding(uint32_t p_binding) {
-		return (device_properties->limits.maxPerStageBufferCount - 1) - p_binding;
+		return (device_properties->limits.max_per_stage_buffer_count - 1) - p_binding;
 	}
 
 	size_t get_texel_buffer_alignment_for_format(RDD::DataFormat p_format) const;

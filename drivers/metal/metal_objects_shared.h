@@ -52,11 +52,11 @@ using RDC = RenderingDeviceCommons;
 
 enum ShaderStageUsage : uint32_t {
 	None = 0,
-	Vertex = RDD::SHADER_STAGE_VERTEX_BIT,
-	Fragment = RDD::SHADER_STAGE_FRAGMENT_BIT,
-	TesselationControl = RDD::SHADER_STAGE_TESSELATION_CONTROL_BIT,
-	TesselationEvaluation = RDD::SHADER_STAGE_TESSELATION_EVALUATION_BIT,
-	Compute = RDD::SHADER_STAGE_COMPUTE_BIT,
+	VERTEX = RDD::SHADER_STAGE_VERTEX_BIT,
+	FRAGMENT = RDD::SHADER_STAGE_FRAGMENT_BIT,
+	TESSELLATION_CONTROL = RDD::SHADER_STAGE_TESSELATION_CONTROL_BIT,
+	TESSELLATION_EVALUATION = RDD::SHADER_STAGE_TESSELATION_EVALUATION_BIT,
+	COMPUTE = RDD::SHADER_STAGE_COMPUTE_BIT,
 };
 
 _FORCE_INLINE_ ShaderStageUsage &operator|=(ShaderStageUsage &p_a, int p_b) {
@@ -433,10 +433,10 @@ private:
 public:
 	MTL::PixelFormat format = MTL::PixelFormatInvalid;
 	MDAttachmentType type = MDAttachmentType::None;
-	MTL::LoadAction loadAction = MTL::LoadActionDontCare;
-	MTL::StoreAction storeAction = MTL::StoreActionDontCare;
-	MTL::LoadAction stencilLoadAction = MTL::LoadActionDontCare;
-	MTL::StoreAction stencilStoreAction = MTL::StoreActionDontCare;
+	MTL::LoadAction load_action = MTL::LoadActionDontCare;
+	MTL::StoreAction store_action = MTL::StoreActionDontCare;
+	MTL::LoadAction stencil_load_action = MTL::LoadActionDontCare;
+	MTL::StoreAction stencil_store_action = MTL::StoreActionDontCare;
 	uint32_t samples = 1;
 
 	/*!
@@ -444,7 +444,7 @@ public:
 	 * @param p_subpass
 	 * @return
 	 */
-	_FORCE_INLINE_ bool isFirstUseOf(const MDSubpass &p_subpass) const {
+	_FORCE_INLINE_ bool is_first_use_of(const MDSubpass &p_subpass) const {
 		return p_subpass.subpass_index == firstUseSubpassIndex;
 	}
 
@@ -453,13 +453,13 @@ public:
 	 * @param p_subpass
 	 * @return
 	 */
-	_FORCE_INLINE_ bool isLastUseOf(const MDSubpass &p_subpass) const {
+	_FORCE_INLINE_ bool is_last_use_of(const MDSubpass &p_subpass) const {
 		return p_subpass.subpass_index == lastUseSubpassIndex;
 	}
 
 	void linkToSubpass(const MDRenderPass &p_pass);
 
-	MTL::StoreAction getMTLStoreAction(const MDSubpass &p_subpass,
+	MTL::StoreAction get_metal_store_action(const MDSubpass &p_subpass,
 			bool p_is_rendering_entire_area,
 			bool p_has_resolve,
 			bool p_can_resolve,
@@ -475,10 +475,10 @@ public:
 		p_desc->setTexture(p_attachment);
 
 		MTL::LoadAction load;
-		if (!p_is_rendering_entire_area || !isFirstUseOf(p_subpass)) {
+		if (!p_is_rendering_entire_area || !is_first_use_of(p_subpass)) {
 			load = MTL::LoadActionLoad;
 		} else {
-			load = p_is_stencil ? (MTL::LoadAction)stencilLoadAction : (MTL::LoadAction)loadAction;
+			load = p_is_stencil ? (MTL::LoadAction)stencil_load_action : (MTL::LoadAction)load_action;
 		}
 
 		p_desc->setLoadAction(load);
@@ -489,7 +489,7 @@ public:
 		if (is_stencil_format && !p_is_stencil && !is_depth_format) {
 			p_desc->setStoreAction(MTL::StoreActionDontCare);
 		} else {
-			p_desc->setStoreAction(getMTLStoreAction(p_subpass, p_is_rendering_entire_area, p_has_resolve, p_can_resolve, p_is_stencil));
+			p_desc->setStoreAction(get_metal_store_action(p_subpass, p_is_rendering_entire_area, p_has_resolve, p_can_resolve, p_is_stencil));
 		}
 
 		return load == MTL::LoadActionClear;
@@ -513,16 +513,16 @@ public:
 
 #pragma mark - Command Buffer Helpers
 
-_FORCE_INLINE_ static MTL::Size MTLSizeFromVector3i(Vector3i p_size) {
+_FORCE_INLINE_ static MTL::Size metal_size_from_vector3i(Vector3i p_size) {
 	return MTL::Size{ (NS::UInteger)p_size.x, (NS::UInteger)p_size.y, (NS::UInteger)p_size.z };
 }
 
-_FORCE_INLINE_ static MTL::Origin MTLOriginFromVector3i(Vector3i p_origin) {
+_FORCE_INLINE_ static MTL::Origin metal_origin_from_vector3i(Vector3i p_origin) {
 	return MTL::Origin{ (NS::UInteger)p_origin.x, (NS::UInteger)p_origin.y, (NS::UInteger)p_origin.z };
 }
 
 // Clamps the size so that the sum of the origin and size do not exceed the maximum size.
-_FORCE_INLINE_ static MTL::Size clampMTLSize(MTL::Size p_size, MTL::Origin p_origin, MTL::Size p_max_size) {
+_FORCE_INLINE_ static MTL::Size clamp_metal_size(MTL::Size p_size, MTL::Origin p_origin, MTL::Size p_max_size) {
 	MTL::Size clamped;
 	clamped.width = MIN(p_size.width, p_max_size.width - p_origin.x);
 	clamped.height = MIN(p_size.height, p_max_size.height - p_origin.y);
@@ -531,7 +531,7 @@ _FORCE_INLINE_ static MTL::Size clampMTLSize(MTL::Size p_size, MTL::Origin p_ori
 }
 
 API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0))
-_FORCE_INLINE_ static bool isArrayTexture(MTL::TextureType p_type) {
+_FORCE_INLINE_ static bool is_array_texture(MTL::TextureType p_type) {
 	return (p_type == MTL::TextureType3D ||
 			p_type == MTL::TextureType2DArray ||
 			p_type == MTL::TextureType2DMultisampleArray ||
@@ -796,13 +796,13 @@ public:
 struct API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0), visionos(2.0)) UniformInfo {
 	uint32_t binding;
 	BitField<RDD::ShaderStage> active_stages;
-	MTL::DataType dataType = MTL::DataTypeNone;
+	MTL::DataType data_type = MTL::DataTypeNone;
 	MTL::BindingAccess access = MTL::BindingAccessReadOnly;
 	MTL::ResourceUsage usage = 0;
-	MTL::TextureType textureType = MTL::TextureType2D;
-	uint32_t imageFormat = 0;
-	uint32_t arrayLength = 0;
-	bool isMultisampled = false;
+	MTL::TextureType texture_type = MTL::TextureType2D;
+	uint32_t image_format = 0;
+	uint32_t array_length = 0;
+	bool is_multisampled = false;
 
 	struct Indexes {
 		uint32_t buffer = UINT32_MAX;
@@ -981,17 +981,17 @@ public:
 #pragma mark - Uniform Set
 
 enum StageResourceUsage : uint32_t {
-	ResourceUnused = 0,
-	VertexRead = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_VERTEX * 2),
-	VertexWrite = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_VERTEX * 2),
-	FragmentRead = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_FRAGMENT * 2),
-	FragmentWrite = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_FRAGMENT * 2),
-	TesselationControlRead = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_TESSELATION_CONTROL * 2),
-	TesselationControlWrite = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_TESSELATION_CONTROL * 2),
-	TesselationEvaluationRead = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_TESSELATION_EVALUATION * 2),
-	TesselationEvaluationWrite = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_TESSELATION_EVALUATION * 2),
-	ComputeRead = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_COMPUTE * 2),
-	ComputeWrite = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_COMPUTE * 2),
+	RESOURCE_UNUSED = 0,
+	VERTEX_READ = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_VERTEX * 2),
+	VERTEX_WRITE = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_VERTEX * 2),
+	FRAGMENT_READ = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_FRAGMENT * 2),
+	FRAGMENT_WRITE = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_FRAGMENT * 2),
+	TESSELLATION_CONTROL_READ = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_TESSELATION_CONTROL * 2),
+	TESSELLATION_CONTROL_WRITE = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_TESSELATION_CONTROL * 2),
+	TESSELLATION_EVALUATION_READ = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_TESSELATION_EVALUATION * 2),
+	TESSELLATION_EVALUATION_WRITE = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_TESSELATION_EVALUATION * 2),
+	COMPUTE_READ = (MTL::ResourceUsageRead << RDD::SHADER_STAGE_COMPUTE * 2),
+	COMPUTE_WRITE = (MTL::ResourceUsageWrite << RDD::SHADER_STAGE_COMPUTE * 2),
 };
 
 typedef LocalVector<MTL::Resource *> ResourceVector;
@@ -1038,7 +1038,7 @@ public:
 class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0), visionos(2.0)) MDRenderPipeline final : public MDPipeline {
 public:
 	NS::SharedPtr<MTL::RenderPipelineState> state;
-	SampleCount sample_count = SampleCount1;
+	SampleCount sample_count = SAMPLE_COUNT1;
 
 	struct RasterState {
 		MTL::DepthStencilState *depth_stencil = nullptr;

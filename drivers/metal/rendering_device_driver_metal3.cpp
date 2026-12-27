@@ -88,7 +88,7 @@ Error RenderingDeviceDriverMetal::_create_device() {
 }
 
 void RenderingDeviceDriverMetal::_resolve_sync_mode() {
-	if (sync_mode == Barriers) {
+	if (sync_mode == BARRIERS) {
 		print_verbose("Metal 3: Barrier synchronization enabled.");
 		base_hazard_tracking = MTL::ResourceHazardTrackingModeUntracked;
 		// Apple GPUs only sample counters at stage boundaries, which is all the
