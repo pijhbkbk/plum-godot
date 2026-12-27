@@ -372,7 +372,7 @@ private:
 	void _thumbnail_size_changed(float p_value);
 	void _thumbnail_size_timeout();
 
-	void _search(EditorFileSystemDirectory *p_path, List<FileInfo> *p_matches, int p_max_items);
+	void _search(EditorFileSystemDirectory *p_path, List<FileInfo> *r_matches, int p_max_items);
 
 	void _set_current_path_line_edit_text(const String &p_path);
 

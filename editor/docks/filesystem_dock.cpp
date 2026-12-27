@@ -991,13 +991,13 @@ bool FileSystemDock::_is_file_type_disabled_by_feature_profile(const StringName 
 	return false;
 }
 
-void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *p_matches, int p_max_items) {
-	if (p_matches->size() > p_max_items) {
+void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *r_matches, int p_max_items) {
+	if (r_matches->size() > p_max_items) {
 		return;
 	}
 
 	for (int i = 0; i < p_path->get_subdir_count(); i++) {
-		_search(p_path->get_subdir(i), p_matches, p_max_items);
+		_search(p_path->get_subdir(i), r_matches, p_max_items);
 	}
 
 	for (int i = 0; i < p_path->get_file_count(); i++) {
@@ -1016,8 +1016,8 @@ void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *
 				continue;
 			}
 
-			p_matches->push_back(file_info);
-			if (p_matches->size() > p_max_items) {
+			r_matches->push_back(file_info);
+			if (r_matches->size() > p_max_items) {
 				return;
 			}
 		}
