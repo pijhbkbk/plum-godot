@@ -38,6 +38,6 @@ typedef NSObject<UIApplicationDelegate, UIWindowSceneDelegate> GDTAppDelegateSer
 
 @property(class, readonly, strong) NSArray<GDTAppDelegateServiceProtocol *> *services;
 
-+ (void)addService:(GDTAppDelegateServiceProtocol *)service;
++ (void)addService:(GDTAppDelegateServiceProtocol *)p_service;
 
 @end

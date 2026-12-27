@@ -353,9 +353,9 @@ Error OS_AppleEmbedded::close_dynamic_library(void *p_library_handle) {
 
 Error OS_AppleEmbedded::get_dynamic_library_symbol_handle(void *p_library_handle, const String &p_name, void *&p_symbol_handle, bool p_optional) {
 	if (p_library_handle == RTLD_SELF) {
-		void **ptr = OS_AppleEmbedded::dynamic_symbol_lookup_table.getptr(p_name);
-		if (ptr) {
-			p_symbol_handle = *ptr;
+		void **symbol_entry = OS_AppleEmbedded::dynamic_symbol_lookup_table.getptr(p_name);
+		if (symbol_entry) {
+			p_symbol_handle = *symbol_entry;
 			return OK;
 		}
 	}
@@ -779,11 +779,11 @@ bool OS_AppleEmbedded::_check_internal_feature_support(const String &p_feature) 
 
 Error OS_AppleEmbedded::setup_remote_filesystem(const String &p_server_host, int p_port, const String &p_password, String &r_project_path) {
 	r_project_path = OS::get_user_data_dir();
-	Error err = OS_Unix::setup_remote_filesystem(p_server_host, p_port, p_password, r_project_path);
-	if (err == OK) {
+	Error error = OS_Unix::setup_remote_filesystem(p_server_host, p_port, p_password, r_project_path);
+	if (error == OK) {
 		remote_fs_dir = r_project_path;
 	}
-	return err;
+	return error;
 }
 
 void OS_AppleEmbedded::audio_driver_start() {

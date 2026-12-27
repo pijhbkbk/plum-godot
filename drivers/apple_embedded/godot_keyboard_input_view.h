@@ -34,6 +34,6 @@
 
 @interface GDTKeyboardInputView : UITextView
 
-- (BOOL)becomeFirstResponderWithString:(NSString *)existingString cursorStart:(NSInteger)start cursorEnd:(NSInteger)end;
+- (BOOL)becomeFirstResponderWithString:(NSString *)p_existing_text cursorStart:(NSInteger)p_cursor_start cursorEnd:(NSInteger)p_cursor_end;
 
 @end

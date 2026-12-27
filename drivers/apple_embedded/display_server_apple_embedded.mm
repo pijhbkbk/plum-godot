@@ -506,9 +506,9 @@ void DisplayServerAppleEmbedded::set_system_theme_change_callback(const Callable
 
 void DisplayServerAppleEmbedded::emit_system_theme_changed() {
 	if (system_theme_changed.is_valid()) {
-		Variant ret;
+		Variant callback_result;
 		Callable::CallError ce;
-		system_theme_changed.callp(nullptr, 0, ret, ce);
+		system_theme_changed.callp(nullptr, 0, callback_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute system theme changed callback: %s.", Variant::get_callable_error_text(system_theme_changed, nullptr, 0, ce)));
 		}
@@ -655,8 +655,8 @@ void DisplayServerAppleEmbedded::window_set_size(const Size2i p_size, DisplaySer
 }
 
 Size2i DisplayServerAppleEmbedded::window_get_size(DisplayServerEnums::WindowID p_window) const {
-	CGRect viewBounds = GDTAppDelegateService.viewController.view.bounds;
-	return Size2i(viewBounds.size.width, viewBounds.size.height) * screen_get_max_scale();
+	CGRect view_bounds_points = GDTAppDelegateService.viewController.view.bounds;
+	return Size2i(view_bounds_points.size.width, view_bounds_points.size.height) * screen_get_max_scale();
 }
 
 Size2i DisplayServerAppleEmbedded::window_get_size_with_decorations(DisplayServerEnums::WindowID p_window) const {
@@ -809,8 +809,8 @@ void DisplayServerAppleEmbedded::virtual_keyboard_hide() {
 	[GDTAppDelegateService.viewController.keyboardView resignFirstResponder];
 }
 
-void DisplayServerAppleEmbedded::virtual_keyboard_set_height(int height) {
-	virtual_keyboard_height = height * screen_get_max_scale();
+void DisplayServerAppleEmbedded::virtual_keyboard_set_height(int p_height_points) {
+	virtual_keyboard_height = p_height_points * screen_get_max_scale();
 }
 
 int DisplayServerAppleEmbedded::virtual_keyboard_get_height() const {
@@ -843,8 +843,8 @@ bool DisplayServerAppleEmbedded::screen_is_kept_on() const {
 	return [UIApplication sharedApplication].idleTimerDisabled;
 }
 
-void DisplayServerAppleEmbedded::resize_window(CGSize viewSize) {
-	Size2i size = Size2i(viewSize.width, viewSize.height) * screen_get_max_scale();
+void DisplayServerAppleEmbedded::resize_window(CGSize p_view_size_points) {
+	Size2i size = Size2i(p_view_size_points.width, p_view_size_points.height) * screen_get_max_scale();
 
 #if defined(RD_ENABLED)
 	if (rendering_context) {
@@ -877,7 +877,7 @@ DisplayServerEnums::VSyncMode DisplayServerAppleEmbedded::window_get_vsync_mode(
 
 // MARK: - HDR / EDR
 
-void DisplayServerAppleEmbedded::_update_hdr_output(bool edr_headroom_changed) {
+void DisplayServerAppleEmbedded::_update_hdr_output(bool p_edr_headroom_changed) {
 #ifdef RD_ENABLED
 	if (!rendering_context) {
 		return;
@@ -896,7 +896,7 @@ void DisplayServerAppleEmbedded::_update_hdr_output(bool edr_headroom_changed) {
 	float max_luminance = _screen_potential_edr_headroom() * hardware_reference_luminance_nits;
 	rendering_context->window_set_hdr_output_max_luminance(DisplayServerEnums::MAIN_WINDOW_ID, max_luminance);
 
-	if (hdr_state_changed || edr_headroom_changed) {
+	if (hdr_state_changed || p_edr_headroom_changed) {
 		send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
 	}
 #endif

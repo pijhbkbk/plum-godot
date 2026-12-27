@@ -70,7 +70,7 @@ static const float earth_gravity = 9.80665;
 @implementation GDTView
 
 // Implemented in subclasses
-- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)driverName {
+- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)p_driver_name {
 	return nil;
 }
 
@@ -291,8 +291,8 @@ static const float earth_gravity = 9.80665;
 	}
 }
 
-- (void)setPreferredFrameRate:(float)preferredFrameRate {
-	_preferredFrameRate = preferredFrameRate;
+- (void)setPreferredFrameRate:(float)p_preferred_frame_rate {
+	_preferredFrameRate = p_preferred_frame_rate;
 
 	if (self.canRender) {
 		[self stopRendering];

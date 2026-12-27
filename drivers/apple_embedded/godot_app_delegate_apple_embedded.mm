@@ -46,11 +46,11 @@ static NSMutableArray<GDTAppDelegateServiceProtocol *> *services = nil;
 	// Add the specific GDTAppDelegateService subclass in each inheriting platform
 }
 
-+ (void)addService:(GDTAppDelegateServiceProtocol *)service {
-	if (!services || !service) {
++ (void)addService:(GDTAppDelegateServiceProtocol *)p_service {
+	if (!services || !p_service) {
 		return;
 	}
-	[services addObject:service];
+	[services addObject:p_service];
 }
 
 // UIApplicationDelegate documentation can be found here: https://developer.apple.com/documentation/uikit/uiapplicationdelegate

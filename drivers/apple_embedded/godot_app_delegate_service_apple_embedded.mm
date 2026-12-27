@@ -97,7 +97,7 @@ static __weak GDTViewController *_viewController = nil;
 				   name:AVAudioSessionInterruptionNotification
 				 object:[AVAudioSession sharedInstance]];
 
-	int sessionCategorySetting = GLOBAL_GET("audio/general/ios/session_category");
+	int session_category_setting = GLOBAL_GET("audio/general/ios/session_category");
 
 	// Initialize with default Ambient category.
 	AVAudioSessionCategory category = AVAudioSessionCategoryAmbient;
@@ -107,18 +107,18 @@ static __weak GDTViewController *_viewController = nil;
 		options |= AVAudioSessionCategoryOptionMixWithOthers;
 	}
 
-	if (sessionCategorySetting == SESSION_CATEGORY_MULTI_ROUTE) {
+	if (session_category_setting == SESSION_CATEGORY_MULTI_ROUTE) {
 		category = AVAudioSessionCategoryMultiRoute;
-	} else if (sessionCategorySetting == SESSION_CATEGORY_PLAY_AND_RECORD) {
+	} else if (session_category_setting == SESSION_CATEGORY_PLAY_AND_RECORD) {
 		category = AVAudioSessionCategoryPlayAndRecord;
 		options |= AVAudioSessionCategoryOptionDefaultToSpeaker;
 		options |= AVAudioSessionCategoryOptionAllowBluetoothA2DP;
 		options |= AVAudioSessionCategoryOptionAllowAirPlay;
-	} else if (sessionCategorySetting == SESSION_CATEGORY_PLAYBACK) {
+	} else if (session_category_setting == SESSION_CATEGORY_PLAYBACK) {
 		category = AVAudioSessionCategoryPlayback;
-	} else if (sessionCategorySetting == SESSION_CATEGORY_RECORD) {
+	} else if (session_category_setting == SESSION_CATEGORY_RECORD) {
 		category = AVAudioSessionCategoryRecord;
-	} else if (sessionCategorySetting == SESSION_CATEGORY_SOLO_AMBIENT) {
+	} else if (session_category_setting == SESSION_CATEGORY_SOLO_AMBIENT) {
 		category = AVAudioSessionCategorySoloAmbient;
 	}
 

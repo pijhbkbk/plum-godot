@@ -203,15 +203,15 @@
 - (void)displayLoadingOverlay {
 #if !defined(VISIONOS_ENABLED)
 	NSBundle *bundle = [NSBundle mainBundle];
-	NSString *storyboardName = @"Launch Screen";
+	NSString *storyboard_name = @"Launch Screen";
 
-	if ([bundle pathForResource:storyboardName ofType:@"storyboardc"] == nil) {
+	if ([bundle pathForResource:storyboard_name ofType:@"storyboardc"] == nil) {
 		return;
 	}
 
-	UIStoryboard *launchStoryboard = [UIStoryboard storyboardWithName:storyboardName bundle:bundle];
+	UIStoryboard *launch_storyboard = [UIStoryboard storyboardWithName:storyboard_name bundle:bundle];
 
-	UIViewController *controller = [launchStoryboard instantiateInitialViewController];
+	UIViewController *controller = [launch_storyboard instantiateInitialViewController];
 	self.godotLoadingOverlay = controller.view;
 	self.godotLoadingOverlay.frame = self.view.bounds;
 	self.godotLoadingOverlay.autoresizingMask = UIViewAutoresizingFlexibleHeight | UIViewAutoresizingFlexibleWidth;

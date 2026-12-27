@@ -62,7 +62,7 @@ class String;
 - (void)godot_commonInit;
 
 // Implemented in subclasses
-- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)driverName;
+- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)p_driver_name;
 
 - (void)startRendering;
 - (void)stopRendering;

@@ -84,23 +84,23 @@
 	return YES;
 }
 
-- (BOOL)becomeFirstResponderWithString:(NSString *)existingString cursorStart:(NSInteger)start cursorEnd:(NSInteger)end {
-	self.text = existingString;
-	self.previousText = existingString;
+- (BOOL)becomeFirstResponderWithString:(NSString *)p_existing_text cursorStart:(NSInteger)p_cursor_start cursorEnd:(NSInteger)p_cursor_end {
+	self.text = p_existing_text;
+	self.previousText = p_existing_text;
 
-	NSInteger safeStartIndex = MAX(start, 0);
+	NSInteger nonnegative_start = MAX(p_cursor_start, 0);
 
-	NSRange textRange;
+	NSRange selection_range;
 
 	// Either a simple cursor or a selection.
-	if (end > 0) {
-		textRange = NSMakeRange(safeStartIndex, end - start);
+	if (p_cursor_end > 0) {
+		selection_range = NSMakeRange(nonnegative_start, p_cursor_end - p_cursor_start);
 	} else {
-		textRange = NSMakeRange(safeStartIndex, 0);
+		selection_range = NSMakeRange(nonnegative_start, 0);
 	}
 
-	self.selectedRange = textRange;
-	self.previousSelectedRange = textRange;
+	self.selectedRange = selection_range;
+	self.previousSelectedRange = selection_range;
 
 	return [self becomeFirstResponder];
 }
@@ -147,51 +147,51 @@
 		return;
 	}
 
-	NSString *substringToDelete = nil;
+	NSString *substring_to_delete = nil;
 	if (self.previousSelectedRange.length == 0) {
 		// Get previous text to delete.
-		substringToDelete = [self.previousText substringToIndex:self.previousSelectedRange.location];
+		substring_to_delete = [self.previousText substringToIndex:self.previousSelectedRange.location];
 	} else {
 		// If text was previously selected we are sending only one `backspace`. It will remove all text from text input.
 		[self deleteText:1];
 	}
 
-	NSString *substringToEnter = nil;
+	NSString *substring_to_enter = nil;
 	if (self.selectedRange.length == 0) {
 		// If previous cursor had a selection we have to calculate an inserted text.
 		if (self.previousSelectedRange.length != 0) {
-			NSInteger rangeEnd = self.selectedRange.location + self.selectedRange.length;
-			NSInteger rangeStart = MIN(self.previousSelectedRange.location, self.selectedRange.location);
-			NSInteger rangeLength = MAX(0, rangeEnd - rangeStart);
+			NSInteger range_end_exclusive = self.selectedRange.location + self.selectedRange.length;
+			NSInteger range_start = MIN(self.previousSelectedRange.location, self.selectedRange.location);
+			NSInteger range_length = MAX(0, range_end_exclusive - range_start);
 
-			NSRange calculatedRange;
+			NSRange replacement_range;
 
-			if (rangeLength >= 0) {
-				calculatedRange = NSMakeRange(rangeStart, rangeLength);
+			if (range_length >= 0) {
+				replacement_range = NSMakeRange(range_start, range_length);
 			} else {
-				calculatedRange = NSMakeRange(rangeStart, 0);
+				replacement_range = NSMakeRange(range_start, 0);
 			}
 
-			substringToEnter = [self.text substringWithRange:calculatedRange];
+			substring_to_enter = [self.text substringWithRange:replacement_range];
 		} else {
-			substringToEnter = [self.text substringToIndex:self.selectedRange.location];
+			substring_to_enter = [self.text substringToIndex:self.selectedRange.location];
 		}
 	} else {
-		substringToEnter = [self.text substringWithRange:self.selectedRange];
+		substring_to_enter = [self.text substringWithRange:self.selectedRange];
 	}
 
 	NSInteger skip = 0;
-	if (substringToDelete != nil) {
-		for (NSUInteger i = 0; i < MIN([substringToDelete length], [substringToEnter length]); i++) {
-			if ([substringToDelete characterAtIndex:i] == [substringToEnter characterAtIndex:i]) {
+	if (substring_to_delete != nil) {
+		for (NSUInteger i = 0; i < MIN([substring_to_delete length], [substring_to_enter length]); i++) {
+			if ([substring_to_delete characterAtIndex:i] == [substring_to_enter characterAtIndex:i]) {
 				skip++;
 			} else {
 				break;
 			}
 		}
-		[self deleteText:[substringToDelete length] - skip]; // Delete changed part of previous text.
+		[self deleteText:[substring_to_delete length] - skip]; // Delete changed part of previous text.
 	}
-	[self enterText:[substringToEnter substringFromIndex:skip]]; // Enter changed part of new text.
+	[self enterText:[substring_to_enter substringFromIndex:skip]]; // Enter changed part of new text.
 
 	self.previousText = self.text;
 	self.previousSelectedRange = self.selectedRange;

@@ -90,7 +90,7 @@ class DisplayServerAppleEmbedded : public DisplayServer {
 	void initialize_tts() const;
 
 	bool edr_requested = false;
-	void _update_hdr_output(bool edr_headroom_changed);
+	void _update_hdr_output(bool p_edr_headroom_changed);
 	float _calculate_current_reference_luminance() const;
 
 protected:
@@ -233,7 +233,7 @@ public:
 	virtual void virtual_keyboard_show(const String &p_existing_text, const Rect2 &p_screen_rect, DisplayServerEnums::VirtualKeyboardType p_type, int p_max_length, int p_cursor_start, int p_cursor_end) override;
 	virtual void virtual_keyboard_hide() override;
 
-	void virtual_keyboard_set_height(int height);
+	void virtual_keyboard_set_height(int p_height_points);
 	virtual int virtual_keyboard_get_height() const override;
 	virtual bool has_hardware_keyboard() const override;
 
@@ -261,7 +261,7 @@ public:
 
 	virtual float window_get_output_max_linear_value(DisplayServerEnums::WindowID p_window = DisplayServerEnums::MAIN_WINDOW_ID) const override;
 
-	void resize_window(CGSize size);
+	void resize_window(CGSize p_view_size_points);
 	virtual void swap_buffers() override {}
 
 	virtual void set_native_icon(const String &p_filename) override;

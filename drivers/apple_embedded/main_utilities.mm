@@ -36,18 +36,18 @@
 #include <cstdio>
 
 void change_to_launch_dir(char **p_args) {
-	size_t len = strlen(p_args[0]);
+	size_t path_byte_index = strlen(p_args[0]);
 
-	while (len--) {
-		if (p_args[0][len] == '/') {
+	while (path_byte_index--) {
+		if (p_args[0][path_byte_index] == '/') {
 			break;
 		}
 	}
 
-	if (len >= 0) {
+	if (path_byte_index >= 0) {
 		char path[512];
-		memcpy(path, p_args[0], len > sizeof(path) ? sizeof(path) : len);
-		path[len] = 0;
+		memcpy(path, p_args[0], path_byte_index > sizeof(path) ? sizeof(path) : path_byte_index);
+		path[path_byte_index] = 0;
 		chdir(path);
 	}
 }

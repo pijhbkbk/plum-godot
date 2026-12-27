@@ -202,10 +202,10 @@ String AppleEmbedded::get_model() const {
 String AppleEmbedded::get_rate_url(int p_app_id) const {
 	String app_url_path = "itms-apps://itunes.apple.com/app/idAPP_ID";
 
-	String ret = app_url_path.replace("APP_ID", String::num_int64(p_app_id));
+	String rate_url = app_url_path.replace("APP_ID", String::num_int64(p_app_id));
 
-	print_verbose(vformat("Returning rate url %s", ret));
-	return ret;
+	print_verbose(vformat("Returning rate url %s", rate_url));
+	return rate_url;
 }
 
 AppleEmbedded::AppleEmbedded() {}
