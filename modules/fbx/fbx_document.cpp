@@ -260,7 +260,7 @@ static void _thread_pool_wait_fn(void *p_user_data, ufbx_thread_pool_context p_c
 	pool->pool->wait_for_group_task_completion(pool->groups[p_group].task_id);
 }
 
-String FBXDocument::_gen_unique_name(HashSet<String> &unique_names, const String &p_name) {
+String FBXDocument::_gen_unique_name(HashSet<String> &r_unique_names, const String &p_name) {
 	const String s_name = p_name.validate_node_name();
 
 	String u_name;
@@ -271,13 +271,13 @@ String FBXDocument::_gen_unique_name(HashSet<String> &unique_names, const String
 		if (index > 1) {
 			u_name += itos(index);
 		}
-		if (!unique_names.has(u_name)) {
+		if (!r_unique_names.has(u_name)) {
 			break;
 		}
 		index++;
 	}
 
-	unique_names.insert(u_name);
+	r_unique_names.insert(u_name);
 
 	return u_name;
 }
@@ -2282,10 +2282,10 @@ Error FBXDocument::append_from_file(const String &p_path, Ref<GLTFState> p_state
 	return OK;
 }
 
-void FBXDocument::_process_uv_set(PackedVector2Array &uv_array) {
-	int uv_size = uv_array.size();
+void FBXDocument::_process_uv_set(PackedVector2Array &r_uv_array) {
+	int uv_size = r_uv_array.size();
 	for (int uv_i = 0; uv_i < uv_size; uv_i++) {
-		Vector2 &uv = uv_array.write[uv_i];
+		Vector2 &uv = r_uv_array.write[uv_i];
 		uv.y = 1.0 - uv.y;
 	}
 }
