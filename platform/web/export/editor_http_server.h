@@ -58,7 +58,7 @@ private:
 	void _send_response();
 	void _poll();
 
-	static void _server_thread_poll(void *data);
+	static void _server_thread_poll(void *p_data);
 
 public:
 	EditorHTTPServer();
