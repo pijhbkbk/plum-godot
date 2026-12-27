@@ -59,27 +59,27 @@ MovieWriter *MovieWriter::find_writer_for_file(const String &p_file) {
 }
 
 uint32_t MovieWriter::get_audio_mix_rate() const {
-	uint32_t ret = 48000;
-	GDVIRTUAL_CALL(_get_audio_mix_rate, ret);
-	return ret;
+	uint32_t audio_mix_rate_hz = 48000;
+	GDVIRTUAL_CALL(_get_audio_mix_rate, audio_mix_rate_hz);
+	return audio_mix_rate_hz;
 }
 
 AuSE::SpeakerMode MovieWriter::get_audio_speaker_mode() const {
-	AuSE::SpeakerMode ret = AuSE::SPEAKER_MODE_STEREO;
-	GDVIRTUAL_CALL(_get_audio_speaker_mode, ret);
-	return ret;
+	AuSE::SpeakerMode speaker_mode = AuSE::SPEAKER_MODE_STEREO;
+	GDVIRTUAL_CALL(_get_audio_speaker_mode, speaker_mode);
+	return speaker_mode;
 }
 
 Error MovieWriter::write_begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path) {
-	Error ret = ERR_UNCONFIGURED;
-	GDVIRTUAL_CALL(_write_begin, p_movie_size, p_fps, p_base_path, ret);
-	return ret;
+	Error begin_error = ERR_UNCONFIGURED;
+	GDVIRTUAL_CALL(_write_begin, p_movie_size, p_fps, p_base_path, begin_error);
+	return begin_error;
 }
 
 Error MovieWriter::write_frame(const Ref<Image> &p_image, const int32_t *p_audio_data) {
-	Error ret = ERR_UNCONFIGURED;
-	GDVIRTUAL_CALL(_write_frame, p_image, p_audio_data, ret);
-	return ret;
+	Error frame_error = ERR_UNCONFIGURED;
+	GDVIRTUAL_CALL(_write_frame, p_image, p_audio_data, frame_error);
+	return frame_error;
 }
 
 void MovieWriter::write_end() {
@@ -87,9 +87,9 @@ void MovieWriter::write_end() {
 }
 
 bool MovieWriter::handles_file(const String &p_path) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_handles_file, p_path, ret);
-	return ret;
+	bool file_supported = false;
+	GDVIRTUAL_CALL(_handles_file, p_path, file_supported);
+	return file_supported;
 }
 
 void MovieWriter::get_supported_extensions(List<String> *r_extensions) const {

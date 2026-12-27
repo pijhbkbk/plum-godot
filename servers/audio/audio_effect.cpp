@@ -36,9 +36,9 @@ void AudioEffectInstance::process(const AudioFrame *p_src_frames, AudioFrame *p_
 	GDVIRTUAL_CALL(_process, p_src_frames, p_dst_frames, p_frame_count);
 }
 bool AudioEffectInstance::process_silence() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_process_silence, ret);
-	return ret;
+	bool should_process_silence = false;
+	GDVIRTUAL_CALL(_process_silence, should_process_silence);
+	return should_process_silence;
 }
 
 void AudioEffectInstance::_bind_methods() {
@@ -49,9 +49,9 @@ void AudioEffectInstance::_bind_methods() {
 ////
 
 Ref<AudioEffectInstance> AudioEffect::instantiate() {
-	Ref<AudioEffectInstance> ret;
-	GDVIRTUAL_CALL(_instantiate, ret);
-	return ret;
+	Ref<AudioEffectInstance> effect_instance;
+	GDVIRTUAL_CALL(_instantiate, effect_instance);
+	return effect_instance;
 }
 void AudioEffect::_bind_methods() {
 	GDVIRTUAL_BIND(_instantiate);

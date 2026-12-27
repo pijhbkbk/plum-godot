@@ -302,9 +302,9 @@ void CameraFeed::set_external(int p_width, int p_height) {
 }
 
 bool CameraFeed::activate_feed() {
-	bool ret = true;
-	GDVIRTUAL_CALL(_activate_feed, ret);
-	return ret;
+	bool activation_accepted = true;
+	GDVIRTUAL_CALL(_activate_feed, activation_accepted);
+	return activation_accepted;
 }
 
 void CameraFeed::deactivate_feed() {
@@ -312,15 +312,15 @@ void CameraFeed::deactivate_feed() {
 }
 
 bool CameraFeed::set_format(int p_index, const Dictionary &p_parameters) {
-	bool ret = false;
-	GDVIRTUAL_CALL(_set_format, p_index, p_parameters, ret);
-	return ret;
+	bool format_accepted = false;
+	GDVIRTUAL_CALL(_set_format, p_index, p_parameters, format_accepted);
+	return format_accepted;
 }
 
 Array CameraFeed::get_formats() const {
-	Array ret;
-	GDVIRTUAL_CALL(_get_formats, ret);
-	return ret;
+	Array available_formats;
+	GDVIRTUAL_CALL(_get_formats, available_formats);
+	return available_formats;
 }
 
 CameraFeed::FeedFormat CameraFeed::get_format() const {
