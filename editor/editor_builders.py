@@ -27,22 +27,22 @@ inline constexpr _DocDataClassPath _doc_data_class_paths[{len(paths) + 1}] = {{
 
 def register_exporters_builder(target, source, env):
     platforms = source[0].read()
-    exp_inc = "\n".join([f'#include "platform/{p}/export/export.h"' for p in platforms])
-    exp_reg = "\n\t".join([f"register_{p}_exporter();" for p in platforms])
-    exp_type = "\n\t".join([f"register_{p}_exporter_types();" for p in platforms])
+    exporter_includes = "\n".join([f'#include "platform/{p}/export/export.h"' for p in platforms])
+    exporter_registrations = "\n\t".join([f"register_{p}_exporter();" for p in platforms])
+    exporter_type_registrations = "\n\t".join([f"register_{p}_exporter_types();" for p in platforms])
     with methods.generated_wrapper(str(target[0])) as file:
         file.write(
             f"""\
 #include "register_exporters.h"
 
-{exp_inc}
+{exporter_includes}
 
 void register_exporters() {{
-	{exp_reg}
+	{exporter_registrations}
 }}
 
 void register_exporter_types() {{
-	{exp_type}
+	{exporter_type_registrations}
 }}
 """
         )
@@ -50,14 +50,14 @@ void register_exporter_types() {{
 
 def make_doc_header(target, source, env):
     buffer = b"".join([methods.get_buffer(src) for src in map(str, source)])
-    decomp_size = len(buffer)
+    uncompressed_size_bytes = len(buffer)
     buffer = methods.compress_buffer_zstd(buffer, env)
 
     with methods.generated_wrapper(str(target[0])) as file:
         file.write(f"""\
 inline constexpr const char *_doc_data_hash = "{hash(buffer)}";
 inline constexpr int _doc_data_compressed_size = {len(buffer)};
-inline constexpr int _doc_data_uncompressed_size = {decomp_size};
+inline constexpr int _doc_data_uncompressed_size = {uncompressed_size_bytes};
 inline constexpr const unsigned char _doc_data_compressed[] = {{
 	{methods.format_buffer(buffer, 1)}
 }};
@@ -70,10 +70,10 @@ def make_translations(target, source, env):
     category = os.path.basename(target_h).split("_")[0]
     sorted_paths = sorted([src.abspath for src in source], key=lambda path: os.path.splitext(os.path.basename(path))[0])
 
-    xl_names = []
+    translation_entries = []
 
     with methods.generated_wrapper(target_cpp) as file:
-        offset = 0
+        byte_offset = 0
         full_buffer = b""
         for path in sorted_paths:
             name = os.path.splitext(os.path.basename(path))[0]
@@ -83,16 +83,16 @@ def make_translations(target, source, env):
 
             full_buffer += buffer
 
-            xl_names.append([name, len(buffer), offset])
-            offset += len(buffer)
+            translation_entries.append([name, len(buffer), byte_offset])
+            byte_offset += len(buffer)
 
-        decomp_size = len(full_buffer)
+        uncompressed_size_bytes = len(full_buffer)
         full_buffer = methods.compress_buffer_zstd(full_buffer, env)
 
         file.write(f"""\
 #include "{target_h}"
 
-const unsigned int _{category}_decomp_size = {decomp_size};
+const unsigned int _{category}_decomp_size = {uncompressed_size_bytes};
 const unsigned int _{category}_comp_size = {len(full_buffer)};
 const unsigned char _{category}_translation_compressed[] = {{
 	{methods.format_buffer(full_buffer, 1)}
@@ -101,8 +101,8 @@ const unsigned char _{category}_translation_compressed[] = {{
 const EditorTranslationList _{category}_translations[] = {{
 """)
 
-        for x in xl_names:
-            file.write(f'\t{{ "{x[0]}", {x[1]}, {x[2]} }},\n')
+        for entry in translation_entries:
+            file.write(f'\t{{ "{entry[0]}", {entry[1]}, {entry[2]} }},\n')
 
         file.write("""\
 	{ nullptr, 0, 0 },
