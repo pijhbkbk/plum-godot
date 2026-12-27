@@ -44,8 +44,8 @@ elif not env["use_llvm"] and os.path.exists(env["mesa_libs"] + "-" + env["arch"]
 
 mesa_dir = (mesa_libs + "/godot-mesa").replace("\\", "/")
 mesa_gen_dir = (mesa_libs + "/godot-mesa/generated").replace("\\", "/")
-mesa_absdir = Dir(mesa_dir).abspath
-mesa_gen_absdir = Dir(mesa_dir + "/generated").abspath
+mesa_absolute_dir = Dir(mesa_dir).abspath
+mesa_generated_absolute_dir = Dir(mesa_dir + "/generated").abspath
 
 custom_build_steps = [
     [
@@ -80,15 +80,15 @@ for v in custom_build_steps:
     cmd = v[1]
     gen_filename = v[2]
 
-    in_dir = str(Path(mesa_absdir + "/" + subdir))
+    in_dir = str(Path(mesa_absolute_dir + "/" + subdir))
     out_full_path = mesa_dir + "/generated/" + subdir
     out_file_full_path = out_full_path + "/" + gen_filename
 
     if gen_filename.endswith(".h"):
         mesa_gen_include_paths += [out_full_path.replace("\\", "/")]
 
-mesa_private_inc_paths = [v[0] for v in os.walk(mesa_absdir)]
-mesa_private_inc_paths = [v.replace(mesa_absdir, mesa_dir) for v in mesa_private_inc_paths]
+mesa_private_inc_paths = [v[0] for v in os.walk(mesa_absolute_dir)]
+mesa_private_inc_paths = [v.replace(mesa_absolute_dir, mesa_dir) for v in mesa_private_inc_paths]
 mesa_private_inc_paths = [v.replace("\\", "/") for v in mesa_private_inc_paths]
 # Avoid build results depending on if generated files already exist.
 mesa_private_inc_paths = [v for v in mesa_private_inc_paths if not v.startswith(mesa_gen_dir)]
@@ -108,11 +108,11 @@ extra_defines = [
     "WINDOWS_NO_FUTEX",
 ]
 
-mesa_ver = Path(mesa_absdir + "/VERSION.info")
-if not mesa_ver.is_file():
-    mesa_ver = Path(mesa_absdir + "/VERSION")
+mesa_version_file = Path(mesa_absolute_dir + "/VERSION.info")
+if not mesa_version_file.is_file():
+    mesa_version_file = Path(mesa_absolute_dir + "/VERSION")
 
-match = re.match(r"([0-9]*).([0-9]*).([0-9]*)-?([0-9.+]*)", mesa_ver.read_text().strip())
+match = re.match(r"([0-9]*).([0-9]*).([0-9]*)-?([0-9.+]*)", mesa_version_file.read_text().strip())
 if (
     match is None
     or int(match.group(1)) != req_version_major
@@ -129,7 +129,7 @@ extra_defines += [
     "__STDC_CONSTANT_MACROS",
     "__STDC_FORMAT_MACROS",
     "__STDC_LIMIT_MACROS",
-    ("PACKAGE_VERSION", '\\"' + mesa_ver.read_text().strip() + '\\"'),
+    ("PACKAGE_VERSION", '\\"' + mesa_version_file.read_text().strip() + '\\"'),
     ("PACKAGE_BUGREPORT", '\\"https://gitlab.freedesktop.org/mesa/mesa/-/issues\\"'),
     "PIPE_SUBSYSTEM_WINDOWS_USER",
     ("_Static_assert", "static_assert"),

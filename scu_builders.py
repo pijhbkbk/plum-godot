@@ -54,12 +54,12 @@ def find_files_in_folder(folder, sub_folder, include_list, extension, sought_exc
         if file.endswith(".gen.cpp"):
             continue
 
-        li = '#include "' + folder + "/" + sub_folder_slashed + file + '"'
+        include_directive = '#include "' + folder + "/" + sub_folder_slashed + file + '"'
 
         if simple_name not in sought_exceptions:
-            include_list.append(li)
+            include_list.append(include_directive)
         else:
-            found_exceptions.append(li)
+            found_exceptions.append(include_directive)
 
     return include_list, found_exceptions
 
@@ -81,8 +81,8 @@ def write_output_file(file_count, include_list, start_line, end_line, output_fol
     for i in range(start_line, end_line):
         if i < len(include_list):
             line = include_list[i]
-            li = line + "\n"
-            file_text += li
+            include_line = line + "\n"
+            file_text += include_line
 
     index_suffix = ""
     if file_count > 0:
