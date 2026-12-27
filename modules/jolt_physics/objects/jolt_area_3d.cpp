@@ -183,8 +183,8 @@ void JoltArea3D::_report_event(Callable &p_callback, PS3DE::AreaBodyStatus p_sta
 	const Variant *args[5] = { &arg1, &arg2, &arg3, &arg4, &arg5 };
 
 	Callable::CallError ce;
-	Variant ret;
-	p_callback.callp(args, 5, ret, ce);
+	Variant call_result;
+	p_callback.callp(args, 5, call_result, ce);
 
 	if (unlikely(ce.error != Callable::CallError::CALL_OK)) {
 		if (ce.error == Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL) {

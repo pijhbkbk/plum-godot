@@ -1080,8 +1080,8 @@ void JoltBody3D::call_queries() {
 		const int argc = custom_integration_userdata.get_type() != Variant::NIL ? 2 : 1;
 
 		Callable::CallError ce;
-		Variant ret;
-		custom_integration_callback.callp(args, argc, ret, ce);
+		Variant callback_result;
+		custom_integration_callback.callp(args, argc, callback_result, ce);
 
 		if (unlikely(ce.error != Callable::CallError::CALL_OK)) {
 			if (ce.error == Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL) {
@@ -1099,8 +1099,8 @@ void JoltBody3D::call_queries() {
 		const Variant *args[1] = { &direct_state_variant };
 
 		Callable::CallError ce;
-		Variant ret;
-		state_sync_callback.callp(args, 1, ret, ce);
+		Variant callback_result;
+		state_sync_callback.callp(args, 1, callback_result, ce);
 
 		if (unlikely(ce.error != Callable::CallError::CALL_OK)) {
 			if (ce.error == Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL) {
