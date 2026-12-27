@@ -593,18 +593,18 @@ void NavMap3D::_update_rvo_simulation() {
 	}
 }
 
-void NavMap3D::compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **agent) {
-	(*(agent + p_index))->get_rvo_agent_2d()->computeNeighbors(&rvo_simulation_2d);
-	(*(agent + p_index))->get_rvo_agent_2d()->computeNewVelocity(&rvo_simulation_2d);
-	(*(agent + p_index))->get_rvo_agent_2d()->update(&rvo_simulation_2d);
-	(*(agent + p_index))->update();
+void NavMap3D::compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **p_agent) {
+	(*(p_agent + p_index))->get_rvo_agent_2d()->computeNeighbors(&rvo_simulation_2d);
+	(*(p_agent + p_index))->get_rvo_agent_2d()->computeNewVelocity(&rvo_simulation_2d);
+	(*(p_agent + p_index))->get_rvo_agent_2d()->update(&rvo_simulation_2d);
+	(*(p_agent + p_index))->update();
 }
 
-void NavMap3D::compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **agent) {
-	(*(agent + p_index))->get_rvo_agent_3d()->computeNeighbors(&rvo_simulation_3d);
-	(*(agent + p_index))->get_rvo_agent_3d()->computeNewVelocity(&rvo_simulation_3d);
-	(*(agent + p_index))->get_rvo_agent_3d()->update(&rvo_simulation_3d);
-	(*(agent + p_index))->update();
+void NavMap3D::compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **p_agent) {
+	(*(p_agent + p_index))->get_rvo_agent_3d()->computeNeighbors(&rvo_simulation_3d);
+	(*(p_agent + p_index))->get_rvo_agent_3d()->computeNewVelocity(&rvo_simulation_3d);
+	(*(p_agent + p_index))->get_rvo_agent_3d()->update(&rvo_simulation_3d);
+	(*(p_agent + p_index))->update();
 }
 
 void NavMap3D::step(double p_delta_time) {

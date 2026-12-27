@@ -276,10 +276,10 @@ private:
 	void _sync_dirty_avoidance_update_requests();
 	void _sync_async_tasks();
 
-	void compute_single_step(uint32_t p_index, NavAgent3D **agent);
+	void compute_single_step(uint32_t p_index, NavAgent3D **p_agent);
 
-	void compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **agent);
-	void compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **agent);
+	void compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **p_agent);
+	void compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **p_agent);
 
 	void _sync_avoidance();
 	void _update_rvo_simulation();
