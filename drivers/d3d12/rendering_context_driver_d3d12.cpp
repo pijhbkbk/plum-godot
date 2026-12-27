@@ -104,13 +104,13 @@ Error RenderingContextDriverD3D12::_init_device_factory() {
 #endif
 
 	// Note: symbol is not available in MinGW import library.
-	PFN_D3D12_GET_INTERFACE d3d_D3D12GetInterface = (PFN_D3D12_GET_INTERFACE)(void *)GetProcAddress(lib_d3d12, "D3D12GetInterface");
-	if (!d3d_D3D12GetInterface) {
+	PFN_D3D12_GET_INTERFACE get_d3d12_interface = (PFN_D3D12_GET_INTERFACE)(void *)GetProcAddress(lib_d3d12, "D3D12GetInterface");
+	if (!get_d3d12_interface) {
 		return OK; // Fallback to the system loader.
 	}
 
 	ComPtr<ID3D12SDKConfiguration1> sdk_config;
-	HRESULT hr = d3d_D3D12GetInterface(CLSID_D3D12SDKConfigurationGodot, IID_PPV_ARGS(sdk_config.GetAddressOf()));
+	HRESULT hr = get_d3d12_interface(CLSID_D3D12SDKConfigurationGodot, IID_PPV_ARGS(sdk_config.GetAddressOf()));
 	if (SUCCEEDED(hr)) {
 		hr = sdk_config->CreateDeviceFactory(agility_sdk_version, agility_sdk_path.ascii().get_data(), IID_PPV_ARGS(device_factory.GetAddressOf()));
 		if (FAILED(hr)) {
@@ -157,7 +157,7 @@ Error RenderingContextDriverD3D12::_initialize_devices() {
 	Error err = _create_dxgi_factory();
 	ERR_FAIL_COND_V(err != OK, err);
 
-	HRESULT res;
+	HRESULT hresult;
 
 	// Enumerate all possible adapters.
 	LocalVector<IDXGIAdapter1 *> adapters;
@@ -199,11 +199,11 @@ Error RenderingContextDriverD3D12::_initialize_devices() {
 	if (factory_5 != nullptr) {
 		// The type is important as in general, sizeof(bool) != sizeof(BOOL).
 		BOOL feature_supported = FALSE;
-		res = factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &feature_supported, sizeof(feature_supported));
-		if (SUCCEEDED(res)) {
+		hresult = factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &feature_supported, sizeof(feature_supported));
+		if (SUCCEEDED(hresult)) {
 			tearing_supported = feature_supported;
 		} else {
-			ERR_PRINT("CheckFeatureSupport failed with error " + vformat("0x%08ux", (uint64_t)res) + ".");
+			ERR_PRINT("CheckFeatureSupport failed with error " + vformat("0x%08ux", (uint64_t)hresult) + ".");
 		}
 	}
 

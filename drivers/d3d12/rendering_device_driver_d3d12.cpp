@@ -1144,8 +1144,8 @@ uint32_t RenderingDeviceDriverD3D12::_find_common_supported_sample_counts_mask(V
 			uint32_t mask = 0;
 			for (int samples = 1 << (TEXTURE_SAMPLES_MAX - 1); samples >= 1; samples /= 2) {
 				msql.SampleCount = (UINT)samples;
-				HRESULT res = device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &msql, sizeof(msql));
-				if (SUCCEEDED(res) && msql.NumQualityLevels) {
+				HRESULT hresult = device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &msql, sizeof(msql));
+				if (SUCCEEDED(hresult) && msql.NumQualityLevels) {
 					int bit = Math::get_shift_from_power_of_2((uint32_t)samples);
 					ERR_FAIL_COND_V(bit == -1, 1);
 					mask |= (uint32_t)(1 << bit);
@@ -2563,12 +2563,12 @@ RDD::FenceID RenderingDeviceDriverD3D12::fence_create() {
 Error RenderingDeviceDriverD3D12::fence_wait(FenceID p_fence) {
 	FenceInfo *fence = (FenceInfo *)(p_fence.id);
 	fence->d3d_fence->SetEventOnCompletion(fence->fence_value, fence->event_handle);
-	DWORD res = WaitForSingleObjectEx(fence->event_handle, INFINITE, FALSE);
+	DWORD wait_status = WaitForSingleObjectEx(fence->event_handle, INFINITE, FALSE);
 #ifdef PIX_ENABLED
 	PIXNotifyWakeFromFenceSignal(fence->event_handle);
 #endif
 
-	return (res == WAIT_FAILED) ? FAILED : OK;
+	return (wait_status == WAIT_FAILED) ? FAILED : OK;
 }
 
 void RenderingDeviceDriverD3D12::fence_free(FenceID p_fence) {
@@ -2664,13 +2664,13 @@ Error RenderingDeviceDriverD3D12::command_queue_execute_and_present(CommandQueue
 		}
 	}
 
-	HRESULT res;
+	HRESULT hresult;
 	bool any_present_failed = false;
 	for (uint32_t i = 0; i < p_swap_chains.size(); i++) {
 		SwapChain *swap_chain = (SwapChain *)(p_swap_chains[i].id);
-		res = swap_chain->d3d_swap_chain->Present(swap_chain->sync_interval, swap_chain->present_flags);
-		if (!SUCCEEDED(res)) {
-			print_verbose(vformat("D3D12: Presenting swapchain failed with error 0x%08ux.", (uint64_t)res));
+		hresult = swap_chain->d3d_swap_chain->Present(swap_chain->sync_interval, swap_chain->present_flags);
+		if (!SUCCEEDED(hresult)) {
+			print_verbose(vformat("D3D12: Presenting swapchain failed with error 0x%08ux.", (uint64_t)hresult));
 			any_present_failed = true;
 		}
 	}
@@ -3322,8 +3322,8 @@ RDD::FramebufferID RenderingDeviceDriverD3D12::_framebuffer_create(RenderPassID 
 
 	CPUDescriptorHeapPool::Allocation dsv_alloc;
 	if (num_depth_stencil) {
-		Error err = dsv_descriptor_heap_pool.allocate(num_depth_stencil, device.Get(), dsv_alloc);
-		if (unlikely(err != OK)) {
+		Error allocation_error = dsv_descriptor_heap_pool.allocate(num_depth_stencil, device.Get(), dsv_alloc);
+		if (unlikely(allocation_error != OK)) {
 			rtv_descriptor_heap_pool.free(rtv_alloc);
 			ERR_FAIL_V(FramebufferID());
 		}
@@ -5552,11 +5552,11 @@ RDD::PipelineID RenderingDeviceDriverD3D12::render_pipeline_create(
 
 	// Multiview
 	// We are using render target slices for each view.
-	const D3D12_VIEW_INSTANCE_LOCATION viewInstanceLocations[D3D12_MAX_VIEW_INSTANCE_COUNT] = { { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 } };
+	const D3D12_VIEW_INSTANCE_LOCATION VIEW_INSTANCE_LOCATIONS[D3D12_MAX_VIEW_INSTANCE_COUNT] = { { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 } };
 	if (pass_info->view_count > 1) {
 		(&pipeline_desc.ViewInstancingDesc)->ViewInstanceCount = pass_info->view_count;
 		(&pipeline_desc.ViewInstancingDesc)->Flags = D3D12_VIEW_INSTANCING_FLAG_NONE;
-		(&pipeline_desc.ViewInstancingDesc)->pViewInstanceLocations = viewInstanceLocations;
+		(&pipeline_desc.ViewInstancingDesc)->pViewInstanceLocations = VIEW_INSTANCE_LOCATIONS;
 	}
 
 	// Stages bytecodes + specialization constants.
@@ -6610,7 +6610,7 @@ Error RenderingDeviceDriverD3D12::_initialize_allocator() {
 	return OK;
 }
 
-static Error create_command_signature(ID3D12Device *device, D3D12_INDIRECT_ARGUMENT_TYPE p_type, uint32_t p_stride, ComPtr<ID3D12CommandSignature> *r_cmd_sig) {
+static Error create_command_signature(ID3D12Device *p_device, D3D12_INDIRECT_ARGUMENT_TYPE p_type, uint32_t p_stride, ComPtr<ID3D12CommandSignature> *r_cmd_sig) {
 	D3D12_INDIRECT_ARGUMENT_DESC iarg_desc = {};
 	iarg_desc.Type = p_type;
 	D3D12_COMMAND_SIGNATURE_DESC cs_desc = {};
@@ -6618,7 +6618,7 @@ static Error create_command_signature(ID3D12Device *device, D3D12_INDIRECT_ARGUM
 	cs_desc.NumArgumentDescs = 1;
 	cs_desc.pArgumentDescs = &iarg_desc;
 	cs_desc.NodeMask = 0;
-	HRESULT res = device->CreateCommandSignature(&cs_desc, nullptr, IID_PPV_ARGS(r_cmd_sig->GetAddressOf()));
+	HRESULT res = p_device->CreateCommandSignature(&cs_desc, nullptr, IID_PPV_ARGS(r_cmd_sig->GetAddressOf()));
 	ERR_FAIL_COND_V_MSG(!SUCCEEDED(res), ERR_CANT_CREATE, "CreateCommandSignature failed with error " + vformat("0x%08ux", (uint64_t)res) + ".");
 	return OK;
 }
