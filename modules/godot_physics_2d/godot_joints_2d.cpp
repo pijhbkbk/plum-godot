@@ -63,37 +63,37 @@ void GodotJoint2D::copy_settings_from(GodotJoint2D *p_joint) {
 	disable_collisions_between_bodies(p_joint->is_disabled_collisions_between_bodies());
 }
 
-static inline real_t k_scalar(GodotBody2D *a, GodotBody2D *b, const Vector2 &rA, const Vector2 &rB, const Vector2 &n) {
+static inline real_t k_scalar(GodotBody2D *p_a, GodotBody2D *p_b, const Vector2 &p_r_a, const Vector2 &p_r_b, const Vector2 &p_n) {
 	real_t value = 0.0;
 
 	{
-		value += a->get_inv_mass();
-		real_t rcn = (rA - a->get_center_of_mass()).cross(n);
-		value += a->get_inv_inertia() * rcn * rcn;
+		value += p_a->get_inv_mass();
+		real_t rcn = (p_r_a - p_a->get_center_of_mass()).cross(p_n);
+		value += p_a->get_inv_inertia() * rcn * rcn;
 	}
 
-	if (b) {
-		value += b->get_inv_mass();
-		real_t rcn = (rB - b->get_center_of_mass()).cross(n);
-		value += b->get_inv_inertia() * rcn * rcn;
+	if (p_b) {
+		value += p_b->get_inv_mass();
+		real_t rcn = (p_r_b - p_b->get_center_of_mass()).cross(p_n);
+		value += p_b->get_inv_inertia() * rcn * rcn;
 	}
 
 	return value;
 }
 
 static inline Vector2
-relative_velocity(GodotBody2D *a, GodotBody2D *b, Vector2 rA, Vector2 rB) {
-	Vector2 sum = a->get_linear_velocity() - (rA - a->get_center_of_mass()).orthogonal() * a->get_angular_velocity();
-	if (b) {
-		return (b->get_linear_velocity() - (rB - b->get_center_of_mass()).orthogonal() * b->get_angular_velocity()) - sum;
+relative_velocity(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r_a, Vector2 p_r_b) {
+	Vector2 sum = p_a->get_linear_velocity() - (p_r_a - p_a->get_center_of_mass()).orthogonal() * p_a->get_angular_velocity();
+	if (p_b) {
+		return (p_b->get_linear_velocity() - (p_r_b - p_b->get_center_of_mass()).orthogonal() * p_b->get_angular_velocity()) - sum;
 	} else {
 		return -sum;
 	}
 }
 
 static inline real_t
-normal_relative_velocity(GodotBody2D *a, GodotBody2D *b, Vector2 rA, Vector2 rB, Vector2 n) {
-	return relative_velocity(a, b, rA, rB).dot(n);
+normal_relative_velocity(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r_a, Vector2 p_r_b, Vector2 p_n) {
+	return relative_velocity(p_a, p_b, p_r_a, p_r_b).dot(p_n);
 }
 
 bool GodotPinJoint2D::setup(real_t p_step) {
@@ -333,11 +333,11 @@ GodotPinJoint2D::GodotPinJoint2D(const Vector2 &p_pos, GodotBody2D *p_body_a, Go
 //////////////////////////////////////////////
 
 static inline void
-k_tensor(GodotBody2D *a, GodotBody2D *b, Vector2 r1, Vector2 r2, Vector2 *k1, Vector2 *k2) {
+k_tensor(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r1, Vector2 p_r2, Vector2 *k1, Vector2 *k2) {
 	// calculate mass matrix
 	// If I wasn't lazy and wrote a proper matrix class, this wouldn't be so gross...
 	real_t k11, k12, k21, k22;
-	real_t m_sum = a->get_inv_mass() + b->get_inv_mass();
+	real_t m_sum = p_a->get_inv_mass() + p_b->get_inv_mass();
 
 	// start with I*m_sum
 	k11 = m_sum;
@@ -345,24 +345,24 @@ k_tensor(GodotBody2D *a, GodotBody2D *b, Vector2 r1, Vector2 r2, Vector2 *k1, Ve
 	k21 = 0.0f;
 	k22 = m_sum;
 
-	r1 -= a->get_center_of_mass();
-	r2 -= b->get_center_of_mass();
+	p_r1 -= p_a->get_center_of_mass();
+	p_r2 -= p_b->get_center_of_mass();
 
 	// add the influence from r1
-	real_t a_i_inv = a->get_inv_inertia();
-	real_t r1xsq = r1.x * r1.x * a_i_inv;
-	real_t r1ysq = r1.y * r1.y * a_i_inv;
-	real_t r1nxy = -r1.x * r1.y * a_i_inv;
+	real_t a_i_inv = p_a->get_inv_inertia();
+	real_t r1xsq = p_r1.x * p_r1.x * a_i_inv;
+	real_t r1ysq = p_r1.y * p_r1.y * a_i_inv;
+	real_t r1nxy = -p_r1.x * p_r1.y * a_i_inv;
 	k11 += r1ysq;
 	k12 += r1nxy;
 	k21 += r1nxy;
 	k22 += r1xsq;
 
 	// add the influence from r2
-	real_t b_i_inv = b->get_inv_inertia();
-	real_t r2xsq = r2.x * r2.x * b_i_inv;
-	real_t r2ysq = r2.y * r2.y * b_i_inv;
-	real_t r2nxy = -r2.x * r2.y * b_i_inv;
+	real_t b_i_inv = p_b->get_inv_inertia();
+	real_t r2xsq = p_r2.x * p_r2.x * b_i_inv;
+	real_t r2ysq = p_r2.y * p_r2.y * b_i_inv;
+	real_t r2nxy = -p_r2.x * p_r2.y * b_i_inv;
 	k11 += r2ysq;
 	k12 += r2nxy;
 	k21 += r2nxy;
@@ -378,8 +378,8 @@ k_tensor(GodotBody2D *a, GodotBody2D *b, Vector2 r1, Vector2 r2, Vector2 *k1, Ve
 }
 
 static _FORCE_INLINE_ Vector2
-mult_k(const Vector2 &vr, const Vector2 &k1, const Vector2 &k2) {
-	return Vector2(vr.dot(k1), vr.dot(k2));
+mult_k(const Vector2 &p_vr, const Vector2 &p_k1, const Vector2 &p_k2) {
+	return Vector2(p_vr.dot(p_k1), p_vr.dot(p_k2));
 }
 
 bool GodotGrooveJoint2D::setup(real_t p_step) {

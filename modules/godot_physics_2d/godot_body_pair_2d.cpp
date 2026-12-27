@@ -38,15 +38,15 @@
 #define MIN_VELOCITY 0.001
 #define MAX_BIAS_ROTATION (Math::PI / 8)
 
-void GodotBodyPair2D::_add_contact(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_self) {
+void GodotBodyPair2D::_add_contact(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_self) {
 	GodotBodyPair2D *self = static_cast<GodotBodyPair2D *>(p_self);
 
-	self->_contact_added_callback(p_point_A, p_point_B);
+	self->_contact_added_callback(p_point_a, p_point_b);
 }
 
-void GodotBodyPair2D::_contact_added_callback(const Vector2 &p_point_A, const Vector2 &p_point_B) {
-	Vector2 local_A = A->get_inv_transform().basis_xform(p_point_A);
-	Vector2 local_B = B->get_inv_transform().basis_xform(p_point_B - offset_B);
+void GodotBodyPair2D::_contact_added_callback(const Vector2 &p_point_a, const Vector2 &p_point_b) {
+	Vector2 local_A = A->get_inv_transform().basis_xform(p_point_a);
+	Vector2 local_B = B->get_inv_transform().basis_xform(p_point_b - offset_B);
 
 	int new_index = contact_count;
 
@@ -55,7 +55,7 @@ void GodotBodyPair2D::_contact_added_callback(const Vector2 &p_point_A, const Ve
 	Contact contact;
 	contact.local_A = local_A;
 	contact.local_B = local_B;
-	contact.normal = (p_point_A - p_point_B).normalized();
+	contact.normal = (p_point_a - p_point_b).normalized();
 	contact.used = true;
 
 	// Attempt to determine if the contact will be reused.
@@ -168,8 +168,8 @@ void GodotBodyPair2D::_validate_contacts() {
 // Process: Only proceed if body A's motion is high relative to its size.
 // Cast forward along motion vector to see if A is going to enter/pass B's collider next frame, only proceed if it does.
 // Adjust the velocity of A down so that it will just slightly intersect the collider instead of blowing right past it.
-bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, const Transform2D &p_xform_A, GodotBody2D *p_B, int p_shape_B, const Transform2D &p_xform_B) {
-	Vector2 motion = p_A->get_linear_velocity() * p_step;
+bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_body_a, int p_shape_a, const Transform2D &p_xform_a, GodotBody2D *p_body_b, int p_shape_b, const Transform2D &p_xform_b) {
+	Vector2 motion = p_body_a->get_linear_velocity() * p_step;
 	real_t mlen = motion.length();
 	if (mlen < CMP_EPSILON) {
 		return false;
@@ -178,7 +178,7 @@ bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, 
 	Vector2 mnormal = motion / mlen;
 
 	real_t min = 0.0, max = 0.0;
-	p_A->get_shape(p_shape_A)->project_rangev(mnormal, p_xform_A, min, max);
+	p_body_a->get_shape(p_shape_a)->project_rangev(mnormal, p_xform_a, min, max);
 
 	// Did it move enough in this direction to even attempt raycast?
 	// Let's say it should move more than 1/3 the size of the object in that axis.
@@ -190,7 +190,7 @@ bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, 
 	// A is moving fast enough that tunneling might occur. See if it's really about to collide.
 
 	// Roughly predict body B's position in the next frame (ignoring collisions).
-	Transform2D predicted_xform_B = p_xform_B.translated(p_B->get_linear_velocity() * p_step);
+	Transform2D predicted_xform_B = p_xform_b.translated(p_body_b->get_linear_velocity() * p_step);
 
 	// Cast a segment from support in motion normal, in the same direction of motion by motion length.
 	// Support point will the farthest forward collision point along the movement vector.
@@ -199,8 +199,8 @@ bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, 
 	// convert mnormal into body A's local xform because get_support requires (and returns) local coordinates.
 	int a;
 	Vector2 s[2];
-	p_A->get_shape(p_shape_A)->get_supports(p_xform_A.basis_xform_inv(mnormal).normalized(), s, a);
-	Vector2 from = p_xform_A.xform(s[0]);
+	p_body_a->get_shape(p_shape_a)->get_supports(p_xform_a.basis_xform_inv(mnormal).normalized(), s, a);
+	Vector2 from = p_xform_a.xform(s[0]);
 	// Back up 10% of the per-frame motion behind the support point and use that as the beginning of our cast.
 	// This should ensure the calculated new velocity will really cause a bit of overlap instead of just getting us very close.
 	Vector2 to = from + motion;
@@ -213,15 +213,15 @@ bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, 
 	Vector2 local_to = from_inv.xform(to);
 
 	Vector2 rpos, rnorm;
-	if (!p_B->get_shape(p_shape_B)->intersect_segment(local_from, local_to, rpos, rnorm)) {
+	if (!p_body_b->get_shape(p_shape_b)->intersect_segment(local_from, local_to, rpos, rnorm)) {
 		// there was no hit. Since the segment is the length of per-frame motion, this means the bodies will not
 		// actually collide yet on next frame. We'll probably check again next frame once they're closer.
 		return false;
 	}
 
 	// Check one-way collision based on motion direction.
-	if (p_A->get_shape(p_shape_A)->allows_one_way_collision() && p_B->is_shape_set_as_one_way_collision(p_shape_B)) {
-		Vector2 direction = predicted_xform_B.basis_xform(p_B->get_shape_one_way_collision_direction(p_shape_B)).normalized();
+	if (p_body_a->get_shape(p_shape_a)->allows_one_way_collision() && p_body_b->is_shape_set_as_one_way_collision(p_shape_b)) {
+		Vector2 direction = predicted_xform_B.basis_xform(p_body_b->get_shape_one_way_collision_direction(p_shape_b)).normalized();
 
 		if (direction.dot(mnormal) < CMP_EPSILON) {
 			collided = false;
@@ -235,17 +235,17 @@ bool GodotBodyPair2D::_test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, 
 	Vector2 hitpos = predicted_xform_B.xform(rpos);
 
 	real_t newlen = hitpos.distance_to(from) + (max - min) * 0.01; // adding 1% of body length to the distance between collision and support point should cause body A's support point to arrive just within B's collider next frame.
-	p_A->set_linear_velocity(mnormal * (newlen / p_step));
+	p_body_a->set_linear_velocity(mnormal * (newlen / p_step));
 
 	return true;
 }
 
-real_t combine_bounce(GodotBody2D *A, GodotBody2D *B) {
-	return CLAMP(A->get_bounce() + B->get_bounce(), 0, 1);
+real_t combine_bounce(GodotBody2D *p_a, GodotBody2D *p_b) {
+	return CLAMP(p_a->get_bounce() + p_b->get_bounce(), 0, 1);
 }
 
-real_t combine_friction(GodotBody2D *A, GodotBody2D *B) {
-	return Math::abs(MIN(A->get_friction(), B->get_friction()));
+real_t combine_friction(GodotBody2D *p_a, GodotBody2D *p_b) {
+	return Math::abs(MIN(p_a->get_friction(), p_b->get_friction()));
 }
 
 bool GodotBodyPair2D::setup(real_t p_step) {
@@ -540,10 +540,10 @@ void GodotBodyPair2D::solve(real_t p_step) {
 		real_t vt = dv.dot(tangent);
 
 		real_t jbn = (c.bias - vbn) * c.mass_normal;
-		real_t jbnOld = c.acc_bias_impulse;
-		c.acc_bias_impulse = MAX(jbnOld + jbn, 0.0f);
+		real_t jbn_old = c.acc_bias_impulse;
+		c.acc_bias_impulse = MAX(jbn_old + jbn, 0.0f);
 
-		Vector2 jb = c.normal * (c.acc_bias_impulse - jbnOld);
+		Vector2 jb = c.normal * (c.acc_bias_impulse - jbn_old);
 
 		if (collide_A) {
 			A->apply_bias_impulse(-jb, c.rA + A->get_center_of_mass(), max_bias_av);
@@ -574,17 +574,17 @@ void GodotBodyPair2D::solve(real_t p_step) {
 		}
 
 		real_t jn = -(c.bounce + vn) * c.mass_normal;
-		real_t jnOld = c.acc_normal_impulse;
-		c.acc_normal_impulse = MAX(jnOld + jn, 0.0f);
+		real_t jn_old = c.acc_normal_impulse;
+		c.acc_normal_impulse = MAX(jn_old + jn, 0.0f);
 
 		real_t friction = combine_friction(A, B);
 
-		real_t jtMax = friction * c.acc_normal_impulse;
+		real_t jt_max = friction * c.acc_normal_impulse;
 		real_t jt = -vt * c.mass_tangent;
-		real_t jtOld = c.acc_tangent_impulse;
-		c.acc_tangent_impulse = CLAMP(jtOld + jt, -jtMax, jtMax);
+		real_t jt_old = c.acc_tangent_impulse;
+		c.acc_tangent_impulse = CLAMP(jt_old + jt, -jt_max, jt_max);
 
-		Vector2 j = c.normal * (c.acc_normal_impulse - jnOld) + tangent * (c.acc_tangent_impulse - jtOld);
+		Vector2 j = c.normal * (c.acc_normal_impulse - jn_old) + tangent * (c.acc_tangent_impulse - jt_old);
 
 		if (collide_A) {
 			A->apply_impulse(-j, c.rA + A->get_center_of_mass());
@@ -596,12 +596,12 @@ void GodotBodyPair2D::solve(real_t p_step) {
 	}
 }
 
-GodotBodyPair2D::GodotBodyPair2D(GodotBody2D *p_A, int p_shape_A, GodotBody2D *p_B, int p_shape_B) :
+GodotBodyPair2D::GodotBodyPair2D(GodotBody2D *p_body_a, int p_shape_a, GodotBody2D *p_body_b, int p_shape_b) :
 		GodotConstraint2D(_arr, 2) {
-	A = p_A;
-	B = p_B;
-	shape_A = p_shape_A;
-	shape_B = p_shape_B;
+	A = p_body_a;
+	B = p_body_b;
+	shape_A = p_shape_a;
+	shape_B = p_shape_b;
 	space = A->get_space();
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);

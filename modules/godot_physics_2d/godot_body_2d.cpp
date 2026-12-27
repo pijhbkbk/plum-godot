@@ -250,7 +250,7 @@ Variant GodotBody2D::get_param(PS2DE::BodyParameter p_param) const {
 }
 
 void GodotBody2D::set_mode(PS2DE::BodyMode p_mode) {
-	PS2DE::BodyMode prev = mode;
+	PS2DE::BodyMode previous = mode;
 	mode = p_mode;
 
 	switch (p_mode) {
@@ -264,7 +264,7 @@ void GodotBody2D::set_mode(PS2DE::BodyMode p_mode) {
 			set_active(p_mode == PS2DE::BODY_MODE_KINEMATIC && contacts.size());
 			linear_velocity = Vector2();
 			angular_velocity = 0;
-			if (mode == PS2DE::BODY_MODE_KINEMATIC && prev != mode) {
+			if (mode == PS2DE::BODY_MODE_KINEMATIC && previous != mode) {
 				first_time_kinematic = true;
 			}
 		} break;

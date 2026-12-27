@@ -142,14 +142,14 @@ real_t GodotPhysicsServer2D::shape_get_custom_solver_bias(RID p_shape) const {
 	return shape->get_custom_bias();
 }
 
-void GodotPhysicsServer2D::_shape_col_cbk(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_userdata) {
+void GodotPhysicsServer2D::_shape_col_cbk(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_userdata) {
 	CollCbkData *cbk = static_cast<CollCbkData *>(p_userdata);
 
 	if (cbk->max == 0) {
 		return;
 	}
 
-	Vector2 rel_dir = (p_point_A - p_point_B);
+	Vector2 rel_dir = (p_point_a - p_point_b);
 	real_t rel_length2 = rel_dir.length_squared();
 	if (cbk->valid_dir != Vector2()) {
 		if (cbk->valid_depth < 10e20) {
@@ -180,26 +180,26 @@ void GodotPhysicsServer2D::_shape_col_cbk(const Vector2 &p_point_A, const Vector
 		if (rel_length2 < min_depth) {
 			return;
 		}
-		cbk->ptr[min_depth_idx * 2 + 0] = p_point_A;
-		cbk->ptr[min_depth_idx * 2 + 1] = p_point_B;
+		cbk->ptr[min_depth_idx * 2 + 0] = p_point_a;
+		cbk->ptr[min_depth_idx * 2 + 1] = p_point_b;
 		cbk->passed++;
 
 	} else {
-		cbk->ptr[cbk->amount * 2 + 0] = p_point_A;
-		cbk->ptr[cbk->amount * 2 + 1] = p_point_B;
+		cbk->ptr[cbk->amount * 2 + 0] = p_point_a;
+		cbk->ptr[cbk->amount * 2 + 1] = p_point_b;
 		cbk->amount++;
 		cbk->passed++;
 	}
 }
 
-bool GodotPhysicsServer2D::shape_collide(RID p_shape_A, const Transform2D &p_xform_A, const Vector2 &p_motion_A, RID p_shape_B, const Transform2D &p_xform_B, const Vector2 &p_motion_B, Vector2 *r_results, int p_result_max, int &r_result_count) {
-	GodotShape2D *shape_A = shape_owner.get_or_null(p_shape_A);
+bool GodotPhysicsServer2D::shape_collide(RID p_shape_a, const Transform2D &p_xform_a, const Vector2 &p_motion_a, RID p_shape_b, const Transform2D &p_xform_b, const Vector2 &p_motion_b, Vector2 *r_results, int p_result_max, int &r_result_count) {
+	GodotShape2D *shape_A = shape_owner.get_or_null(p_shape_a);
 	ERR_FAIL_NULL_V(shape_A, false);
-	GodotShape2D *shape_B = shape_owner.get_or_null(p_shape_B);
+	GodotShape2D *shape_B = shape_owner.get_or_null(p_shape_b);
 	ERR_FAIL_NULL_V(shape_B, false);
 
 	if (p_result_max == 0) {
-		return GodotCollisionSolver2D::solve(shape_A, p_xform_A, p_motion_A, shape_B, p_xform_B, p_motion_B, nullptr, nullptr);
+		return GodotCollisionSolver2D::solve(shape_A, p_xform_a, p_motion_a, shape_B, p_xform_b, p_motion_b, nullptr, nullptr);
 	}
 
 	CollCbkData cbk;
@@ -208,7 +208,7 @@ bool GodotPhysicsServer2D::shape_collide(RID p_shape_A, const Transform2D &p_xfo
 	cbk.passed = 0;
 	cbk.ptr = r_results;
 
-	bool res = GodotCollisionSolver2D::solve(shape_A, p_xform_A, p_motion_A, shape_B, p_xform_B, p_motion_B, _shape_col_cbk, &cbk);
+	bool res = GodotCollisionSolver2D::solve(shape_A, p_xform_a, p_motion_a, shape_B, p_xform_b, p_motion_b, _shape_col_cbk, &cbk);
 	r_result_count = cbk.amount;
 	return res;
 }

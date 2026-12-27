@@ -91,7 +91,7 @@ public:
 	virtual RID convex_polygon_shape_create() override;
 	virtual RID concave_polygon_shape_create() override;
 
-	static void _shape_col_cbk(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_userdata);
+	static void _shape_col_cbk(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_userdata);
 
 	virtual void shape_set_data(RID p_shape, const Variant &p_data) override;
 	virtual void shape_set_custom_solver_bias(RID p_shape, real_t p_bias) override;
@@ -100,7 +100,7 @@ public:
 	virtual Variant shape_get_data(RID p_shape) const override;
 	virtual real_t shape_get_custom_solver_bias(RID p_shape) const override;
 
-	virtual bool shape_collide(RID p_shape_A, const Transform2D &p_xform_A, const Vector2 &p_motion_A, RID p_shape_B, const Transform2D &p_xform_B, const Vector2 &p_motion_B, Vector2 *r_results, int p_result_max, int &r_result_count) override;
+	virtual bool shape_collide(RID p_shape_a, const Transform2D &p_xform_a, const Vector2 &p_motion_a, RID p_shape_b, const Transform2D &p_xform_b, const Vector2 &p_motion_b, Vector2 *r_results, int p_result_max, int &r_result_count) override;
 
 	/* SPACE API */
 
