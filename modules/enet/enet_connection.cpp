@@ -189,13 +189,13 @@ ENetConnection::EventType ENetConnection::service(int p_timeout, Event &r_event)
 int ENetConnection::check_events(EventType &r_type, Event &r_event) {
 	ERR_FAIL_NULL_V_MSG(host, -1, "The ENetConnection instance isn't currently active.");
 	ENetEvent event;
-	int ret = enet_host_check_events(host, &event);
-	if (ret < 0) {
+	int event_status = enet_host_check_events(host, &event);
+	if (event_status < 0) {
 		r_type = EVENT_ERROR;
-		return ret;
+		return event_status;
 	}
 	r_type = _parse_event(event, r_event);
-	return ret;
+	return event_status;
 }
 
 void ENetConnection::flush() {
