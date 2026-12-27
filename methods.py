@@ -361,18 +361,18 @@ def module_check_dependencies(self, module):
 
 
 def sort_module_list(env):
-    deps = {k: v[0] + list(filter(lambda x: x in env.module_list, v[1])) for k, v in env.module_dependencies.items()}
+    graph = {k: v[0] + list(filter(lambda x: x in env.module_list, v[1])) for k, v in env.module_dependencies.items()}
 
     frontier = list(env.module_list.keys())
     explored = []
     while len(frontier):
-        cur = frontier.pop()
-        deps_list = deps[cur] if cur in deps else []
-        if len(deps_list) and any([d not in explored for d in deps_list]):
+        current_module = frontier.pop()
+        current_dependencies = graph[current_module] if current_module in graph else []
+        if len(current_dependencies) and any([d not in explored for d in current_dependencies]):
             # Will explore later, after its dependencies
-            frontier.insert(0, cur)
+            frontier.insert(0, current_module)
             continue
-        explored.append(cur)
+        explored.append(current_module)
     for k in explored:
         env.module_list.move_to_end(k)
 
@@ -381,7 +381,7 @@ def use_windows_spawn_fix(self, platform=None):
     if os.name != "nt":
         return  # not needed, only for windows
 
-    def mySubProcess(cmdline, env):
+    def run_subprocess(command_line, env):
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         popen_args = {
@@ -393,31 +393,31 @@ def use_windows_spawn_fix(self, platform=None):
             "env": env,
         }
         popen_args["text"] = True
-        proc = subprocess.Popen(cmdline, **popen_args)
-        _, err = proc.communicate()
-        rv = proc.wait()
-        if rv:
-            print_error(err)
-        elif len(err) > 0 and not err.isspace():
-            print(err)
-        return rv
+        process = subprocess.Popen(command_line, **popen_args)
+        _, stderr_text = process.communicate()
+        exit_code = process.wait()
+        if exit_code:
+            print_error(stderr_text)
+        elif len(stderr_text) > 0 and not stderr_text.isspace():
+            print(stderr_text)
+        return exit_code
 
-    def mySpawn(sh, escape, cmd, args, env):
+    def spawn_windows_command(sh, escape, cmd, args, env):
         # Used by TEMPFILE.
         if cmd == "del":
             os.remove(args[1])
             return 0
 
-        newargs = " ".join(args[1:])
-        cmdline = cmd + " " + newargs
+        argument_text = " ".join(args[1:])
+        command_line = cmd + " " + argument_text
 
-        rv = 0
+        exit_code = 0
         env = {str(key): str(value) for key, value in iter(env.items())}
-        rv = mySubProcess(cmdline, env)
+        exit_code = run_subprocess(command_line, env)
 
-        return rv
+        return exit_code
 
-    self["SPAWN"] = mySpawn
+    self["SPAWN"] = spawn_windows_command
 
 
 def no_verbose(env):
@@ -547,13 +547,13 @@ def generate_cpp_hint_file(filename):
             with open(filename, "w", encoding="utf-8", newline="\n") as fd:
                 fd.write("#define GDCLASS(m_class, m_inherits)\n")
                 for name in ["GDVIRTUAL", "EXBIND", "MODBIND"]:
-                    for count in range(13):
+                    for argument_count in range(13):
                         for suffix in ["", "R", "C", "RC"]:
-                            fd.write(f"#define {name}{count}{suffix}(")
+                            fd.write(f"#define {name}{argument_count}{suffix}(")
                             if "R" in suffix:
                                 fd.write("m_ret, ")
                             fd.write("m_name")
-                            for idx in range(1, count + 1):
+                            for idx in range(1, argument_count + 1):
                                 fd.write(f", type{idx}")
                             fd.write(")\n")
 
@@ -692,7 +692,7 @@ def get_compiler_version(env):
 
     import shlex
 
-    ret = {
+    version_info = {
         "major": -1,
         "minor": -1,
         "patch": -1,
@@ -726,18 +726,18 @@ def get_compiler_version(env):
                 if split[0] == "catalog_productSemanticVersion":
                     match = re.match(r" ([0-9]*).([0-9]*).([0-9]*)-?([a-z0-9.+]*)", split[1])
                     if match is not None:
-                        ret["major"] = int(match.group(1))
-                        ret["minor"] = int(match.group(2))
-                        ret["patch"] = int(match.group(3))
+                        version_info["major"] = int(match.group(1))
+                        version_info["minor"] = int(match.group(2))
+                        version_info["patch"] = int(match.group(3))
                         # Semantic suffix (i.e. insiders+11116.177)
-                        ret["metadata2"] = match.group(4)
+                        version_info["metadata2"] = match.group(4)
                 # Could potentially add section for determining preview version, but
                 # that can wait until metadata is actually used for something.
                 if split[0] == "catalog_buildVersion":
-                    ret["metadata1"] = split[1]
+                    version_info["metadata1"] = split[1]
         except (subprocess.CalledProcessError, OSError):
             print_warning("Couldn't find vswhere to determine compiler version.")
-        return update_compiler_version_cache(ret)
+        return update_compiler_version_cache(version_info)
 
     # Not using -dumpversion as some GCC distros only return major, and
     # Clang used to return hardcoded 4.2.1: # https://reviews.llvm.org/D56803
@@ -747,7 +747,7 @@ def get_compiler_version(env):
         ).strip()
     except (subprocess.CalledProcessError, OSError):
         print_warning("Couldn't parse CXX environment variable to infer compiler version.")
-        return update_compiler_version_cache(ret)
+        return update_compiler_version_cache(version_info)
 
     match = re.search(
         r"(?:(?<=version )|(?<=\) )|(?<=^))"
@@ -762,7 +762,7 @@ def get_compiler_version(env):
     if match is not None:
         for key, value in match.groupdict().items():
             if value is not None:
-                ret[key] = value
+                version_info[key] = value
 
     match_apple = re.search(
         r"(?:(?<=clang-)|(?<=\) )|(?<=^))"
@@ -776,7 +776,7 @@ def get_compiler_version(env):
     if match_apple is not None:
         for key, value in match_apple.groupdict().items():
             if value is not None:
-                ret[key] = value
+                version_info[key] = value
 
     # Transform semantic versioning to integers
     for key in [
@@ -789,8 +789,8 @@ def get_compiler_version(env):
         "apple_patch2",
         "apple_patch3",
     ]:
-        ret[key] = int(ret[key] or -1)
-    return update_compiler_version_cache(ret)
+        version_info[key] = int(version_info[key] or -1)
+    return update_compiler_version_cache(version_info)
 
 
 def update_compiler_version_cache(value):
@@ -820,25 +820,25 @@ def show_progress(env):
 
     class ShowProgress:
         def __init__(self):
-            self.count = 0
-            self.max = 0
+            self.processed_node_count = 0
+            self.previous_node_count = 0
             try:
                 with open(NODE_COUNT_FILENAME, "r", encoding="utf-8") as f:
-                    self.max = int(f.readline())
+                    self.previous_node_count = int(f.readline())
             except OSError:
                 pass
 
             # Progress reporting is not available in non-TTY environments since it
             # messes with the output (for example, when writing to a file).
-            self.display = cast(bool, env["progress"] and sys.stdout.isatty())
-            if self.display and not self.max:
+            self.show_percentage = cast(bool, env["progress"] and sys.stdout.isatty())
+            if self.show_percentage and not self.previous_node_count:
                 print_info("Performing initial build, progress percentage unavailable!")
-                self.display = False
+                self.show_percentage = False
 
         def __call__(self, node, *args, **kw):
-            self.count += 1
-            if self.display:
-                percent = int(min(self.count * 100 / self.max, 100))
+            self.processed_node_count += 1
+            if self.show_percentage:
+                percent = int(min(self.processed_node_count * 100 / self.previous_node_count, 100))
                 sys.stdout.write(f"\r[{percent:3d}%] ")
                 sys.stdout.flush()
 
@@ -849,11 +849,11 @@ def show_progress(env):
     Progress(progressor)
 
     def progress_finish():
-        if GetBuildFailures() or not progressor.count:
+        if GetBuildFailures() or not progressor.processed_node_count:
             return
         try:
             with open(NODE_COUNT_FILENAME, "w", encoding="utf-8", newline="\n") as f:
-                f.write(f"{progressor.count}\n")
+                f.write(f"{progressor.processed_node_count}\n")
         except OSError:
             pass
 
@@ -871,12 +871,12 @@ def convert_size(size_bytes: int) -> str:
 
 
 def get_size(start_path: str = ".") -> int:
-    total_size = 0
+    total_bytes = 0
     for dirpath, _, filenames in os.walk(start_path):
         for file in filenames:
             path = os.path.join(dirpath, file)
-            total_size += os.path.getsize(path)
-    return total_size
+            total_bytes += os.path.getsize(path)
+    return total_bytes
 
 
 def clean_cache(cache_path: str, cache_limit: int, verbose: bool) -> None:
@@ -888,30 +888,30 @@ def clean_cache(cache_path: str, cache_limit: int, verbose: bool) -> None:
         return
 
     # Store files in list of (filename, size, atime).
-    stats = []
+    file_stats = []
     for file in files:
         try:
-            stats.append((file, *os.stat(file)[6:8]))
+            file_stats.append((file, *os.stat(file)[6:8]))
         except OSError:
             print_error(f'Failed to access cache file "{file}"; skipping.')
 
     # Sort by most recent access (most sensible to keep) first. Search for the first entry where
     # the cache limit is reached.
-    stats.sort(key=lambda x: x[2], reverse=True)
-    sum = 0
-    for index, stat in enumerate(stats):
-        sum += stat[1]
-        if sum > cache_limit:
-            purge = [x[0] for x in stats[index:]]
-            count = len(purge)
-            for file in purge:
+    file_stats.sort(key=lambda x: x[2], reverse=True)
+    cumulative_bytes = 0
+    for index, stat in enumerate(file_stats):
+        cumulative_bytes += stat[1]
+        if cumulative_bytes > cache_limit:
+            files_to_remove = [x[0] for x in file_stats[index:]]
+            removed_count = len(files_to_remove)
+            for file in files_to_remove:
                 try:
                     os.remove(file)
                 except OSError:
                     print_error(f'Failed to remove cache file "{file}"; skipping.')
-                    count -= 1
-            if verbose and count:
-                print_info(f"Purged {count} file{'s' if count else ''} from cache.")
+                    removed_count -= 1
+            if verbose and removed_count:
+                print_info(f"Purged {removed_count} file{'s' if removed_count else ''} from cache.")
             break
 
 
@@ -962,11 +962,11 @@ def prepare_purge(env):
 def prepare_timer():
     import time
 
-    def print_elapsed_time(time_at_start: float):
-        time_elapsed = time.time() - time_at_start
-        time_formatted = time.strftime("%H:%M:%S", time.gmtime(time_elapsed))
-        time_centiseconds = (time_elapsed % 1) * 100
-        print_info(f"Time elapsed: {time_formatted}.{time_centiseconds:02.0f}")
+    def print_elapsed_time(start_unix_seconds: float):
+        elapsed_seconds = time.time() - start_unix_seconds
+        elapsed_hms = time.strftime("%H:%M:%S", time.gmtime(elapsed_seconds))
+        fractional_centiseconds = (elapsed_seconds % 1) * 100
+        print_info(f"Time elapsed: {elapsed_hms}.{fractional_centiseconds:02.0f}")
 
     atexit.register(print_elapsed_time, time.time())
 
@@ -1001,23 +1001,23 @@ def dump(env):
 #   scons vsproj=yes vsproj_gen_only=no
 def generate_vs_project(env, original_args, project_name="godot"):
     # Augmented glob_recursive that also fills the dirs argument with traversed directories that have content.
-    def glob_recursive_2(pattern, dirs, node="."):
+    def glob_with_directories(pattern, dirs, node="."):
         from SCons import Node
         from SCons.Script import Glob
 
         results = []
         for f in Glob(str(node) + "/*", source=True):
             if type(f) is Node.FS.Dir:
-                results += glob_recursive_2(pattern, dirs, f)
-        r = Glob(str(node) + "/" + pattern, source=True)
-        if len(r) > 0 and str(node) not in dirs:
-            d = ""
+                results += glob_with_directories(pattern, dirs, f)
+        matching_files = Glob(str(node) + "/" + pattern, source=True)
+        if len(matching_files) > 0 and str(node) not in dirs:
+            directory_path = ""
             for part in str(node).split("\\"):
-                d += part
-                if d not in dirs:
-                    dirs.append(d)
-                d += "\\"
-        results += r
+                directory_path += part
+                if directory_path not in dirs:
+                    dirs.append(directory_path)
+                directory_path += "\\"
+        results += matching_files
         return results
 
     def get_bool(args, option, default):
@@ -1041,23 +1041,23 @@ def generate_vs_project(env, original_args, project_name="godot"):
         for child in file.children():
             if isinstance(child, str):
                 child = env.File(x)
-            fname = ""
+            child_path = ""
             try:
-                fname = child.path
+                child_path = child.path
             except AttributeError:
                 # It's not a file.
                 pass
 
-            if fname:
-                parts = os.path.splitext(fname)
+            if child_path:
+                parts = os.path.splitext(child_path)
                 if len(parts) > 1:
                     ext = parts[1].lower()
                     if ext in exts["sources"]:
-                        sources += [fname]
+                        sources += [child_path]
                     elif ext in exts["headers"]:
-                        headers += [fname]
+                        headers += [child_path]
                     elif ext in exts["others"]:
-                        others += [fname]
+                        others += [child_path]
 
             get_dependencies(child, env, exts, headers, sources, others)
 
@@ -1103,13 +1103,13 @@ def generate_vs_project(env, original_args, project_name="godot"):
     vs_configuration = {}
     host_vs_configuration = {}
     common_build_prefix = []
-    confs = []
+    platform_configurations = []
     for x in sorted(glob.glob("platform/*")):
         # Only platforms that opt in to vs proj generation are included.
         if not os.path.isdir(x) or not os.path.exists(x + "/msvs.py"):
             continue
-        tmppath = "./" + x
-        sys.path.insert(0, tmppath)
+        platform_module_path = "./" + x
+        sys.path.insert(0, platform_module_path)
         import msvs
 
         vs_plats = []
@@ -1118,12 +1118,12 @@ def generate_vs_project(env, original_args, project_name="godot"):
             platform_name = x[9:]
             vs_plats = msvs.get_platforms()
             vs_confs = msvs.get_configurations()
-            val = []
+            platform_architectures = []
             for plat in vs_plats:
-                val += [{"platform": plat[0], "architecture": plat[1]}]
+                platform_architectures += [{"platform": plat[0], "architecture": plat[1]}]
 
-            vsconf = {"platform": platform_name, "targets": vs_confs, "arches": val}
-            confs += [vsconf]
+            vsconf = {"platform": platform_name, "targets": vs_confs, "arches": platform_architectures}
+            platform_configurations += [vsconf]
 
             # Save additional information about the configuration for the actively selected platform,
             # so we can generate the platform-specific props file with all the build commands/defines/etc
@@ -1139,7 +1139,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
         except Exception:
             pass
 
-        sys.path.remove(tmppath)
+        sys.path.remove(platform_module_path)
         sys.modules.pop("msvs")
 
     extensions = {}
@@ -1150,26 +1150,26 @@ def generate_vs_project(env, original_args, project_name="godot"):
     headers = []
     headers_dirs = []
     for ext in extensions["headers"]:
-        for file in glob_recursive_2("*" + ext, headers_dirs):
+        for file in glob_with_directories("*" + ext, headers_dirs):
             headers.append(str(file).replace("/", "\\"))
 
     sources = []
     sources_dirs = []
     for ext in extensions["sources"]:
-        for file in glob_recursive_2("*" + ext, sources_dirs):
+        for file in glob_with_directories("*" + ext, sources_dirs):
             sources.append(str(file).replace("/", "\\"))
 
     others = []
     others_dirs = []
     for ext in extensions["others"]:
-        for file in glob_recursive_2("*" + ext, others_dirs):
+        for file in glob_with_directories("*" + ext, others_dirs):
             others.append(str(file).replace("/", "\\"))
 
     skip_filters = False
     import hashlib
     import json
 
-    md5 = hashlib.md5(
+    filters_checksum = hashlib.md5(
         json.dumps(sorted(headers + headers_dirs + sources + sources_dirs + others + others_dirs)).encode("utf-8")
     ).hexdigest()
 
@@ -1177,7 +1177,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
         with open(f"{project_name}.vcxproj.filters", "r", encoding="utf-8") as file:
             existing_filters = file.read()
         match = re.search(r"(?ms)^<!-- CHECKSUM$.([0-9a-f]{32})", existing_filters)
-        if match is not None and md5 == match.group(1):
+        if match is not None and filters_checksum == match.group(1):
             skip_filters = True
 
     import uuid
@@ -1222,7 +1222,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
             filters += f'<None Include="{file}"><Filter>Other Files\\{os.path.dirname(file)}</Filter></None>\n'
         filters_template = filters_template.replace("%%OTHERS%%", filters)
 
-        filters_template = filters_template.replace("%%HASH%%", md5)
+        filters_template = filters_template.replace("%%HASH%%", filters_checksum)
 
         with open(f"{project_name}.vcxproj.filters", "w", encoding="utf-8", newline="\r\n") as f:
             f.write(filters_template)
@@ -1237,8 +1237,8 @@ def generate_vs_project(env, original_args, project_name="godot"):
 
     all_items = []
     properties = []
-    activeItems = []
-    extraItems = []
+    active_items = []
+    extra_items = []
 
     set_headers = set(headers_active)
     set_sources = set(sources_active)
@@ -1251,7 +1251,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
         )
         all_items.append("</ClInclude>")
         if file in set_headers:
-            activeItems.append(file)
+            active_items.append(file)
 
     for file in sources:
         base_path = os.path.dirname(file).replace("\\", "_")
@@ -1261,7 +1261,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
         )
         all_items.append("</ClCompile>")
         if file in set_sources:
-            activeItems.append(file)
+            active_items.append(file)
 
     for file in others:
         base_path = os.path.dirname(file).replace("\\", "_")
@@ -1271,7 +1271,7 @@ def generate_vs_project(env, original_args, project_name="godot"):
         )
         all_items.append("</None>")
         if file in set_others:
-            activeItems.append(file)
+            active_items.append(file)
 
     if vs_configuration:
         vsconf = ""
@@ -1281,16 +1281,16 @@ def generate_vs_project(env, original_args, project_name="godot"):
                 break
 
         condition = "'$(GodotConfiguration)|$(GodotPlatform)'=='" + vsconf + "'"
-        itemlist = {}
-        for item in activeItems:
+        items_by_dir = {}
+        for item in active_items:
             key = os.path.dirname(item).replace("\\", "_")
-            if key not in itemlist:
-                itemlist[key] = [item]
+            if key not in items_by_dir:
+                items_by_dir[key] = [item]
             else:
-                itemlist[key] += [item]
+                items_by_dir[key] += [item]
 
-        for x in itemlist.keys():
-            properties.append(f"<ActiveProjectItemList_{x}>;{';'.join(itemlist[x])};</ActiveProjectItemList_{x}>")
+        for x in items_by_dir.keys():
+            properties.append(f"<ActiveProjectItemList_{x}>;{';'.join(items_by_dir[x])};</ActiveProjectItemList_{x}>")
         output = os.path.join("bin", f"godot{env['PROGSUFFIX']}")
 
         # The modules_enabled.gen.h header containing the defines is only generated on build, and only for the most recently built
@@ -1303,23 +1303,23 @@ def generate_vs_project(env, original_args, project_name="godot"):
 
         props_template = props_template.replace("%%CONDITION%%", condition)
         props_template = props_template.replace("%%PROPERTIES%%", "\n    ".join(properties))
-        props_template = props_template.replace("%%EXTRA_ITEMS%%", "\n    ".join(extraItems))
+        props_template = props_template.replace("%%EXTRA_ITEMS%%", "\n    ".join(extra_items))
 
         props_template = props_template.replace("%%OUTPUT%%", output)
 
-        proplist = [format_key_value(j) for j in list(env["CPPDEFINES"])]
-        proplist += [format_key_value(j) for j in env.get("VSHINT_DEFINES", [])]
-        props_template = props_template.replace("%%DEFINES%%", ";".join(proplist))
+        property_values = [format_key_value(j) for j in list(env["CPPDEFINES"])]
+        property_values += [format_key_value(j) for j in env.get("VSHINT_DEFINES", [])]
+        props_template = props_template.replace("%%DEFINES%%", ";".join(property_values))
 
-        proplist = [str(j) for j in env["CPPPATH"]]
-        proplist += [str(j) for j in env.get("VSHINT_INCLUDES", [])]
-        proplist += [str(j) for j in get_default_include_paths(env)]
-        props_template = props_template.replace("%%INCLUDES%%", ";".join(proplist))
+        property_values = [str(j) for j in env["CPPPATH"]]
+        property_values += [str(j) for j in env.get("VSHINT_INCLUDES", [])]
+        property_values += [str(j) for j in get_default_include_paths(env)]
+        props_template = props_template.replace("%%INCLUDES%%", ";".join(property_values))
 
-        proplist = [env.subst("$CCFLAGS")]
-        proplist += [env.subst("$CXXFLAGS")]
-        proplist += [env.subst("$VSHINT_OPTIONS")]
-        props_template = props_template.replace("%%OPTIONS%%", " ".join(proplist))
+        property_values = [env.subst("$CCFLAGS")]
+        property_values += [env.subst("$CXXFLAGS")]
+        property_values += [env.subst("$VSHINT_OPTIONS")]
+        props_template = props_template.replace("%%OPTIONS%%", " ".join(property_values))
 
         # Windows allows us to have spaces in paths, so we need
         # to double quote off the directory. However, the path ends
@@ -1386,9 +1386,9 @@ def generate_vs_project(env, original_args, project_name="godot"):
     configurations = []
     imports = []
     properties = []
-    section1 = []
-    section2 = []
-    for conf in confs:
+    solution_configurations = []
+    project_configurations = []
+    for conf in platform_configurations:
         godot_platform = conf["platform"]
         has_editor = "editor" in conf["targets"]
 
@@ -1414,8 +1414,8 @@ def generate_vs_project(env, original_args, project_name="godot"):
             # active host platform, so the solution has all the permutations and VS doesn't complain about missing project configurations.
             # These configurations are disabled, so they show up but won't build.
             if not has_editor:
-                section1 += [f"editor|{sln_plat} = editor|{proj_plat}"]
-                section2 += [f"{{{proj_uuid}}}.editor|{proj_plat}.ActiveCfg = editor|{host_arch}"]
+                solution_configurations += [f"editor|{sln_plat} = editor|{proj_plat}"]
+                project_configurations += [f"{{{proj_uuid}}}.editor|{proj_plat}.ActiveCfg = editor|{host_arch}"]
 
                 configurations += [
                     f'<ProjectConfiguration Include="editor|{proj_plat}">',
@@ -1457,9 +1457,9 @@ def generate_vs_project(env, original_args, project_name="godot"):
                     f'<Import Project="$(MSBuildProjectDirectory)\\{p}" Condition="Exists(\'$(MSBuildProjectDirectory)\\{p}\')"/>'
                 ]
 
-                section1 += [f"{godot_target}|{sln_plat} = {godot_target}|{sln_plat}"]
+                solution_configurations += [f"{godot_target}|{sln_plat} = {godot_target}|{sln_plat}"]
 
-                section2 += [
+                project_configurations += [
                     f"{{{proj_uuid}}}.{godot_target}|{sln_plat}.ActiveCfg = {godot_target}|{proj_plat}",
                     f"{{{proj_uuid}}}.{godot_target}|{sln_plat}.Build.0 = {godot_target}|{proj_plat}",
                 ]
@@ -1468,8 +1468,8 @@ def generate_vs_project(env, original_args, project_name="godot"):
     imports += [
         f'<Import Project="$(MSBuildProjectDirectory)\\{project_name}.vs.user.props" Condition="Exists(\'$(MSBuildProjectDirectory)\\{project_name}.vs.user.props\')"/>'
     ]
-    section1 = sorted(section1)
-    section2 = sorted(section2)
+    solution_configurations = sorted(solution_configurations)
+    project_configurations = sorted(project_configurations)
 
     if not get_bool(original_args, "vsproj_props_only", False):
         with open("misc/msvs/vcxproj.template", "r", encoding="utf-8") as file:
@@ -1489,8 +1489,8 @@ def generate_vs_project(env, original_args, project_name="godot"):
         sln_template = sln_template.replace("%%NAME%%", project_name)
         sln_template = sln_template.replace("%%UUID%%", proj_uuid)
         sln_template = sln_template.replace("%%SLNUUID%%", sln_uuid)
-        sln_template = sln_template.replace("%%SECTION1%%", "\n\t\t".join(section1))
-        sln_template = sln_template.replace("%%SECTION2%%", "\n\t\t".join(section2))
+        sln_template = sln_template.replace("%%SECTION1%%", "\n\t\t".join(solution_configurations))
+        sln_template = sln_template.replace("%%SECTION2%%", "\n\t\t".join(project_configurations))
 
         with open(f"{project_name}.sln", "w", encoding="utf-8", newline="\r\n") as f:
             f.write(sln_template)
@@ -1585,7 +1585,7 @@ def compress_buffer_zstd(buffer: bytes, env):
     # Long-distance matching helps a lot with the editor translations on lower levels,
     # but costs some extra decompression time (+30%). It's not helping at high levels.
     level = 20 if env["production"] else 7
-    ldm = False if env["production"] or env.dev_build else True
+    enable_long_distance_matching = False if env["production"] or env.dev_build else True
     has_compression_zstd = True
     try:
         import compression.zstd
@@ -1593,7 +1593,7 @@ def compress_buffer_zstd(buffer: bytes, env):
         has_compression_zstd = False
     if has_compression_zstd:
         CP = compression.zstd.CompressionParameter
-        options = {CP.compression_level: level, CP.enable_long_distance_matching: ldm}
+        options = {CP.compression_level: level, CP.enable_long_distance_matching: enable_long_distance_matching}
         return compression.zstd.compress(buffer, options=options)
     else:
         try:
@@ -1603,7 +1603,7 @@ def compress_buffer_zstd(buffer: bytes, env):
                 "The Python `zstandard` module is needed. You can install it through your Python package manager."
             )
             sys.exit(255)
-        params = zstandard.ZstdCompressionParameters.from_level(level, enable_ldm=ldm)
+        params = zstandard.ZstdCompressionParameters.from_level(level, enable_ldm=enable_long_distance_matching)
         return zstandard.ZstdCompressor(compression_params=params).compress(buffer)
 
 
@@ -1645,47 +1645,47 @@ def to_escaped_cstring(value: str) -> str:
 
 
 def to_raw_cstring(value: str | list[str]) -> str:
-    MAX_LITERAL = 16 * 1024
+    MAX_LITERAL_BYTES = 16 * 1024
 
     if isinstance(value, list):
         value = "\n".join(value) + "\n"
 
-    split: list[bytes] = []
-    offset = 0
+    segments: list[bytes] = []
+    byte_offset = 0
     encoded = value.encode()
 
-    while offset <= len(encoded):
-        segment = encoded[offset : offset + MAX_LITERAL]
-        offset += MAX_LITERAL
-        if len(segment) == MAX_LITERAL:
+    while byte_offset <= len(encoded):
+        segment = encoded[byte_offset : byte_offset + MAX_LITERAL_BYTES]
+        byte_offset += MAX_LITERAL_BYTES
+        if len(segment) == MAX_LITERAL_BYTES:
             # Try to segment raw strings at double newlines to keep readable.
-            pretty_break = segment.rfind(b"\n\n")
-            if pretty_break != -1:
-                segment = segment[: pretty_break + 1]
-                offset -= MAX_LITERAL - pretty_break - 1
+            paragraph_break = segment.rfind(b"\n\n")
+            if paragraph_break != -1:
+                segment = segment[: paragraph_break + 1]
+                byte_offset -= MAX_LITERAL_BYTES - paragraph_break - 1
             # If none found, ensure we end with valid utf8.
             # https://github.com/halloleo/unicut/blob/master/truncate.py
             elif segment[-1] & 0b10000000:
-                last_11xxxxxx_index = [i for i in range(-1, -5, -1) if segment[i] & 0b11000000 == 0b11000000][0]
-                last_11xxxxxx = segment[last_11xxxxxx_index]
-                if not last_11xxxxxx & 0b00100000:
-                    last_char_length = 2
-                elif not last_11xxxxxx & 0b0010000:
-                    last_char_length = 3
-                elif not last_11xxxxxx & 0b0001000:
-                    last_char_length = 4
+                lead_byte_index = [i for i in range(-1, -5, -1) if segment[i] & 0b11000000 == 0b11000000][0]
+                lead_byte = segment[lead_byte_index]
+                if not lead_byte & 0b00100000:
+                    last_character_bytes = 2
+                elif not lead_byte & 0b0010000:
+                    last_character_bytes = 3
+                elif not lead_byte & 0b0001000:
+                    last_character_bytes = 4
 
-                if last_char_length > -last_11xxxxxx_index:
-                    segment = segment[:last_11xxxxxx_index]
-                    offset += last_11xxxxxx_index
+                if last_character_bytes > -lead_byte_index:
+                    segment = segment[:lead_byte_index]
+                    byte_offset += lead_byte_index
 
-        split += [segment]
+        segments += [segment]
 
-    if len(split) == 1:
-        return f'R"<!>({split[0].decode()})<!>"'
+    if len(segments) == 1:
+        return f'R"<!>({segments[0].decode()})<!>"'
     else:
         # Wrap multiple segments in parenthesis to suppress `string-concatenation` warnings on clang.
-        return "({})".format(" ".join(f'R"<!>({segment.decode()})<!>"' for segment in split))
+        return "({})".format(" ".join(f'R"<!>({segment.decode()})<!>"' for segment in segments))
 
 
 def get_default_include_paths(env):
@@ -1694,8 +1694,8 @@ def get_default_include_paths(env):
     compiler = env.subst("$CXX")
     target = os.path.join(env.Dir("#main").abspath, "main.cpp")
     args = [compiler, target, "-x", "c++", "-v"]
-    ret = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    output = ret.stdout
+    compiler_process = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    output = compiler_process.stdout
     match = re.search(r"#include <\.\.\.> search starts here:([\S\s]*)End of search list.", output)
     if not match:
         print_warning("Failed to find the include paths in the compiler output.")
