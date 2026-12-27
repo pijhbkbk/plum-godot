@@ -137,8 +137,8 @@ void CreateDialog::_fill_type_list() {
 	struct TypeInfoCompare {
 		StringName::AlphCompare compare;
 
-		_FORCE_INLINE_ bool operator()(const TypeInfo &p_other, const TypeInfo &p_r) const {
-			return compare(p_other.type_name, p_r.type_name);
+		_FORCE_INLINE_ bool operator()(const TypeInfo &p_other, const TypeInfo &p_right) const {
+			return compare(p_other.type_name, p_right.type_name);
 		}
 	};
 
