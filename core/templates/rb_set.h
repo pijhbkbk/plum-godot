@@ -311,11 +311,11 @@ private:
 
 	Element *_lower_bound(const T &p_value) const {
 		Element *node = _data._root->left;
-		Element *prev = nullptr;
+		Element *previous = nullptr;
 		C less;
 
 		while (node != _data._nil) {
-			prev = node;
+			previous = node;
 
 			if (less(p_value, node->value)) {
 				node = node->left;
@@ -326,15 +326,15 @@ private:
 			}
 		}
 
-		if (prev == nullptr) {
+		if (previous == nullptr) {
 			return nullptr; // tree empty
 		}
 
-		if (less(prev->value, p_value)) {
-			prev = prev->_next;
+		if (less(previous->value, p_value)) {
+			previous = previous->_next;
 		}
 
-		return prev;
+		return previous;
 	}
 
 	void _insert_rb_fix(Element *p_new_node) {
