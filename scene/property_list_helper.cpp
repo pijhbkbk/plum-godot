@@ -75,8 +75,8 @@ const PropertyListHelper::Property *PropertyListHelper::_get_property(const Stri
 
 void PropertyListHelper::_call_setter(const MethodBind *p_setter, int p_index, const Variant &p_value) const {
 	DEV_ASSERT(p_setter);
-	Variant args[] = { p_index, p_value };
-	const Variant *argptrs[] = { &args[0], &args[1] };
+	Variant arguments[] = { p_index, p_value };
+	const Variant *argptrs[] = { &arguments[0], &arguments[1] };
 	Callable::CallError ce;
 	p_setter->call(object, argptrs, 2, ce);
 }
@@ -87,8 +87,8 @@ Variant PropertyListHelper::_call_getter(const Property *p_property, int p_index
 	}
 
 	Callable::CallError ce;
-	Variant args[] = { p_index };
-	const Variant *argptrs[] = { &args[0] };
+	Variant arguments[] = { p_index };
+	const Variant *argptrs[] = { &arguments[0] };
 	return p_property->getter->call(object, argptrs, 1, ce);
 }
 
@@ -151,8 +151,8 @@ void PropertyListHelper::add_properties_for_index(int p_index, List<PropertyInfo
 		const Property &property = E.value;
 		if (property_filter) {
 			Callable::CallError ce;
-			Variant args[] = { property.info.name, p_index };
-			const Variant *argptrs[] = { &args[0], &args[1] };
+			Variant arguments[] = { property.info.name, p_index };
+			const Variant *argptrs[] = { &arguments[0], &arguments[1] };
 
 			bool property_valid = property_filter->call(object, argptrs, 2, ce);
 			if (!property_valid) {
