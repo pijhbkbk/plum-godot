@@ -217,15 +217,15 @@ void AudioStreamPlaybackPlaylist::start(double p_from_pos) {
 
 	double play_ofs = p_from_pos;
 	for (int i = 0; i < playlist->stream_count; i++) {
-		int idx = play_order[i];
-		if (playlist->audio_streams[idx].is_valid()) {
-			double bpm = playlist->audio_streams[idx]->get_bpm();
-			int beat_count = playlist->audio_streams[idx]->get_beat_count();
+		int index = play_order[i];
+		if (playlist->audio_streams[index].is_valid()) {
+			double bpm = playlist->audio_streams[index]->get_bpm();
+			int beat_count = playlist->audio_streams[index]->get_beat_count();
 			double length;
 			if (bpm > 0.0 && beat_count > 0) {
 				length = beat_count * 60.0 / bpm;
 			} else {
-				length = playlist->audio_streams[idx]->get_length();
+				length = playlist->audio_streams[index]->get_length();
 			}
 			if (play_ofs < length) {
 				play_index = i;
@@ -279,7 +279,7 @@ int AudioStreamPlaybackPlaylist::mix(AudioFrame *p_buffer, float p_rate_scale, i
 			stream_todo -= time_dec;
 			if (stream_todo < 0) {
 				//find next stream.
-				int prev = play_order[play_index];
+				int previous = play_order[play_index];
 
 				for (int j = 0; j < playlist->stream_count; j++) {
 					play_index++;
@@ -315,9 +315,9 @@ int AudioStreamPlaybackPlaylist::mix(AudioFrame *p_buffer, float p_rate_scale, i
 				}
 
 				bool restart = true;
-				if (prev == play_order[play_index]) {
+				if (previous == play_order[play_index]) {
 					// Went back to the same one, continue loop (if it loops) or restart if it does not.
-					if (playlist->audio_streams[prev]->has_loop()) {
+					if (playlist->audio_streams[previous]->has_loop()) {
 						restart = false;
 					}
 					fade_index = -1;
@@ -329,25 +329,25 @@ int AudioStreamPlaybackPlaylist::mix(AudioFrame *p_buffer, float p_rate_scale, i
 						fade_buffer[j] = mix_buffer[j];
 					}
 
-					fade_index = prev;
+					fade_index = previous;
 					fade_volume = 1.0;
 				}
 
-				int idx = play_order[play_index];
+				int index = play_order[play_index];
 
 				if (restart) {
-					playback[idx]->start(0); // No loop, just cold-restart.
-					playback[idx]->mix(mix_buffer + i, 1.0, to_mix - i); // Fill rest of mix buffer
+					playback[index]->start(0); // No loop, just cold-restart.
+					playback[index]->mix(mix_buffer + i, 1.0, to_mix - i); // Fill rest of mix buffer
 				}
 
 				// Update fade todo.
-				double bpm = playlist->audio_streams[idx]->get_bpm();
-				int beat_count = playlist->audio_streams[idx]->get_beat_count();
+				double bpm = playlist->audio_streams[index]->get_bpm();
+				int beat_count = playlist->audio_streams[index]->get_beat_count();
 
 				if (bpm > 0.0 && beat_count > 0) {
 					stream_todo = beat_count * 60.0 / bpm;
 				} else {
-					stream_todo = playlist->audio_streams[idx]->get_length();
+					stream_todo = playlist->audio_streams[index]->get_length();
 				}
 			}
 
