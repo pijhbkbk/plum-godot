@@ -612,14 +612,14 @@ Vector<SoftBody3D::PinnedPoint> SoftBody3D::get_pinned_points_indices() {
 TypedArray<PhysicsBody3D> SoftBody3D::get_collision_exceptions() {
 	List<RID> exceptions;
 	PhysicsServer3D::get_singleton()->soft_body_get_collision_exceptions(physics_rid, &exceptions);
-	TypedArray<PhysicsBody3D> ret;
+	TypedArray<PhysicsBody3D> collision_exceptions;
 	for (const RID &body : exceptions) {
 		ObjectID instance_id = PhysicsServer3D::get_singleton()->body_get_object_instance_id(body);
 		Object *obj = ObjectDB::get_instance(instance_id);
 		PhysicsBody3D *physics_body = Object::cast_to<PhysicsBody3D>(obj);
-		ret.append(physics_body);
+		collision_exceptions.append(physics_body);
 	}
-	return ret;
+	return collision_exceptions;
 }
 
 void SoftBody3D::add_collision_exception_with(RequiredParam<Node> p_node) {

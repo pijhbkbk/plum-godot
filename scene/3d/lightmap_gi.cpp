@@ -104,14 +104,14 @@ void LightmapGIData::_set_user_data(const Array &p_data) {
 }
 
 Array LightmapGIData::_get_user_data() const {
-	Array ret;
+	Array user_data;
 	for (int i = 0; i < users.size(); i++) {
-		ret.push_back(users[i].path);
-		ret.push_back(users[i].uv_scale);
-		ret.push_back(users[i].slice_index);
-		ret.push_back(users[i].sub_instance);
+		user_data.push_back(users[i].path);
+		user_data.push_back(users[i].uv_scale);
+		user_data.push_back(users[i].slice_index);
+		user_data.push_back(users[i].sub_instance);
 	}
-	return ret;
+	return user_data;
 }
 
 void LightmapGIData::set_lightmap_textures(const TypedArray<TextureLayered> &p_data) {

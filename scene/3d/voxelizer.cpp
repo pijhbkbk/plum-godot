@@ -292,15 +292,15 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 }
 
 Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_color_mul, const Color &p_color_add) {
-	Vector<Color> ret;
+	Vector<Color> bake_texture;
 
 	if (p_image.is_null() || p_image->is_empty()) {
-		ret.resize(bake_texture_size * bake_texture_size);
+		bake_texture.resize(bake_texture_size * bake_texture_size);
 		for (int i = 0; i < bake_texture_size * bake_texture_size; i++) {
-			ret.write[i] = p_color_add;
+			bake_texture.write[i] = p_color_add;
 		}
 
-		return ret;
+		return bake_texture;
 	}
 	p_image = p_image->duplicate();
 
@@ -311,7 +311,7 @@ Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_co
 	p_image->resize(bake_texture_size, bake_texture_size, Image::INTERPOLATE_CUBIC);
 
 	const uint8_t *r = p_image->get_data().ptr();
-	ret.resize(bake_texture_size * bake_texture_size);
+	bake_texture.resize(bake_texture_size * bake_texture_size);
 
 	for (int i = 0; i < bake_texture_size * bake_texture_size; i++) {
 		Color c;
@@ -327,10 +327,10 @@ Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_co
 		c.b = source.b * p_color_mul.b + p_color_add.b;
 		c.a = source.a;
 
-		ret.write[i] = c;
+		bake_texture.write[i] = c;
 	}
 
-	return ret;
+	return bake_texture;
 }
 
 Voxelizer::MaterialCache Voxelizer::_get_material_cache(Ref<Material> p_material) {

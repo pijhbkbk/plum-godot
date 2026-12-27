@@ -482,7 +482,7 @@ bool ShapeCast3D::is_collide_with_bodies_enabled() const {
 }
 
 Array ShapeCast3D::get_collision_result() const {
-	Array ret;
+	Array collision_result;
 
 	for (int i = 0; i < result.size(); ++i) {
 		const PS3DT::ShapeRestInfo &sri = result[i];
@@ -496,9 +496,9 @@ Array ShapeCast3D::get_collision_result() const {
 		col["shape"] = sri.shape;
 		col["linear_velocity"] = sri.linear_velocity;
 
-		ret.push_back(col);
+		collision_result.push_back(col);
 	}
-	return ret;
+	return collision_result;
 }
 
 void ShapeCast3D::_update_debug_shape_vertices() {

@@ -314,14 +314,14 @@ void LimitAngularVelocityModifier3D::_make_joints_dirty() {
 }
 
 bool LimitAngularVelocityModifier3D::_is_joint_contained(int p_bone) {
-	bool ret = false;
+	bool contains_joint = false;
 	for (const BoneJoint &joint : joints) {
 		if (joint.bone == p_bone) {
-			ret = true;
+			contains_joint = true;
 			break;
 		}
 	}
-	return ret;
+	return contains_joint;
 }
 
 void LimitAngularVelocityModifier3D::_update_joints() {

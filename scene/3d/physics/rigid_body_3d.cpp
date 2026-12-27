@@ -643,19 +643,19 @@ bool RigidBody3D::is_contact_monitor_enabled() const {
 TypedArray<Node3D> RigidBody3D::get_colliding_bodies() const {
 	ERR_FAIL_NULL_V(contact_monitor, TypedArray<Node3D>());
 
-	TypedArray<Node3D> ret;
-	ret.resize(contact_monitor->body_map.size());
+	TypedArray<Node3D> colliding_bodies;
+	colliding_bodies.resize(contact_monitor->body_map.size());
 	int index = 0;
 	for (const KeyValue<ObjectID, BodyState> &E : contact_monitor->body_map) {
 		Object *obj = ObjectDB::get_instance(E.key);
 		if (!obj) {
-			ret.resize(ret.size() - 1); //ops
+			colliding_bodies.resize(colliding_bodies.size() - 1); //ops
 		} else {
-			ret[index++] = obj;
+			colliding_bodies[index++] = obj;
 		}
 	}
 
-	return ret;
+	return colliding_bodies;
 }
 
 void RigidBody3D::_reload_physics_characteristics() {
