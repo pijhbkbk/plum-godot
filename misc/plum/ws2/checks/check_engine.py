@@ -11,12 +11,12 @@ import sys
 import tempfile
 
 KIT = Path(__file__).resolve().parents[1]
-pins = json.loads((KIT / 'inputs.json').read_text())
-patches = sorted((KIT / 'patches').glob('*.patch'))
-dock_diag = KIT / 'diagnostics/B/dock-counters.patch'
-diag = KIT / 'diagnostics/B/metal-counters.patch'
-metal = 'drivers/metal/rendering_context_driver_metal.cpp'
-mac = 'platform/macos/'
+SOURCE_MANIFEST = json.loads((KIT / 'inputs.json').read_text())
+ENGINE_PATCHES = sorted((KIT / 'patches').glob('*.patch'))
+DOCK_COUNTER_PATCH = KIT / 'diagnostics/B/dock-counters.patch'
+METAL_COUNTER_PATCH = KIT / 'diagnostics/B/metal-counters.patch'
+METAL_SOURCE = 'drivers/metal/rendering_context_driver_metal.cpp'
+MACOS_DIRECTORY = 'platform/macos/'
 
 
 def require(ok, msg):
@@ -29,37 +29,37 @@ def run(cwd, *args):
 
 
 def verify(root, label):
-    for k, v in pins[label].items():
-        f = root / k
-        require(f.is_file() and not f.is_symlink() and
-                hashlib.sha256(f.read_bytes()).hexdigest() == v['sha256'], f'{label} mismatch {k}')
+    for relative_path, metadata in SOURCE_MANIFEST[label].items():
+        source_path = root / relative_path
+        require(source_path.is_file() and not source_path.is_symlink() and
+                hashlib.sha256(source_path.read_bytes()).hexdigest() == metadata['sha256'], f'{label} mismatch {relative_path}')
 
 
-def patch(tmp, p, reverse=False, *, arm="B"):
+def patch(tmp, patch_path, reverse=False, *, arm="B"):
     if arm == "C":
-        p = KIT / "diagnostics" / arm / p.name
+        patch_path = KIT / "diagnostics" / arm / patch_path.name
     args = ['git', 'apply', '--whitespace=error']
-    if p.parent.name in ('B', 'C'):
+    if patch_path.parent.name in ('B', 'C'):
         args.append('--unidiff-zero')
     if reverse:
         args.append('--reverse')
-    run(tmp, *args, '--check', str(p))
-    run(tmp, *args, str(p))
+    run(tmp, *args, '--check', str(patch_path))
+    run(tmp, *args, str(patch_path))
 
 
-def extract(s, a, b):
-    start = s.index(a)
-    return s[start:s.index(b, start + len(a))]
+def extract(source, start_marker, end_marker):
+    start = source.index(start_marker)
+    return source[start:source.index(end_marker, start + len(start_marker))]
 
 
 def decisions(tmp, candidate):
     def read(n):
-        return (tmp / mac / n).read_text()
+        return (tmp / MACOS_DIRECTORY / n).read_text()
     view = read('godot_progress_view.mm')
     decl = read('godot_progress_view.h')
     display = read('display_server_macos.mm')
     delegate = read('godot_window_delegate.mm')
-    resize = (tmp / metal).read_text()
+    resize = (tmp / METAL_SOURCE).read_text()
     init = extract(view, 'pr_state = DisplayServerEnums::', 'return self;')
     def method(t):
         return extract(view, t, '\n}').split('{', 1)[1]
@@ -197,34 +197,34 @@ def compile_test(tmp, candidate):
 
 def main(source):
     verify(source, 'B')
-    require(len(patches)==3, 'three patches')
+    require(len(ENGINE_PATCHES)==3, 'three patches')
     with tempfile.TemporaryDirectory(prefix='ws2-check-') as path:
         tmp=Path(path).resolve()
         run(tmp,'git','init','-q')
-        for k in pins['B']:
+        for k in SOURCE_MANIFEST['B']:
             (tmp/k).parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(source/k,tmp/k)
         compile_test(tmp,False)
-        for n, order in enumerate(itertools.permutations(patches)):
-            for p in order:
-                patch(tmp,p)
+        for n, order in enumerate(itertools.permutations(ENGINE_PATCHES)):
+            for patch_path in order:
+                patch(tmp,patch_path)
             verify(tmp,'C')
             if n==0:
                 compile_test(tmp,True)
-                patch(tmp,dock_diag,arm="C")
-                patch(tmp,diag,arm="C")
-                print(run(tmp,sys.executable,'-IB',str(KIT/'checks/check_counters.py'),str(tmp/metal)).strip())
-                patch(tmp,diag,True,arm="C")
-                patch(tmp,dock_diag,True,arm="C")
+                patch(tmp,DOCK_COUNTER_PATCH,arm="C")
+                patch(tmp,METAL_COUNTER_PATCH,arm="C")
+                print(run(tmp,sys.executable,'-IB',str(KIT/'checks/check_counters.py'),str(tmp/METAL_SOURCE)).strip())
+                patch(tmp,METAL_COUNTER_PATCH,True,arm="C")
+                patch(tmp,DOCK_COUNTER_PATCH,True,arm="C")
                 verify(tmp,'C')
-            for p in reversed(order):
-                patch(tmp,p,True)
+            for patch_path in reversed(order):
+                patch(tmp,patch_path,True)
             verify(tmp,'B')
-        for p in [*patches,dock_diag,diag]:
-            patch(tmp,p)
-            if p==diag:
-                print(run(tmp,sys.executable,'-IB',str(KIT/'checks/check_counters.py'),str(tmp/metal)).strip())
-            patch(tmp,p,True)
+        for patch_path in [*ENGINE_PATCHES,DOCK_COUNTER_PATCH,METAL_COUNTER_PATCH]:
+            patch(tmp,patch_path)
+            if patch_path==METAL_COUNTER_PATCH:
+                print(run(tmp,sys.executable,'-IB',str(KIT/'checks/check_counters.py'),str(tmp/METAL_SOURCE)).strip())
+            patch(tmp,patch_path,True)
             verify(tmp,'B')
         print('PASS all 6 patch orders, isolated reversals and B/C + diagnostic round trips')
         print('Source excerpts and stubs only. No AppKit, Metal or WindowServer execution.')

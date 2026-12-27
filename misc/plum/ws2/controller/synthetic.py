@@ -18,9 +18,9 @@ from unittest.mock import patch
 
 assert __debug__ and sys.flags.isolated and sys.dont_write_bytecode
 out,src=map(Path,sys.argv[1:3])
-new=sys.argv[3]=='candidate'
+is_candidate=sys.argv[3]=='candidate'
 assert src.is_absolute() and out.is_absolute() and Path(os.environ['HOME']).parent==out
-tracefile=out/'cases.jsonl'
+trace_path=out/'cases.jsonl'
 faults=[]
 barriers=[]
 
@@ -38,35 +38,35 @@ sys.path.insert(0,str(src/'offline'))
 import session20 as s
 from session20 import H,G,T,B,C,S,pipes
 import field21 as F
-if new:
+if is_candidate:
     import continuity_close as close
     import continuity
-for mod in [s,H,G,T,B,C,F]+([close,continuity] if new else []):
+for mod in [s,H,G,T,B,C,F]+([close,continuity] if is_candidate else []):
     assert Path(mod.__file__).resolve().is_relative_to(src)
-M='monitor_step_ValueError'
-U='UNKNOWN'
-I='IDLE_SHORT'
-P='PANELS_MISMATCH'
-L='TARGET_FOCUS'
-hids=(1,3,5,6,10,12,22,25)
+MONITOR_STEP_ERROR='monitor_step_ValueError'
+UNKNOWN_BRANCH='UNKNOWN'
+IDLE_SHORT_BRANCH='IDLE_SHORT'
+PANELS_MISMATCH_BRANCH='PANELS_MISMATCH'
+TARGET_FOCUS_BRANCH='TARGET_FOCUS'
+HID_EVENT_TYPES=(1,3,5,6,10,12,22,25)
 def unknown():
-    return dict(available=False,branch=U)
+    return dict(available=False,branch=UNKNOWN_BRANCH)
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def record(key,stop,branch,control,diagnostic,assertions,detail=None):
     tests=dict(assertions)
     tests['stop']=control['stop']==stop
-    if new:
+    if is_candidate:
         tests['reason']=diagnostic.get('branch')==branch
-        tests['availability']=diagnostic.get('available') is (branch!=U)
+        tests['availability']=diagnostic.get('available') is (branch!=UNKNOWN_BRANCH)
     ok=all(tests.values())
     if not ok:
         faults.append([key,[k for k,v in tests.items() if not v]])
     observed=dict(id=key,scope='SYNTHETIC',control=control,diagnostic=diagnostic,checks=tests,
                   expect=dict(stop=stop,branch=branch),detail=detail or {})
     observed['pass']=ok
-    with tracefile.open('a') as f:
+    with trace_path.open('a') as f:
         print(json.dumps(observed,sort_keys=True,allow_nan=False),file=f)
 
 def panels():
@@ -89,16 +89,16 @@ def public(d):
     return (d.get('branch') in allowed and not (set(d)-allowed[d['branch']]-keys)
             and set(d.get('fields_by_position',[]))<=set(panels()[0]))
 
-def matrix(key,stop=None,branch=U,*,age=80.,elapsed=20*S,display_delay=480_000_000,change=None,focus='',
-           bad='',expected_d=True,expected_f=False,field=None):
+def matrix(key,stop=None,branch=UNKNOWN_BRANCH,*,input_idle_s=80.,elapsed_ns=20*S,panel_check_age_ns=480_000_000,change=None,focus='',
+           bad='',expects_display_query=True,expects_focus_query=False,field=None):
     log=[]
     clock=VirtualTime(log)
     g=G.Guard(out/'tmp'/key,ws=pipes.WS,names=('PlumRTS',),prelude=('B-tests',),now=clock.pair)
     g.child=G.Identity(800001,2*S,'/synthetic/PlumRTS')
     sensor=H.Sensor.__new__(H.Sensor)
     sensor.g=g
-    sensor.enter=clock.now-elapsed
-    sensor.last_panel=clock.now-display_delay
+    sensor.enter=clock.now-elapsed_ns
+    sensor.last_panel=clock.now-panel_check_age_ns
     sensor.panels=panels()
     shown=copy.deepcopy(sensor.panels)
     if change=='swap':
@@ -129,7 +129,7 @@ def matrix(key,stop=None,branch=U,*,age=80.,elapsed=20*S,display_delay=480_000_0
         log.append('hid'+str(k))
         if bad=='HID' and k==6:raise OSError('synthetic')
         if bad=='late_nan' and k==6:return math.nan
-        return age
+        return input_idle_s
     sensor.event=event
     def query(op,pid=0):
         log.append(op)
@@ -139,7 +139,7 @@ def matrix(key,stop=None,branch=U,*,age=80.,elapsed=20*S,display_delay=480_000_0
         assert (op,pid) in [('D',0),('F',g.child.pid)]
         win=[] if focus=='invalid' else [[25,25,640,430]]
         return dict(panels=shown,front=0,ws=vars(g.ws),child=vars(g.child),win=win,
-                    ac=True,console=True,lid_open=True,access=True,low_power=False,idle_s=age)
+                    ac=True,console=True,lid_open=True,access=True,low_power=False,idle_s=input_idle_s)
     sensor.query=query
     if bad=='retain':
         def broken(*a):raise ArithmeticError('synthetic')
@@ -188,13 +188,13 @@ def matrix(key,stop=None,branch=U,*,age=80.,elapsed=20*S,display_delay=480_000_0
         finally:sys.setprofile(None)
     actual=json.loads(g.stop_file.read_text()) if g.stop_file.exists() else {}
     tests=dict(raises=was_stopped==(stop is not None),locked=g.stopped.is_set()==was_stopped,
-               heartbeat=log.count('heartbeat')==int(stop is None),D=log.count('D')==int(expected_d),
-               F=log.count('F')==int(expected_f),hot_path=not hot)
-    expected_hid=() if bad in ('stale','stale_copy') else hids[:4] if bad=='HID' else hids
+               heartbeat=log.count('heartbeat')==int(stop is None),D=log.count('D')==int(expects_display_query),
+               F=log.count('F')==int(expects_focus_query),hot_path=not hot)
+    expected_hid=() if bad in ('stale','stale_copy') else HID_EVENT_TYPES[:4] if bad=='HID' else HID_EVENT_TYPES
     tests['HID']=[v for v in log if v.startswith('hid')]==['hid'+str(i) for i in expected_hid]
     winner=getattr(g,'_continuity_winner',None)
     observed=unknown()
-    if new:
+    if is_candidate:
         if winner:
             token,row=winner
             tests['same_stop']=row==actual
@@ -205,9 +205,9 @@ def matrix(key,stop=None,branch=U,*,age=80.,elapsed=20*S,display_delay=480_000_0
             observed=continuity.report(pending,token,row['mono_ns'])
             tests['new_token']=continuity.report(pending,object(),row['mono_ns'])==unknown()
             tests['stale_time']=continuity.report(pending,token,pending[1]-1)==unknown()
-        if branch!=U:tests['same_origin']=observed.get('check_to_stop_ns')==0
-        if branch==I:tests['bound']=observed.get('idle_s')==age and observed.get('threshold_s')==max(30,elapsed/S)
-        if branch==P:
+        if branch!=UNKNOWN_BRANCH:tests['same_origin']=observed.get('check_to_stop_ns')==0
+        if branch==IDLE_SHORT_BRANCH:tests['bound']=observed.get('idle_s')==input_idle_s and observed.get('threshold_s')==max(30,elapsed_ns/S)
+        if branch==PANELS_MISMATCH_BRANCH:
             if change in ('empty','extra'):
                 tests['malformed']=observed.get('detail')=='UNAVAILABLE'
             else:
@@ -224,38 +224,38 @@ def direct():
         for dx,direction in [('below',0.),('equal',seconds),('above',math.inf)]:
             name=f'{seconds}-{dx}'
             fail=dx=='below'
-            matrix(name,M if fail else None,I if fail else U,age=math.nextafter(seconds,direction),
-                   elapsed=12*S if seconds==30 else round(seconds*S),expected_d=not fail)
-    matrix('sudden_idle',M,I,age=3.38,expected_d=False)
-    matrix('negative',M,'IDLE_INVALID',age=-1.,expected_d=False)
+            matrix(name,MONITOR_STEP_ERROR if fail else None,IDLE_SHORT_BRANCH if fail else UNKNOWN_BRANCH,input_idle_s=math.nextafter(seconds,direction),
+                   elapsed_ns=12*S if seconds==30 else round(seconds*S),expects_display_query=not fail)
+    matrix('sudden_idle',MONITOR_STEP_ERROR,IDLE_SHORT_BRANCH,input_idle_s=3.38,expects_display_query=False)
+    matrix('negative',MONITOR_STEP_ERROR,'IDLE_INVALID',input_idle_s=-1.,expects_display_query=False)
     for name,v in [('nan',math.nan),('pos_inf',math.inf),('neg_inf',-math.inf)]:
-        matrix(name,M,age=v,expected_d=False)
+        matrix(name,MONITOR_STEP_ERROR,input_idle_s=v,expects_display_query=False)
     matrix('late_nan',bad='late_nan')
-    matrix('idle_and_screen',M,I,age=0.,change='hz',expected_d=False)
-    matrix('under_480ms',change='sleep',display_delay=479_999_999,expected_d=False)
+    matrix('idle_and_screen',MONITOR_STEP_ERROR,IDLE_SHORT_BRANCH,input_idle_s=0.,change='hz',expects_display_query=False)
+    matrix('under_480ms',change='sleep',panel_check_age_ns=479_999_999,expects_display_query=False)
     matrix('equal_480ms')
     for change,field in [('swap',['internal','scale','bounds','mode_pixels','hz','main']),('missing',[]),('hz',['hz']),
                          ('scale',['scale']),('sleep',['asleep']),('pixels',['mode_pixels']),('screen',['active']),
                          ('bounds',['bounds']),('empty',None),('extra',None)]:
-        matrix('panel_'+change,M,P,change=change,field=field)
+        matrix('panel_'+change,MONITOR_STEP_ERROR,PANELS_MISMATCH_BRANCH,change=change,field=field)
     matrix('bool',change='bool')
     matrix('none',focus='none')
-    matrix('brief',focus='brief',expected_f=True)
-    matrix('invalid_focus','focus_or_bounds',focus='invalid',expected_f=True)
-    matrix('focus_D_fail','monitor_step_RuntimeError',focus='brief',bad='focus_query',expected_f=True)
-    matrix('focus_deadline',focus='deadline',display_delay=1,expected_d=False)
+    matrix('brief',focus='brief',expects_focus_query=True)
+    matrix('invalid_focus','focus_or_bounds',focus='invalid',expects_focus_query=True)
+    matrix('focus_D_fail','monitor_step_RuntimeError',focus='brief',bad='focus_query',expects_focus_query=True)
+    matrix('focus_deadline',focus='deadline',panel_check_age_ns=1,expects_display_query=False)
     for focus in ('expired','lost_no_target','complete','exited'):
-        matrix('focus_'+focus,M,L,focus=focus,display_delay=1,expected_d=False)
-    matrix('bad_hid','monitor_step_OSError',bad='HID',expected_d=False)
-    matrix('bad_D',M,bad='query')
+        matrix('focus_'+focus,MONITOR_STEP_ERROR,TARGET_FOCUS_BRANCH,focus=focus,panel_check_age_ns=1,expects_display_query=False)
+    matrix('bad_hid','monitor_step_OSError',bad='HID',expects_display_query=False)
+    matrix('bad_D',MONITOR_STEP_ERROR,bad='query')
     matrix('bad_key','monitor_step_KeyError',bad='missing')
-    matrix('capture_error',M,bad='retain',age=1.,expected_d=False)
-    matrix('stale_callback',M,bad='stale',expected_d=False)
-    matrix('stale_copy',M,bad='stale_copy',expected_d=False)
-    matrix('stale_error',M,bad='stale_query')
-    matrix('foreign',M,bad='foreign',age=1.,expected_d=False)
+    matrix('capture_error',MONITOR_STEP_ERROR,bad='retain',input_idle_s=1.,expects_display_query=False)
+    matrix('stale_callback',MONITOR_STEP_ERROR,bad='stale',expects_display_query=False)
+    matrix('stale_copy',MONITOR_STEP_ERROR,bad='stale_copy',expects_display_query=False)
+    matrix('stale_error',MONITOR_STEP_ERROR,bad='stale_query')
+    matrix('foreign',MONITOR_STEP_ERROR,bad='foreign',input_idle_s=1.,expects_display_query=False)
 
-def lifecycle(key,*,target=False,branch=I,stop=M):
+def lifecycle(key,*,target=False,branch=IDLE_SHORT_BRANCH,stop=MONITOR_STEP_ERROR):
     """Drive the original Python lifecycle with only session20 fake peripherals.
     No production preconditions, consume, launcher, native helpers, OS or display access."""
     with tempfile.TemporaryDirectory(prefix='SYNTHETIC-',dir=out/'tmp') as x, ExitStack() as stack:
@@ -310,25 +310,25 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
                 raw['panels'][0]['hz']=59.94
             return raw
         def event(*a):
-            age=prior_event(*a)
-            if not a:return age
+            idle_s=prior_event(*a)
+            if not a:return idle_s
             assert a[0]==1
             calls.append('H'+str(a[1]))
             g=sensor.g
             eligible=(g.phase=='running' and sensor.active and clock.t-sensor.active.start>=3*S
                       if target else g.phase=='idle' and clock.t-g.start>=10*S)
-            if not eligible:return age
+            if not eligible:return idle_s
             if not fired:
                 fired.append(clock.t)
                 if key in ('primary_first','secondary_first','same_code'):
                     report_race('secondary' if key=='secondary_first' else 'primary',stop)
                     originals.append(sha(g.stop_file))
-            if key in ('topology','query_error'):return age
+            if key in ('topology','query_error'):return idle_s
             if key=='nan':return math.nan
             return 2.75
         bind(sensor,'event',event)
         bind(sensor,'query',query)
-        if new and key=='capture_error':
+        if is_candidate and key=='capture_error':
             def fail_capture(*a):
                 capture.append('failed')
                 raise RuntimeError('synthetic')
@@ -362,7 +362,7 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
         def collect_final(h):
             C.close_sensor(h)
             calls.append('observer-closed')
-        if new:
+        if is_candidate:
             old_finish=F.finish_continuity
             old_report=close.report
             old_write=close._write
@@ -409,10 +409,10 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
                     h._continuity_pending=(object(),*h._continuity_pending[1:])
                 before=time.monotonic()
                 answer=old_finish(h,p)
-                elapsed=time.monotonic()-before
+                elapsed_s=time.monotonic()-before
                 published=p/'continuity.local.json'
                 before_release=B.load(published) if published.exists() else unknown()
-                delivery.append((answer,elapsed,blocked.is_set(),published.exists(),before_release))
+                delivery.append((answer,elapsed_s,blocked.is_set(),published.exists(),before_release))
                 release.set()
                 return answer
             bind(F,'finish_continuity',finish)
@@ -448,7 +448,7 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
                    reaped=g.reaped_count==int(target) and all(c.poll() is not None for c in s.io.children+s.io.procs),
                    public=public(evidence),post_stop=clock.t-first['mono_ns']>=60*S)
         for p in s.io.procs:p.close()
-        if new:
+        if is_candidate:
             mandatory={'ack':key!='miss_ack','tail':key not in ('bad_tail','miss_ack'),'target':True,
                        'observer':True,'final':True,'withdrawal':True,'home':True}
             tests['after_cleanup']=closed==[mandatory]
@@ -459,11 +459,11 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
             if detail.is_file():
                 tests['private_mode']=detail.stat().st_mode&0o077==0
                 tests['bound']=evidence==unknown() or evidence.get('stop_sha256')==original_sha
-            if branch==I:
+            if branch==IDLE_SHORT_BRANCH:
                 tests['actual_age']=evidence.get('idle_s')==2.75
                 tests['actual_threshold']=evidence.get('threshold_s')==max(30,(fired[0]-sensor.enter)/S)
                 tests['interval']=evidence.get('check_to_stop_ns')==first['mono_ns']-fired[0]
-            if branch==P:tests['changed_fields']=evidence.get('fields_by_position')==['hz']
+            if branch==PANELS_MISMATCH_BRANCH:tests['changed_fields']=evidence.get('fields_by_position')==['hz']
             if key.startswith('blocked_'):
                 tests['reached']=len(delivery)==1 and delivery[0][2] and delivery[0][3] is (key=='blocked_postlink')
                 tests['pre_release_unknown']=delivery[0][0]==delivery[0][4]==unknown()
@@ -482,19 +482,19 @@ def lifecycle(key,*,target=False,branch=I,stop=M):
         if tests['workers_joined'] is not True:raise AssertionError('unjoined worker')
 def full():
     lifecycle('idle')
-    lifecycle('topology',branch=P)
-    lifecycle('nan',branch=U)
-    lifecycle('query_error',branch=U)
-    lifecycle('primary_first',branch=U,stop='synthetic_primary')
-    lifecycle('secondary_first',branch=U,stop='synthetic_secondary')
-    lifecycle('same_code',branch=U)
+    lifecycle('topology',branch=PANELS_MISMATCH_BRANCH)
+    lifecycle('nan',branch=UNKNOWN_BRANCH)
+    lifecycle('query_error',branch=UNKNOWN_BRANCH)
+    lifecycle('primary_first',branch=UNKNOWN_BRANCH,stop='synthetic_primary')
+    lifecycle('secondary_first',branch=UNKNOWN_BRANCH,stop='synthetic_secondary')
+    lifecycle('same_code',branch=UNKNOWN_BRANCH)
     lifecycle('primary_late')
     lifecycle('secondary_late')
     lifecycle('active',target=True)
     for key in ('bad_review','bad_tail','miss_ack','damaged_stage','blocked_postlink'):
-        lifecycle(key,branch=U)
+        lifecycle(key,branch=UNKNOWN_BRANCH)
     for bad in ('capture_error','format_error','disk_error','blocked_report','blocked_write','blocked_link','identity_mismatch'):
-        lifecycle(bad,target=True,branch=U)
+        lifecycle(bad,target=True,branch=UNKNOWN_BRANCH)
 
 if __name__=='__main__':
     direct()

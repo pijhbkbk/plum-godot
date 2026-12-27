@@ -4,55 +4,55 @@ import importlib.util
 import json
 import math
 
-p=Path(__file__).resolve().parents[1]/'diagnostics/continuity.py'
-spec=importlib.util.spec_from_file_location('ws2local',p)
-m=importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
+formatter_path=Path(__file__).resolve().parents[1]/'diagnostics/continuity.py'
+spec=importlib.util.spec_from_file_location('ws2local',formatter_path)
+formatter=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(formatter)
 ticket=object()
-a=dict(index=0,internal=True,scale=2,bounds=[0,0,100,100],mode_pixels=[200,200],
+internal_panel=dict(index=0,internal=True,scale=2,bounds=[0,0,100,100],mode_pixels=[200,200],
        hz=60.0,active=True,asleep=False,main=True)
-b=dict(a,index=1,internal=False,main=False,scale=1)
-count=0
+external_panel=dict(internal_panel,index=1,internal=False,main=False,scale=1)
+case_count=0
 
 
-def case(expected, branch="idle", age=20, limit=30, left=None, right=None, winner=ticket, t=10):
-    global count
-    data=m.report((ticket,t,branch,age,limit,left,right),winner,15)
-    wire=json.dumps(data,allow_nan=False)
-    if data.get('branch')!=expected or 'sensitive' in wire or '[200, 200]' in wire:
-        raise ValueError(count)
-    count+=1
+def case(expected, branch="idle", idle_s=20, idle_threshold_s=30, left=None, right=None, winner=ticket, checked_ns=10):
+    global case_count
+    data=formatter.report((ticket,checked_ns,branch,idle_s,idle_threshold_s,left,right),winner,15)
+    serialized_report=json.dumps(data,allow_nan=False)
+    if data.get('branch')!=expected or 'sensitive' in serialized_report or '[200, 200]' in serialized_report:
+        raise ValueError(case_count)
+    case_count+=1
     return data
 
 
-for age in (float('nan'),float('inf'),float('-inf'),-1):
-    case("IDLE_INVALID",age=age)
-for age in (0,3.38,math.nextafter(30,0)):
-    case("IDLE_SHORT",age=age)
-case("IDLE_SHORT",age=79.04,limit=80)
-for age in (True,None,30,30.01,80):
-    case("UNKNOWN",age=age)
-case("UNKNOWN",limit=float('nan'))
+for observed_idle_s in (float('nan'),float('inf'),float('-inf'),-1):
+    case("IDLE_INVALID",idle_s=observed_idle_s)
+for observed_idle_s in (0,3.38,math.nextafter(30,0)):
+    case("IDLE_SHORT",idle_s=observed_idle_s)
+case("IDLE_SHORT",idle_s=79.04,idle_threshold_s=80)
+for observed_idle_s in (True,None,30,30.01,80):
+    case("UNKNOWN",idle_s=observed_idle_s)
+case("UNKNOWN",idle_threshold_s=float('nan'))
 case("UNKNOWN",winner=None)
 case("UNKNOWN",winner=object())
-case("UNKNOWN",t=16)
-case("UNKNOWN",t=-1)
-case("UNKNOWN","panels",left=[a],right=[a])
+case("UNKNOWN",checked_ns=16)
+case("UNKNOWN",checked_ns=-1)
+case("UNKNOWN","panels",left=[internal_panel],right=[internal_panel])
 case("UNKNOWN","sensitive")
 case("TARGET_FOCUS","focus_lost")
-for k,v in [('hz',59.94),('bounds',[0,0,200,100]),('scale',1),('internal',False),('active',False),
+for panel_field,changed_value in [('hz',59.94),('bounds',[0,0,200,100]),('scale',1),('internal',False),('active',False),
             ('asleep',True),('mode_pixels',[400,400]),('main',False)]:
-    data=case("PANELS_MISMATCH","panels",left=[a],right=[dict(a,**{k:v})])
-    if data["fields_by_position"]!=[k] or data["same_multiset_without_index"]:
-        raise ValueError(k)
-for right in ([],None,[dict(a,serial="sensitive")],[dict(a,scale=float("nan"))]):
-    data=case("PANELS_MISMATCH","panels",left=[a],right=right)
+    data=case("PANELS_MISMATCH","panels",left=[internal_panel],right=[dict(internal_panel,**{panel_field:changed_value})])
+    if data["fields_by_position"]!=[panel_field] or data["same_multiset_without_index"]:
+        raise ValueError(panel_field)
+for right in ([],None,[dict(internal_panel,serial="sensitive")],[dict(internal_panel,scale=float("nan"))]):
+    data=case("PANELS_MISMATCH","panels",left=[internal_panel],right=right)
     if data['detail']!='UNAVAILABLE':
         raise ValueError('invalid row')
-r=case("PANELS_MISMATCH","panels",left=[a,b],right=[dict(b,index=0),dict(a,index=1)])
-if not r['same_multiset_without_index']:
+mismatch_report=case("PANELS_MISMATCH","panels",left=[internal_panel,external_panel],right=[dict(external_panel,index=0),dict(internal_panel,index=1)])
+if not mismatch_report['same_multiset_without_index']:
     raise ValueError('order')
-r=case("PANELS_MISMATCH","panels",left=[a,b],right=[a])
-if r['same_multiset_without_index'] or r['after_n']!=1:
+mismatch_report=case("PANELS_MISMATCH","panels",left=[internal_panel,external_panel],right=[internal_panel])
+if mismatch_report['same_multiset_without_index'] or mismatch_report['after_n']!=1:
     raise ValueError('count')
-print('PASS',count,'synthetic post-close formatter cases. No live guard integration.')
+print('PASS',case_count,'synthetic post-close formatter cases. No live guard integration.')

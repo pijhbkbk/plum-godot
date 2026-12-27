@@ -141,44 +141,44 @@ struct Host {
 };
 """
 def dock_code(s,mutate):
-    v=s[VIEW]
-    d=s[DISPLAY]
-    c='needsDockDisplay' in v
-    fn=lambda tok:span(v,tok,'\n}').split('{',1)[1]
-    draw=span(v,'- (void)drawRect:', '[[NSGraphicsContext').split('{',1)[1]
-    request=span(d,'if (dock_progress &&' if c else 'if (dock_progress) {','_THREAD_SAFE_UNLOCK_')
-    counter=span(d,'static unsigned long long plum_ws2_pumps =','\n\n')
-    counter+='\n'+span(v,'std::atomic<unsigned long long> plum_ws2_dock_draws','\n')
-    vals={
-        'COUNTERS':counter,'INIT':span(v,'pr_state = DisplayServerEnums::', 'return self;'),
-        'STATE':fn('- (void)setState:'),'VALUE':fn('- (void)setValue:'),
-        'ICON':fn('- (void)invalidateDockDisplay') if c else '',
-        'NEEDS':fn('- (BOOL)needsDockDisplay') if c else 'return true;',
+    view_source=s[VIEW]
+    display_source=s[DISPLAY]
+    is_candidate='needsDockDisplay' in view_source
+    method_body=lambda tok:span(view_source,tok,'\n}').split('{',1)[1]
+    draw=span(view_source,'- (void)drawRect:', '[[NSGraphicsContext').split('{',1)[1]
+    request=span(display_source,'if (dock_progress &&' if is_candidate else 'if (dock_progress) {','_THREAD_SAFE_UNLOCK_')
+    counter=span(display_source,'static unsigned long long plum_ws2_pumps =','\n\n')
+    counter+='\n'+span(view_source,'std::atomic<unsigned long long> plum_ws2_dock_draws','\n')
+    substitutions={
+        'COUNTERS':counter,'INIT':span(view_source,'pr_state = DisplayServerEnums::', 'return self;'),
+        'STATE':method_body('- (void)setState:'),'VALUE':method_body('- (void)setValue:'),
+        'ICON':method_body('- (void)invalidateDockDisplay') if is_candidate else '',
+        'NEEDS':method_body('- (BOOL)needsDockDisplay') if is_candidate else 'return true;',
         'DRAW':draw.replace('pr_dirty = NO;','') if mutate else draw,
         'LATE':'pr_dirty = NO;' if mutate else '',
-        'SUMMARY':span(d,'std::fprintf(stderr, "PLUM_WS2_DOCK','\n'),
-        'PUMP':span(d,'++plum_ws2_pumps;', '\n'),
+        'SUMMARY':span(display_source,'std::fprintf(stderr, "PLUM_WS2_DOCK','\n'),
+        'PUMP':span(display_source,'++plum_ws2_pumps;', '\n'),
         'REQUEST':request.replace('[dock_progress needsDockDisplay]','dock_progress->needs()')
                          .replace('dock_progress.needsDisplay','dock_progress->needsDisplay')
                          .replace('[NSApp.dockTile display];','if (accepted) view.draw(key);')
     }
     code=DOCK_CPP
-    for k,val in vals.items(): code=code.replace('@'+k+'@',val)
+    for k,val in substitutions.items(): code=code.replace('@'+k+'@',val)
     return code
 
 def dock_expected(candidate):
-    p=r=d=0
+    pump_count=request_count=draw_count=0
     rows=[]
     for key,flag,accepted in DOCK:
         if key in ('system','system_change'):
-            d+=1
+            draw_count+=1
         else:
-            p+=1
+            pump_count+=1
             if flag or (not candidate and key!='absent'):
-                r+=1
-                d+=accepted
-        rows.append(f'D {key} {p} {r} {d}')
-    return rows, f'PLUM_WS2_DOCK pumps={p} requests={r} draws={d}'
+                request_count+=1
+                draw_count+=accepted
+        rows.append(f'D {key} {pump_count} {request_count} {draw_count}')
+    return rows, f'PLUM_WS2_DOCK pumps={pump_count} requests={request_count} draws={draw_count}'
 
 # U = drawable not cached yet, C = cached, F = not cached and nil.
 # P and I consume via present at sync/direct. N consumes via next_drawable.
@@ -265,9 +265,9 @@ def queue_code(src,prefix,mutate):
 
 def verify():
     if len(sys.argv)!=6: raise SystemExit('usage: edge_cases.py KIT B C B-D C-D')
-    k,*roots=map(Path,sys.argv[1:])
-    infile=json.loads(checked(k/'inputs.json','5f3a4fa67508740ea471af372bbf6166687f269357c705574f649108f03c0e84'))
-    counter=checked(k/'checks/check_counters.py','16ae9373138a5a2b16d46957404d6895dd6e0502eb37280be6b98ae114dfbc61')
+    kit_root,*roots=map(Path,sys.argv[1:])
+    infile=json.loads(checked(kit_root/'inputs.json','5f3a4fa67508740ea471af372bbf6166687f269357c705574f649108f03c0e84'))
+    counter=checked(kit_root/'checks/check_counters.py','16ae9373138a5a2b16d46957404d6895dd6e0502eb37280be6b98ae114dfbc61')
     stubs=[ast.literal_eval(n.value) for n in ast.parse(counter).body if isinstance(n,ast.Assign)
            and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='STUB']
     require(len(stubs)==1, 'select stub')
@@ -291,20 +291,20 @@ def verify():
         source=dock_code(src[tag],mutation=='late-clear')+queue_code(src[tag][METAL],stubs[0],mutation=='omit-next-nil')+MAIN
         flags=['-std=c++17','-Wall','-Wextra','-Wformat=2','-Werror','-UNDEBUG','-UTARGET_OS_OSX',f'-DTARGET_OS_OSX={osx}']
         with tempfile.TemporaryDirectory(dir=base) as tmp:
-            p=Path(tmp)
-            (p/'callbacks.cpp').write_text(source)
-            subprocess.run(['c++',*flags,'callbacks.cpp','-o','callbacks'],cwd=p,check=True,timeout=90)
-            result=subprocess.run(['./callbacks'],cwd=p,check=True,input=raw,text=True,capture_output=True,timeout=10)
+            scratch_path=Path(tmp)
+            (scratch_path/'callbacks.cpp').write_text(source)
+            subprocess.run(['c++',*flags,'callbacks.cpp','-o','callbacks'],cwd=scratch_path,check=True,timeout=90)
+            result=subprocess.run(['./callbacks'],cwd=scratch_path,check=True,input=raw,text=True,capture_output=True,timeout=10)
         out=result.stdout.splitlines()
         err=result.stderr.splitlines()
-        drows,dend=dock_expected(tag=='C-D')
-        require(len(out)==len(drows)+len(tests) and len(err)==1+osx*len(tests), 'missing or extra records')
-        qout=out[len(drows):]
-        dout=out[:len(drows)]
-        require(qout==[pair[0] for pair in oracle_rows], 'queue behavior')
-        qerr=err[1:]
-        dock_diff=[dict(want=a,got=b) for a,b in zip(drows+[dend],dout+[err[0]]) if a!=b]
-        queue_diff=[dict(case=tests[i],want=oracle_rows[i][1],got=line) for i,line in enumerate(qerr) if oracle_rows[i][1]!=line]
+        expected_dock_rows,expected_dock_summary=dock_expected(tag=='C-D')
+        require(len(out)==len(expected_dock_rows)+len(tests) and len(err)==1+osx*len(tests), 'missing or extra records')
+        queue_rows=out[len(expected_dock_rows):]
+        dock_rows=out[:len(expected_dock_rows)]
+        require(queue_rows==[pair[0] for pair in oracle_rows], 'queue behavior')
+        queue_summaries=err[1:]
+        dock_diff=[dict(want=a,got=b) for a,b in zip(expected_dock_rows+[expected_dock_summary],dock_rows+[err[0]]) if a!=b]
+        queue_diff=[dict(case=tests[i],want=oracle_rows[i][1],got=line) for i,line in enumerate(queue_summaries) if oracle_rows[i][1]!=line]
         if mutation=='late-clear':
             require(dock_diff and dock_diff[0]['want'].startswith('D after_system_change ') and not queue_diff,'late-clear not detected')
         elif mutation=='omit-next-nil':
@@ -315,19 +315,19 @@ def verify():
                 'source_excerpt_stub_sha256':hashlib.sha256(source.encode()).hexdigest(),
                 'flags':flags,'dock_differences':len(dock_diff),'queue_differences':len(queue_diff),
                 'first_difference':(dock_diff+queue_diff or [None])[0],
-                'queue_behavior_checked':len(tests),'surface_counter_lines':len(qerr),'dock_actions':len(drows),
-                'dock_aggregate':{'want':dend,'got':err[0]},
+                'queue_behavior_checked':len(tests),'surface_counter_lines':len(queue_summaries),'dock_actions':len(expected_dock_rows),
+                'dock_aggregate':{'want':expected_dock_summary,'got':err[0]},
                 'synthetic_output_sha256':hashlib.sha256((result.stdout+'\0'+result.stderr).encode()).hexdigest()}
         if not mutation and osx:
-            record['dock_trace']=[dict(want=a,got=b) for a,b in zip(drows,dout)]
+            record['dock_trace']=[dict(want=a,got=b) for a,b in zip(expected_dock_rows,dock_rows)]
             # Per-case results are represented by an exact digest over length-delimited lines.
-            for which,expected,actual in [('behavior',[x[0] for x in oracle_rows],qout),('summary',[x[1] for x in oracle_rows],qerr)]:
+            for which,expected,actual in [('behavior',[x[0] for x in oracle_rows],queue_rows),('summary',[x[1] for x in oracle_rows],queue_summaries)]:
                 record[which+'_trace']={name:hashlib.sha256(('\n'.join(seq)+'\n').encode()).hexdigest()
                                         for name,seq in [('want',expected),('got',actual)]}
         if not mutation:
             record['case_key']='capacity,ops,q_want,q_got,summary_want,summary_got'
             record['queue_trace']=[
-                [cap,ops,oracle_rows[i][0],qout[i],oracle_rows[i][1] if osx else '',qerr[i] if osx else '']
+                [cap,ops,oracle_rows[i][0],queue_rows[i],oracle_rows[i][1] if osx else '',queue_summaries[i] if osx else '']
                 for i,(cap,ops) in enumerate(tests)]
         outputs['results'].append(record)
     print(json.dumps(outputs,sort_keys=True,indent=2))
