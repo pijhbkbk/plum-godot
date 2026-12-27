@@ -47,8 +47,8 @@ static __strong cp_layer_renderer_capabilities_t _layerRendererCapabilities = ni
 	return _renderMode;
 }
 
-+ (void)setRenderMode:(GDTRenderMode)renderMode {
-	_renderMode = renderMode;
++ (void)setRenderMode:(GDTRenderMode)p_render_mode {
+	_renderMode = p_render_mode;
 }
 
 + (cp_layer_renderer_t)layerRenderer {
@@ -59,12 +59,12 @@ static __strong cp_layer_renderer_capabilities_t _layerRendererCapabilities = ni
 	return _layerRenderer;
 }
 
-+ (void)setLayerRenderer:(cp_layer_renderer_t)layerRenderer {
++ (void)setLayerRenderer:(cp_layer_renderer_t)p_layer_renderer {
 	if (_renderMode != GDTRenderModeCompositorServices) {
 		NSLog(@"GDTAppDelegate error, layerRenderer only supported in Compositor Services mode");
 		return;
 	}
-	_layerRenderer = layerRenderer;
+	_layerRenderer = p_layer_renderer;
 }
 
 + (cp_layer_renderer_capabilities_t)layerRendererCapabilities {
@@ -75,12 +75,12 @@ static __strong cp_layer_renderer_capabilities_t _layerRendererCapabilities = ni
 	return _layerRendererCapabilities;
 }
 
-+ (void)setLayerRendererCapabilities:(cp_layer_renderer_capabilities_t)layerRendererCapabilities {
++ (void)setLayerRendererCapabilities:(cp_layer_renderer_capabilities_t)p_layer_renderer_capabilities {
 	if (_renderMode != GDTRenderModeCompositorServices) {
 		NSLog(@"GDTAppDelegate error, layerRenderer only supported in Compositor Services mode");
 		return;
 	}
-	_layerRendererCapabilities = layerRendererCapabilities;
+	_layerRendererCapabilities = p_layer_renderer_capabilities;
 }
 
 + (BOOL)isDynamicRenderQualityEnabled {
@@ -107,24 +107,24 @@ static __strong cp_layer_renderer_capabilities_t _layerRendererCapabilities = ni
 	return GDTSwiftBridge.immersionStyle;
 }
 
-+ (void)setImmersionStyle:(GDTImmersionStyle)immersionStyle {
-	GDTSwiftBridge.immersionStyle = immersionStyle;
++ (void)setImmersionStyle:(GDTImmersionStyle)p_immersion_style {
+	GDTSwiftBridge.immersionStyle = p_immersion_style;
 }
 
 + (GDTVisibility)upperLimbVisibility {
 	return GDTSwiftBridge.upperLimbVisibility;
 }
 
-+ (void)setUpperLimbVisibility:(GDTVisibility)upperLimbVisibility {
-	GDTSwiftBridge.upperLimbVisibility = upperLimbVisibility;
++ (void)setUpperLimbVisibility:(GDTVisibility)p_upper_limb_visibility {
+	GDTSwiftBridge.upperLimbVisibility = p_upper_limb_visibility;
 }
 
 + (GDTVisibility)persistentSystemOverlays {
 	return GDTSwiftBridge.persistentSystemOverlays;
 }
 
-+ (void)setPersistentSystemOverlays:(GDTVisibility)persistentSystemOverlays {
-	GDTSwiftBridge.persistentSystemOverlays = persistentSystemOverlays;
++ (void)setPersistentSystemOverlays:(GDTVisibility)p_persistent_system_overlays {
+	GDTSwiftBridge.persistentSystemOverlays = p_persistent_system_overlays;
 }
 
 - (void)sceneDidBecomeActive:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {

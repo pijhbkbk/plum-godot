@@ -50,12 +50,12 @@ GODOT_CLANG_WARNING_POP
 	[super godot_commonInit];
 
 	// Enable GamePad handler
-	GCEventInteraction *gamepadInteraction = [[GCEventInteraction alloc] init];
-	gamepadInteraction.handledEventTypes = GCUIEventTypeGamepad;
-	[self addInteraction:gamepadInteraction];
+	GCEventInteraction *gamepad_interaction = [[GCEventInteraction alloc] init];
+	gamepad_interaction.handledEventTypes = GCUIEventTypeGamepad;
+	[self addInteraction:gamepad_interaction];
 }
 
-- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)driverName {
+- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)p_driver_name {
 	if (self.renderingLayer) {
 		return self.renderingLayer;
 	}

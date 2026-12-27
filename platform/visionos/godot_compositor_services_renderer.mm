@@ -69,12 +69,12 @@ inline Transform3D convert(simd_double4x4 p_v) {
 	cp_layer_renderer_capabilities_t _layer_renderer_capabilities;
 }
 
-- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)layer_renderer
-						 capabilities:(cp_layer_renderer_capabilities_t)capabilities {
+- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)p_layer_renderer
+						 capabilities:(cp_layer_renderer_capabilities_t)p_capabilities {
 	self = [super init];
 	if (self) {
-		_layer_renderer = layer_renderer;
-		_layer_renderer_capabilities = capabilities;
+		_layer_renderer = p_layer_renderer;
+		_layer_renderer_capabilities = p_capabilities;
 	}
 	return self;
 }
@@ -177,8 +177,8 @@ inline Transform3D convert(simd_double4x4 p_v) {
 
 @implementation GDTCompositorServicesRenderer
 
-- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)layer_renderer
-						 capabilities:(cp_layer_renderer_capabilities_t)capabilities {
+- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)p_layer_renderer
+						 capabilities:(cp_layer_renderer_capabilities_t)p_capabilities {
 	self = [super init];
 	return self;
 }

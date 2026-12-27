@@ -40,8 +40,8 @@
 
 @interface GDTCompositorServicesRenderer : GDTRenderer
 
-- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)layer_renderer
-						 capabilities:(cp_layer_renderer_capabilities_t)capabilities;
+- (instancetype)initWithLayerRenderer:(cp_layer_renderer_t)p_layer_renderer
+						 capabilities:(cp_layer_renderer_capabilities_t)p_capabilities;
 
 - (void)updateXRInterface;
 
@@ -49,6 +49,6 @@
 - (void)renderFrame;
 - (void)worldRecentered;
 
-- (void)onSpatialEvent:(SpatialEventObjC *)event;
+- (void)onSpatialEvent:(SpatialEventObjC *)p_event;
 
 @end

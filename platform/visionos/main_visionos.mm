@@ -54,10 +54,10 @@ int apple_embedded_main(int argc, char **argv) {
 
 	godot_init_profiler();
 
-	Error err = Main::setup(fargv[0], argc - 1, &fargv[1], false);
+	Error error = Main::setup(fargv[0], argc - 1, &fargv[1], false);
 
-	if (err != OK) {
-		if (err == ERR_HELP) { // Returned by --help and --version, so success.
+	if (error != OK) {
+		if (error == ERR_HELP) { // Returned by --help and --version, so success.
 			return EXIT_SUCCESS;
 		}
 		return EXIT_FAILURE;
