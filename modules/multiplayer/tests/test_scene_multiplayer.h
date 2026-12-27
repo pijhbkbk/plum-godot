@@ -152,7 +152,7 @@ TEST_CASE("[Multiplayer][SceneMultiplayer] Root Path") {
 }
 
 // This one could be a dummy callback because the current set of test is not actually testing the full auth flow.
-static Variant auth_callback(Variant sv, Variant pvav) {
+static Variant auth_callback(Variant p_sender_id, Variant p_auth_payload) {
 	return Variant();
 }
 

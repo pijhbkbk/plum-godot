@@ -49,13 +49,13 @@ bool all_equal_approx(const Vector<real_t> &p_values_1, const Vector<real_t> &p_
 	return true;
 }
 
-Vector<Pair<size_t, size_t>> find_approx_equal_vec_pairs(std::initializer_list<Vector<real_t>> inputs) {
-	Vector<Vector<real_t>> p_array = Vector<Vector<real_t>>(inputs);
+Vector<Pair<size_t, size_t>> find_approx_equal_vec_pairs(std::initializer_list<Vector<real_t>> p_inputs) {
+	Vector<Vector<real_t>> input_vectors = Vector<Vector<real_t>>(p_inputs);
 
 	Vector<Pair<size_t, size_t>> result;
-	for (int i = 0; i < p_array.size(); i++) {
-		for (int j = i + 1; j < p_array.size(); j++) {
-			if (all_equal_approx(p_array[i], p_array[j])) {
+	for (int i = 0; i < input_vectors.size(); i++) {
+		for (int j = i + 1; j < input_vectors.size(); j++) {
+			if (all_equal_approx(input_vectors[i], input_vectors[j])) {
 				result.push_back(Pair<size_t, size_t>(i, j));
 			}
 		}
