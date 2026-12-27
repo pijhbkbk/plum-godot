@@ -238,12 +238,12 @@ inline constexpr Vector3 Vector3::MODEL_FRONT = { 0, 0, 1 };
 inline constexpr Vector3 Vector3::MODEL_REAR = { 0, 0, -1 };
 
 Vector3 Vector3::cross(const Vector3 &p_with) const {
-	Vector3 ret(
+	Vector3 cross_product(
 			(y * p_with.z) - (z * p_with.y),
 			(z * p_with.x) - (x * p_with.z),
 			(x * p_with.y) - (y * p_with.x));
 
-	return ret;
+	return cross_product;
 }
 
 real_t Vector3::dot(const Vector3 &p_with) const {

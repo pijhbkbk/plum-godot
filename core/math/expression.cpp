@@ -1260,16 +1260,16 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			const Expression::OperatorNode *op = static_cast<const Expression::OperatorNode *>(p_node);
 
 			Variant a;
-			bool ret = _execute(p_inputs, p_instance, op->nodes[0], a, p_const_calls_only, r_error_str);
-			if (ret) {
+			bool evaluation_failed = _execute(p_inputs, p_instance, op->nodes[0], a, p_const_calls_only, r_error_str);
+			if (evaluation_failed) {
 				return true;
 			}
 
 			Variant b;
 
 			if (op->nodes[1]) {
-				ret = _execute(p_inputs, p_instance, op->nodes[1], b, p_const_calls_only, r_error_str);
-				if (ret) {
+				evaluation_failed = _execute(p_inputs, p_instance, op->nodes[1], b, p_const_calls_only, r_error_str);
+				if (evaluation_failed) {
 					return true;
 				}
 			}
@@ -1286,15 +1286,15 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			const Expression::IndexNode *index = static_cast<const Expression::IndexNode *>(p_node);
 
 			Variant base;
-			bool ret = _execute(p_inputs, p_instance, index->base, base, p_const_calls_only, r_error_str);
-			if (ret) {
+			bool evaluation_failed = _execute(p_inputs, p_instance, index->base, base, p_const_calls_only, r_error_str);
+			if (evaluation_failed) {
 				return true;
 			}
 
 			Variant idx;
 
-			ret = _execute(p_inputs, p_instance, index->index, idx, p_const_calls_only, r_error_str);
-			if (ret) {
+			evaluation_failed = _execute(p_inputs, p_instance, index->index, idx, p_const_calls_only, r_error_str);
+			if (evaluation_failed) {
 				return true;
 			}
 
@@ -1310,8 +1310,8 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			const Expression::NamedIndexNode *index = static_cast<const Expression::NamedIndexNode *>(p_node);
 
 			Variant base;
-			bool ret = _execute(p_inputs, p_instance, index->base, base, p_const_calls_only, r_error_str);
-			if (ret) {
+			bool evaluation_failed = _execute(p_inputs, p_instance, index->base, base, p_const_calls_only, r_error_str);
+			if (evaluation_failed) {
 				return true;
 			}
 
@@ -1330,9 +1330,9 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			arr.resize(array->array.size());
 			for (int i = 0; i < array->array.size(); i++) {
 				Variant value;
-				bool ret = _execute(p_inputs, p_instance, array->array[i], value, p_const_calls_only, r_error_str);
+				bool evaluation_failed = _execute(p_inputs, p_instance, array->array[i], value, p_const_calls_only, r_error_str);
 
-				if (ret) {
+				if (evaluation_failed) {
 					return true;
 				}
 				arr[i] = value;
@@ -1347,15 +1347,15 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			Dictionary d;
 			for (int i = 0; i < dictionary->dict.size(); i += 2) {
 				Variant key;
-				bool ret = _execute(p_inputs, p_instance, dictionary->dict[i + 0], key, p_const_calls_only, r_error_str);
+				bool evaluation_failed = _execute(p_inputs, p_instance, dictionary->dict[i + 0], key, p_const_calls_only, r_error_str);
 
-				if (ret) {
+				if (evaluation_failed) {
 					return true;
 				}
 
 				Variant value;
-				ret = _execute(p_inputs, p_instance, dictionary->dict[i + 1], value, p_const_calls_only, r_error_str);
-				if (ret) {
+				evaluation_failed = _execute(p_inputs, p_instance, dictionary->dict[i + 1], value, p_const_calls_only, r_error_str);
+				if (evaluation_failed) {
 					return true;
 				}
 
@@ -1374,9 +1374,9 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 
 			for (int i = 0; i < constructor->arguments.size(); i++) {
 				Variant value;
-				bool ret = _execute(p_inputs, p_instance, constructor->arguments[i], value, p_const_calls_only, r_error_str);
+				bool evaluation_failed = _execute(p_inputs, p_instance, constructor->arguments[i], value, p_const_calls_only, r_error_str);
 
-				if (ret) {
+				if (evaluation_failed) {
 					return true;
 				}
 				arr.write[i] = value;
@@ -1402,8 +1402,8 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 
 			for (int i = 0; i < bifunc->arguments.size(); i++) {
 				Variant value;
-				bool ret = _execute(p_inputs, p_instance, bifunc->arguments[i], value, p_const_calls_only, r_error_str);
-				if (ret) {
+				bool evaluation_failed = _execute(p_inputs, p_instance, bifunc->arguments[i], value, p_const_calls_only, r_error_str);
+				if (evaluation_failed) {
 					return true;
 				}
 				arr.write[i] = value;
@@ -1423,9 +1423,9 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 			const Expression::CallNode *call = static_cast<const Expression::CallNode *>(p_node);
 
 			Variant base;
-			bool ret = _execute(p_inputs, p_instance, call->base, base, p_const_calls_only, r_error_str);
+			bool evaluation_failed = _execute(p_inputs, p_instance, call->base, base, p_const_calls_only, r_error_str);
 
-			if (ret) {
+			if (evaluation_failed) {
 				return true;
 			}
 
@@ -1436,9 +1436,9 @@ bool Expression::_execute(const Array &p_inputs, Object *p_instance, Expression:
 
 			for (int i = 0; i < call->arguments.size(); i++) {
 				Variant value;
-				ret = _execute(p_inputs, p_instance, call->arguments[i], value, p_const_calls_only, r_error_str);
+				evaluation_failed = _execute(p_inputs, p_instance, call->arguments[i], value, p_const_calls_only, r_error_str);
 
-				if (ret) {
+				if (evaluation_failed) {
 					return true;
 				}
 				arr.write[i] = value;
