@@ -333,18 +333,18 @@ bool ResourceImporterScene::get_option_visibility(const String &p_path, const St
 	}
 
 	for (int i = 0; i < post_importer_plugins.size(); i++) {
-		Variant ret = post_importer_plugins.write[i]->get_option_visibility(p_path, _scene_import_type, p_option, p_options);
-		if (ret.get_type() == Variant::BOOL) {
-			if (!ret) {
+		Variant visibility_result = post_importer_plugins.write[i]->get_option_visibility(p_path, _scene_import_type, p_option, p_options);
+		if (visibility_result.get_type() == Variant::BOOL) {
+			if (!visibility_result) {
 				return false;
 			}
 		}
 	}
 
 	for (Ref<EditorSceneFormatImporter> importer : scene_importers) {
-		Variant ret = importer->get_option_visibility(p_path, _scene_import_type, p_option, p_options);
-		if (ret.get_type() == Variant::BOOL) {
-			if (!ret) {
+		Variant visibility_result = importer->get_option_visibility(p_path, _scene_import_type, p_option, p_options);
+		if (visibility_result.get_type() == Variant::BOOL) {
+			if (!visibility_result) {
 				return false;
 			}
 		}
@@ -2635,9 +2635,9 @@ bool ResourceImporterScene::get_internal_option_visibility(InternalImportCategor
 
 	// TODO: If there are more than 2 or equal get_internal_option_visibility method, visibility state is broken.
 	for (int i = 0; i < post_importer_plugins.size(); i++) {
-		Variant ret = post_importer_plugins.write[i]->get_internal_option_visibility(EditorScenePostImportPlugin::InternalImportCategory(p_category), _scene_import_type, p_option, p_options);
-		if (ret.get_type() == Variant::BOOL) {
-			return ret;
+		Variant visibility_result = post_importer_plugins.write[i]->get_internal_option_visibility(EditorScenePostImportPlugin::InternalImportCategory(p_category), _scene_import_type, p_option, p_options);
+		if (visibility_result.get_type() == Variant::BOOL) {
+			return visibility_result;
 		}
 	}
 
@@ -2672,9 +2672,9 @@ bool ResourceImporterScene::get_internal_option_update_view_required(InternalImp
 	}
 
 	for (int i = 0; i < post_importer_plugins.size(); i++) {
-		Variant ret = post_importer_plugins.write[i]->get_internal_option_update_view_required(EditorScenePostImportPlugin::InternalImportCategory(p_category), p_option, p_options);
-		if (ret.get_type() == Variant::BOOL) {
-			return ret;
+		Variant refresh_request = post_importer_plugins.write[i]->get_internal_option_update_view_required(EditorScenePostImportPlugin::InternalImportCategory(p_category), p_option, p_options);
+		if (refresh_request.get_type() == Variant::BOOL) {
+			return refresh_request;
 		}
 	}
 

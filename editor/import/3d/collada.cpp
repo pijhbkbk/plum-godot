@@ -206,27 +206,27 @@ Vector<float> Collada::AnimationTrack::get_value_at_time(float p_time) const {
 
 				Transform3D interp = c < 0.001 ? source : source.interpolate_with(destination, c);
 
-				Vector<float> ret;
-				ret.resize(16);
+				Vector<float> value_at_time;
+				value_at_time.resize(16);
 				// i wonder why collada matrices are transposed, given that's opposed to opengl..
-				ret.write[0] = interp.basis.rows[0][0];
-				ret.write[1] = interp.basis.rows[0][1];
-				ret.write[2] = interp.basis.rows[0][2];
-				ret.write[4] = interp.basis.rows[1][0];
-				ret.write[5] = interp.basis.rows[1][1];
-				ret.write[6] = interp.basis.rows[1][2];
-				ret.write[8] = interp.basis.rows[2][0];
-				ret.write[9] = interp.basis.rows[2][1];
-				ret.write[10] = interp.basis.rows[2][2];
-				ret.write[3] = interp.origin.x;
-				ret.write[7] = interp.origin.y;
-				ret.write[11] = interp.origin.z;
-				ret.write[12] = 0;
-				ret.write[13] = 0;
-				ret.write[14] = 0;
-				ret.write[15] = 1;
+				value_at_time.write[0] = interp.basis.rows[0][0];
+				value_at_time.write[1] = interp.basis.rows[0][1];
+				value_at_time.write[2] = interp.basis.rows[0][2];
+				value_at_time.write[4] = interp.basis.rows[1][0];
+				value_at_time.write[5] = interp.basis.rows[1][1];
+				value_at_time.write[6] = interp.basis.rows[1][2];
+				value_at_time.write[8] = interp.basis.rows[2][0];
+				value_at_time.write[9] = interp.basis.rows[2][1];
+				value_at_time.write[10] = interp.basis.rows[2][2];
+				value_at_time.write[3] = interp.origin.x;
+				value_at_time.write[7] = interp.origin.y;
+				value_at_time.write[11] = interp.origin.z;
+				value_at_time.write[12] = 0;
+				value_at_time.write[13] = 0;
+				value_at_time.write[14] = 0;
+				value_at_time.write[15] = 1;
 
-				return ret;
+				return value_at_time;
 			} else {
 				Vector<float> dest;
 				dest.resize(keys[i].data.size());
