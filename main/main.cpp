@@ -930,20 +930,20 @@ void Main::test_cleanup() {
 }
 #endif // TESTS_ENABLED
 
-int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
-	for (int x = 0; x < argc; x++) {
+int Main::test_entrypoint(int p_argument_count, char *argv[], bool &r_tests_need_run) {
+	for (int x = 0; x < p_argument_count; x++) {
 		// Early return to ignore a possible user-provided "--test" argument.
 		if ((strlen(argv[x]) == 2) && ((strncmp(argv[x], "--", 2) == 0) || (strncmp(argv[x], "++", 2) == 0))) {
-			tests_need_run = false;
+			r_tests_need_run = false;
 			return EXIT_SUCCESS;
 		}
 		if ((strncmp(argv[x], "--test", 6) == 0) && (strlen(argv[x]) == 6)) {
-			tests_need_run = true;
+			r_tests_need_run = true;
 #ifdef TESTS_ENABLED
 			// TODO: need to come up with different test contexts.
 			// Not every test requires high-level functionality like `ClassDB`.
 			test_setup();
-			int status = test_main(argc, argv);
+			int status = test_main(p_argument_count, argv);
 			test_cleanup();
 			return status;
 #else
@@ -954,7 +954,7 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
 #endif
 		}
 	}
-	tests_need_run = false;
+	r_tests_need_run = false;
 	return EXIT_SUCCESS;
 }
 
@@ -983,7 +983,7 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
  *   in help, it's a bit messy and should be globalized with the setup() parsing somehow.
  */
 
-Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_phase) {
+Error Main::setup(const char *p_executable_path, int p_argument_count, char *argv[], bool p_second_phase) {
 	GodotProfileZone("setup");
 	Thread::make_main_thread();
 	set_current_thread_safe_for_nodes(true);
@@ -1038,23 +1038,23 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	MAIN_PRINT("Main: Parse CMDLine");
 
 	/* argument parsing and main creation */
-	List<String> args;
+	List<String> arguments;
 	List<String> main_args;
 	List<String> user_args;
 	bool adding_user_args = false;
 	List<String> platform_args = OS::get_singleton()->get_cmdline_platform_args();
 
 	// Add command line arguments.
-	for (int i = 0; i < argc; i++) {
-		args.push_back(String::utf8(argv[i]));
+	for (int i = 0; i < p_argument_count; i++) {
+		arguments.push_back(String::utf8(argv[i]));
 	}
 
 	// Add arguments received from macOS LaunchService (URL schemas, file associations).
 	for (const String &arg : platform_args) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 
-	List<String>::Element *I = args.front();
+	List<String>::Element *I = arguments.front();
 
 	while (I) {
 		I->get() = unescape_cmdline(I->get().strip_edges());
@@ -1118,7 +1118,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	// It's returned as the program exit code. ERR_HELP is special cased and handled as success (0).
 	Error exit_err = ERR_INVALID_PARAMETER;
 
-	I = args.front();
+	I = arguments.front();
 	while (I) {
 		List<String>::Element *N = I->next();
 
@@ -2238,7 +2238,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 #endif
 
-	OS::get_singleton()->set_cmdline(execpath, main_args, user_args);
+	OS::get_singleton()->set_cmdline(p_executable_path, main_args, user_args);
 
 	Engine::get_singleton()->set_physics_ticks_per_second(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/physics_ticks_per_second", PROPERTY_HINT_RANGE, "1,1000,1"), 60));
 	Engine::get_singleton()->set_max_physics_steps_per_frame(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/max_physics_steps_per_frame", PROPERTY_HINT_RANGE, "1,100,1"), 8));
@@ -3054,11 +3054,11 @@ error:
 	Engine::get_singleton()->set_write_movie_path(String());
 	project_path = "";
 
-	args.clear();
+	arguments.clear();
 	main_args.clear();
 
 	if (show_help) {
-		print_help(execpath);
+		print_help(p_executable_path);
 	}
 
 	if (editor) {
@@ -4086,9 +4086,9 @@ int Main::start() {
 #endif // TOOLS_ENABLED
 
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
-	List<String> args = OS::get_singleton()->get_cmdline_args();
+	List<String> arguments = OS::get_singleton()->get_cmdline_args();
 
-	for (List<String>::Element *E = args.front(); E; E = E->next()) {
+	for (List<String>::Element *E = arguments.front(); E; E = E->next()) {
 		// First check parameters that do not have an argument to the right.
 
 		// Doctest Unit Testing Handler
@@ -5420,8 +5420,8 @@ void Main::cleanup(bool p_force) {
 
 	if (OS::get_singleton()->is_restart_on_exit_set()) {
 		//attempt to restart with arguments
-		List<String> args = OS::get_singleton()->get_restart_on_exit_arguments();
-		OS::get_singleton()->create_instance(args);
+		List<String> arguments = OS::get_singleton()->get_restart_on_exit_arguments();
+		OS::get_singleton()->create_instance(arguments);
 		OS::get_singleton()->set_restart_on_exit(false, List<String>()); //clear list (uses memory)
 	}
 

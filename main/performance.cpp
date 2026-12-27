@@ -645,14 +645,14 @@ Variant Performance::MonitorCall::call(bool &r_error, String &r_error_message) {
 	for (int i = 0; i < _arguments.size(); i++) {
 		arguments_mem.write[i] = &_arguments[i];
 	}
-	const Variant **args = (const Variant **)arguments_mem.ptr();
+	const Variant **arguments = (const Variant **)arguments_mem.ptr();
 	int argc = _arguments.size();
 	Variant return_value;
 	Callable::CallError error;
-	_callable.callp(args, argc, return_value, error);
+	_callable.callp(arguments, argc, return_value, error);
 	r_error = (error.error != Callable::CallError::CALL_OK);
 	if (r_error) {
-		r_error_message = Variant::get_callable_error_text(_callable, args, argc, error);
+		r_error_message = Variant::get_callable_error_text(_callable, arguments, argc, error);
 	}
 	return return_value;
 }
