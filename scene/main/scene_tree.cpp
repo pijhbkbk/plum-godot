@@ -338,21 +338,21 @@ void SceneTree::_flush_ugc() {
 	ugc_locked = false;
 }
 
-void SceneTree::_update_group_order(SceneTreeGroup &g) {
-	if (!g.changed) {
+void SceneTree::_update_group_order(SceneTreeGroup &p_group) {
+	if (!p_group.changed) {
 		return;
 	}
-	if (g.nodes.is_empty()) {
+	if (p_group.nodes.is_empty()) {
 		return;
 	}
 
-	Node **gr_nodes = g.nodes.ptrw();
-	int gr_node_count = g.nodes.size();
+	Node **gr_nodes = p_group.nodes.ptrw();
+	int gr_node_count = p_group.nodes.size();
 
 	SortArray<Node *, Node::Comparator> node_sort;
 	node_sort.sort(gr_nodes, gr_node_count);
 
-	g.changed = false;
+	p_group.changed = false;
 }
 
 RequiredResult<Window> SceneTree::get_root() const {

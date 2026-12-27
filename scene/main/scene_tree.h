@@ -199,7 +199,7 @@ private:
 	bool ugc_locked = false;
 	void _flush_ugc();
 
-	_FORCE_INLINE_ void _update_group_order(SceneTreeGroup &g);
+	_FORCE_INLINE_ void _update_group_order(SceneTreeGroup &p_group);
 
 	TypedArray<Node> _get_nodes_in_group(const StringName &p_group);
 

@@ -400,8 +400,8 @@ bool HTTPRequest::_update_connection() {
 				// Did not request yet, do request.
 
 				int size = request_data.size();
-				Error err = client->request(method, request_string, headers, size > 0 ? request_data.ptr() : nullptr, size);
-				if (err != OK) {
+				Error error = client->request(method, request_string, headers, size > 0 ? request_data.ptr() : nullptr, size);
+				if (error != OK) {
 					_defer_done(RESULT_CONNECTION_ERROR, 0, PackedStringArray(), PackedByteArray());
 					return true;
 				}
@@ -473,14 +473,14 @@ bool HTTPRequest::_update_connection() {
 				int left = compressed.size();
 				while (left) {
 					int w = 0;
-					Error err = decompressor->put_partial_data(compressed.ptr() + pos, left, w);
-					if (err == OK) {
+					Error error = decompressor->put_partial_data(compressed.ptr() + pos, left, w);
+					if (error == OK) {
 						PackedByteArray dc;
 						dc.resize(decompressor->get_available_bytes());
-						err = decompressor->get_data(dc.ptrw(), dc.size());
+						error = decompressor->get_data(dc.ptrw(), dc.size());
 						chunk.append_array(dc);
 					}
-					if (err != OK) {
+					if (error != OK) {
 						_defer_done(RESULT_BODY_DECOMPRESS_FAILED, response_code, response_headers, PackedByteArray());
 						return true;
 					}
