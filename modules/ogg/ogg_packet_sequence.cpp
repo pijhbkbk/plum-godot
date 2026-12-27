@@ -165,17 +165,17 @@ bool OggPacketSequencePlayback::next_ogg_packet(ogg_packet **p_packet) const {
 	return true;
 }
 
-uint32_t OggPacketSequencePlayback::seek_page_internal(int64_t granule, uint32_t after_page_inclusive, uint32_t before_page_inclusive) {
+uint32_t OggPacketSequencePlayback::seek_page_internal(int64_t p_granule, uint32_t p_after_page_inclusive, uint32_t p_before_page_inclusive) {
 	// FIXME: This function needs better corner case handling.
-	if (before_page_inclusive == after_page_inclusive) {
-		return before_page_inclusive;
+	if (p_before_page_inclusive == p_after_page_inclusive) {
+		return p_before_page_inclusive;
 	}
-	uint32_t actual_middle_page = after_page_inclusive + (before_page_inclusive - after_page_inclusive) / 2;
+	uint32_t actual_middle_page = p_after_page_inclusive + (p_before_page_inclusive - p_after_page_inclusive) / 2;
 	// Complicating the bisection search algorithm, the middle page might not have a packet that ends on it,
 	// which means it might not have a correct granule position. Find a nearby page that does have a packet ending on it.
 	uint32_t bisection_page = -1;
 	// Don't include before_page_inclusive because that always succeeds and will cause infinite recursion later.
-	for (uint32_t test_page = actual_middle_page; test_page < before_page_inclusive; test_page++) {
+	for (uint32_t test_page = actual_middle_page; test_page < p_before_page_inclusive; test_page++) {
 		if (ogg_packet_sequence->page_data[test_page].size() > 0) {
 			bisection_page = test_page;
 			break;
@@ -183,7 +183,7 @@ uint32_t OggPacketSequencePlayback::seek_page_internal(int64_t granule, uint32_t
 	}
 	// Check if we have to go backwards.
 	if (bisection_page == (unsigned int)-1) {
-		for (uint32_t test_page = actual_middle_page; test_page >= after_page_inclusive; test_page--) {
+		for (uint32_t test_page = actual_middle_page; test_page >= p_after_page_inclusive; test_page--) {
 			if (ogg_packet_sequence->page_data[test_page].size() > 0) {
 				bisection_page = test_page;
 				break;
@@ -195,10 +195,10 @@ uint32_t OggPacketSequencePlayback::seek_page_internal(int64_t granule, uint32_t
 	}
 
 	int64_t bisection_granule_pos = ogg_packet_sequence->page_granule_positions[bisection_page];
-	if (granule > bisection_granule_pos) {
-		return seek_page_internal(granule, bisection_page + 1, before_page_inclusive);
+	if (p_granule > bisection_granule_pos) {
+		return seek_page_internal(p_granule, bisection_page + 1, p_before_page_inclusive);
 	} else {
-		return seek_page_internal(granule, after_page_inclusive, bisection_page);
+		return seek_page_internal(p_granule, p_after_page_inclusive, bisection_page);
 	}
 }
 

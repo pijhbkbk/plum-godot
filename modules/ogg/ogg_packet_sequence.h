@@ -107,7 +107,7 @@ class OggPacketSequencePlayback : public RefCounted {
 	mutable int64_t packetno = 0;
 
 	// Recursive bisection search for the correct page.
-	uint32_t seek_page_internal(int64_t granule, uint32_t after_page_inclusive, uint32_t before_page_inclusive);
+	uint32_t seek_page_internal(int64_t p_granule, uint32_t p_after_page_inclusive, uint32_t p_before_page_inclusive);
 
 public:
 	// Calling functions must not modify this packet.
