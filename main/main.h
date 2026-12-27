@@ -61,7 +61,7 @@ class Main {
 public:
 	static bool is_cmdline_tool();
 #if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
-	static bool is_headless_import();
+	static bool is_headless_import_or_pack_export();
 #endif
 #ifdef TOOLS_ENABLED
 	enum CLIScope {

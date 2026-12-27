@@ -224,6 +224,8 @@ static String debug_server_uri;
 static bool wait_for_import = false;
 #ifdef MACOS_ENABLED
 static bool import_requested = false;
+static int asset_command_count = 0;
+static bool headless_import_or_pack_export = false;
 #endif
 static bool restore_editor_window_layout = true;
 #ifndef DISABLE_DEPRECATED
@@ -307,8 +309,8 @@ static const int OPTION_COLUMN_LENGTH = 33;
 /* Helper methods */
 
 #if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
-bool Main::is_headless_import() {
-	return import_requested && editor && DisplayServer::get_singleton()->get_name() == NULL_DISPLAY_DRIVER;
+bool Main::is_headless_import_or_pack_export() {
+	return headless_import_or_pack_export;
 }
 #endif
 
@@ -994,6 +996,11 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
 
 Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_phase) {
 	GodotProfileZone("setup");
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	import_requested = false;
+	asset_command_count = 0;
+	headless_import_or_pack_export = false;
+#endif
 	Thread::make_main_thread();
 	set_current_thread_safe_for_nodes(true);
 
@@ -1657,6 +1664,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		} else if (arg == "--import") {
 #ifdef MACOS_ENABLED
 			import_requested = true;
+			asset_command_count++;
 #endif
 			editor = true;
 			cmdline_tool = true;
@@ -1664,6 +1672,9 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			quit_after = 1;
 		} else if (arg == "--export-release" || arg == "--export-debug" ||
 				arg == "--export-pack" || arg == "--export-patch") { // Export project
+#ifdef MACOS_ENABLED
+			asset_command_count++;
+#endif
 			// Actually handling is done in start().
 			editor = true;
 			cmdline_tool = true;
@@ -4666,8 +4677,12 @@ int Main::start() {
 			}
 
 #ifdef MACOS_ENABLED
-			// Export also sets wait_for_import. Only the explicit import tool qualifies.
-			import_requested = import_requested && _export_preset.is_empty() && script.is_empty();
+			// Both tools may rebuild the help cache. Patch exports also set export_pack_only.
+			const bool import_only = import_requested && _export_preset.is_empty();
+			const bool pack_only = !import_requested && export_pack_only && !export_patch && !export_debug &&
+					!_export_preset.is_empty() && !positional_arg.is_empty();
+			headless_import_or_pack_export = asset_command_count == 1 && (import_only || pack_only) &&
+					script.is_empty() && DisplayServer::get_singleton()->get_name() == NULL_DISPLAY_DRIVER;
 #endif
 			editor_node = memnew(EditorNode);
 			sml->get_root()->add_child(editor_node);

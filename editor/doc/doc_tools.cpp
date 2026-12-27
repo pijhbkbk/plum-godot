@@ -381,7 +381,7 @@ bool DocTools::has_doc(const String &p_class_name) {
 
 static Variant get_class_default_for_docs(const StringName &p_class, const StringName &p_property, bool *r_valid) {
 #ifdef MACOS_ENABLED
-	if (p_class == CameraTexture::get_class_static() && Main::is_headless_import()) {
+	if (p_class == CameraTexture::get_class_static() && Main::is_headless_import_or_pack_export()) {
 		return CameraTexture::get_default_without_device_discovery(p_property, r_valid);
 	}
 #endif
