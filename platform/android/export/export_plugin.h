@@ -103,7 +103,7 @@ class EditorExportPlatformAndroid : public EditorExportPlatform {
 	SafeFlag quit_request;
 	SafeFlag has_runnable_preset;
 
-	static void _check_for_changes_poll_thread(void *ud);
+	static void _check_for_changes_poll_thread(void *p_user_data);
 	void _start_check_for_changes_poll_thread();
 	void _stop_check_for_changes_poll_thread();
 	void _update_preset_status();
@@ -152,7 +152,7 @@ class EditorExportPlatformAndroid : public EditorExportPlatform {
 	static Vector<PluginConfigAndroid> get_enabled_plugins(const Ref<EditorExportPreset> &p_presets);
 #endif // DISABLE_DEPRECATED
 
-	static Error store_in_apk(APKExportData *ed, const String &p_path, const Vector<uint8_t> &p_data, int compression_method = Z_DEFLATED);
+	static Error store_in_apk(APKExportData *p_ed, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method = Z_DEFLATED);
 
 	static Error save_apk_so(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SharedObject &p_so);
 
@@ -184,7 +184,7 @@ class EditorExportPlatformAndroid : public EditorExportPlatform {
 
 	void _fix_resources(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &r_manifest);
 
-	void _process_launcher_icons(const String &p_file_name, const Ref<Image> &p_source_image, int dimension, Vector<uint8_t> &p_data);
+	void _process_launcher_icons(const String &p_file_name, const Ref<Image> &p_source_image, int p_dimension, Vector<uint8_t> &p_data);
 
 	void load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &splash_icon, Ref<Image> &splash_branding_image);
 
@@ -262,7 +262,7 @@ public:
 
 	void get_command_line_flags(const Ref<EditorExportPreset> &p_preset, const String &p_path, BitField<EditorExportPlatform::DebugFlags> p_flags, Vector<uint8_t> &r_command_line_flags);
 
-	Error sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &export_path, EditorProgress &ep);
+	Error sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &ep);
 
 	void _clear_assets_directory(const Ref<EditorExportPreset> &p_preset);
 
@@ -273,7 +273,7 @@ public:
 
 	virtual Error export_project(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, BitField<EditorExportPlatform::DebugFlags> p_flags = 0, bool p_notify = true) override;
 
-	Error export_project_helper(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, int export_format, bool should_sign, BitField<EditorExportPlatform::DebugFlags> p_flags);
+	Error export_project_helper(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, int p_export_format, bool p_should_sign, BitField<EditorExportPlatform::DebugFlags> p_flags);
 
 	virtual void get_platform_features(List<String> *r_features) const override;
 

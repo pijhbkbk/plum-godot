@@ -77,13 +77,13 @@ struct MetadataInfo {
 	String value;
 };
 
-int _get_android_orientation_value(DisplayServerEnums::ScreenOrientation screen_orientation);
+int _get_android_orientation_value(DisplayServerEnums::ScreenOrientation p_screen_orientation);
 
-String _get_android_orientation_label(DisplayServerEnums::ScreenOrientation screen_orientation);
+String _get_android_orientation_label(DisplayServerEnums::ScreenOrientation p_screen_orientation);
 
-int _get_app_category_value(int category_index);
+int _get_app_category_value(int p_category_index);
 
-String _get_app_category_label(int category_index);
+String _get_app_category_label(int p_category_index);
 
 Error _store_temp_file(const Ref<EditorExportPreset> &p_preset, const String &p_simplified_path, const Vector<uint8_t> &p_data, Vector<uint8_t> &r_enc_data, EditorExportPlatform::SavedData &r_sd);
 
@@ -108,7 +108,7 @@ Error rename_and_store_file_in_gradle_project(const Ref<EditorExportPreset> &p_p
 // Creates strings.xml files inside the gradle project for different locales.
 Error _create_project_name_strings_files(const Ref<EditorExportPreset> &p_preset, const String &p_project_name, const String &p_export_src_dir, const Dictionary &p_appnames);
 
-String bool_to_string(bool v);
+String bool_to_string(bool p_value);
 
 String _get_gles_tag();
 

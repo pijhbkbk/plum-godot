@@ -39,8 +39,8 @@
 #include "editor/export/editor_export_plugin.h"
 #include "editor/export/export_template_manager.h"
 
-int _get_android_orientation_value(DisplayServerEnums::ScreenOrientation screen_orientation) {
-	switch (screen_orientation) {
+int _get_android_orientation_value(DisplayServerEnums::ScreenOrientation p_screen_orientation) {
+	switch (p_screen_orientation) {
 		case DisplayServerEnums::SCREEN_PORTRAIT:
 			return 1;
 		case DisplayServerEnums::SCREEN_REVERSE_LANDSCAPE:
@@ -59,8 +59,8 @@ int _get_android_orientation_value(DisplayServerEnums::ScreenOrientation screen_
 	}
 }
 
-String _get_android_orientation_label(DisplayServerEnums::ScreenOrientation screen_orientation) {
-	switch (screen_orientation) {
+String _get_android_orientation_label(DisplayServerEnums::ScreenOrientation p_screen_orientation) {
+	switch (p_screen_orientation) {
 		case DisplayServerEnums::SCREEN_PORTRAIT:
 			return "portrait";
 		case DisplayServerEnums::SCREEN_REVERSE_LANDSCAPE:
@@ -79,8 +79,8 @@ String _get_android_orientation_label(DisplayServerEnums::ScreenOrientation scre
 	}
 }
 
-int _get_app_category_value(int category_index) {
-	switch (category_index) {
+int _get_app_category_value(int p_category_index) {
+	switch (p_category_index) {
 		case APP_CATEGORY_ACCESSIBILITY:
 			return 8;
 		case APP_CATEGORY_AUDIO:
@@ -105,8 +105,8 @@ int _get_app_category_value(int category_index) {
 	}
 }
 
-String _get_app_category_label(int category_index) {
-	switch (category_index) {
+String _get_app_category_label(int p_category_index) {
+	switch (p_category_index) {
 		case APP_CATEGORY_ACCESSIBILITY:
 			return "accessibility";
 		case APP_CATEGORY_AUDIO:
@@ -155,12 +155,12 @@ Error store_file_at_path(const String &p_path, const Vector<uint8_t> &p_data) {
 // Note: this will overwrite the file at p_path if it already exists.
 Error store_string_at_path(const String &p_path, const String &p_data) {
 	String dir = p_path.get_base_dir();
-	Error err = create_directory(dir);
-	if (err != OK) {
+	Error error = create_directory(dir);
+	if (error != OK) {
 		if (OS::get_singleton()->is_stdout_verbose()) {
 			print_error("Unable to write data into " + p_path);
 		}
-		return err;
+		return error;
 	}
 	Ref<FileAccess> fa = FileAccess::open(p_path, FileAccess::WRITE);
 	ERR_FAIL_COND_V_MSG(fa.is_null(), ERR_CANT_CREATE, "Cannot create file '" + p_path + "'.");
@@ -189,10 +189,10 @@ Error rename_and_store_file_in_gradle_project(const Ref<EditorExportPreset> &p_p
 		dst_path = export_data->assets_directory + String("/") + simplified_path.trim_prefix("res://");
 	}
 	print_verbose("Saving project files from " + simplified_path + " into " + dst_path);
-	Error err = store_file_at_path(dst_path, enc_data);
+	Error error = store_file_at_path(dst_path, enc_data);
 
 	export_data->pd.file_ofs.push_back(sd);
-	return err;
+	return error;
 }
 
 String _android_xml_escape(const String &p_string) {
@@ -268,8 +268,8 @@ Error _create_project_name_strings_files(const Ref<EditorExportPreset> &p_preset
 	return OK;
 }
 
-String bool_to_string(bool v) {
-	return v ? "true" : "false";
+String bool_to_string(bool p_value) {
+	return p_value ? "true" : "false";
 }
 
 String _get_gles_tag() {
@@ -420,17 +420,17 @@ String _get_application_tag(const Ref<EditorExportPlatform> &p_export_platform, 
 }
 
 Error _store_temp_file(const Ref<EditorExportPreset> &p_preset, const String &p_simplified_path, const Vector<uint8_t> &p_data, Vector<uint8_t> &r_enc_data, EditorExportPlatform::SavedData &r_sd) {
-	Error err = OK;
-	Ref<FileAccess> ftmp = FileAccess::create_temp(FileAccess::WRITE_READ, "export", "tmp", false, &err);
-	if (err != OK) {
-		return err;
+	Error error = OK;
+	Ref<FileAccess> ftmp = FileAccess::create_temp(FileAccess::WRITE_READ, "export", "tmp", false, &error);
+	if (error != OK) {
+		return error;
 	}
 	r_sd.path_utf8 = p_simplified_path.trim_prefix("res://").utf8();
 	r_sd.ofs = 0;
 	r_sd.size = p_data.size();
-	err = EditorExportPlatform::_encrypt_and_store_data(ftmp, p_preset, p_simplified_path, p_data, r_sd.encrypted);
-	if (err != OK) {
-		return err;
+	error = EditorExportPlatform::_encrypt_and_store_data(ftmp, p_preset, p_simplified_path, p_data, r_sd.encrypted);
+	if (error != OK) {
+		return error;
 	}
 
 	r_enc_data.resize(ftmp->get_length());
