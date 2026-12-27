@@ -193,7 +193,7 @@ Error Expression::_get_token(Token &r_token) {
 			case '\'':
 			case '"': {
 				String str;
-				char32_t prev = 0;
+				char32_t previous = 0;
 				while (true) {
 					char32_t ch = GET_CHAR();
 
@@ -274,8 +274,8 @@ Error Expression::_get_token(Token &r_token) {
 
 						// Parse UTF-16 pair.
 						if ((res & 0xfffffc00) == 0xd800) {
-							if (prev == 0) {
-								prev = res;
+							if (previous == 0) {
+								previous = res;
 								continue;
 							} else {
 								_set_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
@@ -283,23 +283,23 @@ Error Expression::_get_token(Token &r_token) {
 								return ERR_PARSE_ERROR;
 							}
 						} else if ((res & 0xfffffc00) == 0xdc00) {
-							if (prev == 0) {
+							if (previous == 0) {
 								_set_error("Invalid UTF-16 sequence in string, unpaired trail surrogate");
 								r_token.type = TK_ERROR;
 								return ERR_PARSE_ERROR;
 							} else {
-								res = (prev << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
-								prev = 0;
+								res = (previous << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
+								previous = 0;
 							}
 						}
-						if (prev != 0) {
+						if (previous != 0) {
 							_set_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
 						}
 						str += res;
 					} else {
-						if (prev != 0) {
+						if (previous != 0) {
 							_set_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
@@ -307,7 +307,7 @@ Error Expression::_get_token(Token &r_token) {
 						str += ch;
 					}
 				}
-				if (prev != 0) {
+				if (previous != 0) {
 					_set_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 					r_token.type = TK_ERROR;
 					return ERR_PARSE_ERROR;

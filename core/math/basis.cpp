@@ -940,7 +940,7 @@ void Basis::rotate_sh(real_t *p_values) {
 	const static real_t s_scale_dst2 = s_c3 * s_c_scale_inv;
 	const static real_t s_scale_dst4 = s_c5 * s_c_scale_inv;
 
-	const real_t src[9] = { p_values[0], p_values[1], p_values[2], p_values[3], p_values[4], p_values[5], p_values[6], p_values[7], p_values[8] };
+	const real_t source[9] = { p_values[0], p_values[1], p_values[2], p_values[3], p_values[4], p_values[5], p_values[6], p_values[7], p_values[8] };
 
 	real_t m00 = rows[0][0];
 	real_t m01 = rows[0][1];
@@ -952,16 +952,16 @@ void Basis::rotate_sh(real_t *p_values) {
 	real_t m21 = rows[2][1];
 	real_t m22 = rows[2][2];
 
-	p_values[0] = src[0];
-	p_values[1] = m11 * src[1] - m12 * src[2] + m10 * src[3];
-	p_values[2] = -m21 * src[1] + m22 * src[2] - m20 * src[3];
-	p_values[3] = m01 * src[1] - m02 * src[2] + m00 * src[3];
+	p_values[0] = source[0];
+	p_values[1] = m11 * source[1] - m12 * source[2] + m10 * source[3];
+	p_values[2] = -m21 * source[1] + m22 * source[2] - m20 * source[3];
+	p_values[3] = m01 * source[1] - m02 * source[2] + m00 * source[3];
 
-	real_t sh0 = src[7] + src[8] + src[8] - src[5];
-	real_t sh1 = src[4] + s_rc2 * src[6] + src[7] + src[8];
-	real_t sh2 = src[4];
-	real_t sh3 = -src[7];
-	real_t sh4 = -src[5];
+	real_t sh0 = source[7] + source[8] + source[8] - source[5];
+	real_t sh1 = source[4] + s_rc2 * source[6] + source[7] + source[8];
+	real_t sh2 = source[4];
+	real_t sh3 = -source[7];
+	real_t sh4 = -source[5];
 
 	// Rotations.  R0 and R1 just use the raw matrix columns
 	real_t r2x = m00 + m01;

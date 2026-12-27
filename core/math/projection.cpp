@@ -97,9 +97,9 @@ void Projection::adjust_perspective_znear(real_t p_new_znear) {
 	real_t zfar = get_z_far();
 	real_t znear = p_new_znear;
 
-	real_t deltaZ = zfar - znear;
-	columns[2][2] = -(zfar + znear) / deltaZ;
-	columns[3][2] = -2 * znear * zfar / deltaZ;
+	real_t delta_z = zfar - znear;
+	columns[2][2] = -(zfar + znear) / delta_z;
+	columns[3][2] = -2 * znear * zfar / delta_z;
 }
 
 Projection Projection::create_depth_correction(bool p_flip_y) {
@@ -366,13 +366,13 @@ void Projection::set_perspective(real_t p_fovy_degrees, real_t p_aspect, real_t 
 		p_fovy_degrees = get_fovy(p_fovy_degrees, 1.0 / p_aspect);
 	}
 
-	real_t sine, cotangent, deltaZ;
+	real_t sine, cotangent, delta_z;
 	real_t radians = Math::deg_to_rad(p_fovy_degrees / 2.0);
 
-	deltaZ = p_z_far - p_z_near;
+	delta_z = p_z_far - p_z_near;
 	sine = Math::sin(radians);
 
-	if ((deltaZ == 0) || (sine == 0) || (p_aspect == 0)) {
+	if ((delta_z == 0) || (sine == 0) || (p_aspect == 0)) {
 		return;
 	}
 	cotangent = Math::cos(radians) / sine;
@@ -381,9 +381,9 @@ void Projection::set_perspective(real_t p_fovy_degrees, real_t p_aspect, real_t 
 
 	columns[0][0] = cotangent / p_aspect;
 	columns[1][1] = cotangent;
-	columns[2][2] = -(p_z_far + p_z_near) / deltaZ;
+	columns[2][2] = -(p_z_far + p_z_near) / delta_z;
 	columns[2][3] = -1;
-	columns[3][2] = -2 * p_z_near * p_z_far / deltaZ;
+	columns[3][2] = -2 * p_z_near * p_z_far / delta_z;
 	columns[3][3] = 0;
 }
 

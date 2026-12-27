@@ -188,11 +188,11 @@ bool Face3::intersects_aabb(const AABB &p_aabb) const {
 			}
 			axis.normalize();
 
-			real_t minA, maxA, minB, maxB;
-			p_aabb.project_range_in_plane(Plane(axis), minA, maxA);
-			project_range(axis, Transform3D(), minB, maxB);
+			real_t min_a, max_a, min_b, max_b;
+			p_aabb.project_range_in_plane(Plane(axis), min_a, max_a);
+			project_range(axis, Transform3D(), min_b, max_b);
 
-			if (maxA < minB || maxB < minA) {
+			if (max_a < min_b || max_b < min_a) {
 				return false;
 			}
 		}
@@ -312,9 +312,9 @@ Vector3 Face3::get_closest_point_to(const Vector3 &p_point) const {
 			s = CLAMP(-d / a, 0.f, 1.f);
 			t = 0.f;
 		} else {
-			real_t invDet = 1.f / det;
-			s *= invDet;
-			t *= invDet;
+			real_t inverse_determinant = 1.f / det;
+			s *= inverse_determinant;
+			t *= inverse_determinant;
 		}
 	} else {
 		if (s < 0.f) {

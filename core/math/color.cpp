@@ -394,19 +394,19 @@ bool Color::html_is_valid(const String &p_color) {
 }
 
 Color Color::named(const String &p_name) {
-	int idx = find_named_color(p_name);
-	if (idx == -1) {
+	int index = find_named_color(p_name);
+	if (index == -1) {
 		ERR_FAIL_V_MSG(Color(), "Invalid color name: " + p_name + ".");
 	}
-	return named_colors[idx].color;
+	return named_colors[index].color;
 }
 
 Color Color::named(const String &p_name, const Color &p_default) {
-	int idx = find_named_color(p_name);
-	if (idx == -1) {
+	int index = find_named_color(p_name);
+	if (index == -1) {
 		return p_default;
 	}
-	return named_colors[idx].color;
+	return named_colors[index].color;
 }
 
 int Color::find_named_color(const String &p_name) {

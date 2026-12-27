@@ -2260,8 +2260,8 @@ Error ConvexHullComputer::convex_hull(const Vector<Vector3> &p_points, Geometry3
 		const Edge *e_start = &ch.edges[ch.faces[i]];
 		const Edge *e = e_start;
 		do {
-			int64_t ofs = e - ch.edges.ptr();
-			edge_faces[ofs] = i;
+			int64_t offset = e - ch.edges.ptr();
+			edge_faces[offset] = i;
 
 			e = e->get_next_edge_of_face();
 		} while (e != e_start);

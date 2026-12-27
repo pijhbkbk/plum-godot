@@ -93,14 +93,14 @@ Quaternion Quaternion::log() const {
 		// by the Maclaurin expansion, xyz is nearly axis * angle / 2, so the log is nearly 2 * xyz.
 		return Quaternion(x * 2, y * 2, z * 2, 0);
 	}
-	Quaternion src = *this;
-	Vector3 src_v = src.get_axis() * src.get_angle();
+	Quaternion source = *this;
+	Vector3 src_v = source.get_axis() * source.get_angle();
 	return Quaternion(src_v.x, src_v.y, src_v.z, 0);
 }
 
 Quaternion Quaternion::exp() const {
-	Quaternion src = *this;
-	Vector3 src_v = Vector3(src.x, src.y, src.z);
+	Quaternion source = *this;
+	Vector3 src_v = Vector3(source.x, source.y, source.z);
 	real_t theta = src_v.length();
 	src_v = src_v.normalized();
 	if (theta < CMP_EPSILON || !src_v.is_normalized()) {
@@ -184,14 +184,14 @@ Quaternion Quaternion::slerpni(const Quaternion &p_to, real_t p_weight) const {
 	}
 
 	real_t theta = Math::acos(dot),
-		   sinT = 1.0f / Math::sin(theta),
-		   newFactor = Math::sin(p_weight * theta) * sinT,
-		   invFactor = Math::sin((1.0f - p_weight) * theta) * sinT;
+		   sin_t = 1.0f / Math::sin(theta),
+		   new_factor = Math::sin(p_weight * theta) * sin_t,
+		   inv_factor = Math::sin((1.0f - p_weight) * theta) * sin_t;
 
-	return Quaternion(invFactor * from.x + newFactor * p_to.x,
-			invFactor * from.y + newFactor * p_to.y,
-			invFactor * from.z + newFactor * p_to.z,
-			invFactor * from.w + newFactor * p_to.w);
+	return Quaternion(inv_factor * from.x + new_factor * p_to.x,
+			inv_factor * from.y + new_factor * p_to.y,
+			inv_factor * from.z + new_factor * p_to.z,
+			inv_factor * from.w + new_factor * p_to.w);
 }
 
 Quaternion Quaternion::spherical_cubic_interpolate(const Quaternion &p_b, const Quaternion &p_pre_a, const Quaternion &p_post_b, real_t p_weight) const {

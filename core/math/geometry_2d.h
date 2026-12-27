@@ -190,11 +190,11 @@ public:
 		Vector2 C = p_from_b - p_from_a;
 		Vector2 D = p_to_b - p_from_a;
 
-		real_t ABlen = B.dot(B);
-		if (ABlen <= 0) {
+		real_t ab_length = B.dot(B);
+		if (ab_length <= 0) {
 			return false;
 		}
-		Vector2 Bn = B / ABlen;
+		Vector2 Bn = B / ab_length;
 		C = Vector2(C.x * Bn.x + C.y * Bn.y, C.y * Bn.x - C.x * Bn.y);
 		D = Vector2(D.x * Bn.x + D.y * Bn.y, D.y * Bn.x - D.x * Bn.y);
 
