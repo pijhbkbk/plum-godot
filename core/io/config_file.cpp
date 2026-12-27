@@ -143,46 +143,46 @@ String ConfigFile::encode_to_text() const {
 }
 
 Error ConfigFile::save(const String &p_path) {
-	Error err;
-	Ref<FileAccess> file = FileAccess::open(p_path, FileAccess::WRITE, &err);
+	Error error;
+	Ref<FileAccess> file = FileAccess::open(p_path, FileAccess::WRITE, &error);
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	return _internal_save(file);
 }
 
 Error ConfigFile::save_encrypted(const String &p_path, const Vector<uint8_t> &p_key) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE, &error);
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	err = fae->open_and_parse(f, p_key, FileAccessEncrypted::MODE_WRITE_AES256);
-	if (err) {
-		return err;
+	error = fae->open_and_parse(f, p_key, FileAccessEncrypted::MODE_WRITE_AES256);
+	if (error) {
+		return error;
 	}
 	return _internal_save(fae);
 }
 
 Error ConfigFile::save_encrypted_pass(const String &p_path, const String &p_pass) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE, &error);
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	err = fae->open_and_parse_password(f, p_pass, FileAccessEncrypted::MODE_WRITE_AES256);
-	if (err) {
-		return err;
+	error = fae->open_and_parse_password(f, p_pass, FileAccessEncrypted::MODE_WRITE_AES256);
+	if (error) {
+		return error;
 	}
 
 	return _internal_save(fae);
@@ -211,46 +211,46 @@ Error ConfigFile::_internal_save(Ref<FileAccess> p_file) {
 }
 
 Error ConfigFile::load(const String &p_path) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &error);
 
 	if (f.is_null()) {
-		return err;
+		return error;
 	}
 
 	return _internal_load(p_path, f);
 }
 
 Error ConfigFile::load_encrypted(const String &p_path, const Vector<uint8_t> &p_key) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &error);
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	err = fae->open_and_parse(f, p_key, FileAccessEncrypted::MODE_READ);
-	if (err) {
-		return err;
+	error = fae->open_and_parse(f, p_key, FileAccessEncrypted::MODE_READ);
+	if (error) {
+		return error;
 	}
 	return _internal_load(p_path, fae);
 }
 
 Error ConfigFile::load_encrypted_pass(const String &p_path, const String &p_pass) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &error);
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	err = fae->open_and_parse_password(f, p_pass, FileAccessEncrypted::MODE_READ);
-	if (err) {
-		return err;
+	error = fae->open_and_parse_password(f, p_pass, FileAccessEncrypted::MODE_READ);
+	if (error) {
+		return error;
 	}
 
 	return _internal_load(p_path, fae);
@@ -260,9 +260,9 @@ Error ConfigFile::_internal_load(const String &p_path, Ref<FileAccess> p_file) {
 	VariantParser::StreamFile stream;
 	stream.f = p_file;
 
-	Error err = _parse(p_path, &stream);
+	Error error = _parse(p_path, &stream);
 
-	return err;
+	return error;
 }
 
 Error ConfigFile::parse(const String &p_data) {
@@ -286,12 +286,12 @@ Error ConfigFile::_parse(const String &p_path, VariantParser::Stream *p_stream) 
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		Error err = VariantParser::parse_tag_assign_eof(p_stream, lines, error_text, next_tag, assign, value, nullptr, true);
-		if (err == ERR_FILE_EOF) {
+		Error error = VariantParser::parse_tag_assign_eof(p_stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		if (error == ERR_FILE_EOF) {
 			return OK;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT(vformat("ConfigFile parse error at %s:%d: %s.", p_path, lines, error_text));
-			return err;
+			return error;
 		}
 
 		if (!assign.is_empty()) {

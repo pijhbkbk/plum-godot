@@ -134,7 +134,7 @@ static inline unsigned int encode_real(real_t p_real, uint8_t *p_arr) {
 }
 
 static inline int encode_cstring(const char *p_string, uint8_t *p_data) {
-	int len = 0;
+	int length = 0;
 
 	while (*p_string) {
 		if (p_data) {
@@ -142,13 +142,13 @@ static inline int encode_cstring(const char *p_string, uint8_t *p_data) {
 			p_data++;
 		}
 		p_string++;
-		len++;
+		length++;
 	}
 
 	if (p_data) {
 		*p_data = 0;
 	}
-	return len + 1;
+	return length + 1;
 }
 
 static inline uint16_t decode_uint16(const uint8_t *p_arr) {

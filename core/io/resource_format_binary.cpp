@@ -138,15 +138,15 @@ static Error read_reals(real_t *r_dst, Ref<FileAccess> &r_file, size_t p_count) 
 StringName ResourceLoaderBinary::_get_string() {
 	uint32_t id = f->get_32();
 	if (id & 0x80000000) {
-		uint32_t len = id & 0x7FFFFFFF;
-		if ((int)len > str_buf.size()) {
-			str_buf.resize(len);
+		uint32_t length = id & 0x7FFFFFFF;
+		if ((int)length > str_buf.size()) {
+			str_buf.resize(length);
 		}
-		if (len == 0) {
+		if (length == 0) {
 			return StringName();
 		}
-		f->get_buffer((uint8_t *)&str_buf[0], len);
-		return String::utf8(&str_buf[0], len);
+		f->get_buffer((uint8_t *)&str_buf[0], length);
+		return String::utf8(&str_buf[0], length);
 	}
 
 	return string_map[id];
@@ -1980,8 +1980,8 @@ void ResourceFormatSaverBinaryInstance::_find_resources(const Variant &p_variant
 					ERR_PRINT(vformat("Circular reference to resource being saved found: '%s' will be null next time it's loaded.", local_path));
 					return;
 				}
-				int idx = external_resources.size();
-				external_resources[res] = idx;
+				int index = external_resources.size();
+				external_resources[res] = index;
 				return;
 			}
 

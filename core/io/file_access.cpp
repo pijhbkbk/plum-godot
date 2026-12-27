@@ -109,22 +109,22 @@ Ref<FileAccess> FileAccess::create_temp(ModeFlags p_mode_flags, const String &p_
 		suffix_i += 1;
 	}
 
-	Error err;
+	Error error;
 	{
 		// Create file first with WRITE mode.
 		// Otherwise, it would fail to open with a READ mode.
-		Ref<FileAccess> ret = FileAccess::open(path, FileAccess::ModeFlags::WRITE, &err);
-		if (err != OK) {
-			*r_error = err;
+		Ref<FileAccess> ret = FileAccess::open(path, FileAccess::ModeFlags::WRITE, &error);
+		if (error != OK) {
+			*r_error = error;
 			ERR_FAIL_V_MSG(Ref<FileAccess>(), vformat(R"(%s: could not create "%s".)", ERROR_COMMON_PREFIX, path));
 		}
 		ret->flush();
 	}
 
 	// Open then the temp file with the correct mode flag.
-	Ref<FileAccess> ret = FileAccess::open(path, p_mode_flags, &err);
-	if (err != OK) {
-		*r_error = err;
+	Ref<FileAccess> ret = FileAccess::open(path, p_mode_flags, &error);
+	if (error != OK) {
+		*r_error = error;
 		ERR_FAIL_V_MSG(Ref<FileAccess>(), vformat(R"(%s: could not open "%s".)", ERROR_COMMON_PREFIX, path));
 	}
 	if (ret.is_valid()) {
@@ -172,12 +172,12 @@ Ref<FileAccess> FileAccess::open(const String &p_path, int p_mode_flags, Error *
 	}
 
 	ret = create_for_path(p_path);
-	Error err = ret->open_internal(p_path, p_mode_flags & ~SKIP_PACK);
+	Error error = ret->open_internal(p_path, p_mode_flags & ~SKIP_PACK);
 
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		ret.unref();
 	}
 
@@ -185,10 +185,10 @@ Ref<FileAccess> FileAccess::open(const String &p_path, int p_mode_flags, Error *
 }
 
 Ref<FileAccess> FileAccess::_open(const String &p_path, ModeFlags p_mode_flags) {
-	Error err = OK;
-	Ref<FileAccess> fa = open(p_path, p_mode_flags, &err);
-	last_file_open_error = err;
-	if (err) {
+	Error error = OK;
+	Ref<FileAccess> fa = open(p_path, p_mode_flags, &error);
+	last_file_open_error = error;
+	if (error) {
 		return Ref<FileAccess>();
 	}
 	return fa;
@@ -202,9 +202,9 @@ Ref<FileAccess> FileAccess::open_encrypted(const String &p_path, ModeFlags p_mod
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	Error err = fae->open_and_parse(fa, p_key, (p_mode_flags == WRITE) ? FileAccessEncrypted::MODE_WRITE_AES256 : FileAccessEncrypted::MODE_READ, true, p_iv);
-	last_file_open_error = err;
-	if (err) {
+	Error error = fae->open_and_parse(fa, p_key, (p_mode_flags == WRITE) ? FileAccessEncrypted::MODE_WRITE_AES256 : FileAccessEncrypted::MODE_READ, true, p_iv);
+	last_file_open_error = error;
+	if (error) {
 		return Ref<FileAccess>();
 	}
 	return fae;
@@ -218,9 +218,9 @@ Ref<FileAccess> FileAccess::open_encrypted_pass(const String &p_path, ModeFlags 
 
 	Ref<FileAccessEncrypted> fae;
 	fae.instantiate();
-	Error err = fae->open_and_parse_password(fa, p_pass, (p_mode_flags == WRITE) ? FileAccessEncrypted::MODE_WRITE_AES256 : FileAccessEncrypted::MODE_READ);
-	last_file_open_error = err;
-	if (err) {
+	Error error = fae->open_and_parse_password(fa, p_pass, (p_mode_flags == WRITE) ? FileAccessEncrypted::MODE_WRITE_AES256 : FileAccessEncrypted::MODE_READ);
+	last_file_open_error = error;
+	if (error) {
 		return Ref<FileAccess>();
 	}
 	return fae;
@@ -230,9 +230,9 @@ Ref<FileAccess> FileAccess::open_compressed(const String &p_path, ModeFlags p_mo
 	Ref<FileAccessCompressed> fac;
 	fac.instantiate();
 	fac->configure("GCPF", (Compression::Mode)p_compress_mode);
-	Error err = fac->open_internal(p_path, p_mode_flags);
-	last_file_open_error = err;
-	if (err) {
+	Error error = fac->open_internal(p_path, p_mode_flags);
+	last_file_open_error = error;
+	if (error) {
 		return Ref<FileAccess>();
 	}
 
@@ -558,10 +558,10 @@ Vector<uint8_t> FileAccess::get_buffer(int64_t p_length) const {
 	ERR_FAIL_COND_V_MSG(err != OK, data, vformat("Can't resize data to %d elements.", p_length));
 
 	uint8_t *w = data.ptrw();
-	int64_t len = get_buffer(w, p_length);
+	int64_t length = get_buffer(w, p_length);
 
-	if (len < p_length) {
-		data.resize(len);
+	if (length < p_length) {
+		data.resize(length);
 	}
 
 	return data;
@@ -686,8 +686,8 @@ Error FileAccess::set_unix_permissions(const String &p_file, BitField<FileAccess
 	Ref<FileAccess> fa = create_for_path(p_file);
 	ERR_FAIL_COND_V_MSG(fa.is_null(), ERR_CANT_CREATE, vformat("Cannot create FileAccess for path '%s'.", p_file));
 
-	Error err = fa->_set_unix_permissions(p_file, p_permissions);
-	return err;
+	Error error = fa->_set_unix_permissions(p_file, p_permissions);
+	return error;
 }
 
 bool FileAccess::get_hidden_attribute(const String &p_file) {
@@ -709,8 +709,8 @@ Error FileAccess::set_hidden_attribute(const String &p_file, bool p_hidden) {
 	Ref<FileAccess> fa = create_for_path(p_file);
 	ERR_FAIL_COND_V_MSG(fa.is_null(), ERR_CANT_CREATE, vformat("Cannot create FileAccess for path '%s'.", p_file));
 
-	Error err = fa->_set_hidden_attribute(p_file, p_hidden);
-	return err;
+	Error error = fa->_set_hidden_attribute(p_file, p_hidden);
+	return error;
 }
 
 bool FileAccess::get_read_only_attribute(const String &p_file) {
@@ -732,8 +732,8 @@ Error FileAccess::set_read_only_attribute(const String &p_file, bool p_ro) {
 	Ref<FileAccess> fa = create_for_path(p_file);
 	ERR_FAIL_COND_V_MSG(fa.is_null(), ERR_CANT_CREATE, vformat("Cannot create FileAccess for path '%s'.", p_file));
 
-	Error err = fa->_set_read_only_attribute(p_file, p_ro);
-	return err;
+	Error error = fa->_set_read_only_attribute(p_file, p_ro);
+	return error;
 }
 
 PackedByteArray FileAccess::get_extended_attribute(const String &p_file, const String &p_attribute_name) {
@@ -863,14 +863,14 @@ bool FileAccess::store_csv_line(const Vector<String> &p_values, const String &p_
 }
 
 bool FileAccess::store_buffer(const Vector<uint8_t> &p_buffer) {
-	uint64_t len = p_buffer.size();
-	if (len == 0) {
+	uint64_t length = p_buffer.size();
+	if (length == 0) {
 		return true;
 	}
 
 	const uint8_t *r = p_buffer.ptr();
 
-	return store_buffer(r, len);
+	return store_buffer(r, length);
 }
 
 bool FileAccess::store_buffer(const uint8_t *p_src, uint64_t p_length) {
@@ -884,18 +884,18 @@ bool FileAccess::store_buffer(const uint8_t *p_src, uint64_t p_length) {
 }
 
 bool FileAccess::store_var(const Variant &p_var, bool p_full_objects) {
-	int len;
-	Error err = encode_variant(p_var, nullptr, len, p_full_objects);
+	int length;
+	Error err = encode_variant(p_var, nullptr, length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, false, "Error when trying to encode Variant.");
 
 	Vector<uint8_t> buff;
-	buff.resize(len);
+	buff.resize(length);
 
 	uint8_t *w = buff.ptrw();
-	err = encode_variant(p_var, &w[0], len, p_full_objects);
+	err = encode_variant(p_var, &w[0], length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, false, "Error when trying to encode Variant.");
 
-	return store_32(uint32_t(len)) && store_buffer(buff);
+	return store_32(uint32_t(length)) && store_buffer(buff);
 }
 
 Vector<uint8_t> FileAccess::get_file_as_bytes(const String &p_path, Error *r_error) {
@@ -914,12 +914,12 @@ Vector<uint8_t> FileAccess::get_file_as_bytes(const String &p_path, Error *r_err
 }
 
 String FileAccess::get_file_as_string(const String &p_path, Error *r_error) {
-	Error err;
-	Vector<uint8_t> array = get_file_as_bytes(p_path, &err);
+	Error error;
+	Vector<uint8_t> array = get_file_as_bytes(p_path, &error);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		if (r_error) {
 			return String();
 		}

@@ -61,18 +61,18 @@ IPAddress::operator String() const {
 
 bool IPAddress::_parse_ipv6(const String &p_string, IPAddress &r_ip) {
 	int len = p_string.length();
-	const char32_t *buf = p_string.ptr();
+	const char32_t *buffer = p_string.ptr();
 
 	int cur = 0;
 	int shift = -1;
 	for (int i = 0; i < len; i++) {
 		for (int j = i; j < len; j++) {
-			char32_t c = buf[j];
+			char32_t c = buffer[j];
 			if (c == ':') {
 				if (j + 1 == len) {
 					return false; // Can't end with a column (unless part of shortening).
 				}
-				if (buf[j + 1] == ':') {
+				if (buffer[j + 1] == ':') {
 					if (shift > -1) {
 						return false; // Only one shortening allowed.
 					} else if (j == 0) {
@@ -154,13 +154,13 @@ bool IPAddress::_parse_ipv6(const String &p_string, IPAddress &r_ip) {
 
 bool IPAddress::_parse_ipv4(const String &p_string, int p_start, uint8_t *r_dest) {
 	int len = p_string.length();
-	const char32_t *buf = p_string.ptr();
+	const char32_t *buffer = p_string.ptr();
 
 	int cur = 0;
 	uint16_t next = 0;
 	bool parsed = false;
 	for (int i = p_start; i < len; i++) {
-		char32_t c = buf[i];
+		char32_t c = buffer[i];
 		if (c == '.') {
 			if (!parsed) {
 				return false;

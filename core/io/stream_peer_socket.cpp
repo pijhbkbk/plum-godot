@@ -86,17 +86,17 @@ Error StreamPeerSocket::write(const uint8_t *p_data, int p_bytes, int &r_sent, b
 		return FAILED;
 	}
 
-	Error err;
+	Error error;
 	int data_to_send = p_bytes;
 	const uint8_t *offset = p_data;
 	int total_sent = 0;
 
 	while (data_to_send) {
 		int sent_amount = 0;
-		err = _sock->send(offset, data_to_send, sent_amount);
+		error = _sock->send(offset, data_to_send, sent_amount);
 
-		if (err != OK) {
-			if (err != ERR_BUSY) {
+		if (error != OK) {
+			if (error != ERR_BUSY) {
 				disconnect_from_host();
 				return FAILED;
 			}
@@ -107,8 +107,8 @@ Error StreamPeerSocket::write(const uint8_t *p_data, int p_bytes, int &r_sent, b
 			}
 
 			// Block and wait for the socket to accept more data
-			err = _sock->poll(NetSocket::POLL_TYPE_OUT, -1);
-			if (err != OK) {
+			error = _sock->poll(NetSocket::POLL_TYPE_OUT, -1);
+			if (error != OK) {
 				disconnect_from_host();
 				return FAILED;
 			}
@@ -129,17 +129,17 @@ Error StreamPeerSocket::read(uint8_t *p_buffer, int p_bytes, int &r_received, bo
 		return FAILED;
 	}
 
-	Error err;
+	Error error;
 	int to_read = p_bytes;
 	int total_read = 0;
 	r_received = 0;
 
 	while (to_read) {
 		int read = 0;
-		err = _sock->recv(p_buffer + total_read, to_read, read);
+		error = _sock->recv(p_buffer + total_read, to_read, read);
 
-		if (err != OK) {
-			if (err != ERR_BUSY) {
+		if (error != OK) {
+			if (error != ERR_BUSY) {
 				disconnect_from_host();
 				return FAILED;
 			}
@@ -149,9 +149,9 @@ Error StreamPeerSocket::read(uint8_t *p_buffer, int p_bytes, int &r_received, bo
 				return OK;
 			}
 
-			err = _sock->poll(NetSocket::POLL_TYPE_IN, -1);
+			error = _sock->poll(NetSocket::POLL_TYPE_IN, -1);
 
-			if (err != OK) {
+			if (error != OK) {
 				disconnect_from_host();
 				return FAILED;
 			}

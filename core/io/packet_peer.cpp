@@ -66,13 +66,13 @@ Error PacketPeer::get_packet_buffer(Vector<uint8_t> &r_buffer) {
 }
 
 Error PacketPeer::put_packet_buffer(const Vector<uint8_t> &p_buffer) {
-	int len = p_buffer.size();
-	if (len == 0) {
+	int length = p_buffer.size();
+	if (length == 0) {
 		return OK;
 	}
 
 	const uint8_t *r = p_buffer.ptr();
-	return put_packet(&r[0], len);
+	return put_packet(&r[0], length);
 }
 
 Error PacketPeer::get_var(Variant &r_variant, bool p_allow_objects) {
@@ -208,20 +208,20 @@ int PacketPeerStream::get_available_packet_count() const {
 
 	uint32_t remaining = ring_buffer.data_left();
 
-	int ofs = 0;
+	int offset = 0;
 	int count = 0;
 
 	while (remaining >= 4) {
 		uint8_t lbuf[4];
-		ring_buffer.copy(lbuf, ofs, 4);
-		uint32_t len = decode_uint32(lbuf);
+		ring_buffer.copy(lbuf, offset, 4);
+		uint32_t length = decode_uint32(lbuf);
 		remaining -= 4;
-		ofs += 4;
-		if (len > remaining) {
+		offset += 4;
+		if (length > remaining) {
 			break;
 		}
-		remaining -= len;
-		ofs += len;
+		remaining -= length;
+		offset += length;
 		count++;
 	}
 
@@ -251,10 +251,10 @@ Error PacketPeerStream::get_packet(const uint8_t **r_buffer, int &r_buffer_size)
 
 Error PacketPeerStream::put_packet(const uint8_t *p_buffer, int p_buffer_size) {
 	ERR_FAIL_COND_V(peer.is_null(), ERR_UNCONFIGURED);
-	Error err = _poll_buffer(); //won't hurt to poll here too
+	Error error = _poll_buffer(); //won't hurt to poll here too
 
-	if (err) {
-		return err;
+	if (error) {
+		return error;
 	}
 
 	if (p_buffer_size == 0) {
@@ -265,9 +265,9 @@ Error PacketPeerStream::put_packet(const uint8_t *p_buffer, int p_buffer_size) {
 	ERR_FAIL_COND_V(p_buffer_size + 4 > output_buffer.size(), ERR_INVALID_PARAMETER);
 
 	encode_uint32(p_buffer_size, output_buffer.ptrw());
-	uint8_t *dst = &output_buffer.write[4];
+	uint8_t *destination = &output_buffer.write[4];
 	for (int i = 0; i < p_buffer_size; i++) {
-		dst[i] = p_buffer[i];
+		destination[i] = p_buffer[i];
 	}
 
 	return peer->put_data(&output_buffer[0], p_buffer_size + 4);

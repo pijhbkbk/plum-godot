@@ -163,14 +163,14 @@ Variant PackedDataContainer::_key_at_ofs(uint32_t p_ofs, const Variant &p_key, b
 
 	if (type == TYPE_ARRAY) {
 		if (p_key.is_num()) {
-			int idx = p_key;
+			int index = p_key;
 			int len = decode_uint32(r + 4);
-			if (idx < 0 || idx >= len) {
+			if (index < 0 || index >= len) {
 				r_err = true;
 				return Variant();
 			}
-			uint32_t ofs = decode_uint32(r + 8 + 4 * idx);
-			return _get_at_ofs(ofs, rd, r_err);
+			uint32_t offset = decode_uint32(r + 8 + 4 * index);
+			return _get_at_ofs(offset, rd, r_err);
 
 		} else {
 			r_err = true;
@@ -280,14 +280,14 @@ uint32_t PackedDataContainer::_pack(const Variant &p_data, Vector<uint8_t> &r_tm
 
 			sortk.sort();
 
-			int idx = 0;
+			int index = 0;
 			for (const DictKey &E : sortk) {
-				encode_uint32(E.hash, &r_tmpdata.write[pos + 8 + idx * 12 + 0]);
+				encode_uint32(E.hash, &r_tmpdata.write[pos + 8 + index * 12 + 0]);
 				uint32_t ofs = _pack(E.key, r_tmpdata, r_string_cache);
-				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + idx * 12 + 4]);
+				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + index * 12 + 4]);
 				ofs = _pack(d[E.key], r_tmpdata, r_string_cache);
-				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + idx * 12 + 8]);
-				idx++;
+				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + index * 12 + 8]);
+				index++;
 			}
 
 			return pos;

@@ -50,14 +50,14 @@ Error UDPServer::poll() {
 	if (!_sock->is_open()) {
 		return ERR_UNCONFIGURED;
 	}
-	Error err;
+	Error error;
 	int read;
 	IPAddress ip;
 	uint16_t port;
 	while (true) {
-		err = _sock->recvfrom(recv_buffer, sizeof(recv_buffer), read, ip, port);
-		if (err != OK) {
-			if (err == ERR_BUSY) {
+		error = _sock->recvfrom(recv_buffer, sizeof(recv_buffer), read, ip, port);
+		if (error != OK) {
+			if (error == ERR_BUSY) {
 				break;
 			}
 			return FAILED;
@@ -104,27 +104,27 @@ Error UDPServer::listen(uint16_t p_port, const IPAddress &p_bind_address) {
 	ERR_FAIL_COND_V(_sock->is_open(), ERR_ALREADY_IN_USE);
 	ERR_FAIL_COND_V(!p_bind_address.is_valid() && !p_bind_address.is_wildcard(), ERR_INVALID_PARAMETER);
 
-	Error err;
+	Error error;
 	IP::Type ip_type = IP::TYPE_ANY;
 
 	if (p_bind_address.is_valid()) {
 		ip_type = p_bind_address.is_ipv4() ? IP::TYPE_IPV4 : IP::TYPE_IPV6;
 	}
 
-	err = _sock->open(NetSocket::Family::INET, NetSocket::TYPE_UDP, ip_type);
+	error = _sock->open(NetSocket::Family::INET, NetSocket::TYPE_UDP, ip_type);
 
-	if (err != OK) {
+	if (error != OK) {
 		return ERR_CANT_CREATE;
 	}
 
 	_sock->set_blocking_enabled(false);
 	_sock->set_reuse_address_enabled(true);
 	NetSocket::Address addr(p_bind_address, p_port);
-	err = _sock->bind(addr);
+	error = _sock->bind(addr);
 
-	if (err != OK) {
+	if (error != OK) {
 		stop();
-		return err;
+		return error;
 	}
 	return OK;
 }

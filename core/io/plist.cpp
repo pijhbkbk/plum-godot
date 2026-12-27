@@ -136,8 +136,8 @@ Ref<PListNode> PListNode::new_node(const Variant &p_value) {
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			node->data_type = PList::PL_NODE_TYPE_DATA;
-			PackedByteArray buf = p_value;
-			node->data_string = CryptoCore::b64_encode_str(buf.ptr(), buf.size()).utf8();
+			PackedByteArray buffer = p_value;
+			node->data_string = CryptoCore::b64_encode_str(buffer.ptr(), buffer.size()).utf8();
 		} break;
 		default: {
 			ERR_FAIL_V_MSG(Ref<PListNode>(), "Unsupported data type.");
@@ -566,10 +566,10 @@ Ref<PListNode> PList::read_bplist_obj(Ref<FileAccess> p_file, uint64_t p_offset_
 				marker_size = read_bplist_var_size_int(p_file, std::pow(2, ext));
 			}
 			node->data_type = PL_NODE_TYPE_DATA;
-			PackedByteArray buf;
-			buf.resize(marker_size + 1);
-			p_file->get_buffer(reinterpret_cast<uint8_t *>(buf.ptrw()), marker_size);
-			node->data_string = CryptoCore::b64_encode_str(buf.ptr(), buf.size()).utf8();
+			PackedByteArray buffer;
+			buffer.resize(marker_size + 1);
+			p_file->get_buffer(reinterpret_cast<uint8_t *>(buffer.ptrw()), marker_size);
+			node->data_string = CryptoCore::b64_encode_str(buffer.ptr(), buffer.size()).utf8();
 		} break;
 		case 0x50: {
 			if (marker_size == 0x0F) {

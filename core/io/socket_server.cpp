@@ -44,16 +44,16 @@ Error SocketServer::_listen(const NetSocket::Address &p_addr) {
 	DEV_ASSERT(_sock->is_open());
 
 	_sock->set_blocking_enabled(false);
-	Error err = _sock->bind(p_addr);
+	Error error = _sock->bind(p_addr);
 
-	if (err != OK) {
+	if (error != OK) {
 		_sock->close();
 		return ERR_ALREADY_IN_USE;
 	}
 
-	err = _sock->listen(MAX_PENDING_CONNECTIONS);
+	error = _sock->listen(MAX_PENDING_CONNECTIONS);
 
-	if (err != OK) {
+	if (error != OK) {
 		_sock->close();
 		return FAILED;
 	}
@@ -73,8 +73,8 @@ bool SocketServer::is_connection_available() const {
 		return false;
 	}
 
-	Error err = _sock->poll(NetSocket::POLL_TYPE_IN, 0);
-	return (err == OK);
+	Error error = _sock->poll(NetSocket::POLL_TYPE_IN, 0);
+	return (error == OK);
 }
 
 void SocketServer::stop() {

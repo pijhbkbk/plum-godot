@@ -126,11 +126,11 @@ Error RemoteFilesystemClient::_store_cache_file(const Vector<FileCache> &p_cache
 }
 
 Error RemoteFilesystemClient::synchronize_with_server(const String &p_host, int p_port, const String &p_password, String &r_cache_path) {
-	Error err = _synchronize_with_server(p_host, p_port, p_password, r_cache_path);
+	Error error = _synchronize_with_server(p_host, p_port, p_password, r_cache_path);
 	// Ensure no memory is kept
 	validated_directories.reset();
 	cache_path = String();
-	return err;
+	return error;
 }
 
 void RemoteFilesystemClient::_update_cache_path(String &r_cache_path) {

@@ -118,18 +118,18 @@ void FileAccessEncrypted::_close() {
 
 	if (writing) {
 		LocalVector<uint8_t> compressed;
-		uint64_t len = data.size();
-		if (len % 16) {
-			len += 16 - (len % 16);
+		uint64_t length = data.size();
+		if (length % 16) {
+			length += 16 - (length % 16);
 		}
 
 		unsigned char hash[16];
 		ERR_FAIL_COND(CryptoCore::md5(data.ptr(), data.size(), hash) != OK); // Bug?
 
-		compressed.resize(len);
+		compressed.resize(length);
 		memcpy(compressed.ptr(), data.ptr(), data.size());
-		memset(compressed.ptr() + data.size(), 0, len - data.size());
-		Error err = CryptoCore::encrypt_cfb(compressed.ptr(), compressed.ptr(), len, key.ptr(), key.size(), iv.ptr());
+		memset(compressed.ptr() + data.size(), 0, length - data.size());
+		Error err = CryptoCore::encrypt_cfb(compressed.ptr(), compressed.ptr(), length, key.ptr(), key.size(), iv.ptr());
 		ERR_FAIL_COND_MSG(err, "Error encrypting file data: " + itos(err));
 
 		if (use_magic) {

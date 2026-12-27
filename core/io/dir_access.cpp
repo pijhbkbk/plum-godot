@@ -96,23 +96,23 @@ static Error _erase_recursive(DirAccess *p_dir) {
 	p_dir->list_dir_end();
 
 	for (const String &E : dirs) {
-		Error err = p_dir->change_dir(E);
-		if (err == OK) {
-			err = _erase_recursive(p_dir);
-			if (err) {
+		Error error = p_dir->change_dir(E);
+		if (error == OK) {
+			error = _erase_recursive(p_dir);
+			if (error) {
 				p_dir->change_dir("..");
-				return err;
+				return error;
 			}
-			err = p_dir->change_dir("..");
-			if (err) {
-				return err;
+			error = p_dir->change_dir("..");
+			if (error) {
+				return error;
 			}
-			err = p_dir->remove(p_dir->get_current_dir().path_join(E));
-			if (err) {
-				return err;
+			error = p_dir->remove(p_dir->get_current_dir().path_join(E));
+			if (error) {
+				return error;
 			}
 		} else {
-			return err;
+			return error;
 		}
 	}
 
@@ -236,11 +236,11 @@ Ref<DirAccess> DirAccess::create_for_path(const String &p_path) {
 Ref<DirAccess> DirAccess::open(const String &p_path, Error *r_error) {
 	Ref<DirAccess> da = create_for_path(p_path);
 	ERR_FAIL_COND_V_MSG(da.is_null(), nullptr, vformat("Cannot create DirAccess for path '%s'.", p_path));
-	Error err = da->change_dir(p_path);
+	Error error = da->change_dir(p_path);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return nullptr;
 	}
 
@@ -248,10 +248,10 @@ Ref<DirAccess> DirAccess::open(const String &p_path, Error *r_error) {
 }
 
 Ref<DirAccess> DirAccess::_open(const String &p_path) {
-	Error err = OK;
-	Ref<DirAccess> da = open(p_path, &err);
-	last_dir_open_error = err;
-	if (err) {
+	Error error = OK;
+	Ref<DirAccess> da = open(p_path, &error);
+	last_dir_open_error = error;
+	if (error) {
 		return Ref<DirAccess>();
 	}
 	return da;
@@ -351,14 +351,14 @@ Ref<DirAccess> DirAccess::create_temp(const String &p_prefix, bool p_keep, Error
 		suffix_i += 1;
 	}
 
-	Error err = dir_access->make_dir(path);
-	if (err != OK) {
-		*r_error = err;
+	Error error = dir_access->make_dir(path);
+	if (error != OK) {
+		*r_error = error;
 		ERR_FAIL_V_MSG(Ref<DirAccess>(), vformat(R"(%s: "%s" couldn't create directory "%s".)", ERROR_COMMON_PREFIX, path));
 	}
-	err = dir_access->change_dir(path);
-	if (err != OK) {
-		*r_error = err;
+	error = dir_access->change_dir(path);
+	if (error != OK) {
+		*r_error = error;
 		return Ref<DirAccess>();
 	}
 
@@ -383,14 +383,14 @@ void DirAccess::_delete_temp() {
 		return;
 	}
 
-	Error err;
+	Error error;
 	{
-		Ref<DirAccess> dir_access = DirAccess::open(_temp_path, &err);
-		if (err != OK) {
+		Ref<DirAccess> dir_access = DirAccess::open(_temp_path, &error);
+		if (error != OK) {
 			return;
 		}
-		err = dir_access->erase_contents_recursive();
-		if (err != OK) {
+		error = dir_access->erase_contents_recursive();
+		if (error != OK) {
 			return;
 		}
 	}

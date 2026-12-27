@@ -89,8 +89,8 @@ Error PacketPeerUDP::_set_dest_address(const String &p_address, int p_port) {
 
 int PacketPeerUDP::get_available_packet_count() const {
 	// TODO we should deprecate this, and expose poll instead!
-	Error err = const_cast<PacketPeerUDP *>(this)->_poll();
-	if (err != OK) {
+	Error error = const_cast<PacketPeerUDP *>(this)->_poll();
+	if (error != OK) {
 		return -1;
 	}
 
@@ -177,27 +177,27 @@ Error PacketPeerUDP::bind(int p_port, const IPAddress &p_bind_address, int p_rec
 	ERR_FAIL_COND_V(!p_bind_address.is_valid() && !p_bind_address.is_wildcard(), ERR_INVALID_PARAMETER);
 	ERR_FAIL_COND_V_MSG(p_port < 0 || p_port > 65535, ERR_INVALID_PARAMETER, "The local port number must be between 0 and 65535 (inclusive).");
 
-	Error err;
+	Error error;
 	IP::Type ip_type = IP::TYPE_ANY;
 
 	if (p_bind_address.is_valid()) {
 		ip_type = p_bind_address.is_ipv4() ? IP::TYPE_IPV4 : IP::TYPE_IPV6;
 	}
 
-	err = _sock->open(NetSocket::Family::INET, NetSocket::TYPE_UDP, ip_type);
+	error = _sock->open(NetSocket::Family::INET, NetSocket::TYPE_UDP, ip_type);
 
-	if (err != OK) {
+	if (error != OK) {
 		return ERR_CANT_CREATE;
 	}
 
 	_sock->set_blocking_enabled(false);
 	_sock->set_broadcasting_enabled(broadcast);
 	NetSocket::Address addr(p_bind_address, p_port);
-	err = _sock->bind(addr);
+	error = _sock->bind(addr);
 
-	if (err != OK) {
+	if (error != OK) {
 		_sock->close();
-		return err;
+		return error;
 	}
 	rb.resize(Math::nearest_shift((uint32_t)p_recv_buffer_size));
 	return OK;
@@ -288,30 +288,30 @@ Error PacketPeerUDP::_poll() {
 		return OK; // Handled by UDPServer.
 	}
 
-	Error err;
+	Error error;
 	int read;
 	IPAddress ip;
 	uint16_t port;
 
 	while (true) {
 		if (connected) {
-			err = _sock->recv(recv_buffer, sizeof(recv_buffer), read);
+			error = _sock->recv(recv_buffer, sizeof(recv_buffer), read);
 			ip = peer_addr;
 			port = peer_port;
 		} else {
-			err = _sock->recvfrom(recv_buffer, sizeof(recv_buffer), read, ip, port);
+			error = _sock->recvfrom(recv_buffer, sizeof(recv_buffer), read, ip, port);
 		}
 
-		if (err != OK) {
-			if (err == ERR_BUSY) {
+		if (error != OK) {
+			if (error == ERR_BUSY) {
 				break;
 			}
 			return FAILED;
 		}
 
-		err = store_packet(ip, port, recv_buffer, read);
+		error = store_packet(ip, port, recv_buffer, read);
 #ifdef TOOLS_ENABLED
-		if (err != OK) {
+		if (error != OK) {
 			WARN_PRINT("Buffer full, dropping packets!");
 		}
 #endif

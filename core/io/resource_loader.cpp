@@ -1489,8 +1489,8 @@ String ResourceLoader::_path_remap(const String &p_path, bool *r_translation_rem
 	// Usually, there's no remap file and FileAccess::exists() is faster than FileAccess::open().
 	new_path = ResourceUID::ensure_path(new_path);
 	if (FileAccess::exists(new_path + ".remap")) {
-		Error err;
-		Ref<FileAccess> f = FileAccess::open(new_path + ".remap", FileAccess::READ, &err);
+		Error error;
+		Ref<FileAccess> f = FileAccess::open(new_path + ".remap", FileAccess::READ, &error);
 		if (f.is_valid()) {
 			VariantParser::StreamFile stream;
 			stream.f = f;
@@ -1506,10 +1506,10 @@ String ResourceLoader::_path_remap(const String &p_path, bool *r_translation_rem
 				next_tag.fields.clear();
 				next_tag.name = String();
 
-				err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
-				if (err == ERR_FILE_EOF) {
+				error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+				if (error == ERR_FILE_EOF) {
 					break;
-				} else if (err != OK) {
+				} else if (error != OK) {
 					ERR_PRINT(vformat("Parse error: %s.remap:%d error: %s.", p_path, lines, error_text));
 					break;
 				}
@@ -1721,8 +1721,8 @@ Vector<String> ResourceLoader::list_directory(const String &p_directory) {
 		return Vector<String>();
 	}
 
-	Error err = dir->list_dir_begin();
-	if (err != OK) {
+	Error error = dir->list_dir_begin();
+	if (error != OK) {
 		return Vector<String>();
 	}
 

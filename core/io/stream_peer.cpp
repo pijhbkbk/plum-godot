@@ -34,19 +34,19 @@
 #include "core/object/class_db.h"
 
 Error StreamPeer::_put_data(const Vector<uint8_t> &p_data) {
-	int len = p_data.size();
-	if (len == 0) {
+	int length = p_data.size();
+	if (length == 0) {
 		return OK;
 	}
 	const uint8_t *r = p_data.ptr();
-	return put_data(&r[0], len);
+	return put_data(&r[0], length);
 }
 
 Array StreamPeer::_put_partial_data(const Vector<uint8_t> &p_data) {
 	Array ret;
 
-	int len = p_data.size();
-	if (len == 0) {
+	int length = p_data.size();
+	if (length == 0) {
 		ret.push_back(OK);
 		ret.push_back(0);
 		return ret;
@@ -54,12 +54,12 @@ Array StreamPeer::_put_partial_data(const Vector<uint8_t> &p_data) {
 
 	const uint8_t *r = p_data.ptr();
 	int sent;
-	Error err = put_partial_data(&r[0], len, sent);
+	Error error = put_partial_data(&r[0], length, sent);
 
-	if (err != OK) {
+	if (error != OK) {
 		sent = 0;
 	}
-	ret.push_back(err);
+	ret.push_back(error);
 	ret.push_back(sent);
 	return ret;
 }
@@ -76,9 +76,9 @@ Array StreamPeer::_get_data(int p_bytes) {
 	}
 
 	uint8_t *w = data.ptrw();
-	Error err = get_data(&w[0], p_bytes);
+	Error error = get_data(&w[0], p_bytes);
 
-	ret.push_back(err);
+	ret.push_back(error);
 	ret.push_back(data);
 	return ret;
 }
@@ -96,15 +96,15 @@ Array StreamPeer::_get_partial_data(int p_bytes) {
 
 	uint8_t *w = data.ptrw();
 	int received;
-	Error err = get_partial_data(&w[0], p_bytes, received);
+	Error error = get_partial_data(&w[0], p_bytes, received);
 
-	if (err != OK) {
+	if (error != OK) {
 		data.clear();
 	} else if (received != data.size()) {
 		data.resize(received);
 	}
 
-	ret.push_back(err);
+	ret.push_back(error);
 	ret.push_back(data);
 	return ret;
 }
@@ -129,90 +129,90 @@ void StreamPeer::put_u16(uint16_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP16(p_val);
 	}
-	uint8_t buf[2];
-	encode_uint16(p_val, buf);
-	put_data(buf, 2);
+	uint8_t buffer[2];
+	encode_uint16(p_val, buffer);
+	put_data(buffer, 2);
 }
 
 void StreamPeer::put_16(int16_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP16(p_val);
 	}
-	uint8_t buf[2];
-	encode_uint16(p_val, buf);
-	put_data(buf, 2);
+	uint8_t buffer[2];
+	encode_uint16(p_val, buffer);
+	put_data(buffer, 2);
 }
 
 void StreamPeer::put_u32(uint32_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP32(p_val);
 	}
-	uint8_t buf[4];
-	encode_uint32(p_val, buf);
-	put_data(buf, 4);
+	uint8_t buffer[4];
+	encode_uint32(p_val, buffer);
+	put_data(buffer, 4);
 }
 
 void StreamPeer::put_32(int32_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP32(p_val);
 	}
-	uint8_t buf[4];
-	encode_uint32(p_val, buf);
-	put_data(buf, 4);
+	uint8_t buffer[4];
+	encode_uint32(p_val, buffer);
+	put_data(buffer, 4);
 }
 
 void StreamPeer::put_u64(uint64_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP64(p_val);
 	}
-	uint8_t buf[8];
-	encode_uint64(p_val, buf);
-	put_data(buf, 8);
+	uint8_t buffer[8];
+	encode_uint64(p_val, buffer);
+	put_data(buffer, 8);
 }
 
 void StreamPeer::put_64(int64_t p_val) {
 	if (big_endian) {
 		p_val = BSWAP64(p_val);
 	}
-	uint8_t buf[8];
-	encode_uint64(p_val, buf);
-	put_data(buf, 8);
+	uint8_t buffer[8];
+	encode_uint64(p_val, buffer);
+	put_data(buffer, 8);
 }
 
 void StreamPeer::put_half(float p_val) {
-	uint8_t buf[2];
+	uint8_t buffer[2];
 
-	encode_half(p_val, buf);
-	uint16_t *p16 = (uint16_t *)buf;
+	encode_half(p_val, buffer);
+	uint16_t *p16 = (uint16_t *)buffer;
 	if (big_endian) {
 		*p16 = BSWAP16(*p16);
 	}
 
-	put_data(buf, 2);
+	put_data(buffer, 2);
 }
 
 void StreamPeer::put_float(float p_val) {
-	uint8_t buf[4];
+	uint8_t buffer[4];
 
-	encode_float(p_val, buf);
+	encode_float(p_val, buffer);
 	if (big_endian) {
-		uint32_t *p32 = (uint32_t *)buf;
+		uint32_t *p32 = (uint32_t *)buffer;
 		*p32 = BSWAP32(*p32);
 	}
 
-	put_data(buf, 4);
+	put_data(buffer, 4);
 }
 
 void StreamPeer::put_double(double p_val) {
-	uint8_t buf[8];
+	uint8_t buffer[8];
 
-	encode_double(p_val, buf);
+	encode_double(p_val, buffer);
 	if (big_endian) {
-		uint64_t *p64 = (uint64_t *)buf;
+		uint64_t *p64 = (uint64_t *)buffer;
 		*p64 = BSWAP64(*p64);
 	}
 
-	put_data(buf, 8);
+	put_data(buffer, 8);
 }
 
 void StreamPeer::put_string(const String &p_string) {
@@ -228,32 +228,32 @@ void StreamPeer::put_utf8_string(const String &p_string) {
 }
 
 void StreamPeer::put_var(const Variant &p_variant, bool p_full_objects) {
-	int len = 0;
-	Vector<uint8_t> buf;
-	encode_variant(p_variant, nullptr, len, p_full_objects);
-	buf.resize(len);
-	put_32(len);
-	encode_variant(p_variant, buf.ptrw(), len, p_full_objects);
-	put_data(buf.ptr(), buf.size());
+	int length = 0;
+	Vector<uint8_t> buffer;
+	encode_variant(p_variant, nullptr, length, p_full_objects);
+	buffer.resize(length);
+	put_32(length);
+	encode_variant(p_variant, buffer.ptrw(), length, p_full_objects);
+	put_data(buffer.ptr(), buffer.size());
 }
 
 uint8_t StreamPeer::get_u8() {
-	uint8_t buf[1] = {};
-	get_data(buf, 1);
-	return buf[0];
+	uint8_t buffer[1] = {};
+	get_data(buffer, 1);
+	return buffer[0];
 }
 
 int8_t StreamPeer::get_8() {
-	uint8_t buf[1] = {};
-	get_data(buf, 1);
-	return int8_t(buf[0]);
+	uint8_t buffer[1] = {};
+	get_data(buffer, 1);
+	return int8_t(buffer[0]);
 }
 
 uint16_t StreamPeer::get_u16() {
-	uint8_t buf[2];
-	get_data(buf, 2);
+	uint8_t buffer[2];
+	get_data(buffer, 2);
 
-	uint16_t r = decode_uint16(buf);
+	uint16_t r = decode_uint16(buffer);
 	if (big_endian) {
 		r = BSWAP16(r);
 	}
@@ -262,10 +262,10 @@ uint16_t StreamPeer::get_u16() {
 }
 
 int16_t StreamPeer::get_16() {
-	uint8_t buf[2];
-	get_data(buf, 2);
+	uint8_t buffer[2];
+	get_data(buffer, 2);
 
-	uint16_t r = decode_uint16(buf);
+	uint16_t r = decode_uint16(buffer);
 	if (big_endian) {
 		r = BSWAP16(r);
 	}
@@ -274,10 +274,10 @@ int16_t StreamPeer::get_16() {
 }
 
 uint32_t StreamPeer::get_u32() {
-	uint8_t buf[4];
-	get_data(buf, 4);
+	uint8_t buffer[4];
+	get_data(buffer, 4);
 
-	uint32_t r = decode_uint32(buf);
+	uint32_t r = decode_uint32(buffer);
 	if (big_endian) {
 		r = BSWAP32(r);
 	}
@@ -286,10 +286,10 @@ uint32_t StreamPeer::get_u32() {
 }
 
 int32_t StreamPeer::get_32() {
-	uint8_t buf[4];
-	get_data(buf, 4);
+	uint8_t buffer[4];
+	get_data(buffer, 4);
 
-	uint32_t r = decode_uint32(buf);
+	uint32_t r = decode_uint32(buffer);
 	if (big_endian) {
 		r = BSWAP32(r);
 	}
@@ -298,10 +298,10 @@ int32_t StreamPeer::get_32() {
 }
 
 uint64_t StreamPeer::get_u64() {
-	uint8_t buf[8];
-	get_data(buf, 8);
+	uint8_t buffer[8];
+	get_data(buffer, 8);
 
-	uint64_t r = decode_uint64(buf);
+	uint64_t r = decode_uint64(buffer);
 	if (big_endian) {
 		r = BSWAP64(r);
 	}
@@ -310,10 +310,10 @@ uint64_t StreamPeer::get_u64() {
 }
 
 int64_t StreamPeer::get_64() {
-	uint8_t buf[8];
-	get_data(buf, 8);
+	uint8_t buffer[8];
+	get_data(buffer, 8);
 
-	uint64_t r = decode_uint64(buf);
+	uint64_t r = decode_uint64(buffer);
 	if (big_endian) {
 		r = BSWAP64(r);
 	}
@@ -322,39 +322,39 @@ int64_t StreamPeer::get_64() {
 }
 
 float StreamPeer::get_half() {
-	uint8_t buf[2];
-	get_data(buf, 2);
+	uint8_t buffer[2];
+	get_data(buffer, 2);
 
 	if (big_endian) {
-		uint16_t *p16 = (uint16_t *)buf;
+		uint16_t *p16 = (uint16_t *)buffer;
 		*p16 = BSWAP16(*p16);
 	}
 
-	return decode_half(buf);
+	return decode_half(buffer);
 }
 
 float StreamPeer::get_float() {
-	uint8_t buf[4];
-	get_data(buf, 4);
+	uint8_t buffer[4];
+	get_data(buffer, 4);
 
 	if (big_endian) {
-		uint32_t *p32 = (uint32_t *)buf;
+		uint32_t *p32 = (uint32_t *)buffer;
 		*p32 = BSWAP32(*p32);
 	}
 
-	return decode_float(buf);
+	return decode_float(buffer);
 }
 
 double StreamPeer::get_double() {
-	uint8_t buf[8];
-	get_data(buf, 8);
+	uint8_t buffer[8];
+	get_data(buffer, 8);
 
 	if (big_endian) {
-		uint64_t *p64 = (uint64_t *)buf;
+		uint64_t *p64 = (uint64_t *)buffer;
 		*p64 = BSWAP64(*p64);
 	}
 
-	return decode_double(buf);
+	return decode_double(buffer);
 }
 
 String StreamPeer::get_string(int p_bytes) {
@@ -363,13 +363,13 @@ String StreamPeer::get_string(int p_bytes) {
 	}
 	ERR_FAIL_COND_V(p_bytes < 0, String());
 
-	Vector<char> buf;
-	Error err = buf.resize(p_bytes + 1);
+	Vector<char> buffer;
+	Error err = buffer.resize(p_bytes + 1);
 	ERR_FAIL_COND_V(err != OK, String());
-	err = get_data((uint8_t *)&buf[0], p_bytes);
+	err = get_data((uint8_t *)&buffer[0], p_bytes);
 	ERR_FAIL_COND_V(err != OK, String());
-	buf.write[p_bytes] = 0;
-	return buf.ptr();
+	buffer.write[p_bytes] = 0;
+	return buffer.ptr();
 }
 
 String StreamPeer::get_utf8_string(int p_bytes) {
@@ -378,25 +378,25 @@ String StreamPeer::get_utf8_string(int p_bytes) {
 	}
 	ERR_FAIL_COND_V(p_bytes < 0, String());
 
-	Vector<uint8_t> buf;
-	Error err = buf.resize(p_bytes);
+	Vector<uint8_t> buffer;
+	Error err = buffer.resize(p_bytes);
 	ERR_FAIL_COND_V(err != OK, String());
-	err = get_data(buf.ptrw(), p_bytes);
+	err = get_data(buffer.ptrw(), p_bytes);
 	ERR_FAIL_COND_V(err != OK, String());
 
-	return String::utf8((const char *)buf.ptr(), buf.size());
+	return String::utf8((const char *)buffer.ptr(), buffer.size());
 }
 
 Variant StreamPeer::get_var(bool p_allow_objects) {
-	int len = get_32();
+	int length = get_32();
 	Vector<uint8_t> var;
-	Error err = var.resize(len);
+	Error err = var.resize(length);
 	ERR_FAIL_COND_V(err != OK, Variant());
-	err = get_data(var.ptrw(), len);
+	err = get_data(var.ptrw(), length);
 	ERR_FAIL_COND_V(err != OK, Variant());
 
 	Variant ret;
-	err = decode_variant(ret, var.ptr(), len, nullptr, p_allow_objects);
+	err = decode_variant(ret, var.ptr(), length, nullptr, p_allow_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, Variant(), "Error when trying to decode Variant.");
 
 	return ret;

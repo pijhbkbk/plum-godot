@@ -72,11 +72,11 @@ Error StreamPeerUDS::connect_to_host(const String &p_path) {
 
 	timeout = OS::get_singleton()->get_ticks_msec() + (((uint64_t)GLOBAL_GET("network/limits/unix/connect_timeout_seconds")) * 1000);
 	NetSocket::Address addr(p_path);
-	Error err = _sock->connect_to_host(addr);
+	Error error = _sock->connect_to_host(addr);
 
-	if (err == OK) {
+	if (error == OK) {
 		status = STATUS_CONNECTED;
-	} else if (err == ERR_BUSY) {
+	} else if (error == ERR_BUSY) {
 		status = STATUS_CONNECTING;
 	} else {
 		ERR_PRINT("Connection to remote host failed!");

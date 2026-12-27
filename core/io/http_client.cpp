@@ -131,9 +131,9 @@ PackedStringArray HTTPClient::_get_response_headers() {
 	get_response_headers(&rh);
 	PackedStringArray ret;
 	ret.resize(rh.size());
-	int idx = 0;
+	int index = 0;
 	for (const String &E : rh) {
-		ret.set(idx++, E);
+		ret.set(index++, E);
 	}
 
 	return ret;
