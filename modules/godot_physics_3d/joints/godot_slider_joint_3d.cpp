@@ -333,18 +333,18 @@ void GodotSliderJoint3D::testAngLimits() {
 //-----------------------------------------------------------------------------
 
 Vector3 GodotSliderJoint3D::getAncorInA() {
-	Vector3 ancor_in_a;
-	ancor_in_a = pivot_a_world + (lower_linear_limit + upper_linear_limit) * real_t(0.5) * slider_axis_world;
-	ancor_in_a = A->get_transform().inverse().xform(ancor_in_a);
-	return ancor_in_a;
+	Vector3 anchor_in_a;
+	anchor_in_a = pivot_a_world + (lower_linear_limit + upper_linear_limit) * real_t(0.5) * slider_axis_world;
+	anchor_in_a = A->get_transform().inverse().xform(anchor_in_a);
+	return anchor_in_a;
 }
 
 //-----------------------------------------------------------------------------
 
 Vector3 GodotSliderJoint3D::getAncorInB() {
-	Vector3 ancor_in_b;
-	ancor_in_b = frame_in_b.origin;
-	return ancor_in_b;
+	Vector3 anchor_in_b;
+	anchor_in_b = frame_in_b.origin;
+	return anchor_in_b;
 }
 
 void GodotSliderJoint3D::set_param(PS3DE::SliderJointParam p_param, real_t p_value) {

@@ -206,13 +206,13 @@ public:
 	void setSoftnessOrthoAng(real_t p_softness_ortho_ang) { angular_orthogonal_softness = p_softness_ortho_ang; }
 	void setRestitutionOrthoAng(real_t p_restitution_ortho_ang) { angular_orthogonal_restitution = p_restitution_ortho_ang; }
 	void setDampingOrthoAng(real_t p_damping_ortho_ang) { angular_orthogonal_damping = p_damping_ortho_ang; }
-	void setPoweredLinMotor(bool p_on_off) { linear_motor_enabled = p_on_off; }
+	void setPoweredLinMotor(bool p_enabled) { linear_motor_enabled = p_enabled; }
 	bool getPoweredLinMotor() { return linear_motor_enabled; }
 	void setTargetLinMotorVelocity(real_t p_target_lin_motor_velocity) { target_linear_motor_velocity = p_target_lin_motor_velocity; }
 	real_t getTargetLinMotorVelocity() { return target_linear_motor_velocity; }
 	void setMaxLinMotorForce(real_t p_max_lin_motor_force) { max_linear_motor_force = p_max_lin_motor_force; }
 	real_t getMaxLinMotorForce() { return max_linear_motor_force; }
-	void setPoweredAngMotor(bool p_on_off) { angular_motor_enabled = p_on_off; }
+	void setPoweredAngMotor(bool p_enabled) { angular_motor_enabled = p_enabled; }
 	bool getPoweredAngMotor() { return angular_motor_enabled; }
 	void setTargetAngMotorVelocity(real_t p_target_ang_motor_velocity) { target_angular_motor_velocity = p_target_ang_motor_velocity; }
 	real_t getTargetAngMotorVelocity() { return target_angular_motor_velocity; }
