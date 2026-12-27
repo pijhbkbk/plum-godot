@@ -665,9 +665,9 @@ void EditorInterface::_create_dialog_item_selected(bool p_is_canceled, const Cal
 
 void EditorInterface::_call_dialog_callback(const Callable &p_callback, const Variant &p_selected, const String &p_context) {
 	Callable::CallError ce;
-	Variant ret;
+	Variant call_result;
 	const Variant *args[1] = { &p_selected };
-	p_callback.callp(args, 1, ret, ce);
+	p_callback.callp(args, 1, call_result, ce);
 	if (ce.error != Callable::CallError::CALL_OK) {
 		ERR_PRINT(vformat("Error calling %s callback: %s", p_context, Variant::get_callable_error_text(p_callback, args, 1, ce)));
 	}
@@ -747,38 +747,38 @@ Node *EditorInterface::get_edited_scene_root() const {
 }
 
 PackedStringArray EditorInterface::get_open_scenes() const {
-	PackedStringArray ret;
+	PackedStringArray open_scenes;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (EditorData::EditedScene &edited_scene : scenes) {
-		ret.push_back(edited_scene.path);
+		open_scenes.push_back(edited_scene.path);
 	}
-	return ret;
+	return open_scenes;
 }
 
 PackedStringArray EditorInterface::get_unsaved_scenes() const {
-	PackedStringArray ret;
+	PackedStringArray unsaved_scenes;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (int i = 0; i < scenes.size(); i++) {
 		if (EditorNode::get_singleton()->is_scene_unsaved(i)) {
-			ret.push_back(scenes[i].path);
+			unsaved_scenes.push_back(scenes[i].path);
 		}
 	}
-	return ret;
+	return unsaved_scenes;
 }
 
 TypedArray<Node> EditorInterface::get_open_scene_roots() const {
-	TypedArray<Node> ret;
+	TypedArray<Node> open_scene_roots;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (EditorData::EditedScene &edited_scene : scenes) {
 		if (edited_scene.root == nullptr) {
 			continue;
 		}
-		ret.push_back(edited_scene.root);
+		open_scene_roots.push_back(edited_scene.root);
 	}
-	return ret;
+	return open_scene_roots;
 }
 
 Error EditorInterface::save_scene() {

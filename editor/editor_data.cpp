@@ -1400,29 +1400,29 @@ void EditorSelection::_emit_change() {
 }
 
 TypedArray<Node> EditorSelection::get_top_selected_nodes() {
-	TypedArray<Node> ret;
+	TypedArray<Node> top_selected_nodes;
 
 	for (const ObjectID &nid : top_selected_node_list) {
 		Node *node = ObjectDB::get_instance<Node>(nid);
 		if (node) {
-			ret.push_back(node);
+			top_selected_nodes.push_back(node);
 		}
 	}
 
-	return ret;
+	return top_selected_nodes;
 }
 
 TypedArray<Node> EditorSelection::get_selected_nodes() {
-	TypedArray<Node> ret;
+	TypedArray<Node> selected_nodes;
 
 	for (const KeyValue<ObjectID, Object *> &E : selection) {
 		Node *node = ObjectDB::get_instance<Node>(E.key);
 		if (node) {
-			ret.push_back(node);
+			selected_nodes.push_back(node);
 		}
 	}
 
-	return ret;
+	return selected_nodes;
 }
 
 List<Node *> EditorSelection::get_top_selected_node_list() {
