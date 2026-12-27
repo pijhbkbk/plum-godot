@@ -1031,7 +1031,7 @@ void *GodotSpace2D::_broadphase_pair(GodotCollisionObject2D *A, int p_subindex_A
 	}
 }
 
-void GodotSpace2D::_broadphase_unpair(GodotCollisionObject2D *p_a, int p_subindex_a, GodotCollisionObject2D *p_b, int p_subindex_b, void *p_data, void *p_self) {
+void GodotSpace2D::_broadphase_unpair(GodotCollisionObject2D *p_collision_object_a, int p_subindex_a, GodotCollisionObject2D *p_collision_object_b, int p_subindex_b, void *p_data, void *p_self) {
 	if (!p_data) {
 		return;
 	}

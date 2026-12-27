@@ -63,37 +63,37 @@ void GodotJoint2D::copy_settings_from(GodotJoint2D *p_joint) {
 	disable_collisions_between_bodies(p_joint->is_disabled_collisions_between_bodies());
 }
 
-static inline real_t k_scalar(GodotBody2D *p_a, GodotBody2D *p_b, const Vector2 &p_r_a, const Vector2 &p_r_b, const Vector2 &p_n) {
+static inline real_t k_scalar(GodotBody2D *p_body_a, GodotBody2D *p_body_b, const Vector2 &p_r_a, const Vector2 &p_r_b, const Vector2 &p_n) {
 	real_t value = 0.0;
 
 	{
-		value += p_a->get_inv_mass();
-		real_t rcn = (p_r_a - p_a->get_center_of_mass()).cross(p_n);
-		value += p_a->get_inv_inertia() * rcn * rcn;
+		value += p_body_a->get_inv_mass();
+		real_t rcn = (p_r_a - p_body_a->get_center_of_mass()).cross(p_n);
+		value += p_body_a->get_inv_inertia() * rcn * rcn;
 	}
 
-	if (p_b) {
-		value += p_b->get_inv_mass();
-		real_t rcn = (p_r_b - p_b->get_center_of_mass()).cross(p_n);
-		value += p_b->get_inv_inertia() * rcn * rcn;
+	if (p_body_b) {
+		value += p_body_b->get_inv_mass();
+		real_t rcn = (p_r_b - p_body_b->get_center_of_mass()).cross(p_n);
+		value += p_body_b->get_inv_inertia() * rcn * rcn;
 	}
 
 	return value;
 }
 
 static inline Vector2
-relative_velocity(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r_a, Vector2 p_r_b) {
-	Vector2 sum = p_a->get_linear_velocity() - (p_r_a - p_a->get_center_of_mass()).orthogonal() * p_a->get_angular_velocity();
-	if (p_b) {
-		return (p_b->get_linear_velocity() - (p_r_b - p_b->get_center_of_mass()).orthogonal() * p_b->get_angular_velocity()) - sum;
+relative_velocity(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r_a, Vector2 p_r_b) {
+	Vector2 sum = p_body_a->get_linear_velocity() - (p_r_a - p_body_a->get_center_of_mass()).orthogonal() * p_body_a->get_angular_velocity();
+	if (p_body_b) {
+		return (p_body_b->get_linear_velocity() - (p_r_b - p_body_b->get_center_of_mass()).orthogonal() * p_body_b->get_angular_velocity()) - sum;
 	} else {
 		return -sum;
 	}
 }
 
 static inline real_t
-normal_relative_velocity(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r_a, Vector2 p_r_b, Vector2 p_n) {
-	return relative_velocity(p_a, p_b, p_r_a, p_r_b).dot(p_n);
+normal_relative_velocity(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r_a, Vector2 p_r_b, Vector2 p_n) {
+	return relative_velocity(p_body_a, p_body_b, p_r_a, p_r_b).dot(p_n);
 }
 
 bool GodotPinJoint2D::setup(real_t p_step) {
@@ -333,11 +333,11 @@ GodotPinJoint2D::GodotPinJoint2D(const Vector2 &p_pos, GodotBody2D *p_body_a, Go
 //////////////////////////////////////////////
 
 static inline void
-k_tensor(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r1, Vector2 p_r2, Vector2 *k1, Vector2 *k2) {
+k_tensor(GodotBody2D *p_body_a, GodotBody2D *p_body_b, Vector2 p_r1, Vector2 p_r2, Vector2 *k1, Vector2 *k2) {
 	// calculate mass matrix
 	// If I wasn't lazy and wrote a proper matrix class, this wouldn't be so gross...
 	real_t k11, k12, k21, k22;
-	real_t m_sum = p_a->get_inv_mass() + p_b->get_inv_mass();
+	real_t m_sum = p_body_a->get_inv_mass() + p_body_b->get_inv_mass();
 
 	// start with I*m_sum
 	k11 = m_sum;
@@ -345,11 +345,11 @@ k_tensor(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r1, Vector2 p_r2, Vector2
 	k21 = 0.0f;
 	k22 = m_sum;
 
-	p_r1 -= p_a->get_center_of_mass();
-	p_r2 -= p_b->get_center_of_mass();
+	p_r1 -= p_body_a->get_center_of_mass();
+	p_r2 -= p_body_b->get_center_of_mass();
 
 	// add the influence from r1
-	real_t a_i_inv = p_a->get_inv_inertia();
+	real_t a_i_inv = p_body_a->get_inv_inertia();
 	real_t r1xsq = p_r1.x * p_r1.x * a_i_inv;
 	real_t r1ysq = p_r1.y * p_r1.y * a_i_inv;
 	real_t r1nxy = -p_r1.x * p_r1.y * a_i_inv;
@@ -359,7 +359,7 @@ k_tensor(GodotBody2D *p_a, GodotBody2D *p_b, Vector2 p_r1, Vector2 p_r2, Vector2
 	k22 += r1xsq;
 
 	// add the influence from r2
-	real_t b_i_inv = p_b->get_inv_inertia();
+	real_t b_i_inv = p_body_b->get_inv_inertia();
 	real_t r2xsq = p_r2.x * p_r2.x * b_i_inv;
 	real_t r2ysq = p_r2.y * p_r2.y * b_i_inv;
 	real_t r2nxy = -p_r2.x * p_r2.y * b_i_inv;
