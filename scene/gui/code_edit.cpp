@@ -4334,8 +4334,8 @@ CodeEdit::~CodeEdit() {
 }
 
 // Return true if l should come before r
-bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOption &l, const CodeCompletionOption &p_r) const {
-	TypedArray<int> lcharac = l.get_option_cached_characteristics();
+bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOption &p_other, const CodeCompletionOption &p_r) const {
+	TypedArray<int> lcharac = p_other.get_option_cached_characteristics();
 	TypedArray<int> rcharac = p_r.get_option_cached_characteristics();
 
 	if (lcharac != rcharac) {
@@ -4343,13 +4343,13 @@ bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOptio
 	}
 
 	// to get here they need to have the same size so we can take the size of whichever we want
-	for (int i = 0; i < l.matches.size(); ++i) {
-		if (l.matches[i].first != p_r.matches[i].first) {
-			return l.matches[i].first < p_r.matches[i].first;
+	for (int i = 0; i < p_other.matches.size(); ++i) {
+		if (p_other.matches[i].first != p_r.matches[i].first) {
+			return p_other.matches[i].first < p_r.matches[i].first;
 		}
-		if (l.matches[i].second != p_r.matches[i].second) {
-			return l.matches[i].second > p_r.matches[i].second;
+		if (p_other.matches[i].second != p_r.matches[i].second) {
+			return p_other.matches[i].second > p_r.matches[i].second;
 		}
 	}
-	return l.display.naturalnocasecmp_to(p_r.display) < 0;
+	return p_other.display.naturalnocasecmp_to(p_r.display) < 0;
 }

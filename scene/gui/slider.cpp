@@ -328,20 +328,20 @@ void Slider::_notification(int p_what) {
 						if (!ticks_on_borders && (i == 0 || i + 1 == ticks)) {
 							continue;
 						}
-						int ofs = (i * areasize / (ticks - 1)) + grabber_offset - grabber_shift;
+						int offset = (i * areasize / (ticks - 1)) + grabber_offset - grabber_shift;
 
 						if (ticks_position == TICK_POSITION_BOTTOM_RIGHT || ticks_position == TICK_POSITION_BOTH) {
-							Point2i pos = Point2i(widget_width + (size.width - widget_width) / 2 + theme_cache.tick_offset, ofs);
+							Point2i pos = Point2i(widget_width + (size.width - widget_width) / 2 + theme_cache.tick_offset, offset);
 							tick->draw_rect(ci, Rect2i(pos, tick_size));
 						}
 
 						if (ticks_position == TICK_POSITION_TOP_LEFT || ticks_position == TICK_POSITION_BOTH) {
-							Point2i pos = Point2i((size.width - widget_width) / 2 - tick_size.width - theme_cache.tick_offset, ofs);
+							Point2i pos = Point2i((size.width - widget_width) / 2 - tick_size.width - theme_cache.tick_offset, offset);
 							tick->draw_rect(ci, Rect2i(pos, Size2i(-tick_size.width, tick_size.height)));
 						}
 
 						if (ticks_position == TICK_POSITION_CENTER) {
-							Point2i pos = Point2i((size.width - tick_size.width) / 2 + theme_cache.tick_offset, ofs);
+							Point2i pos = Point2i((size.width - tick_size.width) / 2 + theme_cache.tick_offset, offset);
 							tick->draw_rect(ci, Rect2i(pos, tick_size));
 						}
 					}
@@ -368,20 +368,20 @@ void Slider::_notification(int p_what) {
 						if ((!ticks_on_borders) && ((i == 0) || ((i + 1) == ticks))) {
 							continue;
 						}
-						int ofs = (i * areasize / (ticks - 1)) + grabber_offset + grabber_shift;
+						int offset = (i * areasize / (ticks - 1)) + grabber_offset + grabber_shift;
 
 						if (ticks_position == TICK_POSITION_BOTTOM_RIGHT || ticks_position == TICK_POSITION_BOTH) {
-							Point2i pos = Point2i(ofs, widget_height + (size.height - widget_height) / 2 + theme_cache.tick_offset);
+							Point2i pos = Point2i(offset, widget_height + (size.height - widget_height) / 2 + theme_cache.tick_offset);
 							tick->draw_rect(ci, Rect2i(pos, tick_size));
 						}
 
 						if (ticks_position == TICK_POSITION_TOP_LEFT || ticks_position == TICK_POSITION_BOTH) {
-							Point2i pos = Point2i(ofs, (size.height - widget_height) / 2 - tick_size.height - theme_cache.tick_offset);
+							Point2i pos = Point2i(offset, (size.height - widget_height) / 2 - tick_size.height - theme_cache.tick_offset);
 							tick->draw_rect(ci, Rect2i(pos, Size2i(tick_size.width, -tick_size.height)));
 						}
 
 						if (ticks_position == TICK_POSITION_CENTER) {
-							Point2i pos = Point2i(ofs, (size.height - tick_size.height) / 2 + theme_cache.tick_offset);
+							Point2i pos = Point2i(offset, (size.height - tick_size.height) / 2 + theme_cache.tick_offset);
 							tick->draw_rect(ci, Rect2i(pos, tick_size));
 						}
 					}

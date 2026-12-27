@@ -4268,10 +4268,10 @@ void Tree::gui_input(const Ref<InputEvent> &p_event) {
 
 					if (pos.y < 0 && pos.y >= -title_button_height) {
 						pos.x += theme_cache.offset.x;
-						int len = 0;
+						int length = 0;
 						for (int i = 0; i < columns.size(); i++) {
-							len += get_column_width(i);
-							if (pos.x < static_cast<real_t>(len)) {
+							length += get_column_width(i);
+							if (pos.x < static_cast<real_t>(length)) {
 								emit_signal(SNAME("column_title_clicked"), i, mb->get_button_index());
 								break;
 							}
@@ -4372,10 +4372,10 @@ void Tree::gui_input(const Ref<InputEvent> &p_event) {
 
 					if (pos.y < 0 && pos.y >= -title_button_height) {
 						pos.x += theme_cache.offset.x;
-						int len = 0;
+						int length = 0;
 						for (int i = 0; i < columns.size(); i++) {
-							len += get_column_width(i);
-							if (pos.x < static_cast<real_t>(len)) {
+							length += get_column_width(i);
+							if (pos.x < static_cast<real_t>(length)) {
 								cache.click_type = Cache::CLICK_TITLE;
 								cache.click_index = i;
 								queue_redraw();

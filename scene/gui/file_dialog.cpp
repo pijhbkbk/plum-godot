@@ -197,12 +197,12 @@ void FileDialog::_native_dialog_cb_with_options(bool p_ok, const Vector<String> 
 					}
 				}
 			} else {
-				int idx = p_filter;
+				int index = p_filter;
 				if (filters.size() > 1) {
-					idx--;
+					index--;
 				}
-				if (idx >= 0 && idx < filters.size()) {
-					String flt = filters[idx].get_slicec(';', 0);
+				if (index >= 0 && index < filters.size()) {
+					String flt = filters[index].get_slicec(';', 0);
 					int filter_slice_count = flt.get_slice_count(",");
 					for (int j = 0; j < filter_slice_count; j++) {
 						String str = flt.get_slicec(',', j).strip_edges();
@@ -225,8 +225,8 @@ void FileDialog::_native_dialog_cb_with_options(bool p_ok, const Vector<String> 
 
 			// Add first extension of filter if no valid extension is found.
 			if (!valid) {
-				int idx = p_filter;
-				String flt = filters[idx].get_slicec(';', 0);
+				int index = p_filter;
+				String flt = filters[index].get_slicec(';', 0);
 				String ext = flt.get_slicec(',', 0).strip_edges().get_extension();
 				f += "." + ext;
 			}

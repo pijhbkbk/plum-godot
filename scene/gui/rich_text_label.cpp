@@ -3945,8 +3945,8 @@ void RichTextLabel::_fetch_item_fx_stack(Item *p_item, Vector<ItemFX *> &r_stack
 	}
 }
 
-void RichTextLabel::_normalize_subtags(Vector<String> &subtags) {
-	for (String &subtag : subtags) {
+void RichTextLabel::_normalize_subtags(Vector<String> &r_subtags) {
+	for (String &subtag : r_subtags) {
 		subtag = subtag.unquote();
 	}
 }
