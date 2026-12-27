@@ -91,17 +91,17 @@
 	if (ds && ds->_help_get_search_callback().is_valid()) {
 		Callable cb = ds->_help_get_search_callback();
 
-		Variant ret;
+		Variant call_result;
 		Variant search_string = String::utf8([p_search_string UTF8String]);
 		Variant result_limit = (uint64_t)p_result_limit;
 		Callable::CallError ce;
 		const Variant *args[2] = { &search_string, &result_limit };
 
-		cb.callp(args, 2, ret, ce);
+		cb.callp(args, 2, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat(RTR("Failed to execute help search callback: %s."), Variant::get_callable_error_text(cb, args, 2, ce)));
 		}
-		Dictionary results = ret;
+		Dictionary results = call_result;
 		for (const Variant *E = results.next(); E; E = results.next(E)) {
 			const String &key = *E;
 			const String &value = results[*E];
@@ -120,12 +120,12 @@
 	if (ds && ds->_help_get_action_callback().is_valid()) {
 		Callable cb = ds->_help_get_action_callback();
 
-		Variant ret;
+		Variant call_result;
 		Variant item_string = String::utf8([p_item[0] UTF8String]);
 		Callable::CallError ce;
 		const Variant *args[1] = { &item_string };
 
-		cb.callp(args, 1, ret, ce);
+		cb.callp(args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat(RTR("Failed to execute help action callback: %s."), Variant::get_callable_error_text(cb, args, 1, ce)));
 		}

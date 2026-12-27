@@ -1820,13 +1820,13 @@ Error EditorExportPlatformMacOS::_unzip_debugsymbols(Ref<DirAccess> &p_da, const
 	print_verbose(vformat("Exporting debug symbols from %s, for architecture %s.", p_zip_path, p_arch));
 
 	String template_file_name = get_template_file_name(p_debug ? "debug" : "release", p_arch);
-	int ret = unzGoToFirstFile(src_pkg_zip);
-	while (ret == UNZ_OK) {
+	int archive_status = unzGoToFirstFile(src_pkg_zip);
+	while (archive_status == UNZ_OK) {
 		// Get filename.
 		unz_file_info info;
 		char fname[16384];
-		ret = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 		String file = String::utf8(fname);
@@ -1863,7 +1863,7 @@ Error EditorExportPlatformMacOS::_unzip_debugsymbols(Ref<DirAccess> &p_da, const
 			}
 		}
 
-		ret = unzGoToNextFile(src_pkg_zip);
+		archive_status = unzGoToNextFile(src_pkg_zip);
 	}
 	// We're done with our source zip.
 	unzClose(src_pkg_zip);
@@ -2034,7 +2034,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		return ERR_FILE_NOT_FOUND;
 	}
 
-	int ret = unzGoToFirstFile(src_pkg_zip);
+	int archive_status = unzGoToFirstFile(src_pkg_zip);
 
 	String architecture = p_preset->get("binary_format/architecture");
 	String binary_to_use = "godot_macos_" + String(p_debug ? "debug" : "release") + "." + architecture;
@@ -2277,12 +2277,12 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	}
 
 	HashMap<String, Vector<PackedByteArray>> universal_binaries;
-	while (ret == UNZ_OK && error == OK) {
+	while (archive_status == UNZ_OK && error == OK) {
 		// Get filename.
 		unz_file_info info;
 		char fname[16384];
-		ret = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(src_pkg_zip, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -2321,20 +2321,20 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 				print_verbose(vformat("ADDING SYMLINK %s => %s\n", file, lnk_data));
 			}
 
-			ret = unzGoToNextFile(src_pkg_zip);
+			archive_status = unzGoToNextFile(src_pkg_zip);
 			continue; // next
 		}
 
 		if (file == "Contents/Frameworks/libEGL.dylib") {
 			if (!include_angle_libs) {
-				ret = unzGoToNextFile(src_pkg_zip);
+				archive_status = unzGoToNextFile(src_pkg_zip);
 				continue; // skip
 			}
 		}
 
 		if (file == "Contents/Frameworks/libGLESv2.dylib") {
 			if (!include_angle_libs) {
-				ret = unzGoToNextFile(src_pkg_zip);
+				archive_status = unzGoToNextFile(src_pkg_zip);
 				continue; // skip
 			}
 		}
@@ -2359,12 +2359,12 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		if (file.begins_with("Contents/MacOS/godot_")) {
 			if (architecture == "universal") {
 				if (!file.begins_with("Contents/MacOS/" + binary_to_use_base)) {
-					ret = unzGoToNextFile(src_pkg_zip);
+					archive_status = unzGoToNextFile(src_pkg_zip);
 					continue; // skip
 				}
 			} else {
 				if (file != "Contents/MacOS/" + binary_to_use && file != "Contents/MacOS/" + binary_to_use_uni) {
-					ret = unzGoToNextFile(src_pkg_zip);
+					archive_status = unzGoToNextFile(src_pkg_zip);
 					continue; // skip
 				}
 			}
@@ -2471,7 +2471,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 			}
 		}
 
-		ret = unzGoToNextFile(src_pkg_zip);
+		archive_status = unzGoToNextFile(src_pkg_zip);
 	}
 
 	// We're done with our source zip.

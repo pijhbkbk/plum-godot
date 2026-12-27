@@ -104,11 +104,11 @@ void NativeMenuMacOS::_menu_need_update(NSMenu *p_menu) {
 		if (md) {
 			// Note: "is_open" flag is set by "_menu_open", this method is always called before menu is shown, but might be called for the other reasons as well.
 			if (md->open_cb.is_valid()) {
-				Variant ret;
+				Variant call_result;
 				Callable::CallError ce;
 
 				// Callback is called directly, since it's expected to modify menu items before it's shown.
-				md->open_cb.callp(nullptr, 0, ret, ce);
+				md->open_cb.callp(nullptr, 0, call_result, ce);
 				if (ce.error != Callable::CallError::CALL_OK) {
 					ERR_PRINT(vformat("Failed to execute menu open callback: %s.", Variant::get_callable_error_text(md->open_cb, nullptr, 0, ce)));
 				}
@@ -132,10 +132,10 @@ void NativeMenuMacOS::_menu_close(NSMenu *p_menu) {
 void NativeMenuMacOS::_menu_close_cb(const RID &p_rid) {
 	MenuData *md = menus.get_or_null(p_rid);
 	if (md->close_cb.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
 
-		md->close_cb.callp(nullptr, 0, ret, ce);
+		md->close_cb.callp(nullptr, 0, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute menu close callback: %s.", Variant::get_callable_error_text(md->close_cb, nullptr, 0, ce)));
 		}
@@ -916,8 +916,8 @@ Key NativeMenuMacOS::get_item_accelerator(const RID &p_rid, int p_idx) const {
 	ERR_FAIL_COND_V(p_idx >= item_start + item_count, Key::NONE);
 	const NSMenuItem *menu_item = [md->menu itemAtIndex:p_idx];
 	if (menu_item) {
-		String ret = String::utf8([[menu_item keyEquivalent] UTF8String]);
-		Key keycode = find_keycode(ret);
+		String item_accelerator = String::utf8([[menu_item keyEquivalent] UTF8String]);
+		Key keycode = find_keycode(item_accelerator);
 		NSUInteger mask = [menu_item keyEquivalentModifierMask];
 		if (mask & NSEventModifierFlagControl) {
 			keycode |= KeyModifierMask::CTRL;

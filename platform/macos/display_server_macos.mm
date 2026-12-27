@@ -902,23 +902,23 @@ Error DisplayServerMacOS::dialog_show(String p_title, String p_description, Vect
 	[window setAlertStyle:NSAlertStyleInformational];
 
 	Variant button_pressed;
-	NSInteger ret = [window runModal];
-	if (ret == NSAlertFirstButtonReturn) {
+	NSInteger modal_response = [window runModal];
+	if (modal_response == NSAlertFirstButtonReturn) {
 		button_pressed = int64_t(0);
-	} else if (ret == NSAlertSecondButtonReturn) {
+	} else if (modal_response == NSAlertSecondButtonReturn) {
 		button_pressed = int64_t(1);
-	} else if (ret == NSAlertThirdButtonReturn) {
+	} else if (modal_response == NSAlertThirdButtonReturn) {
 		button_pressed = int64_t(2);
 	} else {
-		button_pressed = int64_t(2 + (ret - NSAlertThirdButtonReturn));
+		button_pressed = int64_t(2 + (modal_response - NSAlertThirdButtonReturn));
 	}
 
 	if (p_callback.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
 		const Variant *args[1] = { &button_pressed };
 
-		p_callback.callp(args, 1, ret, ce);
+		p_callback.callp(args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute dialog callback: %s.", Variant::get_callable_error_text(p_callback, args, 1, ce)));
 		}
@@ -1002,11 +1002,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_files = files;
 						Variant v_index = [panel_delegate getIndex];
 						Variant v_opt = [panel_delegate getSelection];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[4] = { &v_result, &v_files, &v_index, &v_opt };
 
-						callback.callp(args, 4, ret, ce);
+						callback.callp(args, 4, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 4, ce)));
 						}
@@ -1014,11 +1014,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_result = true;
 						Variant v_files = files;
 						Variant v_index = [panel_delegate getIndex];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[3] = { &v_result, &v_files, &v_index };
 
-						callback.callp(args, 3, ret, ce);
+						callback.callp(args, 3, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 3, ce)));
 						}
@@ -1031,11 +1031,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_files = Vector<String>();
 						Variant v_index = [panel_delegate getIndex];
 						Variant v_opt = [panel_delegate getSelection];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[4] = { &v_result, &v_files, &v_index, &v_opt };
 
-						callback.callp(args, 4, ret, ce);
+						callback.callp(args, 4, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 4, ce)));
 						}
@@ -1043,11 +1043,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_result = false;
 						Variant v_files = Vector<String>();
 						Variant v_index = [panel_delegate getIndex];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[3] = { &v_result, &v_files, &v_index };
 
-						callback.callp(args, 3, ret, ce);
+						callback.callp(args, 3, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 3, ce)));
 						}
@@ -1123,11 +1123,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_files = files;
 						Variant v_index = [panel_delegate getIndex];
 						Variant v_opt = [panel_delegate getSelection];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[4] = { &v_result, &v_files, &v_index, &v_opt };
 
-						callback.callp(args, 4, ret, ce);
+						callback.callp(args, 4, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 4, ce)));
 						}
@@ -1135,11 +1135,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_result = true;
 						Variant v_files = files;
 						Variant v_index = [panel_delegate getIndex];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[3] = { &v_result, &v_files, &v_index };
 
-						callback.callp(args, 3, ret, ce);
+						callback.callp(args, 3, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 3, ce)));
 						}
@@ -1152,11 +1152,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_files = Vector<String>();
 						Variant v_index = [panel_delegate getIndex];
 						Variant v_opt = [panel_delegate getSelection];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[4] = { &v_result, &v_files, &v_index, &v_opt };
 
-						callback.callp(args, 4, ret, ce);
+						callback.callp(args, 4, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 4, ce)));
 						}
@@ -1164,11 +1164,11 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						Variant v_result = false;
 						Variant v_files = Vector<String>();
 						Variant v_index = [panel_delegate getIndex];
-						Variant ret;
+						Variant call_result;
 						Callable::CallError ce;
 						const Variant *args[3] = { &v_result, &v_files, &v_index };
 
-						callback.callp(args, 3, ret, ce);
+						callback.callp(args, 3, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(callback, args, 3, ce)));
 						}
@@ -1212,11 +1212,11 @@ Error DisplayServerMacOS::dialog_input_text(String p_title, String p_description
 
 	if (p_callback.is_valid()) {
 		Variant v_result = ret;
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
 		const Variant *args[1] = { &v_result };
 
-		p_callback.callp(args, 1, ret, ce);
+		p_callback.callp(args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute input dialog callback: %s.", Variant::get_callable_error_text(p_callback, args, 1, ce)));
 		}
@@ -1795,11 +1795,11 @@ Ref<Image> DisplayServerMacOS::screen_get_image_rect(const Rect2i &p_rect) const
 Vector<DisplayServerEnums::WindowID> DisplayServerMacOS::get_window_list() const {
 	_THREAD_SAFE_METHOD_
 
-	Vector<int> ret;
+	Vector<int> window_list;
 	for (const KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
-		ret.push_back(E.key);
+		window_list.push_back(E.key);
 	}
-	return ret;
+	return window_list;
 }
 
 DisplayServerEnums::WindowID DisplayServerMacOS::create_sub_window(DisplayServerEnums::WindowMode p_mode, DisplayServerEnums::VSyncMode p_vsync_mode, uint32_t p_flags, const Rect2i &p_rect, bool p_exclusive, DisplayServerEnums::WindowID p_transient_parent) {
@@ -3329,11 +3329,11 @@ void DisplayServerMacOS::_process_events(bool p_pump) {
 		MenuCall call = call_p->get();
 		deferred_menu_calls.pop_front(); // Remove before call to avoid infinite loop in case callback is using `process_events` (e.g. EditorProgress).
 
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
 		const Variant *args[1] = { &call.tag };
 
-		call.callback.callp(args, 1, ret, ce);
+		call.callback.callp(args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute menu callback: %s.", Variant::get_callable_error_text(call.callback, args, 1, ce)));
 		}

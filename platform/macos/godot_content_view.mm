@@ -364,9 +364,9 @@
 		}
 		Variant v_files = files;
 		const Variant *v_args[1] = { &v_files };
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
-		wd.drop_files_callback.callp((const Variant **)&v_args, 1, ret, ce);
+		wd.drop_files_callback.callp((const Variant **)&v_args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_FAIL_V_MSG(NO, vformat("Failed to execute drop files callback: %s.", Variant::get_callable_error_text(wd.drop_files_callback, v_args, 1, ce)));
 		}

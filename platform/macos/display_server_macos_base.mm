@@ -128,9 +128,9 @@ String DisplayServerMacOSBase::clipboard_get() const {
 	}
 	NSString *string = [objects_to_paste objectAtIndex:0];
 
-	String ret;
-	ret.append_utf8([string UTF8String]);
-	return ret;
+	String clipboard_text;
+	clipboard_text.append_utf8([string UTF8String]);
+	return clipboard_text;
 }
 
 Ref<Image> DisplayServerMacOSBase::clipboard_get_image() const {
@@ -509,9 +509,9 @@ float DisplayServerMacOSBase::screen_get_refresh_rate(int p_screen) const {
 
 void DisplayServerMacOSBase::emit_system_theme_changed() {
 	if (system_theme_changed.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
-		system_theme_changed.callp(nullptr, 0, ret, ce);
+		system_theme_changed.callp(nullptr, 0, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute system theme changed callback: %s.", Variant::get_callable_error_text(system_theme_changed, nullptr, 0, ce)));
 		}
