@@ -152,7 +152,7 @@ class EditorExportPlatformAndroid : public EditorExportPlatform {
 	static Vector<PluginConfigAndroid> get_enabled_plugins(const Ref<EditorExportPreset> &p_presets);
 #endif // DISABLE_DEPRECATED
 
-	static Error store_in_apk(APKExportData *p_ed, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method = Z_DEFLATED);
+	static Error store_in_apk(APKExportData *p_export_data, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method = Z_DEFLATED);
 
 	static Error save_apk_so(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SharedObject &p_so);
 

@@ -776,9 +776,9 @@ Vector<PluginConfigAndroid> EditorExportPlatformAndroid::get_enabled_plugins(con
 }
 #endif // DISABLE_DEPRECATED
 
-Error EditorExportPlatformAndroid::store_in_apk(APKExportData *p_ed, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method) {
+Error EditorExportPlatformAndroid::store_in_apk(APKExportData *p_export_data, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method) {
 	zip_fileinfo zipfi = get_zip_fileinfo();
-	zipOpenNewFileInZip(p_ed->apk,
+	zipOpenNewFileInZip(p_export_data->apk,
 			p_path.utf8().get_data(),
 			&zipfi,
 			nullptr,
@@ -789,8 +789,8 @@ Error EditorExportPlatformAndroid::store_in_apk(APKExportData *p_ed, const Strin
 			p_compression_method,
 			Z_DEFAULT_COMPRESSION);
 
-	zipWriteInFileInZip(p_ed->apk, p_data.ptr(), p_data.size());
-	zipCloseFileInZip(p_ed->apk);
+	zipWriteInFileInZip(p_export_data->apk, p_data.ptr(), p_data.size());
+	zipCloseFileInZip(p_export_data->apk);
 
 	return OK;
 }
