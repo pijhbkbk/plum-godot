@@ -102,14 +102,14 @@ public:
 		ERR_FAIL_COND_V_MSG(!valid, Variant(), vformat("Cannot call invalid GDExtension method bind '%s'. It's probably cached - you may need to restart Godot.", name));
 		ERR_FAIL_COND_V_MSG(p_object && p_object->is_extension_placeholder(), Variant(), vformat("Cannot call GDExtension method bind '%s' on placeholder instance.", name));
 #endif
-		Variant ret;
+		Variant call_result;
 		GDExtensionClassInstancePtr extension_instance = is_static() ? nullptr : p_object->_get_extension_instance();
 		GDExtensionCallError ce{ GDEXTENSION_CALL_OK, 0, 0 };
-		call_func(method_userdata, extension_instance, reinterpret_cast<GDExtensionConstVariantPtr *>(p_args), p_arg_count, (GDExtensionVariantPtr)&ret, &ce);
+		call_func(method_userdata, extension_instance, reinterpret_cast<GDExtensionConstVariantPtr *>(p_args), p_arg_count, (GDExtensionVariantPtr)&call_result, &ce);
 		r_error.error = Callable::CallError::Error(ce.error);
 		r_error.argument = ce.argument;
 		r_error.expected = ce.expected;
-		return ret;
+		return call_result;
 	}
 	virtual void validated_call(Object *p_object, const Variant **p_args, Variant *r_ret) const override {
 #ifdef TOOLS_ENABLED
@@ -1087,11 +1087,11 @@ void GDExtension::_untrack_instance(void *p_user_data, void *p_instance) {
 }
 
 PackedStringArray GDExtension::get_classes_used() const {
-	PackedStringArray ret;
+	PackedStringArray classes_used;
 	if (get_classes_used_callback) {
-		get_classes_used_callback((GDExtensionTypePtr)&ret);
+		get_classes_used_callback((GDExtensionTypePtr)&classes_used);
 	}
-	return ret;
+	return classes_used;
 }
 
 void GDExtensionEditorPlugins::add_extension_class(const StringName &p_class_name) {

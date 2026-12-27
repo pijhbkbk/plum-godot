@@ -148,11 +148,11 @@ public:
 		if (get_argument_count_func != nullptr) {
 			GDExtensionBool is_valid = false;
 
-			GDExtensionInt ret = get_argument_count_func(userdata, &is_valid);
+			GDExtensionInt argument_count = get_argument_count_func(userdata, &is_valid);
 
 			if (is_valid) {
 				r_is_valid = true;
-				return ret;
+				return argument_count;
 			}
 		}
 		r_is_valid = false;
@@ -454,9 +454,9 @@ static GDExtensionBool gdextension_variant_iter_init(GDExtensionConstVariantPtr 
 	Variant *iter = reinterpret_cast<Variant *>(r_iter);
 
 	bool valid;
-	bool ret = self->iter_init(*iter, valid);
+	bool has_first_element = self->iter_init(*iter, valid);
 	*r_valid = valid;
-	return ret;
+	return has_first_element;
 }
 
 static GDExtensionBool gdextension_variant_iter_next(GDExtensionConstVariantPtr p_self, GDExtensionVariantPtr r_iter, GDExtensionBool *r_valid) {
@@ -464,9 +464,9 @@ static GDExtensionBool gdextension_variant_iter_next(GDExtensionConstVariantPtr 
 	Variant *iter = (Variant *)r_iter;
 
 	bool valid;
-	bool ret = self->iter_next(*iter, valid);
+	bool has_next_element = self->iter_next(*iter, valid);
 	*r_valid = valid;
-	return ret;
+	return has_next_element;
 }
 
 static void gdextension_variant_iter_get(GDExtensionConstVariantPtr p_self, GDExtensionVariantPtr r_iter, GDExtensionUninitializedVariantPtr r_ret, GDExtensionBool *r_valid) {
@@ -529,9 +529,9 @@ static GDExtensionBool gdextension_variant_has_key(GDExtensionConstVariantPtr p_
 	const Variant *self = (const Variant *)p_self;
 	const Variant *key = (const Variant *)p_key;
 	bool valid;
-	bool ret = self->has_key(*key, valid);
+	bool contains_key = self->has_key(*key, valid);
 	*r_valid = valid;
-	return ret;
+	return contains_key;
 }
 
 static GDObjectInstanceID gdextension_variant_get_object_instance_id(GDExtensionConstVariantPtr p_self) {
