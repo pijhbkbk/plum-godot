@@ -35,15 +35,15 @@
 #include "editor/file_system/editor_file_system.h"
 
 String EditorImportPlugin::get_importer_name() const {
-	String ret;
-	GDVIRTUAL_CALL(_get_importer_name, ret);
-	return ret;
+	String importer_name;
+	GDVIRTUAL_CALL(_get_importer_name, importer_name);
+	return importer_name;
 }
 
 String EditorImportPlugin::get_visible_name() const {
-	String ret;
-	GDVIRTUAL_CALL(_get_visible_name, ret);
-	return ret;
+	String visible_name;
+	GDVIRTUAL_CALL(_get_visible_name, visible_name);
+	return visible_name;
 }
 
 void EditorImportPlugin::get_recognized_extensions(List<String> *p_extensions) const {
@@ -55,51 +55,51 @@ void EditorImportPlugin::get_recognized_extensions(List<String> *p_extensions) c
 }
 
 String EditorImportPlugin::get_preset_name(int p_idx) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_preset_name, p_idx, ret);
-	return ret;
+	String preset_name;
+	GDVIRTUAL_CALL(_get_preset_name, p_idx, preset_name);
+	return preset_name;
 }
 
 int EditorImportPlugin::get_preset_count() const {
-	int ret;
-	if (GDVIRTUAL_CALL(_get_preset_count, ret)) {
-		return ret;
+	int preset_count;
+	if (GDVIRTUAL_CALL(_get_preset_count, preset_count)) {
+		return preset_count;
 	}
 	return 0;
 }
 
 String EditorImportPlugin::get_save_extension() const {
-	String ret;
-	GDVIRTUAL_CALL(_get_save_extension, ret);
-	return ret;
+	String save_extension;
+	GDVIRTUAL_CALL(_get_save_extension, save_extension);
+	return save_extension;
 }
 
 String EditorImportPlugin::get_resource_type() const {
-	String ret;
-	GDVIRTUAL_CALL(_get_resource_type, ret);
-	return ret;
+	String resource_type;
+	GDVIRTUAL_CALL(_get_resource_type, resource_type);
+	return resource_type;
 }
 
 float EditorImportPlugin::get_priority() const {
-	float ret;
-	if (GDVIRTUAL_CALL(_get_priority, ret)) {
-		return ret;
+	float import_priority;
+	if (GDVIRTUAL_CALL(_get_priority, import_priority)) {
+		return import_priority;
 	}
 	return 1.0;
 }
 
 int EditorImportPlugin::get_import_order() const {
-	int ret;
-	if (GDVIRTUAL_CALL(_get_import_order, ret)) {
-		return ret;
+	int import_order;
+	if (GDVIRTUAL_CALL(_get_import_order, import_order)) {
+		return import_order;
 	}
 	return IMPORT_ORDER_DEFAULT;
 }
 
 int EditorImportPlugin::get_format_version() const {
-	int ret = 0;
-	if (GDVIRTUAL_CALL(_get_format_version, ret)) {
-		return ret;
+	int format_version = 0;
+	if (GDVIRTUAL_CALL(_get_format_version, format_version)) {
+		return format_version;
 	}
 	return 0;
 }
@@ -170,9 +170,9 @@ Error EditorImportPlugin::import(ResourceUID::ID p_source_id, const String &p_so
 }
 
 bool EditorImportPlugin::can_import_threaded() const {
-	bool ret = false;
-	if (GDVIRTUAL_CALL(_can_import_threaded, ret)) {
-		return ret;
+	bool threaded_import_supported = false;
+	if (GDVIRTUAL_CALL(_can_import_threaded, threaded_import_supported)) {
+		return threaded_import_supported;
 	} else {
 		return ResourceImporter::can_import_threaded();
 	}

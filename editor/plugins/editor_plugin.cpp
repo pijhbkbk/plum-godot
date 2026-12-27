@@ -399,9 +399,9 @@ void EditorPlugin::clear() {
 }
 
 String EditorPlugin::get_unsaved_status(const String &p_for_scene) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_unsaved_status, p_for_scene, ret);
-	return ret;
+	String unsaved_status;
+	GDVIRTUAL_CALL(_get_unsaved_status, p_for_scene, unsaved_status);
+	return unsaved_status;
 }
 
 void EditorPlugin::save_external_data() {

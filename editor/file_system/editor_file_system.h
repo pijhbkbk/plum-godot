@@ -126,19 +126,19 @@ protected:
 
 public:
 	virtual bool is_active() const {
-		bool ret = false;
-		GDVIRTUAL_CALL(_is_active, ret);
-		return ret;
+		bool query_active = false;
+		GDVIRTUAL_CALL(_is_active, query_active);
+		return query_active;
 	}
 	virtual Vector<String> get_file_extensions() const {
-		Vector<String> ret;
-		GDVIRTUAL_CALL(_get_file_extensions, ret);
-		return ret;
+		Vector<String> file_extensions;
+		GDVIRTUAL_CALL(_get_file_extensions, file_extensions);
+		return file_extensions;
 	}
 	virtual bool query() {
-		bool ret = false;
-		GDVIRTUAL_CALL(_query, ret);
-		return ret;
+		bool import_allowed = false;
+		GDVIRTUAL_CALL(_query, import_allowed);
+		return import_allowed;
 	}
 };
 

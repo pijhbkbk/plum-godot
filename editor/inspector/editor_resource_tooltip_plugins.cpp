@@ -113,15 +113,15 @@ void EditorResourceTooltipPlugin::request_thumbnail(const String &p_path, Textur
 }
 
 bool EditorResourceTooltipPlugin::handles(const String &p_resource_type) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_handles, p_resource_type, ret);
-	return ret;
+	bool handles_type = false;
+	GDVIRTUAL_CALL(_handles, p_resource_type, handles_type);
+	return handles_type;
 }
 
 Control *EditorResourceTooltipPlugin::make_tooltip_for_path(const String &p_resource_path, const Dictionary &p_metadata, Control *p_base) const {
-	Control *ret = nullptr;
-	GDVIRTUAL_CALL(_make_tooltip_for_path, p_resource_path, p_metadata, p_base, ret);
-	return ret;
+	Control *tooltip_control = nullptr;
+	GDVIRTUAL_CALL(_make_tooltip_for_path, p_resource_path, p_metadata, p_base, tooltip_control);
+	return tooltip_control;
 }
 
 // EditorTextureTooltipPlugin

@@ -39,15 +39,15 @@
 #include "servers/rendering/shader_types.h"
 
 String EditorSyntaxHighlighter::_get_name() const {
-	String ret = "Unnamed";
-	GDVIRTUAL_CALL(_get_name, ret);
-	return ret;
+	String highlighter_name = "Unnamed";
+	GDVIRTUAL_CALL(_get_name, highlighter_name);
+	return highlighter_name;
 }
 
 PackedStringArray EditorSyntaxHighlighter::_get_supported_languages() const {
-	PackedStringArray ret;
-	GDVIRTUAL_CALL(_get_supported_languages, ret);
-	return ret;
+	PackedStringArray supported_languages;
+	GDVIRTUAL_CALL(_get_supported_languages, supported_languages);
+	return supported_languages;
 }
 
 Ref<EditorSyntaxHighlighter> EditorSyntaxHighlighter::_create() const {

@@ -95,9 +95,9 @@ void EditorNode3DGizmo::redraw() {
 }
 
 String EditorNode3DGizmo::get_handle_name(int p_id, bool p_secondary) const {
-	String ret;
-	if (GDVIRTUAL_CALL(_get_handle_name, p_id, p_secondary, ret)) {
-		return ret;
+	String handle_name;
+	if (GDVIRTUAL_CALL(_get_handle_name, p_id, p_secondary, handle_name)) {
+		return handle_name;
 	}
 
 	ERR_FAIL_NULL_V(gizmo_plugin, "");
@@ -167,9 +167,9 @@ Vector<int> EditorNode3DGizmo::subgizmos_intersect_frustum(const Camera3D *p_cam
 	for (int i = 0; i < p_frustum.size(); i++) {
 		frustum[i] = p_frustum[i];
 	}
-	Vector<int> ret;
-	if (GDVIRTUAL_CALL(_subgizmos_intersect_frustum, p_camera, frustum, ret)) {
-		return ret;
+	Vector<int> intersecting_subgizmo_ids;
+	if (GDVIRTUAL_CALL(_subgizmos_intersect_frustum, p_camera, frustum, intersecting_subgizmo_ids)) {
+		return intersecting_subgizmo_ids;
 	}
 
 	ERR_FAIL_NULL_V(gizmo_plugin, Vector<int>());
@@ -177,9 +177,9 @@ Vector<int> EditorNode3DGizmo::subgizmos_intersect_frustum(const Camera3D *p_cam
 }
 
 Transform3D EditorNode3DGizmo::get_subgizmo_transform(int p_id) const {
-	Transform3D ret;
-	if (GDVIRTUAL_CALL(_get_subgizmo_transform, p_id, ret)) {
-		return ret;
+	Transform3D subgizmo_transform;
+	if (GDVIRTUAL_CALL(_get_subgizmo_transform, p_id, subgizmo_transform)) {
+		return subgizmo_transform;
 	}
 
 	ERR_FAIL_NULL_V(gizmo_plugin, Transform3D());
@@ -1044,9 +1044,9 @@ Ref<StandardMaterial3D> EditorNode3DGizmoPlugin::get_material(const String &p_na
 }
 
 String EditorNode3DGizmoPlugin::get_gizmo_name() const {
-	String ret;
-	if (GDVIRTUAL_CALL(_get_gizmo_name, ret)) {
-		return ret;
+	String gizmo_name;
+	if (GDVIRTUAL_CALL(_get_gizmo_name, gizmo_name)) {
+		return gizmo_name;
 	}
 
 	WARN_PRINT_ONCE("A 3D editor gizmo has no name defined (it will appear as \"Unnamed Gizmo\" in the \"View > Gizmos\" menu). To resolve this, override the `_get_gizmo_name()` function to return a String in the script that extends EditorNode3DGizmoPlugin.");
@@ -1054,9 +1054,9 @@ String EditorNode3DGizmoPlugin::get_gizmo_name() const {
 }
 
 int EditorNode3DGizmoPlugin::get_priority() const {
-	int ret;
-	if (GDVIRTUAL_CALL(_get_priority, ret)) {
-		return ret;
+	int gizmo_priority;
+	if (GDVIRTUAL_CALL(_get_priority, gizmo_priority)) {
+		return gizmo_priority;
 	}
 	return 0;
 }
@@ -1120,9 +1120,9 @@ bool EditorNode3DGizmoPlugin::has_gizmo(Node3D *p_spatial) {
 }
 
 Ref<EditorNode3DGizmo> EditorNode3DGizmoPlugin::create_gizmo(Node3D *p_spatial) {
-	Ref<EditorNode3DGizmo> ret;
-	if (GDVIRTUAL_CALL(_create_gizmo, p_spatial, ret)) {
-		return ret;
+	Ref<EditorNode3DGizmo> created_gizmo;
+	if (GDVIRTUAL_CALL(_create_gizmo, p_spatial, created_gizmo)) {
+		return created_gizmo;
 	}
 
 	Ref<EditorNode3DGizmo> ref;
@@ -1133,21 +1133,21 @@ Ref<EditorNode3DGizmo> EditorNode3DGizmoPlugin::create_gizmo(Node3D *p_spatial) 
 }
 
 bool EditorNode3DGizmoPlugin::can_be_hidden() const {
-	bool ret = true;
-	GDVIRTUAL_CALL(_can_be_hidden, ret);
-	return ret;
+	bool hiding_allowed = true;
+	GDVIRTUAL_CALL(_can_be_hidden, hiding_allowed);
+	return hiding_allowed;
 }
 
 bool EditorNode3DGizmoPlugin::is_selectable_when_hidden() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_is_selectable_when_hidden, ret);
-	return ret;
+	bool selectable_when_hidden = false;
+	GDVIRTUAL_CALL(_is_selectable_when_hidden, selectable_when_hidden);
+	return selectable_when_hidden;
 }
 
 bool EditorNode3DGizmoPlugin::can_commit_handle_on_click() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_can_commit_handle_on_click, ret);
-	return ret;
+	bool click_commit_allowed = false;
+	GDVIRTUAL_CALL(_can_commit_handle_on_click, click_commit_allowed);
+	return click_commit_allowed;
 }
 
 void EditorNode3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
@@ -1155,21 +1155,21 @@ void EditorNode3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 }
 
 bool EditorNode3DGizmoPlugin::is_handle_highlighted(const EditorNode3DGizmo *p_gizmo, int p_id, bool p_secondary) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_is_handle_highlighted, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, ret);
-	return ret;
+	bool handle_highlighted = false;
+	GDVIRTUAL_CALL(_is_handle_highlighted, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, handle_highlighted);
+	return handle_highlighted;
 }
 
 String EditorNode3DGizmoPlugin::get_handle_name(const EditorNode3DGizmo *p_gizmo, int p_id, bool p_secondary) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_handle_name, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, ret);
-	return ret;
+	String handle_name;
+	GDVIRTUAL_CALL(_get_handle_name, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, handle_name);
+	return handle_name;
 }
 
 Variant EditorNode3DGizmoPlugin::get_handle_value(const EditorNode3DGizmo *p_gizmo, int p_id, bool p_secondary) const {
-	Variant ret;
-	GDVIRTUAL_CALL(_get_handle_value, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, ret);
-	return ret;
+	Variant handle_value;
+	GDVIRTUAL_CALL(_get_handle_value, Ref<EditorNode3DGizmo>(p_gizmo), p_id, p_secondary, handle_value);
+	return handle_value;
 }
 
 void EditorNode3DGizmoPlugin::begin_handle_action(const EditorNode3DGizmo *p_gizmo, int p_id, bool p_secondary) {
@@ -1185,9 +1185,9 @@ void EditorNode3DGizmoPlugin::commit_handle(const EditorNode3DGizmo *p_gizmo, in
 }
 
 int EditorNode3DGizmoPlugin::subgizmos_intersect_ray(const EditorNode3DGizmo *p_gizmo, Camera3D *p_camera, const Vector2 &p_point) const {
-	int ret = -1;
-	GDVIRTUAL_CALL(_subgizmos_intersect_ray, Ref<EditorNode3DGizmo>(p_gizmo), p_camera, p_point, ret);
-	return ret;
+	int intersecting_subgizmo_id = -1;
+	GDVIRTUAL_CALL(_subgizmos_intersect_ray, Ref<EditorNode3DGizmo>(p_gizmo), p_camera, p_point, intersecting_subgizmo_id);
+	return intersecting_subgizmo_id;
 }
 
 Vector<int> EditorNode3DGizmoPlugin::subgizmos_intersect_frustum(const EditorNode3DGizmo *p_gizmo, const Camera3D *p_camera, const Vector<Plane> &p_frustum) const {
@@ -1196,15 +1196,15 @@ Vector<int> EditorNode3DGizmoPlugin::subgizmos_intersect_frustum(const EditorNod
 	for (int i = 0; i < p_frustum.size(); i++) {
 		frustum[i] = p_frustum[i];
 	}
-	Vector<int> ret;
-	GDVIRTUAL_CALL(_subgizmos_intersect_frustum, Ref<EditorNode3DGizmo>(p_gizmo), p_camera, frustum, ret);
-	return ret;
+	Vector<int> intersecting_subgizmo_ids;
+	GDVIRTUAL_CALL(_subgizmos_intersect_frustum, Ref<EditorNode3DGizmo>(p_gizmo), p_camera, frustum, intersecting_subgizmo_ids);
+	return intersecting_subgizmo_ids;
 }
 
 Transform3D EditorNode3DGizmoPlugin::get_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id) const {
-	Transform3D ret;
-	GDVIRTUAL_CALL(_get_subgizmo_transform, Ref<EditorNode3DGizmo>(p_gizmo), p_id, ret);
-	return ret;
+	Transform3D subgizmo_transform;
+	GDVIRTUAL_CALL(_get_subgizmo_transform, Ref<EditorNode3DGizmo>(p_gizmo), p_id, subgizmo_transform);
+	return subgizmo_transform;
 }
 
 void EditorNode3DGizmoPlugin::set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id, Transform3D p_transform) {

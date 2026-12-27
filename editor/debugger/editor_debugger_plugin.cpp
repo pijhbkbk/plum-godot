@@ -171,17 +171,17 @@ Array EditorDebuggerPlugin::get_sessions() {
 }
 
 bool EditorDebuggerPlugin::has_capture(const String &p_message) const {
-	bool ret = false;
-	if (GDVIRTUAL_CALL(_has_capture, p_message, ret)) {
-		return ret;
+	bool accepts_capture = false;
+	if (GDVIRTUAL_CALL(_has_capture, p_message, accepts_capture)) {
+		return accepts_capture;
 	}
 	return false;
 }
 
 bool EditorDebuggerPlugin::capture(const String &p_message, const Array &p_data, int p_session_id) {
-	bool ret = false;
-	if (GDVIRTUAL_CALL(_capture, p_message, p_data, p_session_id, ret)) {
-		return ret;
+	bool message_recognized = false;
+	if (GDVIRTUAL_CALL(_capture, p_message, p_data, p_session_id, message_recognized)) {
+		return message_recognized;
 	}
 	return false;
 }

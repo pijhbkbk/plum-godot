@@ -39,19 +39,19 @@ void EditorResourceConversionPlugin::_bind_methods() {
 }
 
 String EditorResourceConversionPlugin::converts_to() const {
-	String ret;
-	GDVIRTUAL_CALL(_converts_to, ret);
-	return ret;
+	String target_type;
+	GDVIRTUAL_CALL(_converts_to, target_type);
+	return target_type;
 }
 
 bool EditorResourceConversionPlugin::handles(const Ref<Resource> &p_resource) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_handles, p_resource, ret);
-	return ret;
+	bool handles_resource = false;
+	GDVIRTUAL_CALL(_handles, p_resource, handles_resource);
+	return handles_resource;
 }
 
 Ref<Resource> EditorResourceConversionPlugin::convert(const Ref<Resource> &p_resource) const {
-	Ref<Resource> ret;
-	GDVIRTUAL_CALL(_convert, p_resource, ret);
-	return ret;
+	Ref<Resource> converted_resource;
+	GDVIRTUAL_CALL(_convert, p_resource, converted_resource);
+	return converted_resource;
 }
