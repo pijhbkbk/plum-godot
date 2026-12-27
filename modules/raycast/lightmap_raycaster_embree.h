@@ -46,7 +46,7 @@ private:
 		Vector<uint8_t> data;
 		Vector2i size;
 
-		uint8_t sample(float u, float v) const;
+		uint8_t sample(float p_u, float p_v) const;
 	};
 
 	RTCDevice embree_device;

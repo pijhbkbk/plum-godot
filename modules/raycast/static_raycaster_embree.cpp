@@ -55,10 +55,10 @@ void StaticRaycasterEmbree::free() {
 bool StaticRaycasterEmbree::intersect(Ray &r_ray) {
 	RTCRayQueryContext context;
 	rtcInitRayQueryContext(&context);
-	RTCIntersectArguments args;
-	rtcInitIntersectArguments(&args);
-	args.context = &context;
-	rtcIntersect1(embree_scene, (RTCRayHit *)&r_ray, &args);
+	RTCIntersectArguments arguments;
+	rtcInitIntersectArguments(&arguments);
+	arguments.context = &context;
+	rtcIntersect1(embree_scene, (RTCRayHit *)&r_ray, &arguments);
 	return r_ray.geomID != RTC_INVALID_GEOMETRY_ID;
 }
 

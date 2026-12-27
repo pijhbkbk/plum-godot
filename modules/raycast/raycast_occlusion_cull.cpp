@@ -480,11 +480,11 @@ void RaycastOcclusionCull::Scenario::update() {
 void RaycastOcclusionCull::Scenario::_raycast(uint32_t p_idx, const RaycastThreadData *p_raycast_data) const {
 	RTCRayQueryContext context;
 	rtcInitRayQueryContext(&context);
-	RTCIntersectArguments args;
-	rtcInitIntersectArguments(&args);
-	args.flags = RTC_RAY_QUERY_FLAG_COHERENT;
-	args.context = &context;
-	rtcIntersect16((const int *)&p_raycast_data->masks[p_idx * TILE_RAYS], ebr_scene[current_scene_idx], &p_raycast_data->rays[p_idx], &args);
+	RTCIntersectArguments arguments;
+	rtcInitIntersectArguments(&arguments);
+	arguments.flags = RTC_RAY_QUERY_FLAG_COHERENT;
+	arguments.context = &context;
+	rtcIntersect16((const int *)&p_raycast_data->masks[p_idx * TILE_RAYS], ebr_scene[current_scene_idx], &p_raycast_data->rays[p_idx], &arguments);
 }
 
 void RaycastOcclusionCull::Scenario::raycast(CameraRayTile *r_rays, const uint32_t *p_valid_masks, uint32_t p_tile_count) const {

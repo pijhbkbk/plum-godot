@@ -47,17 +47,17 @@ void LightmapRaycasterEmbree::make_default_raycaster() {
 void LightmapRaycasterEmbree::filter_function(const struct RTCFilterFunctionNArguments *p_args) {
 	RTCHit *hit = (RTCHit *)p_args->hit;
 
-	unsigned int geomID = hit->geomID;
+	unsigned int geom_id = hit->geomID;
 	float u = hit->u;
 	float v = hit->v;
 
 	LightmapRaycasterEmbree *scene = (LightmapRaycasterEmbree *)p_args->geometryUserPtr;
-	RTCGeometry geom = rtcGetGeometry(scene->embree_scene, geomID);
+	RTCGeometry geom = rtcGetGeometry(scene->embree_scene, geom_id);
 
 	rtcInterpolate0(geom, hit->primID, hit->u, hit->v, RTC_BUFFER_TYPE_VERTEX_ATTRIBUTE, 0, &hit->u, 2);
 
-	if (scene->alpha_textures.has(geomID)) {
-		const AlphaTextureData &alpha_texture = scene->alpha_textures[geomID];
+	if (scene->alpha_textures.has(geom_id)) {
+		const AlphaTextureData &alpha_texture = scene->alpha_textures[geom_id];
 
 		if (alpha_texture.sample(hit->u, hit->v) < 128) {
 			p_args->valid[0] = 0;
@@ -71,10 +71,10 @@ void LightmapRaycasterEmbree::filter_function(const struct RTCFilterFunctionNArg
 bool LightmapRaycasterEmbree::intersect(Ray &r_ray) {
 	RTCRayQueryContext context;
 	rtcInitRayQueryContext(&context);
-	RTCIntersectArguments args;
-	rtcInitIntersectArguments(&args);
-	args.context = &context;
-	rtcIntersect1(embree_scene, (RTCRayHit *)&r_ray, &args);
+	RTCIntersectArguments arguments;
+	rtcInitIntersectArguments(&arguments);
+	arguments.context = &context;
+	rtcIntersect1(embree_scene, (RTCRayHit *)&r_ray, &arguments);
 	return r_ray.geomID != RTC_INVALID_GEOMETRY_ID;
 }
 
@@ -94,13 +94,13 @@ void LightmapRaycasterEmbree::set_mesh_alpha_texture(Ref<Image> p_alpha_texture,
 	}
 }
 
-float blerp(float c00, float c10, float c01, float c11, float tx, float ty) {
-	return Math::lerp(Math::lerp(c00, c10, tx), Math::lerp(c01, c11, tx), ty);
+float blerp(float p_c00, float p_c10, float p_c01, float p_c11, float p_tx, float p_ty) {
+	return Math::lerp(Math::lerp(p_c00, p_c10, p_tx), Math::lerp(p_c01, p_c11, p_tx), p_ty);
 }
 
-uint8_t LightmapRaycasterEmbree::AlphaTextureData::sample(float u, float v) const {
-	float x = u * size.x;
-	float y = v * size.y;
+uint8_t LightmapRaycasterEmbree::AlphaTextureData::sample(float p_u, float p_v) const {
+	float x = p_u * size.x;
+	float y = p_v * size.y;
 	int xi = (int)x;
 	int yi = (int)y;
 
