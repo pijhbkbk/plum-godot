@@ -1277,7 +1277,7 @@ Vector2 VisualShader::get_graph_offset() const {
 }
 #endif
 
-String VisualShader::generate_preview_shader(Type p_type, int p_node, int p_port, Vector<ShaderGraph::DefaultTextureParam> &default_tex_params) const {
+String VisualShader::generate_preview_shader(Type p_type, int p_node, int p_port, Vector<ShaderGraph::DefaultTextureParam> &r_default_texture_parameters) const {
 	Ref<VisualShaderNode> node = get_node(p_type, p_node);
 	ERR_FAIL_COND_V(node.is_null(), String());
 	ERR_FAIL_INDEX_V(p_port, node->get_expanded_output_port_count(), String());
@@ -1300,7 +1300,7 @@ String VisualShader::generate_preview_shader(Type p_type, int p_node, int p_port
 		}
 	}
 
-	return graph[p_type]->generate_preview_shader(p_node, p_port, (ShaderGraph::Type)p_type, get_mode(), default_tex_params, additional_global_code);
+	return graph[p_type]->generate_preview_shader(p_node, p_port, (ShaderGraph::Type)p_type, get_mode(), r_default_texture_parameters, additional_global_code);
 }
 
 String VisualShader::validate_port_name(const String &p_port_name, VisualShaderNode *p_node, int p_port_id, bool p_output) const {

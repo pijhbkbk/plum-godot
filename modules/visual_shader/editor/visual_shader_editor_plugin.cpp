@@ -7550,10 +7550,10 @@ void VisualShaderEditor::drop_data_fw(const Point2 &p_point, const Variant &p_da
 		Dictionary d = p_data;
 
 		if (d.has("id")) {
-			int idx = d["id"];
+			int index = d["id"];
 			saved_node_pos = p_point;
 			saved_node_pos_dirty = true;
-			_add_node(idx, add_options[idx].ops);
+			_add_node(index, add_options[index].ops);
 		} else if (d.has("files")) {
 			EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 			_vs_create_action(TTR("Add Node(s) to Visual Shader"));
@@ -7568,18 +7568,18 @@ void VisualShaderEditor::drop_data_fw(const Point2 &p_point, const Variant &p_da
 							saved_node_pos = p_point + Vector2(0, i * 250 * EDSCALE);
 							saved_node_pos_dirty = true;
 
-							int idx = -1;
+							int index = -1;
 
 							for (int j = custom_node_option_idx; j < add_options.size(); j++) {
 								if (add_options[j].script.is_valid()) {
 									if (add_options[j].script->get_path() == arr[i]) {
-										idx = j;
+										index = j;
 										break;
 									}
 								}
 							}
-							if (idx != -1) {
-								_add_node(idx, {}, arr[i], i);
+							if (index != -1) {
+								_add_node(index, {}, arr[i], i);
 							}
 						}
 					} else if (type == "CurveTexture") {
@@ -7676,8 +7676,8 @@ void VisualShaderEditor::_update_preview() {
 		String error_pp;
 		List<ShaderPreprocessor::FilePosition> err_positions;
 		ShaderPreprocessor preprocessor;
-		Error err = preprocessor.preprocess_for_editor(code, path, preprocessed_code, &error_pp, &err_positions);
-		if (err != OK) {
+		Error error = preprocessor.preprocess_for_editor(code, path, preprocessed_code, &error_pp, &err_positions);
+		if (error != OK) {
 			ERR_FAIL_COND(err_positions.is_empty());
 
 			String file = err_positions.front()->get().file;
@@ -7693,8 +7693,8 @@ void VisualShaderEditor::_update_preview() {
 	}
 
 	ShaderLanguage sl;
-	Error err = sl.compile(preprocessed_code, info);
-	if (err != OK) {
+	Error error = sl.compile(preprocessed_code, info);
+	if (error != OK) {
 		int err_line;
 		String err_text;
 		Vector<ShaderLanguage::FilePosition> include_positions = sl.get_include_positions();
