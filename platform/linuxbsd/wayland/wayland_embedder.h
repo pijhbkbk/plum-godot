@@ -196,39 +196,39 @@ class WaylandEmbedder {
 
 		// TODO: Generate all this stuff with a custom scanner.
 
-		Error send_wl_display_delete_id(uint32_t wl_display, uint32_t id);
-		Error send_wl_display_error(uint32_t wl_display, uint32_t object_id, uint32_t code, String &message);
+		Error send_wl_display_delete_id(uint32_t p_wl_display, uint32_t p_id);
+		Error send_wl_display_error(uint32_t p_wl_display, uint32_t p_object_id, uint32_t p_code, String &p_message);
 
-		Error send_wl_registry_global(uint32_t wl_registry, uint32_t name, const char *interface, uint32_t version);
-		Error send_wl_registry_global_remove(uint32_t wl_registry, uint32_t name);
+		Error send_wl_registry_global(uint32_t p_wl_registry, uint32_t p_name, const char *p_interface, uint32_t p_version);
+		Error send_wl_registry_global_remove(uint32_t p_wl_registry, uint32_t p_name);
 
-		Error send_wl_keyboard_enter(uint32_t wl_keyboard, uint32_t serial, uint32_t surface, struct wl_array *keys);
-		Error send_wl_keyboard_leave(uint32_t wl_keyboard, uint32_t serial, uint32_t surface);
-		Error send_wl_keyboard_modifiers(uint32_t wl_keyboard, uint32_t serial, uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked, uint32_t group);
+		Error send_wl_keyboard_enter(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_surface, struct wl_array *p_keys);
+		Error send_wl_keyboard_leave(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_surface);
+		Error send_wl_keyboard_modifiers(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_mods_depressed, uint32_t p_mods_latched, uint32_t p_mods_locked, uint32_t p_group);
 
-		Error send_wl_shm_format(uint32_t wl_shm, uint32_t format);
+		Error send_wl_shm_format(uint32_t p_wl_shm, uint32_t p_format);
 
-		Error send_zwp_tablet_seat_v2_tablet_added(uint32_t zwp_tablet_seat_v2, uint32_t id);
-		Error send_zwp_tablet_seat_v2_tool_added(uint32_t zwp_tablet_seat_v2, uint32_t id);
-		Error send_zwp_tablet_tool_v2_proximity_in(uint32_t zwp_tablet_tool_v2, uint32_t serial, uint32_t tablet, uint32_t surface);
+		Error send_zwp_tablet_seat_v2_tablet_added(uint32_t p_zwp_tablet_seat_v2, uint32_t p_id);
+		Error send_zwp_tablet_seat_v2_tool_added(uint32_t p_zwp_tablet_seat_v2, uint32_t p_id);
+		Error send_zwp_tablet_tool_v2_proximity_in(uint32_t p_zwp_tablet_tool_v2, uint32_t p_serial, uint32_t p_tablet, uint32_t p_surface);
 
-		Error send_xdg_surface_configure(uint32_t xdg_surface, uint32_t serial);
+		Error send_xdg_surface_configure(uint32_t p_xdg_surface, uint32_t p_serial);
 
-		Error send_xdg_toplevel_configure(uint32_t xdg_toplevel, uint32_t width, uint32_t height, struct wl_array *states);
-		Error send_xdg_toplevel_close(uint32_t xdg_toplevel);
+		Error send_xdg_toplevel_configure(uint32_t p_xdg_toplevel, uint32_t p_width, uint32_t p_height, struct wl_array *p_states);
+		Error send_xdg_toplevel_close(uint32_t p_xdg_toplevel);
 
-		Error send_xdg_popup_configure(uint32_t xdg_popup, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+		Error send_xdg_popup_configure(uint32_t p_xdg_popup, uint32_t p_x, uint32_t p_y, uint32_t p_width, uint32_t p_height);
 
-		Error send_wl_drm_device(uint32_t wl_drm, String &name);
-		Error send_wl_drm_format(uint32_t wl_drm, uint32_t format);
-		Error send_wl_drm_authenticated(uint32_t wl_drm);
-		Error send_wl_drm_capabilities(uint32_t wl_drm, uint32_t capabilities);
+		Error send_wl_drm_device(uint32_t p_wl_drm, String &p_device);
+		Error send_wl_drm_format(uint32_t p_wl_drm, uint32_t p_format);
+		Error send_wl_drm_authenticated(uint32_t p_wl_drm);
+		Error send_wl_drm_capabilities(uint32_t p_wl_drm, uint32_t p_capabilities);
 
-		Error send_godot_embedding_compositor_client(uint32_t godot_embedding_compositor, uint32_t client, uint32_t p_pid);
-		Error send_godot_embedded_client_disconnected(uint32_t godot_embedded_client);
-		Error send_godot_embedded_client_window_embedded(uint32_t godot_embedded_client);
-		Error send_godot_embedded_client_window_focus_in(uint32_t godot_embedded_client);
-		Error send_godot_embedded_client_window_focus_out(uint32_t godot_embedded_client);
+		Error send_godot_embedding_compositor_client(uint32_t p_godot_embedding_compositor, uint32_t p_client, uint32_t p_pid);
+		Error send_godot_embedded_client_disconnected(uint32_t p_godot_embedded_client);
+		Error send_godot_embedded_client_window_embedded(uint32_t p_godot_embedded_client);
+		Error send_godot_embedded_client_window_focus_in(uint32_t p_godot_embedded_client);
+		Error send_godot_embedded_client_window_focus_out(uint32_t p_godot_embedded_client);
 
 		Error handle_wl_drm_bind(uint32_t p_id, WaylandDrmGlobalData *p_state);
 	};
@@ -598,7 +598,7 @@ class WaylandEmbedder {
 	SafeFlag thread_done;
 
 	static size_t wl_array_word_offset(uint32_t p_size);
-	const static struct wl_interface *wl_interface_from_string(const char *name, size_t size);
+	const static struct wl_interface *wl_interface_from_string(const char *p_name, size_t p_size_bytes);
 	static int wl_interface_get_destructor_opcode(const struct wl_interface *p_iface, uint32_t p_version);
 
 	static Error send_raw_message(int p_socket, std::initializer_list<struct iovec> p_vecs, const LocalVector<int> &p_fds = LocalVector<int>());
@@ -670,11 +670,11 @@ class WaylandEmbedder {
 		return send_wayland_message(ProxyDirection::CLIENT, p_socket, p_id, p_interface, p_opcode, p_args);
 	}
 
-	Error send_wl_subsurface_destroy(uint32_t wl_subsurface) {
-		return send_wayland_method(compositor_socket, wl_subsurface, wl_subsurface_interface, WL_SUBSURFACE_DESTROY, {});
+	Error send_wl_subsurface_destroy(uint32_t p_wl_subsurface) {
+		return send_wayland_method(compositor_socket, p_wl_subsurface, wl_subsurface_interface, WL_SUBSURFACE_DESTROY, {});
 	}
 
-	static String stringify_message_body(ProxyDirection p_direction, const struct wl_interface *p_interface, const struct wl_message *p_message, const uint32_t *body, size_t body_bytes, bool normalized = false);
+	static String stringify_message_body(ProxyDirection p_direction, const struct wl_interface *p_interface, const struct wl_message *p_message, const uint32_t *p_body_words, size_t body_bytes, bool p_normalized = false);
 
 	uint32_t new_object(const struct wl_interface *p_interface, int p_version = 1, WaylandObjectData *p_data = nullptr);
 	WaylandObject *new_server_object(uint32_t p_global_id, const struct wl_interface *p_interface, int p_version = 1, WaylandObjectData *p_data = nullptr);
@@ -685,8 +685,8 @@ class WaylandEmbedder {
 
 	bool global_surface_is_window(uint32_t p_global_surface_id);
 
-	WaylandObject *get_object(uint32_t id);
-	Error delete_object(uint32_t id);
+	WaylandObject *get_object(uint32_t p_global_id);
+	Error delete_object(uint32_t p_global_id);
 
 	void cleanup_socket(int p_socket);
 
@@ -697,13 +697,13 @@ class WaylandEmbedder {
 	void seat_name_enter_surface(uint32_t p_seat_name, uint32_t p_global_surface_id);
 	void seat_name_leave_surface(uint32_t p_seat_name, uint32_t p_global_surface_id);
 
-	MessageStatus handle_request(LocalObjectHandle p_object, uint32_t p_opcode, const uint32_t *msg_data, size_t msg_len);
-	MessageStatus handle_event(uint32_t p_global_id, LocalObjectHandle p_local_handle, uint32_t p_opcode, const uint32_t *msg_data, size_t msg_len);
+	MessageStatus handle_request(LocalObjectHandle p_object, uint32_t p_opcode, const uint32_t *p_message_words, size_t p_message_bytes);
+	MessageStatus handle_event(uint32_t p_global_id, LocalObjectHandle p_local_handle, uint32_t p_opcode, const uint32_t *p_message_words, size_t p_message_bytes);
 
 	void shutdown();
 
-	bool handle_generic_msg(Client *client, const WaylandObject *p_object, const struct wl_message *message, const struct msg_info *info, uint32_t *buf, uint32_t instance_id = INVALID_ID);
-	Error handle_msg_info(Client *client, const struct msg_info *info, uint32_t *buf, LocalVector<int> &r_fds_requested);
+	bool handle_generic_msg(Client *client, const WaylandObject *p_object, const struct wl_message *p_message, const struct msg_info *info, uint32_t *r_message_buffer, uint32_t p_instance_id = INVALID_ID);
+	Error handle_msg_info(Client *client, const struct msg_info *info, uint32_t *r_message_buffer, LocalVector<int> &r_fds_requested);
 	Error handle_sock(int p_fd);
 	void handle_fd(int p_fd, int p_revents);
 
@@ -711,7 +711,7 @@ class WaylandEmbedder {
 
 public:
 	// Returns path to socket.
-	Error init(bool debug = false);
+	Error init(bool p_debug = false);
 
 	String get_socket_path() const { return socket_path; }
 

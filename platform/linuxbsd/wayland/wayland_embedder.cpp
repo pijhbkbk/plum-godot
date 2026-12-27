@@ -139,9 +139,9 @@ size_t WaylandEmbedder::wl_array_word_offset(uint32_t p_size) {
 	return (p_size + pad) / WL_WORD_SIZE;
 }
 
-const struct wl_interface *WaylandEmbedder::wl_interface_from_string(const char *name, size_t size) {
+const struct wl_interface *WaylandEmbedder::wl_interface_from_string(const char *p_name, size_t p_size_bytes) {
 	for (size_t i = 0; i < (sizeof interfaces / sizeof *interfaces); ++i) {
-		if (strncmp(name, interfaces[i]->name, size) == 0) {
+		if (strncmp(p_name, interfaces[i]->name, p_size_bytes) == 0) {
 			return interfaces[i];
 		}
 	}
@@ -149,7 +149,7 @@ const struct wl_interface *WaylandEmbedder::wl_interface_from_string(const char 
 	return nullptr;
 }
 
-int WaylandEmbedder::wl_interface_get_destructor_opcode(const struct wl_interface *p_iface, uint32_t version) {
+int WaylandEmbedder::wl_interface_get_destructor_opcode(const struct wl_interface *p_iface, uint32_t p_version) {
 	ERR_FAIL_NULL_V(p_iface, -1);
 
 	// FIXME: Figure out how to extract the destructor from the XML files. This
@@ -157,7 +157,7 @@ int WaylandEmbedder::wl_interface_get_destructor_opcode(const struct wl_interfac
 	for (int i = 0; i < p_iface->method_count; ++i) {
 		const struct wl_message &m = p_iface->methods[i];
 		uint32_t destructor_version = String::to_int(m.signature);
-		if (destructor_version <= version && (strcmp(m.name, "destroy") == 0 || strcmp(m.name, "release") == 0)) {
+		if (destructor_version <= p_version && (strcmp(m.name, "destroy") == 0 || strcmp(m.name, "release") == 0)) {
 			return i;
 		}
 	}
@@ -368,7 +368,7 @@ Error WaylandEmbedder::Client::delete_object(uint32_t p_local_id) {
 	return embedder->delete_object(global_id);
 }
 
-String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const struct wl_interface *p_interface, const struct wl_message *p_message, const uint32_t *body, const size_t body_bytes, bool normalized) {
+String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const struct wl_interface *p_interface, const struct wl_message *p_message, const uint32_t *p_body_words, const size_t body_bytes, bool p_normalized) {
 	ERR_FAIL_NULL_V(p_interface, "[ERROR]");
 	ERR_FAIL_NULL_V(p_message, "[ERROR]");
 
@@ -394,19 +394,19 @@ String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const
 
 		switch (sym) {
 			case 'i': {
-				out += String::num_int64((int64_t)body[buf_idx]);
+				out += String::num_int64((int64_t)p_body_words[buf_idx]);
 			} break;
 
 			case 'u': {
-				out += String::num_uint64(body[buf_idx]);
+				out += String::num_uint64(p_body_words[buf_idx]);
 			} break;
 
 			case 'f': {
-				out += String::num(wl_fixed_to_double(body[buf_idx]));
+				out += String::num(wl_fixed_to_double(p_body_words[buf_idx]));
 			} break;
 
 			case 'a': {
-				uint32_t array_len = body[buf_idx];
+				uint32_t array_len = p_body_words[buf_idx];
 
 				out += vformat("array[%s]", array_len);
 
@@ -416,13 +416,13 @@ String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const
 			} break;
 
 			case 's': {
-				uint32_t string_len = body[buf_idx];
+				uint32_t string_len = p_body_words[buf_idx];
 
 				last_str_buf_idx = buf_idx;
 				last_str_len = string_len;
 
 				out += '"';
-				out += String::utf8((const char *)(body + buf_idx + 1), string_len);
+				out += String::utf8((const char *)(p_body_words + buf_idx + 1), string_len);
 				out += '"';
 
 				// Same as the array.
@@ -442,7 +442,7 @@ String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const
 					// When the protocol definition does not define an interface it reports a
 					// string and an unsigned integer representing the interface and the
 					// version requested.
-					new_interface_name = String::utf8((char *)(body + last_str_buf_idx + 1), last_str_len);
+					new_interface_name = String::utf8((char *)(p_body_words + last_str_buf_idx + 1), last_str_len);
 					//new_version = body[arg_idx - 1];
 				}
 
@@ -451,16 +451,16 @@ String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const
 				// See below.
 				if (p_direction == ProxyDirection::COMPOSITOR) {
 					// From client. If not normalized (raw), is local, else global.
-					is_local = !normalized;
+					is_local = !p_normalized;
 				} else if (p_direction == ProxyDirection::CLIENT) {
 					// From compositor. If not normalized (raw), is global, else local.
-					is_local = normalized;
+					is_local = p_normalized;
 				}
 
 				if (is_local) {
-					out += vformat("new %s l0x%x", new_interface_name, body[buf_idx]);
+					out += vformat("new %s l0x%x", new_interface_name, p_body_words[buf_idx]);
 				} else {
-					out += vformat("new %s g0x%x", new_interface_name, body[buf_idx]);
+					out += vformat("new %s g0x%x", new_interface_name, p_body_words[buf_idx]);
 				}
 			} break;
 
@@ -476,16 +476,16 @@ String WaylandEmbedder::stringify_message_body(ProxyDirection p_direction, const
 				// will allow us to catch weird behavior earlier, hopefully.
 				if (p_direction == ProxyDirection::COMPOSITOR) {
 					// From client. If not normalized (raw), is local, else global.
-					is_local = !normalized;
+					is_local = !p_normalized;
 				} else if (p_direction == ProxyDirection::CLIENT) {
 					// From compositor. If not normalized (raw), is global, else local.
-					is_local = normalized;
+					is_local = p_normalized;
 				}
 
 				if (is_local) {
-					out += vformat("l0x%x", body[buf_idx]);
+					out += vformat("l0x%x", p_body_words[buf_idx]);
 				} else {
-					out += vformat("g0x%x", body[buf_idx]);
+					out += vformat("g0x%x", p_body_words[buf_idx]);
 				}
 			} break;
 
@@ -623,106 +623,106 @@ Error WaylandEmbedder::Client::handle_wl_drm_bind(uint32_t p_id, WaylandDrmGloba
 	return OK;
 }
 
-Error WaylandEmbedder::Client::send_wl_display_delete_id(uint32_t wl_display, uint32_t id) {
-	return send_wayland_event(socket, wl_display, wl_display_interface, WL_DISPLAY_DELETE_ID, { wl_arg_uint(id) });
+Error WaylandEmbedder::Client::send_wl_display_delete_id(uint32_t p_wl_display, uint32_t p_id) {
+	return send_wayland_event(socket, p_wl_display, wl_display_interface, WL_DISPLAY_DELETE_ID, { wl_arg_uint(p_id) });
 }
 
-Error WaylandEmbedder::Client::send_wl_display_error(uint32_t wl_display, uint32_t object_id, uint32_t code, String &message) {
-	return send_wayland_event(socket, wl_display, wl_display_interface, WL_DISPLAY_ERROR, { wl_arg_object(object_id), wl_arg_uint(code), wl_arg_string(message) });
+Error WaylandEmbedder::Client::send_wl_display_error(uint32_t p_wl_display, uint32_t p_object_id, uint32_t p_code, String &p_message) {
+	return send_wayland_event(socket, p_wl_display, wl_display_interface, WL_DISPLAY_ERROR, { wl_arg_object(p_object_id), wl_arg_uint(p_code), wl_arg_string(p_message) });
 }
 
-Error WaylandEmbedder::Client::send_wl_registry_global(uint32_t wl_registry, uint32_t name, const char *interface, uint32_t version) {
-	return send_wayland_event(socket, wl_registry, wl_registry_interface, WL_REGISTRY_GLOBAL, { wl_arg_uint(name), wl_arg_string(interface), wl_arg_uint(version) });
+Error WaylandEmbedder::Client::send_wl_registry_global(uint32_t p_wl_registry, uint32_t p_name, const char *p_interface, uint32_t p_version) {
+	return send_wayland_event(socket, p_wl_registry, wl_registry_interface, WL_REGISTRY_GLOBAL, { wl_arg_uint(p_name), wl_arg_string(p_interface), wl_arg_uint(p_version) });
 }
 
-Error WaylandEmbedder::Client::send_wl_registry_global_remove(uint32_t wl_registry, uint32_t name) {
-	return send_wayland_event(socket, wl_registry, wl_registry_interface, WL_REGISTRY_GLOBAL_REMOVE, { wl_arg_uint(name) });
+Error WaylandEmbedder::Client::send_wl_registry_global_remove(uint32_t p_wl_registry, uint32_t p_name) {
+	return send_wayland_event(socket, p_wl_registry, wl_registry_interface, WL_REGISTRY_GLOBAL_REMOVE, { wl_arg_uint(p_name) });
 }
 
-Error WaylandEmbedder::Client::send_wl_keyboard_enter(uint32_t wl_keyboard, uint32_t serial, uint32_t surface, struct wl_array *keys) {
-	return send_wayland_event(socket, wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_ENTER, { wl_arg_uint(serial), wl_arg_object(surface), wl_arg_array(keys) });
+Error WaylandEmbedder::Client::send_wl_keyboard_enter(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_surface, struct wl_array *p_keys) {
+	return send_wayland_event(socket, p_wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_ENTER, { wl_arg_uint(p_serial), wl_arg_object(p_surface), wl_arg_array(p_keys) });
 }
 
-Error WaylandEmbedder::Client::send_wl_keyboard_leave(uint32_t wl_keyboard, uint32_t serial, uint32_t surface) {
-	return send_wayland_event(socket, wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_LEAVE, { wl_arg_uint(serial), wl_arg_object(surface) });
+Error WaylandEmbedder::Client::send_wl_keyboard_leave(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_surface) {
+	return send_wayland_event(socket, p_wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_LEAVE, { wl_arg_uint(p_serial), wl_arg_object(p_surface) });
 }
 
 // FIXME: If I format this "properly" (not that this matters as it's gonna be
 // autogenerated), clang-format blasts this initializer list into space with a
 // ton of indents. Just add a comma on the last element, you'll see.
-Error WaylandEmbedder::Client::send_wl_keyboard_modifiers(uint32_t wl_keyboard, uint32_t serial, uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked, uint32_t group) {
-	return send_wayland_event(socket, wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_MODIFIERS, { wl_arg_uint(serial), wl_arg_uint(mods_depressed), wl_arg_uint(mods_latched), wl_arg_uint(mods_locked), wl_arg_uint(group) });
+Error WaylandEmbedder::Client::send_wl_keyboard_modifiers(uint32_t p_wl_keyboard, uint32_t p_serial, uint32_t p_mods_depressed, uint32_t p_mods_latched, uint32_t p_mods_locked, uint32_t p_group) {
+	return send_wayland_event(socket, p_wl_keyboard, wl_keyboard_interface, WL_KEYBOARD_MODIFIERS, { wl_arg_uint(p_serial), wl_arg_uint(p_mods_depressed), wl_arg_uint(p_mods_latched), wl_arg_uint(p_mods_locked), wl_arg_uint(p_group) });
 }
 
-Error WaylandEmbedder::Client::send_wl_shm_format(uint32_t wl_shm, uint32_t format) {
-	return send_wayland_event(socket, wl_shm, wl_shm_interface, WL_SHM_FORMAT, { wl_arg_uint(format) });
+Error WaylandEmbedder::Client::send_wl_shm_format(uint32_t p_wl_shm, uint32_t p_format) {
+	return send_wayland_event(socket, p_wl_shm, wl_shm_interface, WL_SHM_FORMAT, { wl_arg_uint(p_format) });
 }
 
-Error WaylandEmbedder::Client::send_zwp_tablet_seat_v2_tablet_added(uint32_t zwp_tablet_seat_v2, uint32_t id) {
-	return send_wayland_event(socket, zwp_tablet_seat_v2, zwp_tablet_seat_v2_interface, ZWP_TABLET_SEAT_V2_TABLET_ADDED, { wl_arg_new_id(id) });
+Error WaylandEmbedder::Client::send_zwp_tablet_seat_v2_tablet_added(uint32_t p_zwp_tablet_seat_v2, uint32_t p_id) {
+	return send_wayland_event(socket, p_zwp_tablet_seat_v2, zwp_tablet_seat_v2_interface, ZWP_TABLET_SEAT_V2_TABLET_ADDED, { wl_arg_new_id(p_id) });
 }
 
-Error WaylandEmbedder::Client::send_zwp_tablet_seat_v2_tool_added(uint32_t zwp_tablet_seat_v2, uint32_t id) {
-	return send_wayland_event(socket, zwp_tablet_seat_v2, zwp_tablet_seat_v2_interface, ZWP_TABLET_SEAT_V2_TOOL_ADDED, { wl_arg_new_id(id) });
+Error WaylandEmbedder::Client::send_zwp_tablet_seat_v2_tool_added(uint32_t p_zwp_tablet_seat_v2, uint32_t p_id) {
+	return send_wayland_event(socket, p_zwp_tablet_seat_v2, zwp_tablet_seat_v2_interface, ZWP_TABLET_SEAT_V2_TOOL_ADDED, { wl_arg_new_id(p_id) });
 }
 
-Error WaylandEmbedder::Client::send_zwp_tablet_tool_v2_proximity_in(uint32_t zwp_tablet_tool_v2, uint32_t serial, uint32_t tablet, uint32_t surface) {
-	return send_wayland_event(socket, zwp_tablet_tool_v2, zwp_tablet_tool_v2_interface, ZWP_TABLET_TOOL_V2_PROXIMITY_IN, { wl_arg_uint(serial), wl_arg_object(tablet), wl_arg_object(surface) });
+Error WaylandEmbedder::Client::send_zwp_tablet_tool_v2_proximity_in(uint32_t p_zwp_tablet_tool_v2, uint32_t p_serial, uint32_t p_tablet, uint32_t p_surface) {
+	return send_wayland_event(socket, p_zwp_tablet_tool_v2, zwp_tablet_tool_v2_interface, ZWP_TABLET_TOOL_V2_PROXIMITY_IN, { wl_arg_uint(p_serial), wl_arg_object(p_tablet), wl_arg_object(p_surface) });
 }
 
-Error WaylandEmbedder::Client::send_xdg_surface_configure(uint32_t xdg_surface, uint32_t serial) {
-	return send_wayland_event(socket, xdg_surface, xdg_surface_interface, XDG_SURFACE_CONFIGURE, { wl_arg_uint(serial) });
+Error WaylandEmbedder::Client::send_xdg_surface_configure(uint32_t p_xdg_surface, uint32_t p_serial) {
+	return send_wayland_event(socket, p_xdg_surface, xdg_surface_interface, XDG_SURFACE_CONFIGURE, { wl_arg_uint(p_serial) });
 }
 
-Error WaylandEmbedder::Client::send_xdg_toplevel_configure(uint32_t xdg_toplevel, uint32_t width, uint32_t height, struct wl_array *states) {
-	return send_wayland_event(socket, xdg_toplevel, xdg_toplevel_interface, XDG_TOPLEVEL_CONFIGURE, { { wl_arg_uint(width), wl_arg_uint(height), wl_arg_array(states) } });
+Error WaylandEmbedder::Client::send_xdg_toplevel_configure(uint32_t p_xdg_toplevel, uint32_t p_width, uint32_t p_height, struct wl_array *p_states) {
+	return send_wayland_event(socket, p_xdg_toplevel, xdg_toplevel_interface, XDG_TOPLEVEL_CONFIGURE, { { wl_arg_uint(p_width), wl_arg_uint(p_height), wl_arg_array(p_states) } });
 }
 
-Error WaylandEmbedder::Client::send_xdg_toplevel_close(uint32_t xdg_toplevel) {
-	return send_wayland_event(socket, xdg_toplevel, xdg_toplevel_interface, XDG_TOPLEVEL_CLOSE, {});
+Error WaylandEmbedder::Client::send_xdg_toplevel_close(uint32_t p_xdg_toplevel) {
+	return send_wayland_event(socket, p_xdg_toplevel, xdg_toplevel_interface, XDG_TOPLEVEL_CLOSE, {});
 }
 
-Error WaylandEmbedder::Client::send_xdg_popup_configure(uint32_t xdg_popup, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
-	return send_wayland_event(socket, xdg_popup, xdg_popup_interface, XDG_POPUP_CONFIGURE, { wl_arg_uint(x), wl_arg_uint(y), wl_arg_uint(width), wl_arg_uint(height) });
+Error WaylandEmbedder::Client::send_xdg_popup_configure(uint32_t p_xdg_popup, uint32_t p_x, uint32_t p_y, uint32_t p_width, uint32_t p_height) {
+	return send_wayland_event(socket, p_xdg_popup, xdg_popup_interface, XDG_POPUP_CONFIGURE, { wl_arg_uint(p_x), wl_arg_uint(p_y), wl_arg_uint(p_width), wl_arg_uint(p_height) });
 }
 
-Error WaylandEmbedder::Client::send_wl_drm_device(uint32_t wl_drm, String &device) {
-	return send_wayland_event(socket, wl_drm, wl_drm_interface, WL_DRM_DEVICE, { wl_arg_string(device) });
+Error WaylandEmbedder::Client::send_wl_drm_device(uint32_t p_wl_drm, String &p_device) {
+	return send_wayland_event(socket, p_wl_drm, wl_drm_interface, WL_DRM_DEVICE, { wl_arg_string(p_device) });
 }
 
-Error WaylandEmbedder::Client::send_wl_drm_format(uint32_t wl_drm, uint32_t format) {
-	return send_wayland_event(socket, wl_drm, wl_drm_interface, WL_DRM_FORMAT, { wl_arg_uint(format) });
+Error WaylandEmbedder::Client::send_wl_drm_format(uint32_t p_wl_drm, uint32_t p_format) {
+	return send_wayland_event(socket, p_wl_drm, wl_drm_interface, WL_DRM_FORMAT, { wl_arg_uint(p_format) });
 }
 
-Error WaylandEmbedder::Client::send_wl_drm_authenticated(uint32_t wl_drm) {
-	return send_wayland_event(socket, wl_drm, wl_drm_interface, WL_DRM_AUTHENTICATED, {});
+Error WaylandEmbedder::Client::send_wl_drm_authenticated(uint32_t p_wl_drm) {
+	return send_wayland_event(socket, p_wl_drm, wl_drm_interface, WL_DRM_AUTHENTICATED, {});
 }
 
-Error WaylandEmbedder::Client::send_wl_drm_capabilities(uint32_t wl_drm, uint32_t capabilities) {
-	return send_wayland_event(socket, wl_drm, wl_drm_interface, WL_DRM_CAPABILITIES, { wl_arg_uint(capabilities) });
+Error WaylandEmbedder::Client::send_wl_drm_capabilities(uint32_t p_wl_drm, uint32_t p_capabilities) {
+	return send_wayland_event(socket, p_wl_drm, wl_drm_interface, WL_DRM_CAPABILITIES, { wl_arg_uint(p_capabilities) });
 }
 
 // NOTE: Had to add `p_` prefix to `pid` due to shadowing issues. We'll likely
 // have to generate static *functions* that accept a LocalObjectHandle instead
 // of doing a Client *method*.
-Error WaylandEmbedder::Client::send_godot_embedding_compositor_client(uint32_t godot_embedding_compositor, uint32_t client, uint32_t p_pid) {
-	return send_wayland_event(socket, godot_embedding_compositor, godot_embedding_compositor_interface, GODOT_EMBEDDING_COMPOSITOR_CLIENT, { wl_arg_uint(client), wl_arg_uint(p_pid) });
+Error WaylandEmbedder::Client::send_godot_embedding_compositor_client(uint32_t p_godot_embedding_compositor, uint32_t p_client, uint32_t p_pid) {
+	return send_wayland_event(socket, p_godot_embedding_compositor, godot_embedding_compositor_interface, GODOT_EMBEDDING_COMPOSITOR_CLIENT, { wl_arg_uint(p_client), wl_arg_uint(p_pid) });
 }
 
-Error WaylandEmbedder::Client::send_godot_embedded_client_disconnected(uint32_t godot_embedded_client) {
-	return send_wayland_event(socket, godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_DISCONNECTED, {});
+Error WaylandEmbedder::Client::send_godot_embedded_client_disconnected(uint32_t p_godot_embedded_client) {
+	return send_wayland_event(socket, p_godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_DISCONNECTED, {});
 }
 
-Error WaylandEmbedder::Client::send_godot_embedded_client_window_embedded(uint32_t godot_embedded_client) {
-	return send_wayland_event(socket, godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_EMBEDDED, {});
+Error WaylandEmbedder::Client::send_godot_embedded_client_window_embedded(uint32_t p_godot_embedded_client) {
+	return send_wayland_event(socket, p_godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_EMBEDDED, {});
 }
 
-Error WaylandEmbedder::Client::send_godot_embedded_client_window_focus_in(uint32_t godot_embedded_client) {
-	return send_wayland_event(socket, godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_FOCUS_IN, {});
+Error WaylandEmbedder::Client::send_godot_embedded_client_window_focus_in(uint32_t p_godot_embedded_client) {
+	return send_wayland_event(socket, p_godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_FOCUS_IN, {});
 }
 
-Error WaylandEmbedder::Client::send_godot_embedded_client_window_focus_out(uint32_t godot_embedded_client) {
-	return send_wayland_event(socket, godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_FOCUS_OUT, {});
+Error WaylandEmbedder::Client::send_godot_embedded_client_window_focus_out(uint32_t p_godot_embedded_client) {
+	return send_wayland_event(socket, p_godot_embedded_client, godot_embedded_client_interface, GODOT_EMBEDDED_CLIENT_WINDOW_FOCUS_OUT, {});
 }
 
 void WaylandEmbedder::cleanup_socket(int p_socket) {
@@ -900,12 +900,12 @@ void WaylandEmbedder::socket_error(int p_socket, uint32_t p_object_id, uint32_t 
 
 	ERR_PRINT(vformat("Socket %d %s error: %s", p_socket, err_name, p_message));
 
-	LocalVector<union wl_argument> args;
-	args.push_back(wl_arg_object(p_object_id));
-	args.push_back(wl_arg_uint(p_code));
-	args.push_back(wl_arg_string(vformat("[Godot Embedder] %s", p_message).utf8().get_data()));
+	LocalVector<union wl_argument> arguments;
+	arguments.push_back(wl_arg_object(p_object_id));
+	arguments.push_back(wl_arg_uint(p_code));
+	arguments.push_back(wl_arg_string(vformat("[Godot Embedder] %s", p_message).utf8().get_data()));
 
-	send_wayland_event(p_socket, DISPLAY_ID, wl_display_interface, WL_DISPLAY_ERROR, args);
+	send_wayland_event(p_socket, DISPLAY_ID, wl_display_interface, WL_DISPLAY_ERROR, arguments);
 
 	// So, here's the deal: from some extensive research I did, there are
 	// absolutely zero safeguards for ensuring that the error message ends to the
@@ -1205,13 +1205,13 @@ uint32_t WaylandEmbedder::wl_registry_bind(uint32_t p_registry_id, uint32_t p_na
 
 	registry_globals_names[id] = p_name;
 
-	LocalVector<union wl_argument> args;
-	args.push_back(wl_arg_uint(info.compositor_name));
-	args.push_back(wl_arg_string(info.interface->name));
-	args.push_back(wl_arg_int(p_version));
-	args.push_back(wl_arg_new_id(id));
+	LocalVector<union wl_argument> arguments;
+	arguments.push_back(wl_arg_uint(info.compositor_name));
+	arguments.push_back(wl_arg_string(info.interface->name));
+	arguments.push_back(wl_arg_int(p_version));
+	arguments.push_back(wl_arg_new_id(id));
 
-	Error err = send_wayland_method(compositor_socket, p_registry_id, wl_registry_interface, WL_REGISTRY_BIND, args);
+	Error err = send_wayland_method(compositor_socket, p_registry_id, wl_registry_interface, WL_REGISTRY_BIND, arguments);
 	ERR_FAIL_COND_V_MSG(err != OK, INVALID_ID, "Error while sending bind request.");
 
 	return id;
@@ -1335,7 +1335,7 @@ bool WaylandEmbedder::global_surface_is_window(uint32_t p_wl_surface_id) {
 	return (role_object && role_object->interface == &xdg_toplevel_interface);
 }
 
-bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_object, const struct wl_message *message, const struct msg_info *info, uint32_t *buf, uint32_t instance_id) {
+bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_object, const struct wl_message *p_message, const struct msg_info *info, uint32_t *r_message_buffer, uint32_t p_instance_id) {
 	// We allow client-less events.
 	CRASH_COND(client == nullptr && info->direction == ProxyDirection::COMPOSITOR);
 
@@ -1344,16 +1344,16 @@ bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_
 	bool valid = true;
 
 	// Let's strip the header.
-	uint32_t *body = buf + 2;
+	uint32_t *body = r_message_buffer + 2;
 
 	size_t arg_idx = 0;
 	size_t buf_idx = 0;
 	size_t last_str_buf_idx = -1;
 	uint32_t last_str_len = 0;
-	for (size_t i = 0; i < strlen(message->signature); ++i) {
+	for (size_t i = 0; i < strlen(p_message->signature); ++i) {
 		ERR_FAIL_COND_V(buf_idx > (info->size / sizeof *body), false);
 
-		char sym = message->signature[i];
+		char sym = p_message->signature[i];
 		if (sym >= '0' && sym <= '?') {
 			// We don't care about version notices and nullability symbols. We can skip
 			// those.
@@ -1382,7 +1382,7 @@ bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_
 			case 'n': {
 				uint32_t arg = body[buf_idx];
 
-				const struct wl_interface *new_interface = message->types[arg_idx];
+				const struct wl_interface *new_interface = p_message->types[arg_idx];
 				uint32_t new_version = p_object->version;
 
 				if (!new_interface && last_str_len != 0) {
@@ -1448,7 +1448,7 @@ bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_
 						valid = false;
 						break;
 					}
-					body[buf_idx] = instance_id != INVALID_ID ? instance_id : client->get_local_id(obj_id);
+					body[buf_idx] = p_instance_id != INVALID_ID ? p_instance_id : client->get_local_id(obj_id);
 				} else if (info->direction == ProxyDirection::COMPOSITOR) {
 					if (!client->global_ids.has(obj_id)) {
 						DEBUG_LOG_WAYLAND_EMBED_VERBOSE(vformat("Object argument l0x%x not found, marking packet as invalid.", obj_id));
@@ -1467,7 +1467,7 @@ bool WaylandEmbedder::handle_generic_msg(Client *client, const WaylandObject *p_
 	return valid;
 }
 
-WaylandEmbedder::MessageStatus WaylandEmbedder::handle_request(LocalObjectHandle p_object, uint32_t p_opcode, const uint32_t *msg_data, size_t msg_len) {
+WaylandEmbedder::MessageStatus WaylandEmbedder::handle_request(LocalObjectHandle p_object, uint32_t p_opcode, const uint32_t *p_message_words, size_t p_message_bytes) {
 	ERR_FAIL_COND_V(!p_object.is_valid(), MessageStatus::HANDLED);
 
 	WaylandObject *object = p_object.get();
@@ -1485,8 +1485,8 @@ WaylandEmbedder::MessageStatus WaylandEmbedder::handle_request(LocalObjectHandle
 	ERR_FAIL_COND_V((int)p_opcode >= interface->method_count, MessageStatus::ERROR);
 	const struct wl_message message = interface->methods[p_opcode];
 
-	const uint32_t *body = msg_data + 2;
-	size_t body_len = msg_len - (WL_WORD_SIZE * 2);
+	const uint32_t *body = p_message_words + 2;
+	size_t body_len = p_message_bytes - (WL_WORD_SIZE * 2);
 
 	DEBUG_LOG_WAYLAND_EMBED(vformat("Client #%d -> %s l0x%x g0x%x", client->socket, stringify_message_body(ProxyDirection::COMPOSITOR, interface, &message, body, body_len), local_id, global_id));
 
@@ -1599,8 +1599,8 @@ WaylandEmbedder::MessageStatus WaylandEmbedder::handle_request(LocalObjectHandle
 				// instances are handled by us, we need to track and report the relevant
 				// data ourselves.
 				if (global_info.interface == &wl_drm_interface) {
-					Error err = client->handle_wl_drm_bind(new_local_id, (WaylandDrmGlobalData *)global_info.data);
-					if (err != OK) {
+					Error error = client->handle_wl_drm_bind(new_local_id, (WaylandDrmGlobalData *)global_info.data);
+					if (error != OK) {
 						return MessageStatus::ERROR;
 					}
 				} else if (global_info.interface == &wl_shm_interface) {
@@ -2150,12 +2150,12 @@ WaylandEmbedder::MessageStatus WaylandEmbedder::handle_request(LocalObjectHandle
 	return MessageStatus::UNHANDLED;
 }
 
-WaylandEmbedder::MessageStatus WaylandEmbedder::handle_event(uint32_t p_global_id, LocalObjectHandle p_local_handle, uint32_t p_opcode, const uint32_t *msg_data, size_t msg_len) {
+WaylandEmbedder::MessageStatus WaylandEmbedder::handle_event(uint32_t p_global_id, LocalObjectHandle p_local_handle, uint32_t p_opcode, const uint32_t *p_message_words, size_t p_message_bytes) {
 	WaylandObject *global_object = get_object(p_global_id);
 	ERR_FAIL_NULL_V_MSG(global_object, MessageStatus::ERROR, "Compositor messages must always have a global object.");
 
-	const uint32_t *body = msg_data + 2;
-	size_t body_len = msg_len - (WL_WORD_SIZE * 2);
+	const uint32_t *body = p_message_words + 2;
+	size_t body_len = p_message_bytes - (WL_WORD_SIZE * 2);
 
 	if (debug_print_enabled) {
 		ERR_FAIL_NULL_V(global_object->interface, MessageStatus::ERROR);
@@ -2319,10 +2319,10 @@ WaylandEmbedder::MessageStatus WaylandEmbedder::handle_event(uint32_t p_global_i
 					}
 
 					// Notify all clients.
-					LocalVector<wl_argument> args;
-					args.push_back(wl_arg_uint(new_global_name));
-					args.push_back(wl_arg_string(interface_name));
-					args.push_back(wl_arg_uint(global_info.version));
+					LocalVector<wl_argument> arguments;
+					arguments.push_back(wl_arg_uint(new_global_name));
+					arguments.push_back(wl_arg_string(interface_name));
+					arguments.push_back(wl_arg_uint(global_info.version));
 					for (KeyValue<int, Client> &pair : clients) {
 						Client &client = pair.value;
 						for (uint32_t local_registry_id : client.wl_registry_instances) {
@@ -2363,8 +2363,8 @@ WaylandEmbedder::MessageStatus WaylandEmbedder::handle_event(uint32_t p_global_i
 				}
 
 				// Notify all clients.
-				LocalVector<wl_argument> args;
-				args.push_back(wl_arg_uint(local_name));
+				LocalVector<wl_argument> arguments;
+				arguments.push_back(wl_arg_uint(local_name));
 				for (KeyValue<int, Client> &pair : clients) {
 					Client &client = pair.value;
 					for (uint32_t local_registry_id : client.wl_registry_instances) {
@@ -2774,7 +2774,7 @@ void WaylandEmbedder::shutdown() {
 	}
 }
 
-Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *info, uint32_t *buf, LocalVector<int> &r_sent_fds) {
+Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *info, uint32_t *r_message_buffer, LocalVector<int> &r_sent_fds) {
 	ERR_FAIL_NULL_V(info, ERR_BUG);
 	ERR_FAIL_NULL_V_MSG(info->direction == ProxyDirection::COMPOSITOR && client, ERR_BUG, "Wait, where did this message come from?");
 
@@ -2853,7 +2853,7 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 	}
 
 	if (info->direction == ProxyDirection::COMPOSITOR) {
-		MessageStatus request_status = handle_request(LocalObjectHandle(client, info->raw_id), info->opcode, buf, info->size);
+		MessageStatus request_status = handle_request(LocalObjectHandle(client, info->raw_id), info->opcode, r_message_buffer, info->size);
 		if (request_status == MessageStatus::ERROR) {
 			return ERR_BUG;
 		}
@@ -2864,13 +2864,13 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 		}
 
 		if (global_id != INVALID_ID) {
-			buf[0] = global_id;
+			r_message_buffer[0] = global_id;
 		}
 
 		DEBUG_LOG_WAYLAND_EMBED_VERBOSE("Falling back to generic handler.");
 
-		if (handle_generic_msg(client, object, message, info, buf)) {
-			send_raw_message(compositor_socket, { { buf, info->size } }, r_sent_fds);
+		if (handle_generic_msg(client, object, message, info, r_message_buffer)) {
+			send_raw_message(compositor_socket, { { r_message_buffer, info->size } }, r_sent_fds);
 		}
 	} else {
 		uint32_t global_name = 0;
@@ -2920,7 +2920,7 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 							continue;
 						}
 
-						MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, buf, info->size);
+						MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, r_message_buffer, info->size);
 
 						if (event_status == MessageStatus::ERROR) {
 							return ERR_BUG;
@@ -2938,10 +2938,10 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 
 						DEBUG_LOG_WAYLAND_EMBED_VERBOSE("Falling back to generic handler.");
 
-						buf[0] = instance_id;
+						r_message_buffer[0] = instance_id;
 
-						if (handle_generic_msg(&c, local_obj.get(), message, info, buf, instance_id)) {
-							send_raw_message(c.socket, { { buf, info->size } }, r_sent_fds);
+						if (handle_generic_msg(&c, local_obj.get(), message, info, r_message_buffer, instance_id)) {
+							send_raw_message(c.socket, { { r_message_buffer, info->size } }, r_sent_fds);
 						}
 
 						handled = true;
@@ -2959,7 +2959,7 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 
 					DEBUG_LOG_WAYLAND_EMBED_VERBOSE(vformat("Shared non-global l0x%x g0x%x", c.get_local_id(global_id), global_id));
 
-					MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, buf, info->size);
+					MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, r_message_buffer, info->size);
 					if (event_status == MessageStatus::ERROR) {
 						return ERR_BUG;
 					}
@@ -2976,8 +2976,8 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 
 					DEBUG_LOG_WAYLAND_EMBED_VERBOSE("Falling back to generic handler.");
 
-					if (handle_generic_msg(&c, local_obj.get(), message, info, buf)) {
-						send_raw_message(c.socket, { { buf, info->size } }, r_sent_fds);
+					if (handle_generic_msg(&c, local_obj.get(), message, info, r_message_buffer)) {
+						send_raw_message(c.socket, { { r_message_buffer, info->size } }, r_sent_fds);
 					}
 
 					handled = true;
@@ -2988,12 +2988,12 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 				// No client handled this, it's going to be handled as a client-less event.
 				// We do this only at the end to avoid handling certain events (e.g.
 				// deletion) twice.
-				handle_event(global_id, LocalObjectHandle(nullptr, INVALID_ID), info->opcode, buf, info->size);
+				handle_event(global_id, LocalObjectHandle(nullptr, INVALID_ID), info->opcode, r_message_buffer, info->size);
 			}
 		} else {
 			LocalObjectHandle local_obj = LocalObjectHandle(client, client ? client->get_local_id(global_id) : INVALID_ID);
 
-			MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, buf, info->size);
+			MessageStatus event_status = handle_event(global_id, local_obj, info->opcode, r_message_buffer, info->size);
 			if (event_status == MessageStatus::ERROR) {
 				return ERR_BUG;
 			}
@@ -3010,14 +3010,14 @@ Error WaylandEmbedder::handle_msg_info(Client *client, const struct msg_info *in
 				ERR_FAIL_COND_V(local_id == INVALID_ID, OK);
 
 				DEBUG_LOG_WAYLAND_EMBED_VERBOSE(vformat("%s::%s(%s) g0x%x -> l0x%x", interface->name, message->name, message->signature, global_id, local_id));
-				buf[0] = local_id;
+				r_message_buffer[0] = local_id;
 
-				if (handle_generic_msg(client, local_obj.get(), message, info, buf)) {
-					send_raw_message(client->socket, { { buf, info->size } }, r_sent_fds);
+				if (handle_generic_msg(client, local_obj.get(), message, info, r_message_buffer)) {
+					send_raw_message(client->socket, { { r_message_buffer, info->size } }, r_sent_fds);
 				}
 			} else {
 				WARN_PRINT_ONCE(vformat("[Wayland Embedder] Unexpected client-less event from %s#g0x%x. Object has probably leaked.", object->interface->name, global_id));
-				handle_generic_msg(nullptr, object, message, info, buf);
+				handle_generic_msg(nullptr, object, message, info, r_message_buffer);
 			}
 		}
 	}
@@ -3190,8 +3190,8 @@ void WaylandEmbedder::_thread_loop(void *p_data) {
 }
 
 // TODO: Detect missing subcompositor.
-Error WaylandEmbedder::init(bool debug) {
-	debug_print_enabled = debug;
+Error WaylandEmbedder::init(bool p_debug) {
+	debug_print_enabled = p_debug;
 
 	ancillary_buf.resize(EMBED_ANCILLARY_BUF_SIZE);
 

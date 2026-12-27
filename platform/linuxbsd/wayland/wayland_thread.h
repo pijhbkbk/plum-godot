@@ -749,178 +749,178 @@ private:
 	static void _poll_events_thread(void *p_data);
 
 	// Core Wayland event handlers.
-	static void _wl_registry_on_global(void *data, struct wl_registry *wl_registry, uint32_t name, const char *interface, uint32_t version);
-	static void _wl_registry_on_global_remove(void *data, struct wl_registry *wl_registry, uint32_t name);
+	static void _wl_registry_on_global(void *p_user_data, struct wl_registry *p_wl_registry, uint32_t p_name, const char *p_interface, uint32_t p_version);
+	static void _wl_registry_on_global_remove(void *p_user_data, struct wl_registry *p_wl_registry, uint32_t p_name);
 
-	static void _wl_surface_on_enter(void *data, struct wl_surface *wl_surface, struct wl_output *wl_output);
-	static void _wl_surface_on_leave(void *data, struct wl_surface *wl_surface, struct wl_output *wl_output);
-	static void _wl_surface_on_preferred_buffer_scale(void *data, struct wl_surface *wl_surface, int32_t factor);
-	static void _wl_surface_on_preferred_buffer_transform(void *data, struct wl_surface *wl_surface, uint32_t transform);
+	static void _wl_surface_on_enter(void *p_user_data, struct wl_surface *p_wl_surface, struct wl_output *p_wl_output);
+	static void _wl_surface_on_leave(void *p_user_data, struct wl_surface *p_wl_surface, struct wl_output *p_wl_output);
+	static void _wl_surface_on_preferred_buffer_scale(void *p_user_data, struct wl_surface *p_wl_surface, int32_t p_factor);
+	static void _wl_surface_on_preferred_buffer_transform(void *p_user_data, struct wl_surface *p_wl_surface, uint32_t p_transform);
 
-	static void _frame_wl_callback_on_done(void *data, struct wl_callback *wl_callback, uint32_t callback_data);
+	static void _frame_wl_callback_on_done(void *p_user_data, struct wl_callback *p_wl_callback, uint32_t p_callback_data);
 
-	static void _wl_output_on_geometry(void *data, struct wl_output *wl_output, int32_t x, int32_t y, int32_t physical_width, int32_t physical_height, int32_t subpixel, const char *make, const char *model, int32_t transform);
-	static void _wl_output_on_mode(void *data, struct wl_output *wl_output, uint32_t flags, int32_t width, int32_t height, int32_t refresh);
-	static void _wl_output_on_done(void *data, struct wl_output *wl_output);
-	static void _wl_output_on_scale(void *data, struct wl_output *wl_output, int32_t factor);
-	static void _wl_output_on_name(void *data, struct wl_output *wl_output, const char *name);
-	static void _wl_output_on_description(void *data, struct wl_output *wl_output, const char *description);
+	static void _wl_output_on_geometry(void *p_user_data, struct wl_output *p_wl_output, int32_t p_x, int32_t p_y, int32_t p_physical_width, int32_t p_physical_height, int32_t p_subpixel, const char *p_make, const char *p_model, int32_t p_transform);
+	static void _wl_output_on_mode(void *p_user_data, struct wl_output *p_wl_output, uint32_t p_flags, int32_t p_width, int32_t p_height, int32_t p_refresh_millihz);
+	static void _wl_output_on_done(void *p_user_data, struct wl_output *p_wl_output);
+	static void _wl_output_on_scale(void *p_user_data, struct wl_output *p_wl_output, int32_t p_factor);
+	static void _wl_output_on_name(void *p_user_data, struct wl_output *p_wl_output, const char *p_name);
+	static void _wl_output_on_description(void *p_user_data, struct wl_output *p_wl_output, const char *p_description);
 
-	static void _wl_seat_on_capabilities(void *data, struct wl_seat *wl_seat, uint32_t capabilities);
-	static void _wl_seat_on_name(void *data, struct wl_seat *wl_seat, const char *name);
+	static void _wl_seat_on_capabilities(void *p_user_data, struct wl_seat *p_wl_seat, uint32_t p_capabilities);
+	static void _wl_seat_on_name(void *p_user_data, struct wl_seat *p_wl_seat, const char *p_name);
 
-	static void _cursor_frame_callback_on_done(void *data, struct wl_callback *wl_callback, uint32_t time_ms);
+	static void _cursor_frame_callback_on_done(void *p_user_data, struct wl_callback *p_wl_callback, uint32_t p_time_msec);
 
-	static void _wl_pointer_on_enter(void *data, struct wl_pointer *wl_pointer, uint32_t serial, struct wl_surface *surface, wl_fixed_t surface_x, wl_fixed_t surface_y);
-	static void _wl_pointer_on_leave(void *data, struct wl_pointer *wl_pointer, uint32_t serial, struct wl_surface *surface);
-	static void _wl_pointer_on_motion(void *data, struct wl_pointer *wl_pointer, uint32_t time, wl_fixed_t surface_x, wl_fixed_t surface_y);
-	static void _wl_pointer_on_button(void *data, struct wl_pointer *wl_pointer, uint32_t serial, uint32_t time, uint32_t button, uint32_t state);
-	static void _wl_pointer_on_axis(void *data, struct wl_pointer *wl_pointer, uint32_t time, uint32_t axis, wl_fixed_t value);
-	static void _wl_pointer_on_frame(void *data, struct wl_pointer *wl_pointer);
-	static void _wl_pointer_on_axis_source(void *data, struct wl_pointer *wl_pointer, uint32_t axis_source);
-	static void _wl_pointer_on_axis_stop(void *data, struct wl_pointer *wl_pointer, uint32_t time, uint32_t axis);
-	static void _wl_pointer_on_axis_discrete(void *data, struct wl_pointer *wl_pointer, uint32_t axis, int32_t discrete);
-	static void _wl_pointer_on_axis_value120(void *data, struct wl_pointer *wl_pointer, uint32_t axis, int32_t value120);
-	static void _wl_pointer_on_axis_relative_direction(void *data, struct wl_pointer *wl_pointer, uint32_t axis, uint32_t direction);
+	static void _wl_pointer_on_enter(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_serial, struct wl_surface *p_surface, wl_fixed_t p_surface_x, wl_fixed_t p_surface_y);
+	static void _wl_pointer_on_leave(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_serial, struct wl_surface *p_surface);
+	static void _wl_pointer_on_motion(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_time_msec, wl_fixed_t p_surface_x, wl_fixed_t p_surface_y);
+	static void _wl_pointer_on_button(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_serial, uint32_t p_time_msec, uint32_t p_button, uint32_t p_state);
+	static void _wl_pointer_on_axis(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_time_msec, uint32_t p_axis, wl_fixed_t p_value);
+	static void _wl_pointer_on_frame(void *p_user_data, struct wl_pointer *p_wl_pointer);
+	static void _wl_pointer_on_axis_source(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_axis_source);
+	static void _wl_pointer_on_axis_stop(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_time_msec, uint32_t p_axis);
+	static void _wl_pointer_on_axis_discrete(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_axis, int32_t p_discrete);
+	static void _wl_pointer_on_axis_value120(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_axis, int32_t p_value120);
+	static void _wl_pointer_on_axis_relative_direction(void *p_user_data, struct wl_pointer *p_wl_pointer, uint32_t p_axis, uint32_t p_direction);
 
-	static void _wl_keyboard_on_keymap(void *data, struct wl_keyboard *wl_keyboard, uint32_t format, int32_t fd, uint32_t size);
-	static void _wl_keyboard_on_enter(void *data, struct wl_keyboard *wl_keyboard, uint32_t serial, struct wl_surface *surface, struct wl_array *keys);
-	static void _wl_keyboard_on_leave(void *data, struct wl_keyboard *wl_keyboard, uint32_t serial, struct wl_surface *surface);
-	static void _wl_keyboard_on_key(void *data, struct wl_keyboard *wl_keyboard, uint32_t serial, uint32_t time, uint32_t key, uint32_t state);
-	static void _wl_keyboard_on_modifiers(void *data, struct wl_keyboard *wl_keyboard, uint32_t serial, uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked, uint32_t group);
-	static void _wl_keyboard_on_repeat_info(void *data, struct wl_keyboard *wl_keyboard, int32_t rate, int32_t delay);
+	static void _wl_keyboard_on_keymap(void *p_user_data, struct wl_keyboard *p_wl_keyboard, uint32_t format, int32_t p_file_descriptor, uint32_t p_size_bytes);
+	static void _wl_keyboard_on_enter(void *p_user_data, struct wl_keyboard *p_wl_keyboard, uint32_t p_serial, struct wl_surface *p_surface, struct wl_array *p_keys);
+	static void _wl_keyboard_on_leave(void *p_user_data, struct wl_keyboard *p_wl_keyboard, uint32_t p_serial, struct wl_surface *p_surface);
+	static void _wl_keyboard_on_key(void *p_user_data, struct wl_keyboard *p_wl_keyboard, uint32_t p_serial, uint32_t p_time_msec, uint32_t p_key, uint32_t p_state);
+	static void _wl_keyboard_on_modifiers(void *p_user_data, struct wl_keyboard *p_wl_keyboard, uint32_t p_serial, uint32_t p_mods_depressed, uint32_t p_mods_latched, uint32_t p_mods_locked, uint32_t p_group);
+	static void _wl_keyboard_on_repeat_info(void *p_user_data, struct wl_keyboard *p_wl_keyboard, int32_t p_repeat_rate_hz, int32_t p_delay_msec);
 
-	static void _wl_touch_on_down(void *data, struct wl_touch *wl_touch, uint32_t serial, uint32_t time, struct wl_surface *surface, int32_t id, wl_fixed_t x, wl_fixed_t y);
-	static void _wl_touch_on_up(void *data, struct wl_touch *wl_touch, uint32_t serial, uint32_t time, int32_t id);
-	static void _wl_touch_on_motion(void *data, struct wl_touch *wl_touch, uint32_t time, int32_t id, wl_fixed_t x, wl_fixed_t y);
-	static void _wl_touch_on_frame(void *data, struct wl_touch *wl_touch);
-	static void _wl_touch_on_cancel(void *data, struct wl_touch *wl_touch);
-	static void _wl_touch_on_shape(void *data, struct wl_touch *wl_touch, int32_t id, wl_fixed_t major, wl_fixed_t minor);
-	static void _wl_touch_on_orientation(void *data, struct wl_touch *wl_touch, int32_t id, wl_fixed_t orientation);
+	static void _wl_touch_on_down(void *p_user_data, struct wl_touch *p_wl_touch, uint32_t p_serial, uint32_t p_time_msec, struct wl_surface *p_surface, int32_t p_touch_id, wl_fixed_t p_x, wl_fixed_t p_y);
+	static void _wl_touch_on_up(void *p_user_data, struct wl_touch *p_wl_touch, uint32_t p_serial, uint32_t p_time_msec, int32_t p_touch_id);
+	static void _wl_touch_on_motion(void *p_user_data, struct wl_touch *p_wl_touch, uint32_t p_time_msec, int32_t p_touch_id, wl_fixed_t p_x, wl_fixed_t p_y);
+	static void _wl_touch_on_frame(void *p_user_data, struct wl_touch *p_wl_touch);
+	static void _wl_touch_on_cancel(void *p_user_data, struct wl_touch *p_wl_touch);
+	static void _wl_touch_on_shape(void *p_user_data, struct wl_touch *p_wl_touch, int32_t p_touch_id, wl_fixed_t p_major, wl_fixed_t p_minor);
+	static void _wl_touch_on_orientation(void *p_user_data, struct wl_touch *p_wl_touch, int32_t p_touch_id, wl_fixed_t p_orientation);
 
-	static void _wl_data_device_on_data_offer(void *data, struct wl_data_device *wl_data_device, struct wl_data_offer *id);
-	static void _wl_data_device_on_enter(void *data, struct wl_data_device *wl_data_device, uint32_t serial, struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y, struct wl_data_offer *id);
-	static void _wl_data_device_on_leave(void *data, struct wl_data_device *wl_data_device);
-	static void _wl_data_device_on_motion(void *data, struct wl_data_device *wl_data_device, uint32_t time, wl_fixed_t x, wl_fixed_t y);
-	static void _wl_data_device_on_drop(void *data, struct wl_data_device *wl_data_device);
-	static void _wl_data_device_on_selection(void *data, struct wl_data_device *wl_data_device, struct wl_data_offer *id);
+	static void _wl_data_device_on_data_offer(void *p_user_data, struct wl_data_device *p_wl_data_device, struct wl_data_offer *p_offer);
+	static void _wl_data_device_on_enter(void *p_user_data, struct wl_data_device *p_wl_data_device, uint32_t p_serial, struct wl_surface *p_surface, wl_fixed_t p_x, wl_fixed_t p_y, struct wl_data_offer *p_offer);
+	static void _wl_data_device_on_leave(void *p_user_data, struct wl_data_device *p_wl_data_device);
+	static void _wl_data_device_on_motion(void *p_user_data, struct wl_data_device *p_wl_data_device, uint32_t p_time_msec, wl_fixed_t p_x, wl_fixed_t p_y);
+	static void _wl_data_device_on_drop(void *p_user_data, struct wl_data_device *p_wl_data_device);
+	static void _wl_data_device_on_selection(void *p_user_data, struct wl_data_device *p_wl_data_device, struct wl_data_offer *p_offer);
 
-	static void _wl_data_offer_on_offer(void *data, struct wl_data_offer *wl_data_offer, const char *mime_type);
-	static void _wl_data_offer_on_source_actions(void *data, struct wl_data_offer *wl_data_offer, uint32_t source_actions);
-	static void _wl_data_offer_on_action(void *data, struct wl_data_offer *wl_data_offer, uint32_t dnd_action);
+	static void _wl_data_offer_on_offer(void *p_user_data, struct wl_data_offer *p_wl_data_offer, const char *p_mime_type);
+	static void _wl_data_offer_on_source_actions(void *p_user_data, struct wl_data_offer *p_wl_data_offer, uint32_t p_source_actions);
+	static void _wl_data_offer_on_action(void *p_user_data, struct wl_data_offer *p_wl_data_offer, uint32_t p_dnd_action);
 
-	static void _wl_data_source_on_target(void *data, struct wl_data_source *wl_data_source, const char *mime_type);
-	static void _wl_data_source_on_send(void *data, struct wl_data_source *wl_data_source, const char *mime_type, int32_t fd);
-	static void _wl_data_source_on_cancelled(void *data, struct wl_data_source *wl_data_source);
-	static void _wl_data_source_on_dnd_drop_performed(void *data, struct wl_data_source *wl_data_source);
-	static void _wl_data_source_on_dnd_finished(void *data, struct wl_data_source *wl_data_source);
-	static void _wl_data_source_on_action(void *data, struct wl_data_source *wl_data_source, uint32_t dnd_action);
+	static void _wl_data_source_on_target(void *p_user_data, struct wl_data_source *p_wl_data_source, const char *p_mime_type);
+	static void _wl_data_source_on_send(void *p_user_data, struct wl_data_source *p_wl_data_source, const char *p_mime_type, int32_t p_file_descriptor);
+	static void _wl_data_source_on_cancelled(void *p_user_data, struct wl_data_source *p_wl_data_source);
+	static void _wl_data_source_on_dnd_drop_performed(void *p_user_data, struct wl_data_source *p_wl_data_source);
+	static void _wl_data_source_on_dnd_finished(void *p_user_data, struct wl_data_source *p_wl_data_source);
+	static void _wl_data_source_on_action(void *p_user_data, struct wl_data_source *p_wl_data_source, uint32_t p_dnd_action);
 
 	// xdg-shell event handlers.
-	static void _xdg_wm_base_on_ping(void *data, struct xdg_wm_base *xdg_wm_base, uint32_t serial);
+	static void _xdg_wm_base_on_ping(void *p_user_data, struct xdg_wm_base *p_xdg_wm_base, uint32_t p_serial);
 
-	static void _xdg_surface_on_configure(void *data, struct xdg_surface *xdg_surface, uint32_t serial);
+	static void _xdg_surface_on_configure(void *p_user_data, struct xdg_surface *p_xdg_surface, uint32_t p_serial);
 
-	static void _xdg_toplevel_on_configure(void *data, struct xdg_toplevel *xdg_toplevel, int32_t width, int32_t height, struct wl_array *states);
-	static void _xdg_toplevel_on_close(void *data, struct xdg_toplevel *xdg_toplevel);
-	static void _xdg_toplevel_on_configure_bounds(void *data, struct xdg_toplevel *xdg_toplevel, int32_t width, int32_t height);
-	static void _xdg_toplevel_on_wm_capabilities(void *data, struct xdg_toplevel *xdg_toplevel, struct wl_array *capabilities);
+	static void _xdg_toplevel_on_configure(void *p_user_data, struct xdg_toplevel *p_xdg_toplevel, int32_t p_width, int32_t p_height, struct wl_array *p_states);
+	static void _xdg_toplevel_on_close(void *p_user_data, struct xdg_toplevel *p_xdg_toplevel);
+	static void _xdg_toplevel_on_configure_bounds(void *p_user_data, struct xdg_toplevel *p_xdg_toplevel, int32_t p_width, int32_t p_height);
+	static void _xdg_toplevel_on_wm_capabilities(void *p_user_data, struct xdg_toplevel *p_xdg_toplevel, struct wl_array *p_capabilities);
 
-	static void _xdg_popup_on_configure(void *data, struct xdg_popup *xdg_popup, int32_t x, int32_t y, int32_t width, int32_t height);
-	static void _xdg_popup_on_popup_done(void *data, struct xdg_popup *xdg_popup);
-	static void _xdg_popup_on_repositioned(void *data, struct xdg_popup *xdg_popup, uint32_t token);
+	static void _xdg_popup_on_configure(void *p_user_data, struct xdg_popup *p_xdg_popup, int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height);
+	static void _xdg_popup_on_popup_done(void *p_user_data, struct xdg_popup *p_xdg_popup);
+	static void _xdg_popup_on_repositioned(void *p_user_data, struct xdg_popup *p_xdg_popup, uint32_t p_token);
 
 	// wayland-protocols event handlers.
-	static void _zwp_locked_pointer_v1_on_locked(void *data, struct zwp_locked_pointer_v1 *zwp_locked_pointer_v1);
-	static void _zwp_locked_pointer_v1_on_unlocked(void *data, struct zwp_locked_pointer_v1 *zwp_locked_pointer_v1);
+	static void _zwp_locked_pointer_v1_on_locked(void *p_user_data, struct zwp_locked_pointer_v1 *p_zwp_locked_pointer_v1);
+	static void _zwp_locked_pointer_v1_on_unlocked(void *p_user_data, struct zwp_locked_pointer_v1 *p_zwp_locked_pointer_v1);
 
-	static void _wp_color_manager_on_supported_intent(void *data, struct wp_color_manager_v1 *wp_color_manager_v1, uint32_t render_intent);
-	static void _wp_color_manager_on_supported_feature(void *data, struct wp_color_manager_v1 *wp_color_manager_v1, uint32_t feature);
-	static void _wp_color_manager_on_supported_tf_named(void *data, struct wp_color_manager_v1 *wp_color_manager_v1, uint32_t tf);
-	static void _wp_color_manager_on_supported_primaries_named(void *data, struct wp_color_manager_v1 *wp_color_manager_v1, uint32_t primaries);
-	static void _wp_color_manager_on_done(void *data, struct wp_color_manager_v1 *wp_color_manager_v1);
+	static void _wp_color_manager_on_supported_intent(void *p_user_data, struct wp_color_manager_v1 *p_wp_color_manager_v1, uint32_t p_render_intent);
+	static void _wp_color_manager_on_supported_feature(void *p_user_data, struct wp_color_manager_v1 *p_wp_color_manager_v1, uint32_t p_feature);
+	static void _wp_color_manager_on_supported_tf_named(void *p_user_data, struct wp_color_manager_v1 *p_wp_color_manager_v1, uint32_t p_transfer_function);
+	static void _wp_color_manager_on_supported_primaries_named(void *p_user_data, struct wp_color_manager_v1 *p_wp_color_manager_v1, uint32_t p_primaries);
+	static void _wp_color_manager_on_done(void *p_user_data, struct wp_color_manager_v1 *p_wp_color_manager_v1);
 
-	static void _wp_color_management_surface_feedback_on_preferred_changed(void *data, struct wp_color_management_surface_feedback_v1 *wp_color_management_surface_feedback_v1, uint32_t identity);
-	static void _wp_color_management_surface_feedback_on_preferred_changed2(void *data, struct wp_color_management_surface_feedback_v1 *wp_color_management_surface_feedback_v1, uint32_t identity_high, uint32_t identity_low);
+	static void _wp_color_management_surface_feedback_on_preferred_changed(void *p_user_data, struct wp_color_management_surface_feedback_v1 *p_wp_color_management_surface_feedback_v1, uint32_t p_identity);
+	static void _wp_color_management_surface_feedback_on_preferred_changed2(void *p_user_data, struct wp_color_management_surface_feedback_v1 *p_wp_color_management_surface_feedback_v1, uint32_t p_identity_high, uint32_t p_identity_low);
 
-	static void _wp_image_description_on_failed(void *data, struct wp_image_description_v1 *wp_image_description_v1, uint32_t cause, const char *msg);
-	static void _wp_image_description_on_ready(void *data, struct wp_image_description_v1 *wp_image_description_v1, uint32_t identity);
-	static void _wp_image_description_on_ready2(void *data, struct wp_image_description_v1 *wp_image_description_v1, uint32_t identity_high, uint32_t indentity_low);
+	static void _wp_image_description_on_failed(void *p_user_data, struct wp_image_description_v1 *p_image_descriptor, uint32_t p_cause, const char *p_message);
+	static void _wp_image_description_on_ready(void *p_user_data, struct wp_image_description_v1 *p_image_descriptor, uint32_t p_identity);
+	static void _wp_image_description_on_ready2(void *p_user_data, struct wp_image_description_v1 *p_image_descriptor, uint32_t p_identity_high, uint32_t p_identity_low);
 
-	static void _wp_image_description_info_on_done(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1);
-	static void _wp_image_description_info_on_icc_file(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, int32_t icc, uint32_t icc_size);
-	static void _wp_image_description_info_on_primaries(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, int32_t r_x, int32_t r_y, int32_t g_x, int32_t g_y, int32_t b_x, int32_t b_y, int32_t w_x, int32_t w_y);
-	static void _wp_image_description_info_on_primaries_named(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t primaries);
-	static void _wp_image_description_info_on_tf_power(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t eexp);
-	static void _wp_image_description_info_on_tf_named(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t tf);
-	static void _wp_image_description_info_on_luminances(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t min_lum, uint32_t max_lum, uint32_t reference_lum);
-	static void _wp_image_description_info_on_target_primaries(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, int32_t r_x, int32_t r_y, int32_t g_x, int32_t g_y, int32_t b_x, int32_t b_y, int32_t w_x, int32_t w_y);
-	static void _wp_image_description_info_on_target_luminance(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t min_lum, uint32_t max_lum);
-	static void _wp_image_description_info_on_target_max_cll(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t max_cll);
-	static void _wp_image_description_info_on_target_max_fall(void *data, struct wp_image_description_info_v1 *wp_image_description_info_v1, uint32_t max_fall);
+	static void _wp_image_description_info_on_done(void *data, struct wp_image_description_info_v1 *p_image_info);
+	static void _wp_image_description_info_on_icc_file(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, int32_t p_icc, uint32_t p_icc_size);
+	static void _wp_image_description_info_on_primaries(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, int32_t p_red_x, int32_t p_red_y, int32_t p_green_x, int32_t p_green_y, int32_t p_blue_x, int32_t p_blue_y, int32_t p_white_x, int32_t p_white_y);
+	static void _wp_image_description_info_on_primaries_named(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_primaries);
+	static void _wp_image_description_info_on_tf_power(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_exponent);
+	static void _wp_image_description_info_on_tf_named(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_transfer_function);
+	static void _wp_image_description_info_on_luminances(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_min_luminance, uint32_t p_max_luminance, uint32_t p_reference_luminance);
+	static void _wp_image_description_info_on_target_primaries(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, int32_t p_red_x, int32_t p_red_y, int32_t p_green_x, int32_t p_green_y, int32_t p_blue_x, int32_t p_blue_y, int32_t p_white_x, int32_t p_white_y);
+	static void _wp_image_description_info_on_target_luminance(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_min_luminance, uint32_t p_max_luminance);
+	static void _wp_image_description_info_on_target_max_cll(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_max_cll);
+	static void _wp_image_description_info_on_target_max_fall(void *p_user_data, struct wp_image_description_info_v1 *p_image_info, uint32_t p_max_fall);
 
-	static void _wp_fractional_scale_on_preferred_scale(void *data, struct wp_fractional_scale_v1 *wp_fractional_scale_v1, uint32_t scale);
+	static void _wp_fractional_scale_on_preferred_scale(void *p_user_data, struct wp_fractional_scale_v1 *p_wp_fractional_scale_v1, uint32_t p_scale);
 
-	static void _wp_relative_pointer_on_relative_motion(void *data, struct zwp_relative_pointer_v1 *wp_relative_pointer_v1, uint32_t uptime_hi, uint32_t uptime_lo, wl_fixed_t dx, wl_fixed_t dy, wl_fixed_t dx_unaccel, wl_fixed_t dy_unaccel);
+	static void _wp_relative_pointer_on_relative_motion(void *p_user_data, struct zwp_relative_pointer_v1 *p_relative_pointer, uint32_t p_uptime_hi, uint32_t p_uptime_lo, wl_fixed_t p_dx, wl_fixed_t p_dy, wl_fixed_t p_dx_unaccel, wl_fixed_t p_dy_unaccel);
 
-	static void _wp_pointer_gesture_pinch_on_begin(void *data, struct zwp_pointer_gesture_pinch_v1 *wp_pointer_gesture_pinch_v1, uint32_t serial, uint32_t time, struct wl_surface *surface, uint32_t fingers);
-	static void _wp_pointer_gesture_pinch_on_update(void *data, struct zwp_pointer_gesture_pinch_v1 *wp_pointer_gesture_pinch_v1, uint32_t time, wl_fixed_t dx, wl_fixed_t dy, wl_fixed_t scale, wl_fixed_t rotation);
-	static void _wp_pointer_gesture_pinch_on_end(void *data, struct zwp_pointer_gesture_pinch_v1 *zp_pointer_gesture_pinch_v1, uint32_t serial, uint32_t time, int32_t cancelled);
+	static void _wp_pointer_gesture_pinch_on_begin(void *p_user_data, struct zwp_pointer_gesture_pinch_v1 *p_pinch_gesture, uint32_t p_serial, uint32_t p_time_msec, struct wl_surface *p_surface, uint32_t p_finger_count);
+	static void _wp_pointer_gesture_pinch_on_update(void *p_user_data, struct zwp_pointer_gesture_pinch_v1 *p_pinch_gesture, uint32_t p_time_msec, wl_fixed_t p_dx, wl_fixed_t p_dy, wl_fixed_t p_scale, wl_fixed_t p_rotation);
+	static void _wp_pointer_gesture_pinch_on_end(void *p_user_data, struct zwp_pointer_gesture_pinch_v1 *p_pinch_gesture, uint32_t p_serial, uint32_t p_time_msec, int32_t p_cancelled);
 
-	static void _wp_primary_selection_device_on_data_offer(void *data, struct zwp_primary_selection_device_v1 *wp_primary_selection_device_v1, struct zwp_primary_selection_offer_v1 *offer);
-	static void _wp_primary_selection_device_on_selection(void *data, struct zwp_primary_selection_device_v1 *wp_primary_selection_device_v1, struct zwp_primary_selection_offer_v1 *id);
+	static void _wp_primary_selection_device_on_data_offer(void *p_user_data, struct zwp_primary_selection_device_v1 *p_wp_primary_selection_device_v1, struct zwp_primary_selection_offer_v1 *p_offer);
+	static void _wp_primary_selection_device_on_selection(void *p_user_data, struct zwp_primary_selection_device_v1 *p_wp_primary_selection_device_v1, struct zwp_primary_selection_offer_v1 *p_offer);
 
-	static void _wp_primary_selection_offer_on_offer(void *data, struct zwp_primary_selection_offer_v1 *wp_primary_selection_offer_v1, const char *mime_type);
+	static void _wp_primary_selection_offer_on_offer(void *p_user_data, struct zwp_primary_selection_offer_v1 *p_wp_primary_selection_offer_v1, const char *p_mime_type);
 
-	static void _wp_primary_selection_source_on_send(void *data, struct zwp_primary_selection_source_v1 *wp_primary_selection_source_v1, const char *mime_type, int32_t fd);
-	static void _wp_primary_selection_source_on_cancelled(void *data, struct zwp_primary_selection_source_v1 *wp_primary_selection_source_v1);
+	static void _wp_primary_selection_source_on_send(void *p_user_data, struct zwp_primary_selection_source_v1 *p_wp_primary_selection_source_v1, const char *p_mime_type, int32_t p_file_descriptor);
+	static void _wp_primary_selection_source_on_cancelled(void *p_user_data, struct zwp_primary_selection_source_v1 *p_wp_primary_selection_source_v1);
 
-	static void _wp_tablet_seat_on_tablet_added(void *data, struct zwp_tablet_seat_v2 *wp_tablet_seat_v2, struct zwp_tablet_v2 *id);
-	static void _wp_tablet_seat_on_tool_added(void *data, struct zwp_tablet_seat_v2 *wp_tablet_seat_v2, struct zwp_tablet_tool_v2 *id);
-	static void _wp_tablet_seat_on_pad_added(void *data, struct zwp_tablet_seat_v2 *wp_tablet_seat_v2, struct zwp_tablet_pad_v2 *id);
+	static void _wp_tablet_seat_on_tablet_added(void *p_user_data, struct zwp_tablet_seat_v2 *p_wp_tablet_seat_v2, struct zwp_tablet_v2 *p_tablet);
+	static void _wp_tablet_seat_on_tool_added(void *p_user_data, struct zwp_tablet_seat_v2 *p_wp_tablet_seat_v2, struct zwp_tablet_tool_v2 *p_tool);
+	static void _wp_tablet_seat_on_pad_added(void *p_user_data, struct zwp_tablet_seat_v2 *p_wp_tablet_seat_v2, struct zwp_tablet_pad_v2 *p_pad);
 
-	static void _wp_tablet_tool_on_type(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t tool_type);
-	static void _wp_tablet_tool_on_hardware_serial(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t hardware_serial_hi, uint32_t hardware_serial_lo);
-	static void _wp_tablet_tool_on_hardware_id_wacom(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t hardware_id_hi, uint32_t hardware_id_lo);
-	static void _wp_tablet_tool_on_capability(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t capability);
-	static void _wp_tablet_tool_on_done(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2);
-	static void _wp_tablet_tool_on_removed(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2);
-	static void _wp_tablet_tool_on_proximity_in(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t serial, struct zwp_tablet_v2 *tablet, struct wl_surface *surface);
-	static void _wp_tablet_tool_on_proximity_out(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2);
-	static void _wp_tablet_tool_on_down(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t serial);
-	static void _wp_tablet_tool_on_up(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2);
-	static void _wp_tablet_tool_on_motion(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, wl_fixed_t x, wl_fixed_t y);
-	static void _wp_tablet_tool_on_pressure(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t pressure);
-	static void _wp_tablet_tool_on_distance(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t distance);
-	static void _wp_tablet_tool_on_tilt(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, wl_fixed_t tilt_x, wl_fixed_t tilt_y);
-	static void _wp_tablet_tool_on_rotation(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, wl_fixed_t degrees);
-	static void _wp_tablet_tool_on_slider(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, int32_t position);
-	static void _wp_tablet_tool_on_wheel(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, wl_fixed_t degrees, int32_t clicks);
-	static void _wp_tablet_tool_on_button(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t serial, uint32_t button, uint32_t state);
-	static void _wp_tablet_tool_on_frame(void *data, struct zwp_tablet_tool_v2 *wp_tablet_tool_v2, uint32_t time);
+	static void _wp_tablet_tool_on_type(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_tool_type);
+	static void _wp_tablet_tool_on_hardware_serial(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_hardware_serial_hi, uint32_t p_hardware_serial_lo);
+	static void _wp_tablet_tool_on_hardware_id_wacom(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_hardware_id_hi, uint32_t p_hardware_id_lo);
+	static void _wp_tablet_tool_on_capability(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_capability);
+	static void _wp_tablet_tool_on_done(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2);
+	static void _wp_tablet_tool_on_removed(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2);
+	static void _wp_tablet_tool_on_proximity_in(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_serial, struct zwp_tablet_v2 *p_tablet, struct wl_surface *p_surface);
+	static void _wp_tablet_tool_on_proximity_out(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2);
+	static void _wp_tablet_tool_on_down(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_serial);
+	static void _wp_tablet_tool_on_up(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2);
+	static void _wp_tablet_tool_on_motion(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, wl_fixed_t p_x, wl_fixed_t p_y);
+	static void _wp_tablet_tool_on_pressure(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_pressure);
+	static void _wp_tablet_tool_on_distance(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_distance);
+	static void _wp_tablet_tool_on_tilt(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, wl_fixed_t p_tilt_x, wl_fixed_t p_tilt_y);
+	static void _wp_tablet_tool_on_rotation(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, wl_fixed_t p_degrees);
+	static void _wp_tablet_tool_on_slider(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, int32_t p_position);
+	static void _wp_tablet_tool_on_wheel(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, wl_fixed_t p_degrees, int32_t p_clicks);
+	static void _wp_tablet_tool_on_button(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_serial, uint32_t p_button, uint32_t p_state);
+	static void _wp_tablet_tool_on_frame(void *p_user_data, struct zwp_tablet_tool_v2 *p_wp_tablet_tool_v2, uint32_t p_time_msec);
 
-	static void _wp_text_input_on_enter(void *data, struct zwp_text_input_v3 *wp_text_input_v3, struct wl_surface *surface);
-	static void _wp_text_input_on_leave(void *data, struct zwp_text_input_v3 *wp_text_input_v3, struct wl_surface *surface);
-	static void _wp_text_input_on_preedit_string(void *data, struct zwp_text_input_v3 *wp_text_input_v3, const char *text, int32_t cursor_begin, int32_t cursor_end);
-	static void _wp_text_input_on_commit_string(void *data, struct zwp_text_input_v3 *wp_text_input_v3, const char *text);
-	static void _wp_text_input_on_delete_surrounding_text(void *data, struct zwp_text_input_v3 *wp_text_input_v3, uint32_t before_length, uint32_t after_length);
-	static void _wp_text_input_on_done(void *data, struct zwp_text_input_v3 *wp_text_input_v3, uint32_t serial);
+	static void _wp_text_input_on_enter(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, struct wl_surface *p_surface);
+	static void _wp_text_input_on_leave(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, struct wl_surface *p_surface);
+	static void _wp_text_input_on_preedit_string(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, const char *p_text, int32_t p_cursor_begin, int32_t p_cursor_end);
+	static void _wp_text_input_on_commit_string(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, const char *p_text);
+	static void _wp_text_input_on_delete_surrounding_text(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, uint32_t p_before_length, uint32_t p_after_length);
+	static void _wp_text_input_on_done(void *p_user_data, struct zwp_text_input_v3 *p_wp_text_input_v3, uint32_t p_serial);
 
-	static void _xdg_toplevel_decoration_on_configure(void *data, struct zxdg_toplevel_decoration_v1 *xdg_toplevel_decoration, uint32_t mode);
+	static void _xdg_toplevel_decoration_on_configure(void *p_user_data, struct zxdg_toplevel_decoration_v1 *p_xdg_toplevel_decoration, uint32_t p_mode);
 
 	// NOTE: Deprecated.
-	static void _xdg_exported_v1_on_handle(void *data, zxdg_exported_v1 *exported, const char *handle);
+	static void _xdg_exported_v1_on_handle(void *p_user_data, zxdg_exported_v1 *p_exported, const char *p_handle);
 
-	static void _xdg_exported_v2_on_handle(void *data, zxdg_exported_v2 *exported, const char *handle);
+	static void _xdg_exported_v2_on_handle(void *p_user_data, zxdg_exported_v2 *p_exported, const char *p_handle);
 
-	static void _xdg_activation_token_on_done(void *data, struct xdg_activation_token_v1 *xdg_activation_token, const char *token);
+	static void _xdg_activation_token_on_done(void *p_user_data, struct xdg_activation_token_v1 *p_xdg_activation_token, const char *p_token);
 
-	static void _godot_embedding_compositor_on_client(void *data, struct godot_embedding_compositor *godot_embedding_compositor, struct godot_embedded_client *godot_embedded_client, int32_t pid);
+	static void _godot_embedding_compositor_on_client(void *p_user_data, struct godot_embedding_compositor *p_godot_embedding_compositor, struct godot_embedded_client *p_godot_embedded_client, int32_t p_process_id);
 
-	static void _godot_embedded_client_on_disconnected(void *data, struct godot_embedded_client *godot_embedded_client);
-	static void _godot_embedded_client_on_window_embedded(void *data, struct godot_embedded_client *godot_embedded_client);
-	static void _godot_embedded_client_on_window_focus_in(void *data, struct godot_embedded_client *godot_embedded_client);
-	static void _godot_embedded_client_on_window_focus_out(void *data, struct godot_embedded_client *godot_embedded_client);
+	static void _godot_embedded_client_on_disconnected(void *p_user_data, struct godot_embedded_client *p_godot_embedded_client);
+	static void _godot_embedded_client_on_window_embedded(void *p_user_data, struct godot_embedded_client *p_godot_embedded_client);
+	static void _godot_embedded_client_on_window_focus_in(void *p_user_data, struct godot_embedded_client *p_godot_embedded_client);
+	static void _godot_embedded_client_on_window_focus_out(void *p_user_data, struct godot_embedded_client *p_godot_embedded_client);
 
 	// Core Wayland event listeners.
 	static constexpr struct wl_registry_listener wl_registry_listener = {
@@ -1171,15 +1171,15 @@ private:
 
 #ifdef LIBDECOR_ENABLED
 	// libdecor event handlers.
-	static void libdecor_on_error(struct libdecor *context, enum libdecor_error error, const char *message);
+	static void libdecor_on_error(struct libdecor *p_context, enum libdecor_error p_error, const char *p_message);
 
-	static void libdecor_frame_on_configure(struct libdecor_frame *frame, struct libdecor_configuration *configuration, void *user_data);
+	static void libdecor_frame_on_configure(struct libdecor_frame *p_frame, struct libdecor_configuration *p_configuration, void *p_user_data);
 
-	static void libdecor_frame_on_close(struct libdecor_frame *frame, void *user_data);
+	static void libdecor_frame_on_close(struct libdecor_frame *p_frame, void *p_user_data);
 
-	static void libdecor_frame_on_commit(struct libdecor_frame *frame, void *user_data);
+	static void libdecor_frame_on_commit(struct libdecor_frame *p_frame, void *p_user_data);
 
-	static void libdecor_frame_on_dismiss_popup(struct libdecor_frame *frame, const char *seat_name, void *user_data);
+	static void libdecor_frame_on_dismiss_popup(struct libdecor_frame *p_frame, const char *p_seat_name, void *p_user_data);
 
 	// libdecor event listeners.
 	static constexpr struct libdecor_interface libdecor_interface = {
@@ -1214,14 +1214,14 @@ private:
 	};
 #endif // LIBDECOR_ENABLED
 
-	static Vector<uint8_t> _read_fd(int fd);
-	static int _allocate_shm_file(size_t size);
+	static Vector<uint8_t> _read_fd(int p_file_descriptor);
+	static int _allocate_shm_file(size_t p_size_bytes);
 
-	static Vector<uint8_t> _wl_data_offer_read(struct wl_display *wl_display, const char *p_mime, struct wl_data_offer *wl_data_offer);
-	static Vector<uint8_t> _wp_primary_selection_offer_read(struct wl_display *wl_display, const char *p_mime, struct zwp_primary_selection_offer_v1 *wp_primary_selection_offer);
+	static Vector<uint8_t> _wl_data_offer_read(struct wl_display *p_display, const char *p_mime, struct wl_data_offer *p_offer);
+	static Vector<uint8_t> _wp_primary_selection_offer_read(struct wl_display *p_display, const char *p_mime, struct zwp_primary_selection_offer_v1 *p_offer);
 
 	// Crashes if there's an error in the display and crashes if so.
-	static void _wl_display_check_error(struct wl_display *wl_display);
+	static void _wl_display_check_error(struct wl_display *p_wl_display);
 
 	static void _seat_state_set_current(WaylandThread::SeatState &p_ss);
 	static Ref<InputEventKey> _seat_state_get_key_event(SeatState *p_ss, xkb_keycode_t p_keycode, bool p_pressed);
@@ -1277,7 +1277,7 @@ public:
 
 	static Vector2i scale_vector2i(const Vector2i &p_vector, double p_amount);
 
-	void push_message(Ref<Message> message);
+	void push_message(Ref<Message> p_message);
 	bool has_message();
 	Ref<Message> pop_message();
 
@@ -1288,7 +1288,7 @@ public:
 
 	void window_create(DisplayServerEnums::WindowID p_window_id, const Size2i &p_size, DisplayServerEnums::WindowID p_parent_id = DisplayServerEnums::INVALID_WINDOW_ID);
 	void window_create_popup(DisplayServerEnums::WindowID p_window_id, DisplayServerEnums::WindowID p_parent_id, Rect2i p_rect);
-	void window_destroy(DisplayServerEnums::WindowID p_window_Id);
+	void window_destroy(DisplayServerEnums::WindowID p_window_id);
 
 	// Checks if a window exists for this ID (NOT if its data is valid). Useful to
 	// detect deleted windows.

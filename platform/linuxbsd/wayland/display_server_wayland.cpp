@@ -115,11 +115,11 @@ String DisplayServerWayland::_get_app_id_from_context(DisplayServerEnums::Contex
 void DisplayServerWayland::_send_window_event(DisplayServerEnums::WindowEvent p_event, DisplayServerEnums::WindowID p_window_id) {
 	ERR_FAIL_COND(!windows.has(p_window_id));
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
-	if (wd.window_event_callback.is_valid()) {
+	if (window_data.window_event_callback.is_valid()) {
 		Variant event = int(p_event);
-		wd.window_event_callback.call(event);
+		window_data.window_event_callback.call(event);
 	}
 }
 
@@ -226,28 +226,28 @@ void DisplayServerWayland::_delete_window(DisplayServerEnums::WindowID p_window_
 void DisplayServerWayland::_update_window_rect(const Rect2i &p_rect, DisplayServerEnums::WindowID p_window_id) {
 	ERR_FAIL_COND(!windows.has(p_window_id));
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
-	if (wd.rect == p_rect) {
+	if (window_data.rect == p_rect) {
 		return;
 	}
 
-	wd.rect = p_rect;
+	window_data.rect = p_rect;
 
 #ifdef RD_ENABLED
-	if (wd.visible && rendering_context) {
-		rendering_context->window_set_size(p_window_id, wd.rect.size.width, wd.rect.size.height);
+	if (window_data.visible && rendering_context) {
+		rendering_context->window_set_size(p_window_id, window_data.rect.size.width, window_data.rect.size.height);
 	}
 #endif
 
 #ifdef GLES3_ENABLED
-	if (wd.visible && egl_manager) {
-		wl_egl_window_resize(wd.wl_egl_window, wd.rect.size.width, wd.rect.size.height, 0, 0);
+	if (window_data.visible && egl_manager) {
+		wl_egl_window_resize(window_data.wl_egl_window, window_data.rect.size.width, window_data.rect.size.height, 0, 0);
 	}
 #endif
 
-	if (wd.rect_changed_callback.is_valid()) {
-		wd.rect_changed_callback.call(wd.rect);
+	if (window_data.rect_changed_callback.is_valid()) {
+		window_data.rect_changed_callback.call(window_data.rect);
 	}
 }
 
@@ -833,14 +833,14 @@ Vector<DisplayServerEnums::WindowID> DisplayServerWayland::get_window_list() con
 
 DisplayServerEnums::WindowID DisplayServerWayland::create_sub_window(DisplayServerEnums::WindowMode p_mode, DisplayServerEnums::VSyncMode p_vsync_mode, uint32_t p_flags, const Rect2i &p_rect, bool p_exclusive, DisplayServerEnums::WindowID p_transient_parent) {
 	DisplayServerEnums::WindowID id = ++window_id_counter;
-	WindowData &wd = windows[id];
+	WindowData &window_data = windows[id];
 
-	wd.id = id;
-	wd.mode = p_mode;
-	wd.flags = p_flags;
-	wd.vsync_mode = p_vsync_mode;
+	window_data.id = id;
+	window_data.mode = p_mode;
+	window_data.flags = p_flags;
+	window_data.vsync_mode = p_vsync_mode;
 
-	if (!AccessibilityServer::get_singleton()->window_create(wd.id, nullptr)) {
+	if (!AccessibilityServer::get_singleton()->window_create(window_data.id, nullptr)) {
 		if (OS::get_singleton()->is_stdout_verbose()) {
 			ERR_PRINT("Can't create an accessibility adapter for window, accessibility support disabled!");
 		}
@@ -848,10 +848,10 @@ DisplayServerEnums::WindowID DisplayServerWayland::create_sub_window(DisplayServ
 
 	// NOTE: Remember to clear its position if this window will be a toplevel. We
 	// can only know once we show it.
-	wd.rect = p_rect;
+	window_data.rect = p_rect;
 
-	wd.title = "Godot";
-	wd.parent_id = p_transient_parent;
+	window_data.title = "Godot";
+	window_data.parent_id = p_transient_parent;
 	return id;
 }
 
@@ -1080,12 +1080,12 @@ void DisplayServerWayland::window_set_title(const String &p_title, DisplayServer
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
-	wd.title = p_title;
+	window_data.title = p_title;
 
-	if (wd.created) {
-		wayland_thread.window_set_title(p_window_id, wd.title);
+	if (window_data.created) {
+		wayland_thread.window_set_title(p_window_id, window_data.title);
 	}
 }
 
@@ -1094,14 +1094,14 @@ void DisplayServerWayland::window_set_mouse_passthrough(const Vector<Vector2> &p
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
 
-	WindowData &wd = windows[p_window_id];
-	if (wd.mpass_region == p_region) {
+	WindowData &window_data = windows[p_window_id];
+	if (window_data.mpass_region == p_region) {
 		return;
 	}
 
-	wd.mpass_region = p_region;
+	window_data.mpass_region = p_region;
 
-	wayland_thread.window_set_input_region(p_window_id, window_get_flag(DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH), wd.mpass_region);
+	wayland_thread.window_set_input_region(p_window_id, window_get_flag(DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH), window_data.mpass_region);
 }
 
 void DisplayServerWayland::window_set_rect_changed_callback(const Callable &p_callable, DisplayServerEnums::WindowID p_window_id) {
@@ -1180,17 +1180,17 @@ void DisplayServerWayland::window_set_max_size(const Size2i p_size, DisplayServe
 	}
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 	// FIXME: Is `p_size.x < wd.min_size.x || p_size.y < wd.min_size.y` == `p_size < wd.min_size`?
-	if ((p_size != Size2i()) && ((p_size.x < wd.min_size.x) || (p_size.y < wd.min_size.y))) {
+	if ((p_size != Size2i()) && ((p_size.x < window_data.min_size.x) || (p_size.y < window_data.min_size.y))) {
 		ERR_PRINT("Maximum window size can't be smaller than minimum window size!");
 		return;
 	}
 
-	wd.max_size = p_size;
+	window_data.max_size = p_size;
 
-	if (wd.created) {
+	if (window_data.created) {
 		wayland_thread.window_set_max_size(p_window_id, p_size);
 	}
 }
@@ -1237,21 +1237,21 @@ void DisplayServerWayland::window_set_min_size(const Size2i p_size, DisplayServe
 	DEBUG_LOG_WAYLAND(vformat("window minsize set to %s", p_size));
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 	if (p_size.x < 0 || p_size.y < 0) {
 		ERR_FAIL_MSG("Minimum window size can't be negative!");
 	}
 
 	// FIXME: Is `p_size.x > wd.max_size.x || p_size.y > wd.max_size.y` == `p_size > wd.max_size`?
-	if ((p_size != Size2i()) && (wd.max_size != Size2i()) && ((p_size.x > wd.max_size.x) || (p_size.y > wd.max_size.y))) {
+	if ((p_size != Size2i()) && (window_data.max_size != Size2i()) && ((p_size.x > window_data.max_size.x) || (p_size.y > window_data.max_size.y))) {
 		ERR_PRINT("Minimum window size can't be larger than maximum window size!");
 		return;
 	}
 
-	wd.min_size = p_size;
+	window_data.min_size = p_size;
 
-	if (wd.created) {
+	if (window_data.created) {
 		wayland_thread.window_set_min_size(p_window_id, p_size);
 	}
 }
@@ -1267,20 +1267,20 @@ void DisplayServerWayland::window_set_size(const Size2i p_size, DisplayServerEnu
 	MutexLock mutex_lock(wayland_thread.mutex);
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
-	if (wd.rect.size == p_size) {
+	if (window_data.rect.size == p_size) {
 		return;
 	}
 
 	Size2i new_size = p_size;
 	new_size = p_size.maxi(1);
 
-	if (wd.created) {
+	if (window_data.created) {
 		new_size = wayland_thread.window_set_size(p_window_id, p_size);
 	}
 
-	_update_window_rect(Rect2i(wd.rect.position, new_size), p_window_id);
+	_update_window_rect(Rect2i(window_data.rect.position, new_size), p_window_id);
 }
 
 Size2i DisplayServerWayland::window_get_size(DisplayServerEnums::WindowID p_window_id) const {
@@ -1313,9 +1313,9 @@ void DisplayServerWayland::window_set_mode(DisplayServerEnums::WindowMode p_mode
 	MutexLock mutex_lock(wayland_thread.mutex);
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
-	if (!wd.created) {
+	if (!window_data.created) {
 		return;
 	}
 
@@ -1333,9 +1333,9 @@ DisplayServerEnums::WindowMode DisplayServerWayland::window_get_mode(DisplayServ
 	MutexLock mutex_lock(wayland_thread.mutex);
 
 	ERR_FAIL_COND_V(!windows.has(p_window_id), DisplayServerEnums::WINDOW_MODE_WINDOWED);
-	const WindowData &wd = windows[p_window_id];
+	const WindowData &window_data = windows[p_window_id];
 
-	if (!wd.created) {
+	if (!window_data.created) {
 		return DisplayServerEnums::WINDOW_MODE_WINDOWED;
 	}
 
@@ -1478,15 +1478,15 @@ String DisplayServerWayland::ime_get_text() const {
 void DisplayServerWayland::window_set_vsync_mode(DisplayServerEnums::VSyncMode p_vsync_mode, DisplayServerEnums::WindowID p_window_id) {
 	MutexLock mutex_lock(wayland_thread.mutex);
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 #ifdef RD_ENABLED
 	if (rendering_context) {
 		rendering_context->window_set_vsync_mode(p_window_id, p_vsync_mode);
 
-		wd.emulate_vsync = (!wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
+		window_data.emulate_vsync = (!wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
 
-		if (wd.emulate_vsync) {
+		if (window_data.emulate_vsync) {
 			print_verbose("VSYNC: manually throttling frames using MAILBOX.");
 			rendering_context->window_set_vsync_mode(p_window_id, DisplayServerEnums::VSYNC_MAILBOX);
 		}
@@ -1499,9 +1499,9 @@ void DisplayServerWayland::window_set_vsync_mode(DisplayServerEnums::VSyncMode p
 
 		// NOTE: Mesa's EGL implementation does not seem to make use of fifo_v1 so
 		// we'll have to always emulate V-Sync.
-		wd.emulate_vsync = egl_manager->is_using_vsync();
+		window_data.emulate_vsync = egl_manager->is_using_vsync();
 
-		if (wd.emulate_vsync) {
+		if (window_data.emulate_vsync) {
 			print_verbose("VSYNC: manually throttling frames with swap delay 0.");
 			egl_manager->set_use_vsync(false);
 		}
@@ -1510,8 +1510,8 @@ void DisplayServerWayland::window_set_vsync_mode(DisplayServerEnums::VSyncMode p
 }
 
 DisplayServerEnums::VSyncMode DisplayServerWayland::window_get_vsync_mode(DisplayServerEnums::WindowID p_window_id) const {
-	const WindowData &wd = windows[p_window_id];
-	if (wd.emulate_vsync) {
+	const WindowData &window_data = windows[p_window_id];
+	if (window_data.emulate_vsync) {
 		return DisplayServerEnums::VSYNC_ENABLED;
 	}
 
@@ -1596,9 +1596,9 @@ bool DisplayServerWayland::window_is_hdr_output_supported(DisplayServerEnums::Wi
 		return false;
 	}
 
-	const WindowData &wd = windows[p_window_id];
+	const WindowData &window_data = windows[p_window_id];
 
-	return wd.color_profile.target_max_luminance > wd.color_profile.reference_luminance;
+	return window_data.color_profile.target_max_luminance > window_data.color_profile.reference_luminance;
 }
 
 void DisplayServerWayland::window_request_hdr_output(const bool p_enabled, DisplayServerEnums::WindowID p_window_id) {
@@ -1623,16 +1623,16 @@ void DisplayServerWayland::window_request_hdr_output(const bool p_enabled, Displ
 	}
 
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	WindowData &wd = windows[p_window_id];
-	wd.hdr_requested = p_enabled;
+	WindowData &window_data = windows[p_window_id];
+	window_data.hdr_requested = p_enabled;
 
-	_window_update_hdr_state(wd);
+	_window_update_hdr_state(window_data);
 }
 
 bool DisplayServerWayland::window_is_hdr_output_requested(DisplayServerEnums::WindowID p_window_id) const {
 	ERR_FAIL_COND_V(!windows.has(p_window_id), false);
-	const WindowData &wd = windows[p_window_id];
-	return wd.hdr_requested;
+	const WindowData &window_data = windows[p_window_id];
+	return window_data.hdr_requested;
 }
 
 bool DisplayServerWayland::window_is_hdr_output_enabled(DisplayServerEnums::WindowID p_window_id) const {
@@ -2064,10 +2064,10 @@ void DisplayServerWayland::process_events() {
 
 				// Looking for the oldest popup to close.
 				while (E) {
-					WindowData &wd = windows[E->get()];
-					if (wd.rect.has_point(global_pos)) {
+					WindowData &window_data = windows[E->get()];
+					if (window_data.rect.has_point(global_pos)) {
 						break;
-					} else if (wd.safe_rect.has_point(global_pos)) {
+					} else if (window_data.safe_rect.has_point(global_pos)) {
 						break;
 					}
 
@@ -2090,16 +2090,16 @@ void DisplayServerWayland::process_events() {
 
 		Ref<WaylandThread::DropFilesEventMessage> dropfiles_msg = msg;
 		if (dropfiles_msg.is_valid()) {
-			WindowData wd = windows[dropfiles_msg->id];
+			WindowData window_data = windows[dropfiles_msg->id];
 
-			if (wd.drop_files_callback.is_valid()) {
+			if (window_data.drop_files_callback.is_valid()) {
 				Variant v_files = dropfiles_msg->files;
 				const Variant *v_args[1] = { &v_files };
 				Variant ret;
 				Callable::CallError ce;
-				wd.drop_files_callback.callp((const Variant **)&v_args, 1, ret, ce);
+				window_data.drop_files_callback.callp((const Variant **)&v_args, 1, ret, ce);
 				if (ce.error != Callable::CallError::CALL_OK) {
-					ERR_PRINT(vformat("Failed to execute drop files callback: %s.", Variant::get_callable_error_text(wd.drop_files_callback, v_args, 1, ce)));
+					ERR_PRINT(vformat("Failed to execute drop files callback: %s.", Variant::get_callable_error_text(window_data.drop_files_callback, v_args, 1, ce)));
 				}
 			}
 			continue;
@@ -2142,11 +2142,11 @@ void DisplayServerWayland::process_events() {
 
 		Ref<WaylandThread::ColorProfileMessage> color_profile_msg = msg;
 		if (color_profile_msg.is_valid()) {
-			WindowData &wd = windows[color_profile_msg->id];
-			wd.color_profile = color_profile_msg->color_profile;
+			WindowData &window_data = windows[color_profile_msg->id];
+			window_data.color_profile = color_profile_msg->color_profile;
 
-			_window_update_hdr_state(wd);
-			_send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED, wd.id);
+			_window_update_hdr_state(window_data);
+			_send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED, window_data.id);
 			continue;
 		}
 	}

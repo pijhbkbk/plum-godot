@@ -186,9 +186,9 @@ int DetectPrimeEGL::detect_prime(EGLenum p_platform_enum) {
 
 			create_context(p_platform_enum);
 
-			PFNGLGETSTRINGPROC glGetString = (PFNGLGETSTRINGPROC)eglGetProcAddress("glGetString");
-			const char *vendor = (const char *)glGetString(GL_VENDOR);
-			const char *renderer = (const char *)glGetString(GL_RENDERER);
+			PFNGLGETSTRINGPROC gl_get_string = (PFNGLGETSTRINGPROC)eglGetProcAddress("glGetString");
+			const char *vendor = (const char *)gl_get_string(GL_VENDOR);
+			const char *renderer = (const char *)gl_get_string(GL_RENDERER);
 
 			unsigned int vendor_len = strlen(vendor) + 1;
 			unsigned int renderer_len = strlen(renderer) + 1;
