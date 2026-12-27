@@ -257,24 +257,24 @@ void OS::LoggerBind::logv(const char *p_format, va_list p_list, bool p_err) {
 
 	constexpr int static_buf_size = 1024;
 	char static_buf[static_buf_size] = { '\0' };
-	char *buf = static_buf;
+	char *buffer = static_buf;
 	va_list list_copy;
 	va_copy(list_copy, p_list);
-	int len = vsnprintf(buf, static_buf_size, p_format, p_list);
-	if (len >= static_buf_size) {
-		buf = (char *)Memory::alloc_static(len + 1);
-		vsnprintf(buf, len + 1, p_format, list_copy);
+	int length = vsnprintf(buffer, static_buf_size, p_format, p_list);
+	if (length >= static_buf_size) {
+		buffer = (char *)Memory::alloc_static(length + 1);
+		vsnprintf(buffer, length + 1, p_format, list_copy);
 	}
 	va_end(list_copy);
 
 	String str;
-	str.append_utf8(buf, len);
+	str.append_utf8(buffer, length);
 	for (Ref<CoreBind::Logger> &logger : loggers) {
 		logger->log_message(str, p_err);
 	}
 
-	if (len >= static_buf_size) {
-		Memory::free_static(buf);
+	if (length >= static_buf_size) {
+		Memory::free_static(buffer);
 	}
 }
 
@@ -409,39 +409,39 @@ OS::StdHandleType OS::get_stderr_type() const {
 }
 
 int OS::execute(const String &p_path, const Vector<String> &p_arguments, Array r_output, bool p_read_stderr, bool p_open_console) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	String pipe;
 	int exitcode = 0;
-	Error err = ::OS::get_singleton()->execute(p_path, args, &pipe, &exitcode, p_read_stderr, nullptr, p_open_console);
+	Error error = ::OS::get_singleton()->execute(p_path, arguments, &pipe, &exitcode, p_read_stderr, nullptr, p_open_console);
 	// Default array should never be modified, it causes the hash of the method to change.
 	if (!ClassDB::is_default_array_arg(r_output)) {
 		r_output.push_back(pipe);
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return -1;
 	}
 	return exitcode;
 }
 
 Dictionary OS::execute_with_pipe(const String &p_path, const Vector<String> &p_arguments, bool p_blocking) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
-	return ::OS::get_singleton()->execute_with_pipe(p_path, args, p_blocking);
+	return ::OS::get_singleton()->execute_with_pipe(p_path, arguments, p_blocking);
 }
 
 int OS::create_instance(const Vector<String> &p_arguments) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	ProcessID pid = 0;
-	Error err = ::OS::get_singleton()->create_instance(args, &pid);
-	if (err != OK) {
+	Error error = ::OS::get_singleton()->create_instance(arguments, &pid);
+	if (error != OK) {
 		return -1;
 	}
 	return pid;
@@ -456,13 +456,13 @@ Error OS::open_with_program(const String &p_program_path, const Vector<String> &
 }
 
 int OS::create_process(const String &p_path, const Vector<String> &p_arguments, bool p_open_console) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	ProcessID pid = 0;
-	Error err = ::OS::get_singleton()->create_process(p_path, args, &pid, p_open_console);
-	if (err != OK) {
+	Error error = ::OS::get_singleton()->create_process(p_path, arguments, &pid, p_open_console);
+	if (error != OK) {
 		return -1;
 	}
 	return pid;
@@ -554,9 +554,9 @@ bool OS::is_restart_on_exit_set() const {
 }
 
 Vector<String> OS::get_restart_on_exit_arguments() const {
-	List<String> args = ::OS::get_singleton()->get_restart_on_exit_arguments();
+	List<String> arguments = ::OS::get_singleton()->get_restart_on_exit_arguments();
 	Vector<String> args_vector;
-	for (const String &arg : args) {
+	for (const String &arg : arguments) {
 		args_vector.push_back(arg);
 	}
 
@@ -1324,18 +1324,18 @@ Marshalls *Marshalls::get_singleton() {
 }
 
 String Marshalls::variant_to_base64(const Variant &p_var, bool p_full_objects) {
-	int len;
-	Error err = encode_variant(p_var, nullptr, len, p_full_objects);
+	int length;
+	Error err = encode_variant(p_var, nullptr, length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, "", "Error when trying to encode Variant.");
 
 	Vector<uint8_t> buff;
-	buff.resize(len);
+	buff.resize(length);
 	uint8_t *w = buff.ptrw();
 
-	err = encode_variant(p_var, &w[0], len, p_full_objects);
+	err = encode_variant(p_var, &w[0], length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, "", "Error when trying to encode Variant.");
 
-	String ret = CryptoCore::b64_encode_str(&w[0], len);
+	String ret = CryptoCore::b64_encode_str(&w[0], length);
 	ERR_FAIL_COND_V(ret.is_empty(), ret);
 
 	return ret;
@@ -1581,10 +1581,10 @@ PackedStringArray ClassDB::get_class_list() const {
 	PackedStringArray ret;
 	ret.resize(classes.size());
 	String *ptrw = ret.ptrw();
-	int idx = 0;
+	int index = 0;
 	for (const StringName &cls : classes) {
-		ptrw[idx] = cls;
-		idx++;
+		ptrw[index] = cls;
+		index++;
 	}
 
 	return ret;
@@ -1596,9 +1596,9 @@ PackedStringArray ClassDB::get_inheriters_from_class(const StringName &p_class) 
 
 	PackedStringArray ret;
 	ret.resize(classes.size());
-	int idx = 0;
+	int index = 0;
 	for (const StringName &E : classes) {
-		ret.set(idx++, E);
+		ret.set(index++, E);
 	}
 
 	return ret;
@@ -1771,9 +1771,9 @@ PackedStringArray ClassDB::class_get_integer_constant_list(const StringName &p_c
 
 	PackedStringArray ret;
 	ret.resize(constants.size());
-	int idx = 0;
+	int index = 0;
 	for (const String &E : constants) {
-		ret.set(idx++, E);
+		ret.set(index++, E);
 	}
 
 	return ret;
@@ -1802,9 +1802,9 @@ PackedStringArray ClassDB::class_get_enum_list(const StringName &p_class, bool p
 
 	PackedStringArray ret;
 	ret.resize(enums.size());
-	int idx = 0;
+	int index = 0;
 	for (const StringName &E : enums) {
-		ret.set(idx++, E);
+		ret.set(index++, E);
 	}
 
 	return ret;
@@ -1816,9 +1816,9 @@ PackedStringArray ClassDB::class_get_enum_constants(const StringName &p_class, c
 
 	PackedStringArray ret;
 	ret.resize(constants.size());
-	int idx = 0;
+	int index = 0;
 	for (const StringName &E : constants) {
-		ret.set(idx++, E);
+		ret.set(index++, E);
 	}
 
 	return ret;
