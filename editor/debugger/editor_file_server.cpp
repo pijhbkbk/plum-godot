@@ -38,15 +38,15 @@
 #define PASSWORD_LENGTH 32
 #define MAX_FILE_BUFFER_SIZE 100 * 1024 * 1024 // 100mb max file buffer size (description of files to update, compressed).
 
-static void _add_file(String p_f, const uint64_t &p_modified_time, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
-	p_f = p_f.replace_first("res://", ""); // remove res://
-	const uint64_t *cached_mt = r_cached_files.getptr(p_f);
+static void _add_file(String p_file_path, const uint64_t &p_modified_time, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
+	p_file_path = p_file_path.replace_first("res://", ""); // remove res://
+	const uint64_t *cached_mt = r_cached_files.getptr(p_file_path);
 	if (cached_mt && *cached_mt == p_modified_time) {
 		// File is good, skip it.
-		r_cached_files.erase(p_f); // Erase to mark this file as existing. Remaining files not added to files_to_send will be considered erased here, so they need to be erased in the client too.
+		r_cached_files.erase(p_file_path); // Erase to mark this file as existing. Remaining files not added to files_to_send will be considered erased here, so they need to be erased in the client too.
 		return;
 	}
-	r_files_to_send.insert(p_f, p_modified_time);
+	r_files_to_send.insert(p_file_path, p_modified_time);
 }
 
 void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *p_directory, const Vector<String> &p_tags, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
@@ -96,11 +96,11 @@ void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *p_director
 	}
 }
 
-static void _add_custom_file(const String &p_f, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
-	if (!FileAccess::exists(p_f)) {
+static void _add_custom_file(const String &p_file_path, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
+	if (!FileAccess::exists(p_file_path)) {
 		return;
 	}
-	_add_file(p_f, FileAccess::get_modified_time(p_f), r_files_to_send, r_cached_files);
+	_add_file(p_file_path, FileAccess::get_modified_time(p_file_path), r_files_to_send, r_cached_files);
 }
 
 void EditorFileServer::poll() {

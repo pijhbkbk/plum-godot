@@ -120,7 +120,7 @@ void EditorProfiler::clear() {
 	emit_signal(SNAME("enable_profiling"), activate->is_pressed());
 }
 
-String EditorProfiler::_get_time_as_text(const Metric &p_m, float p_time, int p_calls) {
+String EditorProfiler::_get_time_as_text(const Metric &p_metric, float p_time, int p_calls) {
 	const String &lang = _get_locale();
 	const TranslationServer *ts = TranslationServer::get_singleton();
 
@@ -137,12 +137,12 @@ String EditorProfiler::_get_time_as_text(const Metric &p_m, float p_time, int p_
 		} break;
 
 		case DISPLAY_FRAME_PERCENT: {
-			float total = p_m.frame_time == 0 ? 0.00001 : p_m.frame_time;
+			float total = p_metric.frame_time == 0 ? 0.00001 : p_metric.frame_time;
 			return ts->format_number(String::num((p_time / total) * 100, 1), lang) + ts->get_percent_sign(lang);
 		} break;
 
 		case DISPLAY_PHYSICS_FRAME_PERCENT: {
-			float total = p_m.physics_frame_time == 0 ? 0.00001 : p_m.physics_frame_time;
+			float total = p_metric.physics_frame_time == 0 ? 0.00001 : p_metric.physics_frame_time;
 			return ts->format_number(String::num((p_time / total) * 100, 1), lang) + ts->get_percent_sign(lang);
 		} break;
 	}
