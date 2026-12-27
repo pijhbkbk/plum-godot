@@ -113,19 +113,19 @@ Error EditorExportPlatformLinuxBSD::export_project(const Ref<EditorExportPreset>
 
 	ExportNotifier notifier(*this, p_preset, p_debug, p_path, p_flags, export_as_zip);
 	// Export project.
-	Error err = EditorExportPlatformPC::export_project(p_preset, p_debug, path, p_flags, !export_as_zip);
-	if (err != OK) {
+	Error error = EditorExportPlatformPC::export_project(p_preset, p_debug, path, p_flags, !export_as_zip);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	// Save console wrapper.
 	int con_scr = p_preset->get("debug/export_console_wrapper");
 	if ((con_scr == 1 && p_debug) || (con_scr == 2)) {
 		String scr_path = path.get_basename() + ".sh";
-		err = _export_debug_script(p_preset, pkg_name, path.get_file(), scr_path);
+		error = _export_debug_script(p_preset, pkg_name, path.get_file(), scr_path);
 		FileAccess::set_unix_permissions(scr_path, 0755);
-		if (err != OK) {
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Debug Console Export"), TTR("Could not create console wrapper."));
 		}
 	}
@@ -151,7 +151,7 @@ Error EditorExportPlatformLinuxBSD::export_project(const Ref<EditorExportPreset>
 		}
 	}
 
-	return err;
+	return error;
 }
 
 String EditorExportPlatformLinuxBSD::get_template_file_name(const String &p_target, const String &p_arch) const {
@@ -587,7 +587,7 @@ Ref<Texture2D> EditorExportPlatformLinuxBSD::get_run_icon() const {
 bool EditorExportPlatformLinuxBSD::poll_export() {
 	Ref<EditorExportPreset> preset = EditorExport::get_singleton()->get_runnable_preset_for_platform(this);
 
-	int prev = menu_options;
+	int previous = menu_options;
 	menu_options = (preset.is_valid() && preset->get("ssh_remote_deploy/enabled").operator bool());
 	if (ssh_pid != 0 || !cleanup_commands.is_empty()) {
 		if (menu_options == 0) {
@@ -596,7 +596,7 @@ bool EditorExportPlatformLinuxBSD::poll_export() {
 			menu_options += 1;
 		}
 	}
-	return menu_options != prev;
+	return menu_options != previous;
 }
 
 Ref<Texture2D> EditorExportPlatformLinuxBSD::get_option_icon(int p_index) const {
