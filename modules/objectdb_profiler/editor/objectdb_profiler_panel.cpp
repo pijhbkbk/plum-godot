@@ -80,8 +80,8 @@ void ObjectDBProfilerPanel::_on_debug_breaked(bool p_reallydid, bool p_can_debug
 }
 
 void ObjectDBProfilerPanel::_begin_object_snapshot() {
-	Array args = { next_request_id++, SnapshotCollector::get_godot_version_string() };
-	EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_prepare_snapshot", args);
+	Array arguments = { next_request_id++, SnapshotCollector::get_godot_version_string() };
+	EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_prepare_snapshot", arguments);
 }
 
 bool ObjectDBProfilerPanel::handle_debug_message(const String &p_message, const Array &p_data, int p_index) {
@@ -114,8 +114,8 @@ bool ObjectDBProfilerPanel::handle_debug_message(const String &p_message, const 
 	return false;
 }
 
-void ObjectDBProfilerPanel::receive_snapshot(int request_id) {
-	const Vector<uint8_t> &in_data = partial_snapshots[request_id].data;
+void ObjectDBProfilerPanel::receive_snapshot(int p_request_id) {
+	const Vector<uint8_t> &in_data = partial_snapshots[p_request_id].data;
 	Ref<DirAccess> snapshot_dir = _get_and_create_snapshot_storage_dir();
 	if (snapshot_dir.is_valid()) {
 		Error err;
@@ -143,7 +143,7 @@ void ObjectDBProfilerPanel::receive_snapshot(int request_id) {
 			ERR_PRINT("Could not persist ObjectDB Snapshot: " + String(error_names[err]));
 		}
 	}
-	partial_snapshots.erase(request_id);
+	partial_snapshots.erase(p_request_id);
 	if (requested_break_for_snapshot) {
 		EditorDebuggerNode::get_singleton()->debug_continue();
 	}
@@ -155,8 +155,8 @@ Ref<DirAccess> ObjectDBProfilerPanel::_get_and_create_snapshot_storage_dir() {
 	String profiles_dir = "user://";
 	Ref<DirAccess> da = DirAccess::open(profiles_dir);
 	ERR_FAIL_COND_V_MSG(da.is_null(), nullptr, vformat("Could not open 'user://' directory: '%s'.", profiles_dir));
-	Error err = da->change_dir("objectdb_snapshots");
-	if (err != OK) {
+	Error error = da->change_dir("objectdb_snapshots");
+	if (error != OK) {
 		Error err_mk = da->make_dir("objectdb_snapshots");
 		Error err_ch = da->change_dir("objectdb_snapshots");
 		ERR_FAIL_COND_V_MSG(err_mk != OK || err_ch != OK, nullptr, "Could not create ObjectDB Snapshots directory: " + da->get_current_dir());
@@ -334,8 +334,8 @@ void ObjectDBProfilerPanel::_edit_snapshot_name() {
 		return;
 	}
 
-	Error err = DirAccess::rename_absolute(full_file_with_path, new_full_file_path);
-	if (err != OK) {
+	Error error = DirAccess::rename_absolute(full_file_with_path, new_full_file_path);
+	if (error != OK) {
 		EditorNode::get_singleton()->show_warning(TTRC("Snapshot rename failed"));
 		snapshot_list->get_selected()->set_text(0, old_snapshot_name);
 	} else {
