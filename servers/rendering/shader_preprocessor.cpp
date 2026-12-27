@@ -1337,10 +1337,10 @@ Error ShaderPreprocessor::preprocess(State *p_state, const String &p_code, Strin
 	return OK;
 }
 
-void ShaderPreprocessor::_prepare_state(ShaderPreprocessor::State &rp_state, const String &p_filename, bool p_save_regions) {
+void ShaderPreprocessor::_prepare_state(ShaderPreprocessor::State &r_state, const String &p_filename, bool p_save_regions) {
 	if (!p_filename.is_empty()) {
-		rp_state.current_filename = p_filename;
-		rp_state.save_regions = p_save_regions;
+		r_state.current_filename = p_filename;
+		r_state.save_regions = p_save_regions;
 	}
 
 	// Built-in defines.
@@ -1348,16 +1348,16 @@ void ShaderPreprocessor::_prepare_state(ShaderPreprocessor::State &rp_state, con
 		const String rendering_method = OS::get_singleton()->get_current_rendering_method();
 
 		if (rendering_method == "forward_plus") {
-			insert_builtin_define("CURRENT_RENDERER", _MKSTR(2), rp_state);
+			insert_builtin_define("CURRENT_RENDERER", _MKSTR(2), r_state);
 		} else if (rendering_method == "mobile") {
-			insert_builtin_define("CURRENT_RENDERER", _MKSTR(1), rp_state);
+			insert_builtin_define("CURRENT_RENDERER", _MKSTR(1), r_state);
 		} else { // gl_compatibility
-			insert_builtin_define("CURRENT_RENDERER", _MKSTR(0), rp_state);
+			insert_builtin_define("CURRENT_RENDERER", _MKSTR(0), r_state);
 		}
 
-		insert_builtin_define("RENDERER_COMPATIBILITY", _MKSTR(0), rp_state);
-		insert_builtin_define("RENDERER_MOBILE", _MKSTR(1), rp_state);
-		insert_builtin_define("RENDERER_FORWARD_PLUS", _MKSTR(2), rp_state);
+		insert_builtin_define("RENDERER_COMPATIBILITY", _MKSTR(0), r_state);
+		insert_builtin_define("RENDERER_MOBILE", _MKSTR(1), r_state);
+		insert_builtin_define("RENDERER_FORWARD_PLUS", _MKSTR(2), r_state);
 	}
 }
 

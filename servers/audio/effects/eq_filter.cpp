@@ -36,7 +36,7 @@
 #define POW2(v) ((v) * (v))
 
 /* Helper */
-static int solve_quadratic(double p_a, double p_b, double p_c, double *r1, double *r2) {
+static int solve_quadratic(double p_a, double p_b, double p_c, double *r_plus_root, double *r_minus_root) {
 	//solves quadractic and returns number of roots
 
 	double base = 2 * p_a;
@@ -51,10 +51,10 @@ static int solve_quadratic(double p_a, double p_b, double p_c, double *r1, doubl
 
 	squared = Math::sqrt(squared);
 
-	*r1 = (-p_b + squared) / base;
-	*r2 = (-p_b - squared) / base;
+	*r_plus_root = (-p_b + squared) / base;
+	*r_minus_root = (-p_b - squared) / base;
 
-	if (*r1 == *r2) {
+	if (*r_plus_root == *r_minus_root) {
 		return 1;
 	} else {
 		return 2;

@@ -301,7 +301,7 @@ String ShaderCompiler::_get_sampler_name(ShaderLanguage::TextureFilter p_filter,
 	return String(name_mapping[p_filter + (p_repeat == ShaderLanguage::REPEAT_ENABLE ? ShaderLanguage::FILTER_DEFAULT : 0)]);
 }
 
-void ShaderCompiler::_dump_function_deps(const SL::ShaderNode *p_node, const StringName &p_for_func, const HashMap<StringName, String> &p_func_code, String &r_to_add, HashSet<StringName> &added) {
+void ShaderCompiler::_dump_function_deps(const SL::ShaderNode *p_node, const StringName &p_for_func, const HashMap<StringName, String> &p_func_code, String &r_to_add, HashSet<StringName> &r_added_functions) {
 	int fidx = -1;
 
 	for (int i = 0; i < p_node->vfunctions.size(); i++) {
@@ -321,11 +321,11 @@ void ShaderCompiler::_dump_function_deps(const SL::ShaderNode *p_node, const Str
 	uses_functions.sort_custom<StringName::AlphCompare>(); //ensure order is deterministic so the same shader is always produced
 
 	for (int k = 0; k < uses_functions.size(); k++) {
-		if (added.has(uses_functions[k])) {
+		if (r_added_functions.has(uses_functions[k])) {
 			continue; //was added already
 		}
 
-		_dump_function_deps(p_node, uses_functions[k], p_func_code, r_to_add, added);
+		_dump_function_deps(p_node, uses_functions[k], p_func_code, r_to_add, r_added_functions);
 
 		SL::FunctionNode *fnode = nullptr;
 
@@ -378,7 +378,7 @@ void ShaderCompiler::_dump_function_deps(const SL::ShaderNode *p_node, const Str
 		r_to_add += header;
 		r_to_add += p_func_code[uses_functions[k]];
 
-		added.insert(uses_functions[k]);
+		r_added_functions.insert(uses_functions[k]);
 	}
 }
 

@@ -537,11 +537,11 @@ void AudioServer::_delete_stream_playback_list_node(AudioStreamPlaybackListNode 
 	}
 
 	// Remove the playback from the list, registering a destructor to be run on the main thread.
-	playback_list.erase(p_playback_node, [](AudioStreamPlaybackListNode *p) {
-		delete p->prev_bus_details;
-		delete p->bus_details.load();
-		p->stream_playback.unref();
-		delete p;
+	playback_list.erase(p_playback_node, [](AudioStreamPlaybackListNode *p_retired_playback) {
+		delete p_retired_playback->prev_bus_details;
+		delete p_retired_playback->bus_details.load();
+		p_retired_playback->stream_playback.unref();
+		delete p_retired_playback;
 	});
 }
 
@@ -1458,7 +1458,7 @@ void AudioServer::_cleanup_lists() {
 	listener_changed_callback_list.maybe_cleanup();
 	playback_list.maybe_cleanup();
 	for (AudioStreamPlaybackBusDetails *bus_details : bus_details_graveyard_frame_old) {
-		bus_details_graveyard_frame_old.erase(bus_details, [](AudioStreamPlaybackBusDetails *d) { delete d; });
+		bus_details_graveyard_frame_old.erase(bus_details, [](AudioStreamPlaybackBusDetails *p_retired_bus_details) { delete p_retired_bus_details; });
 	}
 	for (AudioStreamPlaybackBusDetails *bus_details : bus_details_graveyard) {
 		bus_details_graveyard_frame_old.insert(bus_details);
@@ -1545,7 +1545,7 @@ void AudioServer::add_update_callback(AudioCallback p_callback, void *p_userdata
 void AudioServer::remove_update_callback(AudioCallback p_callback, void *p_userdata) {
 	for (CallbackItem *ci : update_callback_list) {
 		if (ci->callback == p_callback && ci->userdata == p_userdata) {
-			update_callback_list.erase(ci, [](CallbackItem *c) { delete c; });
+			update_callback_list.erase(ci, [](CallbackItem *p_removed_callback) { delete p_removed_callback; });
 		}
 	}
 }
@@ -1568,7 +1568,7 @@ void AudioServer::set_mix_callback_state(AudioCallback p_callback, void *p_userd
 void AudioServer::remove_mix_callback(AudioCallback p_callback, void *p_userdata) {
 	for (CallbackItem *ci : mix_callback_list) {
 		if (ci->callback == p_callback && ci->userdata == p_userdata) {
-			mix_callback_list.erase(ci, [](CallbackItem *c) { delete c; });
+			mix_callback_list.erase(ci, [](CallbackItem *p_removed_callback) { delete p_removed_callback; });
 		}
 	}
 }
@@ -1583,7 +1583,7 @@ void AudioServer::add_listener_changed_callback(AudioCallback p_callback, void *
 void AudioServer::remove_listener_changed_callback(AudioCallback p_callback, void *p_userdata) {
 	for (CallbackItem *ci : listener_changed_callback_list) {
 		if (ci->callback == p_callback && ci->userdata == p_userdata) {
-			listener_changed_callback_list.erase(ci, [](CallbackItem *c) { delete c; });
+			listener_changed_callback_list.erase(ci, [](CallbackItem *p_removed_callback) { delete p_removed_callback; });
 		}
 	}
 }

@@ -165,7 +165,7 @@ public:
 
 private:
 	struct LightCullPlanes {
-		void add_cull_plane(const Plane &p);
+		void add_cull_plane(const Plane &p_plane);
 		Plane cull_planes[MAX_CULL_PLANES];
 		int num_cull_planes = 0;
 #ifdef LIGHT_CULLER_DEBUG_DIRECTIONAL_LIGHT

@@ -219,7 +219,7 @@ private:
 
 	Error preprocess(State *p_state, const String &p_code, String &r_result);
 
-	void _prepare_state(ShaderPreprocessor::State &rp_state, const String &p_filename, bool p_save_regions);
+	void _prepare_state(ShaderPreprocessor::State &r_state, const String &p_filename, bool p_save_regions);
 
 public:
 	Error preprocess(const String &p_code, const String &p_filename, String &r_result, HashSet<Ref<ShaderInclude>> *r_includes = nullptr);

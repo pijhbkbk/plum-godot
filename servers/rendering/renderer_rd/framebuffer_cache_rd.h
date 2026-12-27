@@ -55,23 +55,23 @@ class FramebufferCacheRD : public Object {
 
 	Cache *hash_table[HASH_TABLE_SIZE] = {};
 
-	static _FORCE_INLINE_ uint32_t _hash_pass(const RD::FramebufferPass &p, uint32_t p_hash) {
-		p_hash = hash_murmur3_one_32(p.depth_attachment, p_hash);
-		p_hash = hash_murmur3_one_32(p.depth_resolve_attachment, p_hash);
+	static _FORCE_INLINE_ uint32_t _hash_pass(const RD::FramebufferPass &p_pass, uint32_t p_hash) {
+		p_hash = hash_murmur3_one_32(p_pass.depth_attachment, p_hash);
+		p_hash = hash_murmur3_one_32(p_pass.depth_resolve_attachment, p_hash);
 
-		p_hash = hash_murmur3_one_32(p.color_attachments.size(), p_hash);
-		for (int i = 0; i < p.color_attachments.size(); i++) {
-			p_hash = hash_murmur3_one_32(p.color_attachments[i], p_hash);
+		p_hash = hash_murmur3_one_32(p_pass.color_attachments.size(), p_hash);
+		for (int i = 0; i < p_pass.color_attachments.size(); i++) {
+			p_hash = hash_murmur3_one_32(p_pass.color_attachments[i], p_hash);
 		}
 
-		p_hash = hash_murmur3_one_32(p.resolve_attachments.size(), p_hash);
-		for (int i = 0; i < p.resolve_attachments.size(); i++) {
-			p_hash = hash_murmur3_one_32(p.resolve_attachments[i], p_hash);
+		p_hash = hash_murmur3_one_32(p_pass.resolve_attachments.size(), p_hash);
+		for (int i = 0; i < p_pass.resolve_attachments.size(); i++) {
+			p_hash = hash_murmur3_one_32(p_pass.resolve_attachments[i], p_hash);
 		}
 
-		p_hash = hash_murmur3_one_32(p.preserve_attachments.size(), p_hash);
-		for (int i = 0; i < p.preserve_attachments.size(); i++) {
-			p_hash = hash_murmur3_one_32(p.preserve_attachments[i], p_hash);
+		p_hash = hash_murmur3_one_32(p_pass.preserve_attachments.size(), p_hash);
+		for (int i = 0; i < p_pass.preserve_attachments.size(); i++) {
+			p_hash = hash_murmur3_one_32(p_pass.preserve_attachments[i], p_hash);
 		}
 
 		return p_hash;

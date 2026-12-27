@@ -242,9 +242,9 @@ void RenderingLightCuller::cull_regular_light(PagedArray<RendererSceneCull::Inst
 #endif
 }
 
-void RenderingLightCuller::LightCullPlanes::add_cull_plane(const Plane &p) {
+void RenderingLightCuller::LightCullPlanes::add_cull_plane(const Plane &p_plane) {
 	ERR_FAIL_COND(num_cull_planes >= MAX_CULL_PLANES);
-	cull_planes[num_cull_planes++] = p;
+	cull_planes[num_cull_planes++] = p_plane;
 }
 
 // Directional lights are different to points, as the origin is infinitely in the distance, so the plane third

@@ -76,11 +76,11 @@ Array RenderingServer::_texture_debug_usage_bind() {
 	return arr;
 }
 
-static PackedInt64Array to_int_array(const Vector<ObjectID> &ids) {
+static PackedInt64Array to_int_array(const Vector<ObjectID> &p_ids) {
 	PackedInt64Array a;
-	a.resize(ids.size());
-	for (int i = 0; i < ids.size(); ++i) {
-		a.write[i] = ids[i];
+	a.resize(p_ids.size());
+	for (int i = 0; i < p_ids.size(); ++i) {
+		a.write[i] = p_ids[i];
 	}
 	return a;
 }
