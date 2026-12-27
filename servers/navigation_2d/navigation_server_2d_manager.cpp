@@ -124,11 +124,11 @@ NavigationServer2D *NavigationServer2DManager::new_default_server() {
 	if (default_server_id == -1) {
 		return nullptr;
 	}
-	Variant ret;
+	Variant server_result;
 	Callable::CallError ce;
-	navigation_servers[default_server_id].create_callback.callp(nullptr, 0, ret, ce);
+	navigation_servers[default_server_id].create_callback.callp(nullptr, 0, server_result, ce);
 	ERR_FAIL_COND_V(ce.error != Callable::CallError::CALL_OK, nullptr);
-	return Object::cast_to<NavigationServer2D>(ret.get_validated_object());
+	return Object::cast_to<NavigationServer2D>(server_result.get_validated_object());
 }
 
 NavigationServer2D *NavigationServer2DManager::new_server(const String &p_name) {
@@ -136,11 +136,11 @@ NavigationServer2D *NavigationServer2DManager::new_server(const String &p_name) 
 	if (id == -1) {
 		return nullptr;
 	} else {
-		Variant ret;
+		Variant server_result;
 		Callable::CallError ce;
-		navigation_servers[id].create_callback.callp(nullptr, 0, ret, ce);
+		navigation_servers[id].create_callback.callp(nullptr, 0, server_result, ce);
 		ERR_FAIL_COND_V(ce.error != Callable::CallError::CALL_OK, nullptr);
-		return Object::cast_to<NavigationServer2D>(ret.get_validated_object());
+		return Object::cast_to<NavigationServer2D>(server_result.get_validated_object());
 	}
 }
 
