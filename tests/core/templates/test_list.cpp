@@ -36,9 +36,9 @@ TEST_FORCE_LINK(test_list)
 
 namespace TestList {
 
-static void populate_integers(List<int> &p_list, List<int>::Element *r_elements[], int num_elements) {
+static void populate_integers(List<int> &p_list, List<int>::Element *r_elements[], int p_num_elements) {
 	p_list.clear();
-	for (int i = 0; i < num_elements; ++i) {
+	for (int i = 0; i < p_num_elements; ++i) {
 		List<int>::Element *n = p_list.push_back(i);
 		r_elements[i] = n;
 	}

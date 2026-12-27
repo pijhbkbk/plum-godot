@@ -48,9 +48,9 @@ const String SOCKET_PATH = "/tmp/godot_test_uds_socket";
 const uint32_t SLEEP_DURATION = 1000;
 const uint64_t MAX_WAIT_USEC = 2000000;
 
-void wait_for_condition(std::function<bool()> f_test) {
-	const uint64_t time = OS::get_singleton()->get_ticks_usec();
-	while (!f_test() && (OS::get_singleton()->get_ticks_usec() - time) < MAX_WAIT_USEC) {
+void wait_for_condition(std::function<bool()> p_f_test) {
+	const uint64_t ticks_usec = OS::get_singleton()->get_ticks_usec();
+	while (!p_f_test() && (OS::get_singleton()->get_ticks_usec() - ticks_usec) < MAX_WAIT_USEC) {
 		OS::get_singleton()->delay_usec(SLEEP_DURATION);
 	}
 }

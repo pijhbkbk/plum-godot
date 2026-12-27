@@ -124,26 +124,26 @@ public:
 
 	int func1_count = 0;
 
-	void func1(Transform3D t) {
+	void func1(Transform3D p_t) {
 		func1_count++;
 	}
-	void func2(Transform3D t, float f) {
+	void func2(Transform3D p_t, float p_f) {
 		func1_count++;
 	}
-	void func3(Transform3D t1, Transform3D t2, Transform3D t3, Transform3D t4, Transform3D t5, Transform3D t6) {
+	void func3(Transform3D p_t1, Transform3D p_t2, Transform3D p_t3, Transform3D p_t4, Transform3D p_t5, Transform3D p_t6) {
 		func1_count++;
 	}
-	Transform3D func1r(Transform3D t) {
+	Transform3D func1r(Transform3D p_t) {
 		func1_count++;
-		return t;
+		return p_t;
 	}
-	Transform3D func2r(Transform3D t, float f) {
+	Transform3D func2r(Transform3D p_t, float p_f) {
 		func1_count++;
-		return t;
+		return p_t;
 	}
 
-	void add_msg_to_write(TestMsgType type) {
-		message_types_to_write.push_back(type);
+	void add_msg_to_write(TestMsgType p_type) {
+		message_types_to_write.push_back(p_type);
 	}
 
 	void reader_thread_loop() {
@@ -168,8 +168,8 @@ public:
 		command_queue.flush_all();
 		reader_threadwork.thread_done_work();
 	}
-	static void static_reader_thread_loop(void *stsvoid) {
-		SharedThreadState *sts = static_cast<SharedThreadState *>(stsvoid);
+	static void static_reader_thread_loop(void *p_stsvoid) {
+		SharedThreadState *sts = static_cast<SharedThreadState *>(p_stsvoid);
 		sts->reader_thread_loop();
 	}
 
@@ -217,8 +217,8 @@ public:
 		}
 		writer_threadwork.thread_done_work();
 	}
-	static void static_writer_thread_loop(void *stsvoid) {
-		SharedThreadState *sts = static_cast<SharedThreadState *>(stsvoid);
+	static void static_writer_thread_loop(void *p_stsvoid) {
+		SharedThreadState *sts = static_cast<SharedThreadState *>(p_stsvoid);
 		sts->writer_thread_loop();
 	}
 

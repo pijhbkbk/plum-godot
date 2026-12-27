@@ -49,7 +49,7 @@ public:
 	virtual Error bind(Address p_addr) override;
 	virtual Error listen(int p_max_pending) override;
 	virtual Error connect_to_host(Address p_addr) override;
-	virtual Error poll(PollType p_type, int timeout) const override;
+	virtual Error poll(PollType p_type, int p_timeout) const override;
 	virtual Error recv(uint8_t *p_buffer, int p_len, int &r_read) override;
 	virtual Error recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddress &r_ip, uint16_t &r_port, bool p_peek) override;
 	virtual Error send(const uint8_t *p_buffer, int p_len, int &r_sent) override;
@@ -141,7 +141,7 @@ Error MockNetSocket::connect_to_host(Address p_addr) {
 	return OK;
 }
 
-Error MockNetSocket::poll(PollType p_type, int timeout) const {
+Error MockNetSocket::poll(PollType p_type, int p_timeout) const {
 	return OK;
 }
 

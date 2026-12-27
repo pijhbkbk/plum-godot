@@ -106,23 +106,23 @@ TEST_CASE("[VariantUtility] Type conversion") {
 
 	{
 		// Check that using Variant::call_utility_function also works.
-		Vector<const Variant *> args;
+		Vector<const Variant *> arguments;
 		Variant data_arg = "Hi!";
-		args.push_back(&data_arg);
+		arguments.push_back(&data_arg);
 		Variant type_arg = Variant::Type::NIL;
-		args.push_back(&type_arg);
+		arguments.push_back(&type_arg);
 		Callable::CallError call_error;
-		Variant::call_utility_function("type_convert", &converted, (const Variant **)args.ptr(), 2, call_error);
+		Variant::call_utility_function("type_convert", &converted, (const Variant **)arguments.ptr(), 2, call_error);
 		CHECK(converted.get_type() == Variant::Type::NIL);
 		CHECK(converted == Variant());
 
 		type_arg = Variant::Type::INT;
-		Variant::call_utility_function("type_convert", &converted, (const Variant **)args.ptr(), 2, call_error);
+		Variant::call_utility_function("type_convert", &converted, (const Variant **)arguments.ptr(), 2, call_error);
 		CHECK(converted.get_type() == Variant::Type::INT);
 		CHECK(converted == Variant(0));
 
 		data_arg = "123";
-		Variant::call_utility_function("type_convert", &converted, (const Variant **)args.ptr(), 2, call_error);
+		Variant::call_utility_function("type_convert", &converted, (const Variant **)arguments.ptr(), 2, call_error);
 		CHECK(converted.get_type() == Variant::Type::INT);
 		CHECK(converted == Variant(123));
 	}

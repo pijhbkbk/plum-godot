@@ -50,24 +50,24 @@ protected:
 	}
 
 public:
-	void set_property(int value) { property_value = value; }
+	void set_property(int p_value) { property_value = p_value; }
 	int get_property() const { return property_value; }
-	void add_to_property(int value) { property_value += value; }
-	void subtract_from_property(int value) { property_value -= value; }
+	void add_to_property(int p_value) { property_value += p_value; }
+	void subtract_from_property(int p_value) { property_value -= p_value; }
 };
 
-void set_property_action(UndoRedo *undo_redo, const String &name, _TestUndoRedoObject *test_object, int value, UndoRedo::MergeMode merge_mode = UndoRedo::MERGE_DISABLE) {
-	undo_redo->create_action(name, merge_mode);
-	undo_redo->add_do_property(test_object, "property", value);
-	undo_redo->add_undo_property(test_object, "property", test_object->get_property());
-	undo_redo->commit_action();
+void set_property_action(UndoRedo *p_undo_redo, const String &p_name, _TestUndoRedoObject *p_test_object, int p_value, UndoRedo::MergeMode p_merge_mode = UndoRedo::MERGE_DISABLE) {
+	p_undo_redo->create_action(p_name, p_merge_mode);
+	p_undo_redo->add_do_property(p_test_object, "property", p_value);
+	p_undo_redo->add_undo_property(p_test_object, "property", p_test_object->get_property());
+	p_undo_redo->commit_action();
 }
 
-void increment_property_action(UndoRedo *undo_redo, const String &name, _TestUndoRedoObject *test_object, int value, UndoRedo::MergeMode merge_mode = UndoRedo::MERGE_DISABLE) {
-	undo_redo->create_action(name, merge_mode);
-	undo_redo->add_do_method(callable_mp(test_object, &_TestUndoRedoObject::add_to_property).bind(value));
-	undo_redo->add_undo_method(callable_mp(test_object, &_TestUndoRedoObject::subtract_from_property).bind(value));
-	undo_redo->commit_action();
+void increment_property_action(UndoRedo *p_undo_redo, const String &p_name, _TestUndoRedoObject *test_object, int p_value, UndoRedo::MergeMode p_merge_mode = UndoRedo::MERGE_DISABLE) {
+	p_undo_redo->create_action(p_name, p_merge_mode);
+	p_undo_redo->add_do_method(callable_mp(test_object, &_TestUndoRedoObject::add_to_property).bind(p_value));
+	p_undo_redo->add_undo_method(callable_mp(test_object, &_TestUndoRedoObject::subtract_from_property).bind(p_value));
+	p_undo_redo->commit_action();
 }
 
 TEST_CASE("[UndoRedo] Simple Property UndoRedo") {

@@ -36,11 +36,11 @@ TEST_FORCE_LINK(test_string)
 
 namespace TestString {
 
-int u32scmp(const char32_t *l, const char32_t *r) {
-	for (; *l == *r && *l && *r; l++, r++) {
+int u32scmp(const char32_t *l, const char32_t *p_r) {
+	for (; *l == *p_r && *l && *p_r; l++, p_r++) {
 		// Continue.
 	}
-	return *l - *r;
+	return *l - *p_r;
 }
 
 TEST_CASE("[String] Assign Latin-1 char string") {
