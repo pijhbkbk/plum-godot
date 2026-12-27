@@ -142,7 +142,7 @@ namespace Godot.Bridge
                     }
                 }
 
-                var obj = (GodotObject)RuntimeHelpers.GetUninitializedObject(scriptType);
+                var scriptInstance = (GodotObject)RuntimeHelpers.GetUninitializedObject(scriptType);
 
                 var parameters = ctor.GetParameters();
                 int paramCount = parameters.Length;
@@ -155,9 +155,9 @@ namespace Godot.Bridge
                         *args[i], parameters[i].ParameterType);
                 }
 
-                obj.NativePtr = godotObject;
+                scriptInstance.NativePtr = godotObject;
 
-                _ = ctor.Invoke(obj, invokeParams);
+                _ = ctor.Invoke(scriptInstance, invokeParams);
 
 
                 return godot_bool.True;
@@ -1198,10 +1198,10 @@ namespace Godot.Bridge
 
                 if (useStack)
                 {
-                    // Weird limitation, hence the need for aux:
+                    // Weird limitation, hence the need for stackProperties:
                     // "In the case of pointer types, you can use a stackalloc expression only in a local variable declaration to initialize the variable."
-                    var aux = stackalloc godotsharp_property_info[StackMaxLength];
-                    interopProperties = aux;
+                    var stackProperties = stackalloc godotsharp_property_info[StackMaxLength];
+                    interopProperties = stackProperties;
                 }
                 else
                 {
@@ -1411,10 +1411,10 @@ namespace Godot.Bridge
 
                 if (useStack)
                 {
-                    // Weird limitation, hence the need for aux:
+                    // Weird limitation, hence the need for stackDefaultValues:
                     // "In the case of pointer types, you can use a stackalloc expression only in a local variable declaration to initialize the variable."
-                    var aux = stackalloc godotsharp_property_def_val_pair[StackMaxLength];
-                    interopDefaultValues = aux;
+                    var stackDefaultValues = stackalloc godotsharp_property_def_val_pair[StackMaxLength];
+                    interopDefaultValues = stackDefaultValues;
                 }
                 else
                 {

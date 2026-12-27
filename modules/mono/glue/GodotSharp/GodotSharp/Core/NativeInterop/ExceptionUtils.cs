@@ -243,18 +243,18 @@ namespace Godot.NativeInterop
         {
             if (variant->Type == Variant.Type.Object)
             {
-                GodotObject obj = VariantUtils.ConvertToGodotObject(*variant);
-                if (obj == null)
+                GodotObject godotObject = VariantUtils.ConvertToGodotObject(*variant);
+                if (godotObject == null)
                 {
                     return "null instance";
                 }
-                else if (!GodotObject.IsInstanceValid(obj))
+                else if (!GodotObject.IsInstanceValid(godotObject))
                 {
                     return "previously freed";
                 }
                 else
                 {
-                    return obj.GetType().ToString();
+                    return godotObject.GetType().ToString();
                 }
             }
 

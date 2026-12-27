@@ -63,32 +63,32 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromTransform2D(Transform2D from)
         {
-            NativeFuncs.godotsharp_variant_new_transform2d(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_transform2d(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromBasis(Basis from)
         {
-            NativeFuncs.godotsharp_variant_new_basis(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_basis(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromTransform3D(Transform3D from)
         {
-            NativeFuncs.godotsharp_variant_new_transform3d(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_transform3d(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromProjection(Projection from)
         {
-            NativeFuncs.godotsharp_variant_new_projection(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_projection(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromAabb(Aabb from)
         {
-            NativeFuncs.godotsharp_variant_new_aabb(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_aabb(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         // Explicit name to make it very clear
@@ -119,62 +119,62 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromPackedByteArray(scoped in godot_packed_byte_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_byte_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_byte_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedInt32Array(scoped in godot_packed_int32_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_int32_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_int32_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedInt64Array(scoped in godot_packed_int64_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_int64_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_int64_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedFloat32Array(scoped in godot_packed_float32_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_float32_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_float32_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedFloat64Array(scoped in godot_packed_float64_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_float64_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_float64_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedStringArray(scoped in godot_packed_string_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_string_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_string_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedVector2Array(scoped in godot_packed_vector2_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_vector2_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_vector2_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedVector3Array(scoped in godot_packed_vector3_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_vector3_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_vector3_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedVector4Array(scoped in godot_packed_vector4_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_vector4_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_vector4_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         public static godot_variant CreateFromPackedColorArray(scoped in godot_packed_color_array from)
         {
-            NativeFuncs.godotsharp_variant_new_packed_color_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_packed_color_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -287,8 +287,8 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromArray(scoped in godot_array from)
         {
-            NativeFuncs.godotsharp_variant_new_array(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_array(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -301,8 +301,8 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromDictionary(scoped in godot_dictionary from)
         {
-            NativeFuncs.godotsharp_variant_new_dictionary(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_dictionary(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -315,8 +315,8 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromStringName(scoped in godot_string_name from)
         {
-            NativeFuncs.godotsharp_variant_new_string_name(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_string_name(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -325,8 +325,8 @@ namespace Godot.NativeInterop
 
         public static godot_variant CreateFromNodePath(scoped in godot_node_path from)
         {
-            NativeFuncs.godotsharp_variant_new_node_path(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_node_path(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -337,8 +337,8 @@ namespace Godot.NativeInterop
         {
             if (from == IntPtr.Zero)
                 return new godot_variant();
-            NativeFuncs.godotsharp_variant_new_object(out godot_variant ret, from);
-            return ret;
+            NativeFuncs.godotsharp_variant_new_object(out godot_variant nativeVariant, from);
+            return nativeVariant;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

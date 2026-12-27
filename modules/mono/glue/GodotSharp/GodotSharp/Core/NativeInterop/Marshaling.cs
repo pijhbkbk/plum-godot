@@ -30,9 +30,9 @@ namespace Godot.NativeInterop
             DataOffset = dataOffset;
         }
 
-        internal static Variant.Type ConvertManagedTypeToVariantType(Type type, out bool r_nil_is_variant)
+        internal static Variant.Type ConvertManagedTypeToVariantType(Type type, out bool nilRepresentsVariant)
         {
-            r_nil_is_variant = false;
+            nilRepresentsVariant = false;
 
             switch (Type.GetTypeCode(type))
             {
@@ -181,7 +181,7 @@ namespace Godot.NativeInterop
                     }
                     else if (type == typeof(Variant))
                     {
-                        r_nil_is_variant = true;
+                        nilRepresentsVariant = true;
                         return Variant.Type.Nil;
                     }
                     else
@@ -375,61 +375,61 @@ namespace Godot.NativeInterop
 
         // Array
 
-        internal static T[] ConvertNativeGodotArrayToSystemArrayOfGodotObjectType<T>(in godot_array p_array)
+        internal static T[] ConvertNativeGodotArrayToSystemArrayOfGodotObjectType<T>(in godot_array nativeArray)
             where T : GodotObject
         {
             var array = Collections.Array.CreateTakingOwnershipOfDisposableValue(
-                NativeFuncs.godotsharp_array_new_copy(p_array));
+                NativeFuncs.godotsharp_array_new_copy(nativeArray));
 
             int length = array.Count;
-            var ret = new T[length];
+            var managedArray = new T[length];
 
             for (int i = 0; i < length; i++)
-                ret[i] = (T)array[i].AsGodotObject();
+                managedArray[i] = (T)array[i].AsGodotObject();
 
-            return ret;
+            return managedArray;
         }
 
-        internal static StringName[] ConvertNativeGodotArrayToSystemArrayOfStringName(in godot_array p_array)
+        internal static StringName[] ConvertNativeGodotArrayToSystemArrayOfStringName(in godot_array nativeArray)
         {
             var array = Collections.Array.CreateTakingOwnershipOfDisposableValue(
-                NativeFuncs.godotsharp_array_new_copy(p_array));
+                NativeFuncs.godotsharp_array_new_copy(nativeArray));
 
             int length = array.Count;
-            var ret = new StringName[length];
+            var managedArray = new StringName[length];
 
             for (int i = 0; i < length; i++)
-                ret[i] = array[i].AsStringName();
+                managedArray[i] = array[i].AsStringName();
 
-            return ret;
+            return managedArray;
         }
 
-        internal static NodePath[] ConvertNativeGodotArrayToSystemArrayOfNodePath(in godot_array p_array)
+        internal static NodePath[] ConvertNativeGodotArrayToSystemArrayOfNodePath(in godot_array nativeArray)
         {
             var array = Collections.Array.CreateTakingOwnershipOfDisposableValue(
-                NativeFuncs.godotsharp_array_new_copy(p_array));
+                NativeFuncs.godotsharp_array_new_copy(nativeArray));
 
             int length = array.Count;
-            var ret = new NodePath[length];
+            var managedArray = new NodePath[length];
 
             for (int i = 0; i < length; i++)
-                ret[i] = array[i].AsNodePath();
+                managedArray[i] = array[i].AsNodePath();
 
-            return ret;
+            return managedArray;
         }
 
-        internal static Rid[] ConvertNativeGodotArrayToSystemArrayOfRid(in godot_array p_array)
+        internal static Rid[] ConvertNativeGodotArrayToSystemArrayOfRid(in godot_array nativeArray)
         {
             var array = Collections.Array.CreateTakingOwnershipOfDisposableValue(
-                NativeFuncs.godotsharp_array_new_copy(p_array));
+                NativeFuncs.godotsharp_array_new_copy(nativeArray));
 
             int length = array.Count;
-            var ret = new Rid[length];
+            var managedArray = new Rid[length];
 
             for (int i = 0; i < length; i++)
-                ret[i] = array[i].AsRid();
+                managedArray[i] = array[i].AsRid();
 
-            return ret;
+            return managedArray;
         }
 
         // PackedByteArray

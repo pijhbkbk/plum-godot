@@ -44,62 +44,62 @@ namespace Godot.NativeInterop
                     return new godot_variant() { Rid = src.Rid, Type = Variant.Type.Rid };
             }
 
-            godotsharp_variant_new_copy(out godot_variant ret, src);
-            return ret;
+            godotsharp_variant_new_copy(out godot_variant nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_string_name godotsharp_string_name_new_copy(scoped in godot_string_name src)
         {
             if (src.IsEmpty)
                 return default;
-            godotsharp_string_name_new_copy(out godot_string_name ret, src);
-            return ret;
+            godotsharp_string_name_new_copy(out godot_string_name nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_node_path godotsharp_node_path_new_copy(scoped in godot_node_path src)
         {
             if (src.IsEmpty)
                 return default;
-            godotsharp_node_path_new_copy(out godot_node_path ret, src);
-            return ret;
+            godotsharp_node_path_new_copy(out godot_node_path nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_array godotsharp_array_new()
         {
-            godotsharp_array_new(out godot_array ret);
-            return ret;
+            godotsharp_array_new(out godot_array nativeValue);
+            return nativeValue;
         }
 
         public static godot_array godotsharp_array_new_copy(scoped in godot_array src)
         {
-            godotsharp_array_new_copy(out godot_array ret, src);
-            return ret;
+            godotsharp_array_new_copy(out godot_array nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_dictionary godotsharp_dictionary_new()
         {
-            godotsharp_dictionary_new(out godot_dictionary ret);
-            return ret;
+            godotsharp_dictionary_new(out godot_dictionary nativeValue);
+            return nativeValue;
         }
 
         public static godot_dictionary godotsharp_dictionary_new_copy(scoped in godot_dictionary src)
         {
-            godotsharp_dictionary_new_copy(out godot_dictionary ret, src);
-            return ret;
+            godotsharp_dictionary_new_copy(out godot_dictionary nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_string_name godotsharp_string_name_new_from_string(string name)
         {
             using godot_string src = Marshaling.ConvertStringToNative(name);
-            godotsharp_string_name_new_from_string(out godot_string_name ret, src);
-            return ret;
+            godotsharp_string_name_new_from_string(out godot_string_name nativeValue, src);
+            return nativeValue;
         }
 
         public static godot_node_path godotsharp_node_path_new_from_string(string name)
         {
             using godot_string src = Marshaling.ConvertStringToNative(name);
-            godotsharp_node_path_new_from_string(out godot_node_path ret, src);
-            return ret;
+            godotsharp_node_path_new_from_string(out godot_node_path nativeValue, src);
+            return nativeValue;
         }
     }
 }
