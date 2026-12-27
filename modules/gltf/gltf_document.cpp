@@ -4577,18 +4577,18 @@ void _set_node_tree_owner(Node *p_current_node, Node *&p_scene_root) {
 		p_scene_root = p_current_node;
 		// If multiple nodes were generated under the root node, ensure they have the owner set.
 		if (unlikely(p_current_node->get_child_count() > 0)) {
-			Array args;
-			args.append(p_scene_root);
+			Array arguments;
+			arguments.append(p_scene_root);
 			for (int i = 0; i < p_current_node->get_child_count(); i++) {
 				Node *child = p_current_node->get_child(i);
-				child->propagate_call(StringName("set_owner"), args);
+				child->propagate_call(StringName("set_owner"), arguments);
 			}
 		}
 	} else {
 		// Add the node we generated and set the owner to the scene root.
-		Array args;
-		args.append(p_scene_root);
-		p_current_node->propagate_call(StringName("set_owner"), args);
+		Array arguments;
+		arguments.append(p_scene_root);
+		p_current_node->propagate_call(StringName("set_owner"), arguments);
 	}
 }
 
@@ -4845,19 +4845,19 @@ void GLTFDocument::_generate_scene_node_compat_4pt4(Ref<GLTFState> p_state, cons
 		p_scene_root = current_node;
 		// If multiple nodes were generated under the root node, ensure they have the owner set.
 		if (unlikely(current_node->get_child_count() > 0)) {
-			Array args;
-			args.append(p_scene_root);
+			Array arguments;
+			arguments.append(p_scene_root);
 			for (int i = 0; i < current_node->get_child_count(); i++) {
 				Node *child = current_node->get_child(i);
-				child->propagate_call(StringName("set_owner"), args);
+				child->propagate_call(StringName("set_owner"), arguments);
 			}
 		}
 	} else {
 		// Add the node we generated and set the owner to the scene root.
 		p_scene_parent->add_child(current_node, true);
-		Array args;
-		args.append(p_scene_root);
-		current_node->propagate_call(StringName("set_owner"), args);
+		Array arguments;
+		arguments.append(p_scene_root);
+		current_node->propagate_call(StringName("set_owner"), arguments);
 		current_node->set_transform(gltf_node->transform);
 	}
 

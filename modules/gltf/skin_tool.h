@@ -64,7 +64,7 @@ public:
 			Vector<Ref<GLTFSkin>> &r_skins,
 			Vector<Ref<GLTFSkeleton>> &r_skeletons,
 			Vector<Ref<GLTFNode>> &r_nodes);
-	static String _gen_unique_name(HashSet<String> &unique_names, const String &p_name);
+	static String _gen_unique_name(HashSet<String> &r_unique_names, const String &p_name);
 	static bool _skins_are_same(const Ref<Skin> p_skin_a, const Ref<Skin> p_skin_b);
 	static void _remove_duplicate_skins(Vector<Ref<GLTFSkin>> &r_skins);
 	static void _check_if_parent_needs_to_become_joint(
@@ -97,5 +97,5 @@ public:
 			Vector<Ref<GLTFSkeleton>> &r_skeletons,
 			HashMap<GLTFNodeIndex, Node *> &r_scene_nodes,
 			int p_naming_version);
-	static Error _create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &unique_names);
+	static Error _create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &r_unique_names);
 };
