@@ -387,7 +387,7 @@ void MDAttachment::linkToSubpass(const MDRenderPass &p_pass) {
 	}
 }
 
-MTL::StoreAction MDAttachment::get_metal_store_action(const MDSubpass &p_subpass,
+MTL::StoreAction MDAttachment::getMTLStoreAction(const MDSubpass &p_subpass,
 		bool p_is_rendering_entire_area,
 		bool p_has_resolve,
 		bool p_can_resolve,

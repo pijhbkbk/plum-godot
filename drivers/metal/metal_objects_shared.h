@@ -459,7 +459,7 @@ public:
 
 	void linkToSubpass(const MDRenderPass &p_pass);
 
-	MTL::StoreAction get_metal_store_action(const MDSubpass &p_subpass,
+	MTL::StoreAction getMTLStoreAction(const MDSubpass &p_subpass,
 			bool p_is_rendering_entire_area,
 			bool p_has_resolve,
 			bool p_can_resolve,
@@ -489,7 +489,7 @@ public:
 		if (is_stencil_format && !p_is_stencil && !is_depth_format) {
 			p_desc->setStoreAction(MTL::StoreActionDontCare);
 		} else {
-			p_desc->setStoreAction(get_metal_store_action(p_subpass, p_is_rendering_entire_area, p_has_resolve, p_can_resolve, p_is_stencil));
+			p_desc->setStoreAction(getMTLStoreAction(p_subpass, p_is_rendering_entire_area, p_has_resolve, p_can_resolve, p_is_stencil));
 		}
 
 		return load == MTL::LoadActionClear;

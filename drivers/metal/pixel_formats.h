@@ -321,10 +321,10 @@ public:
 	uint32_t getBytesPerBlock(MTL::PixelFormat p_format);
 
 	/** Returns the number of planes of the specified chroma-subsampling (YCbCr) DataFormat */
-	uint8_t get_chroma_subsampling_plane_count(DataFormat p_format);
+	uint8_t getChromaSubsamplingPlaneCount(DataFormat p_format);
 
 	/** Returns the number of bits per channel of the specified chroma-subsampling (YCbCr) DataFormat */
-	uint8_t get_chroma_subsampling_component_bits(DataFormat p_format);
+	uint8_t getChromaSubsamplingComponentBits(DataFormat p_format);
 
 	/**
 	 * Returns the size, in bytes, of a texel of the specified Godot format.
@@ -394,17 +394,17 @@ public:
 	~PixelFormats();
 
 protected:
-	DataFormatDesc &get_data_format_descriptor(DataFormat p_format);
-	DataFormatDesc &get_data_format_descriptor(MTL::PixelFormat p_format);
-	MTLFormatDesc &get_metal_pixel_format_descriptor(MTL::PixelFormat p_format);
+	DataFormatDesc &getDataFormatDesc(DataFormat p_format);
+	DataFormatDesc &getDataFormatDesc(MTL::PixelFormat p_format);
+	MTLFormatDesc &getMTLPixelFormatDesc(MTL::PixelFormat p_format);
 	MTLFmtCaps &getMTLPixelFormatCapsIf(MTL::PixelFormat p_metal_pixel_format, bool p_condition);
-	MTLFormatDesc &get_metal_vertex_format_descriptor(MTL::VertexFormat p_format);
+	MTLFormatDesc &getMTLVertexFormatDesc(MTL::VertexFormat p_format);
 
-	void init_data_format_capabilities();
-	void init_metal_pixel_format_capabilities();
-	void init_metal_vertex_format_capabilities(const MetalFeatures &p_feat);
-	void modify_metal_format_capabilities(const MetalFeatures &p_feat);
-	void build_data_format_maps();
+	void initDataFormatCapabilities();
+	void initMTLPixelFormatCapabilities();
+	void initMTLVertexFormatCapabilities(const MetalFeatures &p_feat);
+	void modifyMTLFormatCapabilities(const MetalFeatures &p_feat);
+	void buildDFFormatMaps();
 	void addMTLPixelFormatDescImpl(MTL::PixelFormat p_pix_fmt, MTL::PixelFormat p_pix_fmt_linear,
 			MTLViewClass p_view_class, MTLFmtCaps p_fmt_caps, const char *p_name);
 	void addMTLVertexFormatDescImpl(MTL::VertexFormat p_vert_fmt, MTLFmtCaps p_vert_caps, const char *p_name);
