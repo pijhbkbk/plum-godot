@@ -112,8 +112,8 @@ public:
 		ThemeItemSetter setter;
 
 		struct SortByType {
-			_FORCE_INLINE_ bool operator()(const ThemeItemBind &p_other, const ThemeItemBind &p_r) const {
-				return p_other.data_type < p_r.data_type;
+			_FORCE_INLINE_ bool operator()(const ThemeItemBind &p_other, const ThemeItemBind &p_right) const {
+				return p_other.data_type < p_right.data_type;
 			}
 		};
 	};
