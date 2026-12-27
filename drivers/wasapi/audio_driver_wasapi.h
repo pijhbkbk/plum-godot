@@ -78,8 +78,8 @@ class AudioDriverWASAPI : public AudioDriver {
 
 	SafeFlag exit_thread;
 
-	static _FORCE_INLINE_ void write_sample(WORD format_tag, int bits_per_sample, BYTE *buffer, int i, int32_t sample);
-	static _FORCE_INLINE_ int32_t read_sample(WORD format_tag, int bits_per_sample, BYTE *buffer, int i);
+	static _FORCE_INLINE_ void write_sample(WORD p_format_tag, int p_bits_per_sample, BYTE *r_buffer, int p_sample_index, int32_t p_sample);
+	static _FORCE_INLINE_ int32_t read_sample(WORD p_format_tag, int p_bits_per_sample, BYTE *p_buffer, int p_sample_index);
 	static void thread_func(void *p_udata);
 
 	Error init_output_device(bool p_reinit = false);

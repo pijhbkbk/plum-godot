@@ -142,11 +142,11 @@ public:
 	}
 
 	ULONG STDMETHODCALLTYPE Release() {
-		ULONG ulRef = InterlockedDecrement(&_cRef);
-		if (0 == ulRef) {
+		ULONG reference_count = InterlockedDecrement(&_cRef);
+		if (0 == reference_count) {
 			delete this;
 		}
-		return ulRef;
+		return reference_count;
 	}
 
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, VOID **ppvInterface) {
@@ -215,7 +215,7 @@ Error AudioDriverWASAPI::audio_device_init(AudioDeviceWASAPI *p_device, bool p_i
 		hr = enumerator->EnumAudioEndpoints(p_input ? eCapture : eRender, DEVICE_STATE_ACTIVE, &devices);
 		ERR_FAIL_COND_V(hr != S_OK, ERR_CANT_OPEN);
 
-		LPWSTR strId = nullptr;
+		LPWSTR device_id = nullptr;
 		bool found = false;
 
 		UINT count = 0;
@@ -239,7 +239,7 @@ Error AudioDriverWASAPI::audio_device_init(AudioDeviceWASAPI *p_device, bool p_i
 			ERR_BREAK_MSG(hr != S_OK, "Cannot get value.");
 
 			if (p_device->device_name == String(propvar.pwszVal)) {
-				hr = tmp_device->GetId(&strId);
+				hr = tmp_device->GetId(&device_id);
 				if (unlikely(hr != S_OK)) {
 					PropVariantClear(&propvar);
 					ERR_PRINT("Cannot get device ID string.");
@@ -253,11 +253,11 @@ Error AudioDriverWASAPI::audio_device_init(AudioDeviceWASAPI *p_device, bool p_i
 		}
 
 		if (found) {
-			hr = enumerator->GetDevice(strId, &output_device);
+			hr = enumerator->GetDevice(device_id, &output_device);
 		}
 
-		if (strId) {
-			CoTaskMemFree(strId);
+		if (device_id) {
+			CoTaskMemFree(device_id);
 		}
 
 		if (output_device == nullptr) {
@@ -316,12 +316,12 @@ Error AudioDriverWASAPI::audio_device_init(AudioDeviceWASAPI *p_device, bool p_i
 	}
 
 	if (using_audio_client_3) {
-		AudioClientProperties audioProps{};
-		audioProps.cbSize = sizeof(AudioClientProperties);
-		audioProps.bIsOffload = FALSE;
-		audioProps.eCategory = AudioCategory_GameEffects;
+		AudioClientProperties audio_properties{};
+		audio_properties.cbSize = sizeof(AudioClientProperties);
+		audio_properties.bIsOffload = FALSE;
+		audio_properties.eCategory = AudioCategory_GameEffects;
 
-		hr = ((IAudioClient3 *)p_device->audio_client)->SetClientProperties(&audioProps);
+		hr = ((IAudioClient3 *)p_device->audio_client)->SetClientProperties(&audio_properties);
 		ERR_FAIL_COND_V_MSG(hr != S_OK, ERR_CANT_OPEN, "WASAPI: SetClientProperties failed with error 0x" + String::num_uint64(hr, 16) + ".");
 	}
 
@@ -497,14 +497,14 @@ Error AudioDriverWASAPI::audio_device_init(AudioDeviceWASAPI *p_device, bool p_i
 }
 
 Error AudioDriverWASAPI::init_output_device(bool p_reinit) {
-	Error err = audio_device_init(&audio_output, false, p_reinit);
-	if (err != OK) {
+	Error device_error = audio_device_init(&audio_output, false, p_reinit);
+	if (device_error != OK) {
 		// We've tried to init the device, but have failed. Time to clean up.
 		Error finish_err = finish_output_device();
 		if (finish_err != OK) {
 			ERR_PRINT("WASAPI: finish_output_device error after failed output audio_device_init");
 		}
-		return err;
+		return device_error;
 	}
 
 	switch (audio_output.channels) {
@@ -546,14 +546,14 @@ Error AudioDriverWASAPI::init_input_device(bool p_reinit) {
 		return ERR_ALREADY_IN_USE;
 	}
 
-	Error err = audio_device_init(&audio_input, true, p_reinit);
-	if (err != OK) {
+	Error device_error = audio_device_init(&audio_input, true, p_reinit);
+	if (device_error != OK) {
 		// We've tried to init the device, but have failed. Time to clean up.
 		Error finish_err = finish_input_device();
 		if (finish_err != OK) {
 			ERR_PRINT("WASAPI: finish_input_device error after failed input audio_device_init");
 		}
-		return err;
+		return device_error;
 	}
 
 	// Get the max frames
@@ -675,32 +675,32 @@ void AudioDriverWASAPI::set_output_device(const String &p_name) {
 	unlock();
 }
 
-int32_t AudioDriverWASAPI::read_sample(WORD format_tag, int bits_per_sample, BYTE *buffer, int i) {
-	if (format_tag == WAVE_FORMAT_PCM) {
+int32_t AudioDriverWASAPI::read_sample(WORD p_format_tag, int p_bits_per_sample, BYTE *p_buffer, int p_sample_index) {
+	if (p_format_tag == WAVE_FORMAT_PCM) {
 		int32_t sample = 0;
-		switch (bits_per_sample) {
+		switch (p_bits_per_sample) {
 			case 8:
-				sample = int32_t(((int8_t *)buffer)[i]) << 24;
+				sample = int32_t(((int8_t *)p_buffer)[p_sample_index]) << 24;
 				break;
 
 			case 16:
-				sample = int32_t(((int16_t *)buffer)[i]) << 16;
+				sample = int32_t(((int16_t *)p_buffer)[p_sample_index]) << 16;
 				break;
 
 			case 24:
-				sample |= int32_t(((int8_t *)buffer)[i * 3 + 2]) << 24;
-				sample |= int32_t(((int8_t *)buffer)[i * 3 + 1]) << 16;
-				sample |= int32_t(((int8_t *)buffer)[i * 3 + 0]) << 8;
+				sample |= int32_t(((int8_t *)p_buffer)[p_sample_index * 3 + 2]) << 24;
+				sample |= int32_t(((int8_t *)p_buffer)[p_sample_index * 3 + 1]) << 16;
+				sample |= int32_t(((int8_t *)p_buffer)[p_sample_index * 3 + 0]) << 8;
 				break;
 
 			case 32:
-				sample = ((int32_t *)buffer)[i];
+				sample = ((int32_t *)p_buffer)[p_sample_index];
 				break;
 		}
 
 		return sample;
-	} else if (format_tag == WAVE_FORMAT_IEEE_FLOAT) {
-		return int32_t(((float *)buffer)[i] * 32768.0) << 16;
+	} else if (p_format_tag == WAVE_FORMAT_IEEE_FLOAT) {
+		return int32_t(((float *)p_buffer)[p_sample_index] * 32768.0) << 16;
 	} else {
 		ERR_PRINT("WASAPI: Unknown format tag");
 	}
@@ -708,29 +708,29 @@ int32_t AudioDriverWASAPI::read_sample(WORD format_tag, int bits_per_sample, BYT
 	return 0;
 }
 
-void AudioDriverWASAPI::write_sample(WORD format_tag, int bits_per_sample, BYTE *buffer, int i, int32_t sample) {
-	if (format_tag == WAVE_FORMAT_PCM) {
-		switch (bits_per_sample) {
+void AudioDriverWASAPI::write_sample(WORD p_format_tag, int p_bits_per_sample, BYTE *r_buffer, int p_sample_index, int32_t p_sample) {
+	if (p_format_tag == WAVE_FORMAT_PCM) {
+		switch (p_bits_per_sample) {
 			case 8:
-				((int8_t *)buffer)[i] = sample >> 24;
+				((int8_t *)r_buffer)[p_sample_index] = p_sample >> 24;
 				break;
 
 			case 16:
-				((int16_t *)buffer)[i] = sample >> 16;
+				((int16_t *)r_buffer)[p_sample_index] = p_sample >> 16;
 				break;
 
 			case 24:
-				((int8_t *)buffer)[i * 3 + 2] = sample >> 24;
-				((int8_t *)buffer)[i * 3 + 1] = sample >> 16;
-				((int8_t *)buffer)[i * 3 + 0] = sample >> 8;
+				((int8_t *)r_buffer)[p_sample_index * 3 + 2] = p_sample >> 24;
+				((int8_t *)r_buffer)[p_sample_index * 3 + 1] = p_sample >> 16;
+				((int8_t *)r_buffer)[p_sample_index * 3 + 0] = p_sample >> 8;
 				break;
 
 			case 32:
-				((int32_t *)buffer)[i] = sample;
+				((int32_t *)r_buffer)[p_sample_index] = p_sample;
 				break;
 		}
-	} else if (format_tag == WAVE_FORMAT_IEEE_FLOAT) {
-		((float *)buffer)[i] = (sample >> 16) / 32768.f;
+	} else if (p_format_tag == WAVE_FORMAT_IEEE_FLOAT) {
+		((float *)r_buffer)[p_sample_index] = (p_sample >> 16) / 32768.f;
 	} else {
 		ERR_PRINT("WASAPI: Unknown format tag");
 	}
@@ -822,8 +822,8 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 						} else if (hr == AUDCLNT_E_DEVICE_INVALIDATED) {
 							// output_device is not valid anymore, reopen it
 
-							Error err = ad->finish_output_device();
-							if (err != OK) {
+							Error device_error = ad->finish_output_device();
+							if (device_error != OK) {
 								ERR_PRINT("WASAPI: finish_output_device error");
 							} else {
 								// We reopened the output device and samples_in may have resized, so invalidate the current avail_frames
@@ -849,8 +849,8 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 				// output_device is not valid anymore
 				WARN_PRINT("WASAPI: Current output_device invalidated, closing output_device");
 
-				Error err = ad->finish_output_device();
-				if (err != OK) {
+				Error device_error = ad->finish_output_device();
+				if (device_error != OK) {
 					ERR_PRINT("WASAPI: finish_output_device error");
 				}
 			}
@@ -858,8 +858,8 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 
 		// If we're using the Default output device and it changed finish it so we'll re-init the output device
 		if (ad->audio_output.device_name == "Default" && default_output_device_changed) {
-			Error err = ad->finish_output_device();
-			if (err != OK) {
+			Error device_error = ad->finish_output_device();
+			if (device_error != OK) {
 				ERR_PRINT("WASAPI: finish_output_device error");
 			}
 
@@ -869,16 +869,16 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 		// User selected a new output device, finish the current one so we'll init the new output device
 		if (ad->audio_output.device_name != ad->audio_output.new_device) {
 			ad->audio_output.device_name = ad->audio_output.new_device;
-			Error err = ad->finish_output_device();
-			if (err != OK) {
+			Error device_error = ad->finish_output_device();
+			if (device_error != OK) {
 				ERR_PRINT("WASAPI: finish_output_device error");
 			}
 		}
 
 		if (!ad->audio_output.audio_client) {
 			if (output_reinit_countdown < 1) {
-				Error err = ad->init_output_device(true);
-				if (err == OK) {
+				Error device_error = ad->init_output_device(true);
+				if (device_error == OK) {
 					ad->start();
 				} else {
 					output_reinit_countdown = 1000;
@@ -937,8 +937,8 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 
 			// If we're using the Default output device and it changed finish it so we'll re-init the output device
 			if (ad->audio_input.device_name == "Default" && default_input_device_changed) {
-				Error err = ad->finish_input_device();
-				if (err != OK) {
+				Error device_error = ad->finish_input_device();
+				if (device_error != OK) {
 					ERR_PRINT("WASAPI: finish_input_device error");
 				}
 
@@ -948,16 +948,16 @@ void AudioDriverWASAPI::thread_func(void *p_udata) {
 			// User selected a new input device, finish the current one so we'll init the new input device
 			if (ad->audio_input.device_name != ad->audio_input.new_device) {
 				ad->audio_input.device_name = ad->audio_input.new_device;
-				Error err = ad->finish_input_device();
-				if (err != OK) {
+				Error device_error = ad->finish_input_device();
+				if (device_error != OK) {
 					ERR_PRINT("WASAPI: finish_input_device error");
 				}
 			}
 
 			if (!ad->audio_input.audio_client) {
 				if (input_reinit_countdown < 1) {
-					Error err = ad->init_input_device(true);
-					if (err == OK) {
+					Error device_error = ad->init_input_device(true);
+					if (device_error == OK) {
 						ad->input_start();
 					} else {
 						input_reinit_countdown = 1000;
@@ -1009,10 +1009,10 @@ void AudioDriverWASAPI::finish() {
 }
 
 Error AudioDriverWASAPI::input_start() {
-	Error err = init_input_device();
-	if (err != OK) {
+	Error device_error = init_input_device();
+	if (device_error != OK) {
 		ERR_PRINT("WASAPI: init_input_device error");
-		return err;
+		return device_error;
 	}
 
 	if (audio_input.active.is_set()) {
