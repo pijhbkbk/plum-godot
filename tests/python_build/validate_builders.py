@@ -43,7 +43,7 @@ FUNC_PATH_KWARGS: list[tuple[Callable[..., None], str, dict[str, Any]]] = [
 
 
 def main() -> int:
-    ret = 0
+    mismatch_count = 0
 
     for func, path, kwargs in FUNC_PATH_KWARGS:
         if os.path.exists(out_path := os.path.abspath(path)):
@@ -52,12 +52,12 @@ def main() -> int:
             func(path, **kwargs)
             with open(out_path, "rb") as file:
                 if raw != file.read():
-                    ret += 1
+                    mismatch_count += 1
         else:
             func(path, **kwargs)
-            ret += 1
+            mismatch_count += 1
 
-    return ret
+    return mismatch_count
 
 
 sys.exit(main())

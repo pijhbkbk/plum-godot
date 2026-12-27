@@ -8,10 +8,10 @@ if len(sys.argv) < 2:
     print("ERROR: You must run program with file name as argument.")
     sys.exit(50)
 
-fname = sys.argv[1]
+log_path = sys.argv[1]
 
-with open(fname.strip(), "r", encoding="utf-8") as fileread:
-    file_contents = fileread.read()
+with open(log_path.strip(), "r", encoding="utf-8") as log_file:
+    file_contents = log_file.read()
 
 # If find "ERROR: AddressSanitizer:", then happens invalid read or write
 # This is critical bug, so we need to fix this as fast as possible

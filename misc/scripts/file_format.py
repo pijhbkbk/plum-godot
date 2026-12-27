@@ -22,15 +22,15 @@ for file in sys.argv[1:]:
     if original == "":
         continue
 
-    EOL = "\r\n" if file.endswith((".csproj", ".sln", ".bat")) or file.startswith("misc/msvs") else "\n"
-    WANTS_BOM = file.endswith((".csproj", ".sln"))
+    eol = "\r\n" if file.endswith((".csproj", ".sln", ".bat")) or file.startswith("misc/msvs") else "\n"
+    requires_bom = file.endswith((".csproj", ".sln"))
 
-    revamp = EOL.join([line.rstrip("\n\r\t ") for line in original.splitlines(True)]).rstrip(EOL) + EOL
+    normalized_text = eol.join([line.rstrip("\n\r\t ") for line in original.splitlines(True)]).rstrip(eol) + eol
 
-    new_raw = revamp.encode(encoding="utf-8")
-    if not WANTS_BOM and new_raw.startswith(BOM):
+    new_raw = normalized_text.encode(encoding="utf-8")
+    if not requires_bom and new_raw.startswith(BOM):
         new_raw = new_raw[len(BOM) :]
-    elif WANTS_BOM and not new_raw.startswith(BOM):
+    elif requires_bom and not new_raw.startswith(BOM):
         new_raw = BOM + new_raw
 
     with open(file, "rb") as f:

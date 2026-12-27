@@ -129,7 +129,7 @@ def main() -> int:
     if not files:
         files = subprocess.run(["git", "ls-files"], text=True, capture_output=True).stdout.splitlines()
 
-    ret = 0
+    invalid_file_count = 0
     codeowners = parse_codeowners()
 
     for file in files:
@@ -147,12 +147,12 @@ def main() -> int:
                 break
         if missing:
             print_error(f"{file}: <MISSING OWNERS> {missing}")
-            ret += 1
+            invalid_file_count += 1
         elif not matched:
             print_error(f"{file}: <UNOWNED>")
-            ret += 1
+            invalid_file_count += 1
 
-    return ret
+    return invalid_file_count
 
 
 try:

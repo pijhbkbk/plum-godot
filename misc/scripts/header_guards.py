@@ -17,44 +17,44 @@ for file in sys.argv[1:]:
         lines = f.readlines()
 
     for idx, line in enumerate(lines):
-        sline = line.strip()
+        stripped_line = line.strip()
 
         if header_start < 0:
-            if sline == "":  # Skip empty lines at the top.
+            if stripped_line == "":  # Skip empty lines at the top.
                 continue
 
-            if sline.startswith("/**********"):  # Godot header starts this way.
+            if stripped_line.startswith("/**********"):  # Godot header starts this way.
                 header_start = idx
             else:
                 header_end = 0  # There is no Godot header.
                 break
         else:
-            if not sline.startswith(("*", "/*")):  # Not in the Godot header anymore.
+            if not stripped_line.startswith(("*", "/*")):  # Not in the Godot header anymore.
                 header_end = idx + 1  # The guard should be two lines below the Godot header.
                 break
 
-    if (HEADER_CHECK_OFFSET := header_end) < 0 or HEADER_CHECK_OFFSET >= len(lines):
+    if (guard_index := header_end) < 0 or guard_index >= len(lines):
         invalid.append(file)
         continue
 
-    if lines[HEADER_CHECK_OFFSET].startswith("#pragma once"):
+    if lines[guard_index].startswith("#pragma once"):
         continue
 
     # Might be using legacy header guards.
-    HEADER_BEGIN_OFFSET = HEADER_CHECK_OFFSET + 1
-    HEADER_END_OFFSET = len(lines) - 1
+    define_index = guard_index + 1
+    last_line_index = len(lines) - 1
 
-    if HEADER_BEGIN_OFFSET >= HEADER_END_OFFSET:
+    if define_index >= last_line_index:
         invalid.append(file)
         continue
 
     if (
-        lines[HEADER_CHECK_OFFSET].startswith("#ifndef")
-        and lines[HEADER_BEGIN_OFFSET].startswith("#define")
-        and lines[HEADER_END_OFFSET].startswith("#endif")
+        lines[guard_index].startswith("#ifndef")
+        and lines[define_index].startswith("#define")
+        and lines[last_line_index].startswith("#endif")
     ):
-        lines[HEADER_CHECK_OFFSET] = "#pragma once"
-        lines[HEADER_BEGIN_OFFSET] = "\n"
+        lines[guard_index] = "#pragma once"
+        lines[define_index] = "\n"
         lines.pop()
         with open(file, "wt", encoding="utf-8", newline="\n") as f:
             f.writelines(lines)
@@ -73,7 +73,7 @@ for file in sys.argv[1:]:
         continue
 
     # Assume that we're simply missing a guard entirely.
-    lines.insert(HEADER_CHECK_OFFSET, "#pragma once\n\n")
+    lines.insert(guard_index, "#pragma once\n\n")
     with open(file, "wt", encoding="utf-8", newline="\n") as f:
         f.writelines(lines)
     changed.append(file)

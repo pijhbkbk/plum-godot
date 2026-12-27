@@ -14,7 +14,7 @@ def main():
     parser.add_argument("directory", help="Path to cache directory")
     args = parser.parse_args()
 
-    ret = 0
+    error_count = 0
 
     # TODO: Convert to non-hardcoded path
     if os.path.exists("redundant.txt"):
@@ -25,7 +25,7 @@ def main():
                         os.remove(item)
                     except OSError:
                         print(f'Failed to handle "{item}"; skipping.')
-                        ret += 1
+                        error_count += 1
 
     for file in glob.glob(os.path.join(args.directory, "*", "*")):
         try:
@@ -33,9 +33,9 @@ def main():
                 os.remove(file)
         except OSError:
             print(f'Failed to handle "{file}"; skipping.')
-            ret += 1
+            error_count += 1
 
-    return ret
+    return error_count
 
 
 try:

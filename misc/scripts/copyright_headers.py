@@ -40,25 +40,25 @@ if len(sys.argv) < 2:
     sys.exit(1)
 
 for f in sys.argv[1:]:
-    fname = f
+    file_path = f
 
     # Handle replacing $filename with actual filename and keep alignment
-    fsingle = os.path.basename(fname.strip())
-    rep_fl = "$filename"
-    rep_fi = fsingle
-    len_fl = len(rep_fl)
-    len_fi = len(rep_fi)
+    base_name = os.path.basename(file_path.strip())
+    placeholder = "$filename"
+    padded_name = base_name
+    placeholder_length = len(placeholder)
+    name_length = len(padded_name)
     # Pad with spaces to keep alignment
-    if len_fi < len_fl:
-        for x in range(len_fl - len_fi):
-            rep_fi += " "
-    elif len_fl < len_fi:
-        for x in range(len_fi - len_fl):
-            rep_fl += " "
-    if header.find(rep_fl) != -1:
-        text = header.replace(rep_fl, rep_fi)
+    if name_length < placeholder_length:
+        for x in range(placeholder_length - name_length):
+            padded_name += " "
+    elif placeholder_length < name_length:
+        for x in range(name_length - placeholder_length):
+            placeholder += " "
+    if header.find(placeholder) != -1:
+        text = header.replace(placeholder, padded_name)
     else:
-        text = header.replace("$filename", fsingle)
+        text = header.replace("$filename", base_name)
     text += "\n"
 
     # We now have the proper header, so we want to ignore the one in the original file
@@ -68,12 +68,12 @@ for f in sys.argv[1:]:
     # In a second pass, we skip all consecutive comment lines starting with "/*",
     # then we can append the rest (step 2).
 
-    with open(fname.strip(), "r", encoding="utf-8") as fileread:
-        line = fileread.readline()
+    with open(file_path.strip(), "r", encoding="utf-8") as source_file:
+        line = source_file.readline()
         header_done = False
 
         while line.strip() == "" and line != "":  # Skip empty lines at the top
-            line = fileread.readline()
+            line = source_file.readline()
 
         if line.find("/**********") == -1:  # Godot header starts this way
             # Maybe starting with a non-Godot comment, abort header magic
@@ -84,12 +84,12 @@ for f in sys.argv[1:]:
                 header_done = True
                 if line.strip() != "":
                     text += line
-            line = fileread.readline()
+            line = source_file.readline()
 
         while line != "":  # Dump everything until EOF
             text += line
-            line = fileread.readline()
+            line = source_file.readline()
 
     # Write
-    with open(fname.strip(), "w", encoding="utf-8", newline="\n") as filewrite:
-        filewrite.write(text)
+    with open(file_path.strip(), "w", encoding="utf-8", newline="\n") as destination_file:
+        destination_file.write(text)
