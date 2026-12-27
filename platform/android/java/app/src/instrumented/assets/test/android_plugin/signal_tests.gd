@@ -2,8 +2,8 @@ class_name AndroidPluginSignalTests
 extends BaseTest
 
 var _plugin: JNISingleton
-const emission_test_signal = "emission_test_signal"
-const launch_test_signal = "launch_tests"
+const EMISSION_TEST_SIGNAL = "emission_test_signal"
+const LAUNCH_TEST_SIGNAL = "launch_tests"
 
 signal emission_test_signal_emitted
 
@@ -28,40 +28,40 @@ func test_plugin_exists() -> bool:
 	return true
 
 func test_signal_registration() -> bool:
-	var signal_registered = _plugin.has_signal(emission_test_signal)
+	var signal_registered = _plugin.has_signal(EMISSION_TEST_SIGNAL)
 	assert_true(signal_registered)
 
-	var launch_signal_registered = _plugin.has_signal(launch_test_signal)
+	var launch_signal_registered = _plugin.has_signal(LAUNCH_TEST_SIGNAL)
 	assert_true(launch_signal_registered)
 
 	return true
 
 func test_signal_connection() -> bool:
-	_plugin.connect(emission_test_signal, _on_emission_test_signal_emitted)
-	assert_equal(_plugin.has_connections(emission_test_signal), true)
+	_plugin.connect(EMISSION_TEST_SIGNAL, _on_emission_test_signal_emitted)
+	assert_equal(_plugin.has_connections(EMISSION_TEST_SIGNAL), true)
 
-	_plugin.disconnect(emission_test_signal, _on_emission_test_signal_emitted)
-	assert_equal(_plugin.has_connections(emission_test_signal), false)
+	_plugin.disconnect(EMISSION_TEST_SIGNAL, _on_emission_test_signal_emitted)
+	assert_equal(_plugin.has_connections(EMISSION_TEST_SIGNAL), false)
 
 	_plugin.emission_test_signal.connect(_on_emission_test_signal_emitted)
-	assert_equal(_plugin.has_connections(emission_test_signal), true)
+	assert_equal(_plugin.has_connections(EMISSION_TEST_SIGNAL), true)
 
 	_plugin.emission_test_signal.disconnect(_on_emission_test_signal_emitted)
-	assert_equal(_plugin.has_connections(emission_test_signal), false)
+	assert_equal(_plugin.has_connections(EMISSION_TEST_SIGNAL), false)
 
 	return true
 
 func test_signal_emission() -> bool:
-	var err1 = _plugin.connect(emission_test_signal, _on_emission_test_signal_emitted)
-	assert_equal(err1, OK)
+	var emission_connection_error = _plugin.connect(EMISSION_TEST_SIGNAL, _on_emission_test_signal_emitted)
+	assert_equal(emission_connection_error, OK)
 	_plugin.triggerTestSignal1()
 	await emission_test_signal_emitted
 
 	# Test case: Same signal name, but different type and number of parameters
 	# The "launch_tests" signal is registered by both GodotAppInstrumentedTestPlugin and SignalTestPlugin.
 	# SignalTestPlugin emits it with a boolean and a string arguments, while GodotAppInstrumentedTestPlugin emits it with one string.
-	var err2 = _plugin.connect(launch_test_signal, _on_launch_tests_emitted)
-	assert_equal(err2, OK)
+	var launch_connection_error = _plugin.connect(LAUNCH_TEST_SIGNAL, _on_launch_tests_emitted)
+	assert_equal(launch_connection_error, OK)
 	_plugin.triggerLaunchTestSignal()
 	await emission_test_signal_emitted
 
@@ -70,7 +70,7 @@ func test_signal_emission() -> bool:
 func _on_emission_test_signal_emitted() -> void:
 	emission_test_signal_emitted.emit()
 
-func _on_launch_tests_emitted(param1: bool, param2: String) -> void:
-	assert_true(param1)
-	assert_equal(param2, "second message")
+func _on_launch_tests_emitted(received_boolean: bool, received_message: String) -> void:
+	assert_true(received_boolean)
+	assert_equal(received_message, "second message")
 	emission_test_signal_emitted.emit()
