@@ -291,7 +291,7 @@ class TextServerFallback : public TextServerExtension {
 	bool _ensure_glyph(FontFallback *p_font_data, const Vector2i &p_size, int32_t p_glyph, FontGlyph &r_glyph, uint32_t p_oversampling = 0) const;
 	bool _ensure_cache_for_size(FontFallback *p_font_data, const Vector2i &p_size, FontForSizeFallback *&r_cache_for_size, bool p_silent = false, uint32_t p_oversampling = 0) const;
 	_FORCE_INLINE_ void _font_clear_cache(FontFallback *p_font_data);
-	static void _generateMTSDF_threaded(void *p_td, uint32_t p_y);
+	static void _generate_mtsdf_row(void *p_thread_data, uint32_t p_y);
 
 	_FORCE_INLINE_ Vector2i _get_size(const FontFallback *p_font_data, int p_size) const {
 		if (p_font_data->msdf) {

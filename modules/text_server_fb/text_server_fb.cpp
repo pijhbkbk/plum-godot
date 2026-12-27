@@ -393,16 +393,16 @@ static int ft_cubic_to(const FT_Vector *control1, const FT_Vector *control2, con
 	return 0;
 }
 
-void TextServerFallback::_generateMTSDF_threaded(void *p_td, uint32_t p_y) {
-	MSDFThreadData *td = static_cast<MSDFThreadData *>(p_td);
+void TextServerFallback::_generate_mtsdf_row(void *p_thread_data, uint32_t p_y) {
+	MSDFThreadData *thread_data = static_cast<MSDFThreadData *>(p_thread_data);
 
-	msdfgen::ShapeDistanceFinder<msdfgen::OverlappingContourCombiner<msdfgen::MultiAndTrueDistanceSelector>> distanceFinder(*td->shape);
-	int row = td->shape->inverseYAxis ? td->output->height() - p_y - 1 : p_y;
-	for (int col = 0; col < td->output->width(); ++col) {
-		int x = (p_y % 2) ? td->output->width() - col - 1 : col;
-		msdfgen::Point2 p = td->projection->unproject(msdfgen::Point2(x + .5, p_y + .5));
-		msdfgen::MultiAndTrueDistance distance = distanceFinder.distance(p);
-		td->distancePixelConversion->operator()(td->output->operator()(x, row), distance);
+	msdfgen::ShapeDistanceFinder<msdfgen::OverlappingContourCombiner<msdfgen::MultiAndTrueDistanceSelector>> distance_finder(*thread_data->shape);
+	int row = thread_data->shape->inverseYAxis ? thread_data->output->height() - p_y - 1 : p_y;
+	for (int col = 0; col < thread_data->output->width(); ++col) {
+		int x = (p_y % 2) ? thread_data->output->width() - col - 1 : col;
+		msdfgen::Point2 p = thread_data->projection->unproject(msdfgen::Point2(x + .5, p_y + .5));
+		msdfgen::MultiAndTrueDistance distance = distance_finder.distance(p);
+		thread_data->distancePixelConversion->operator()(thread_data->output->operator()(x, row), distance);
 	}
 }
 
@@ -471,13 +471,13 @@ _FORCE_INLINE_ TextServerFallback::FontGlyph TextServerFallback::rasterize_msdf(
 		msdfgen::Projection projection(msdfgen::Vector2(1.0, 1.0), msdfgen::Vector2(-bounds.l, -bounds.b));
 		msdfgen::MSDFGeneratorConfig config(true, msdfgen::ErrorCorrectionConfig());
 
-		MSDFThreadData td;
-		td.output = &image;
-		td.shape = &shape;
-		td.projection = &projection;
-		td.distancePixelConversion = &distancePixelConversion;
+		MSDFThreadData thread_data;
+		thread_data.output = &image;
+		thread_data.shape = &shape;
+		thread_data.projection = &projection;
+		thread_data.distancePixelConversion = &distancePixelConversion;
 
-		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&TextServerFallback::_generateMTSDF_threaded, &td, h, -1, true, String("TextServerFBRenderMSDF"));
+		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&TextServerFallback::_generate_mtsdf_row, &thread_data, h, -1, true, String("TextServerFBRenderMSDF"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
 
 		msdfgen::msdfErrorCorrection(image, shape, projection, p_pixel_range, config);
