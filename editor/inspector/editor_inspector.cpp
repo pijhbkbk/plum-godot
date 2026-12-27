@@ -194,9 +194,9 @@ bool EditorInspector::_resource_properties_matches(const Ref<Resource> &p_resour
 		}
 
 		// Remove the property from the path.
-		int idx = path.rfind_char('/');
-		if (idx > -1) {
-			path = path.left(idx);
+		int index = path.rfind_char('/');
+		if (index > -1) {
+			path = path.left(index);
 		} else {
 			path = "";
 		}
@@ -320,8 +320,8 @@ String EditorProperty::get_property_warning(Object *p_object, const StringName &
 }
 
 void EditorProperty::emit_changed(const StringName &p_property, const Variant &p_value, const StringName &p_field, bool p_changing) {
-	Variant args[4] = { p_property, p_value, p_field, p_changing };
-	const Variant *argptrs[4] = { &args[0], &args[1], &args[2], &args[3] };
+	Variant arguments[4] = { p_property, p_value, p_field, p_changing };
+	const Variant *argptrs[4] = { &arguments[0], &arguments[1], &arguments[2], &arguments[3] };
 
 	cache[p_property] = p_value;
 	emit_signalp(SNAME("property_changed"), (const Variant **)argptrs, 4);
@@ -600,13 +600,13 @@ void EditorProperty::_notification(int p_what) {
 				color.a = 0.5;
 			}
 
-			int ofs = theme_cache.font_offset;
-			int text_limit = text_size - ofs;
+			int offset = theme_cache.font_offset;
+			int text_limit = text_size - offset;
 			int padding = theme_cache.padding;
 			int half_padding = theme_cache.padding / 2;
 
 			int left_ofs = left_container->get_combined_minimum_size().x;
-			ofs += left_ofs;
+			offset += left_ofs;
 			text_limit -= left_ofs;
 
 			if (checkable) {
@@ -617,7 +617,7 @@ void EditorProperty::_notification(int p_what) {
 					checkbox = theme_cache.unchecked_icon;
 				}
 
-				check_rect = Rect2(ofs, 0, checkbox->get_width() + padding, size.height);
+				check_rect = Rect2(offset, 0, checkbox->get_width() + padding, size.height);
 
 				Point2 rtl_pos;
 				if (rtl) {
@@ -645,7 +645,7 @@ void EditorProperty::_notification(int p_what) {
 				}
 
 				int check_ofs = checkbox->get_width() + padding + theme_cache.horizontal_separation;
-				ofs += check_ofs;
+				offset += check_ofs;
 				text_limit -= check_ofs;
 			} else {
 				check_rect = Rect2();
@@ -655,7 +655,7 @@ void EditorProperty::_notification(int p_what) {
 				const Ref<Texture2D> &reload_icon = theme_cache.revert_icon;
 				int rectw = reload_icon->get_width() + half_padding + theme_cache.horizontal_separation;
 				text_limit -= rectw;
-				revert_rect = Rect2(ofs + text_limit, 0, rectw, size.height);
+				revert_rect = Rect2(offset + text_limit, 0, rectw, size.height);
 
 				Point2 rtl_pos;
 				if (rtl) {
@@ -694,22 +694,22 @@ void EditorProperty::_notification(int p_what) {
 				int text_w = font->get_string_size(label, rtl ? HORIZONTAL_ALIGNMENT_RIGHT : HORIZONTAL_ALIGNMENT_LEFT, text_limit - total_icon_w, font_size).x;
 				int y = (size.height - pinned_icon->get_height()) / 2;
 				if (rtl) {
-					draw_texture(pinned_icon, Vector2(size.width - ofs - text_w - total_icon_w, y), color);
+					draw_texture(pinned_icon, Vector2(size.width - offset - text_w - total_icon_w, y), color);
 				} else {
-					draw_texture(pinned_icon, Vector2(ofs + text_w + margin_w, y), color);
+					draw_texture(pinned_icon, Vector2(offset + text_w + margin_w, y), color);
 				}
 				text_limit -= total_icon_w;
 			}
 
 			int v_ofs = (size.height - font->get_height(font_size)) / 2;
 			if (rtl) {
-				draw_string(font, Point2(size.width - ofs - text_limit, v_ofs + font->get_ascent(font_size)), label, HORIZONTAL_ALIGNMENT_RIGHT, text_limit, font_size, color);
+				draw_string(font, Point2(size.width - offset - text_limit, v_ofs + font->get_ascent(font_size)), label, HORIZONTAL_ALIGNMENT_RIGHT, text_limit, font_size, color);
 			} else {
-				draw_string(font, Point2(ofs, v_ofs + font->get_ascent(font_size)), label, HORIZONTAL_ALIGNMENT_LEFT, text_limit, font_size, color);
+				draw_string(font, Point2(offset, v_ofs + font->get_ascent(font_size)), label, HORIZONTAL_ALIGNMENT_LEFT, text_limit, font_size, color);
 			}
 
-			ofs = size.width;
-			ofs -= right_container->get_minimum_size().x;
+			offset = size.width;
+			offset -= right_container->get_minimum_size().x;
 
 			if (keying) {
 				Ref<Texture2D> key;
@@ -720,8 +720,8 @@ void EditorProperty::_notification(int p_what) {
 					key = theme_cache.key_icon;
 				}
 
-				ofs -= key->get_width() + half_padding + theme_cache.horizontal_separation;
-				keying_rect = Rect2(ofs, 0, key->get_width() + padding, size.height);
+				offset -= key->get_width() + half_padding + theme_cache.horizontal_separation;
+				keying_rect = Rect2(offset, 0, key->get_width() + padding, size.height);
 
 				Point2 rtl_pos;
 				if (rtl) {
@@ -755,8 +755,8 @@ void EditorProperty::_notification(int p_what) {
 			if (deletable) {
 				const Ref<Texture2D> &close = theme_cache.delete_icon;
 
-				ofs -= close->get_width() + half_padding + theme_cache.horizontal_separation;
-				delete_rect = Rect2(ofs, 0, close->get_width() + padding, size.height);
+				offset -= close->get_width() + half_padding + theme_cache.horizontal_separation;
+				delete_rect = Rect2(offset, 0, close->get_width() + padding, size.height);
 
 				Point2 rtl_pos;
 				if (rtl) {
@@ -1845,9 +1845,9 @@ void EditorProperty::_update_popup() {
 ////////////////////////////////////////////////
 ////////////////////////////////////////////////
 
-void EditorInspectorPlugin::add_custom_control(Control *control) {
+void EditorInspectorPlugin::add_custom_control(Control *p_control) {
 	AddedEditor ae;
-	ae.property_editor = control;
+	ae.property_editor = p_control;
 	added_editors.push_back(ae);
 }
 
@@ -1991,24 +1991,24 @@ void EditorInspectorCategory::_notification(int p_what) {
 			}
 			w = MIN(w, get_size().width - sb->get_minimum_size().width);
 
-			int ofs = (get_size().width - w) / 2;
+			int offset = (get_size().width - w) / 2;
 
 			float v_margin_offset = sb->get_content_margin(SIDE_TOP) - sb->get_content_margin(SIDE_BOTTOM);
 
 			if (icon.is_valid()) {
 				Size2 rect_size = Size2(icon_size, icon_size);
-				Point2 rect_pos = Point2(ofs, (get_size().height - icon_size) / 2 + v_margin_offset).round();
+				Point2 rect_pos = Point2(offset, (get_size().height - icon_size) / 2 + v_margin_offset).round();
 				if (is_layout_rtl()) {
 					rect_pos.x = get_size().width - rect_pos.x - icon_size;
 				}
 				draw_texture_rect(icon, Rect2(rect_pos, rect_size));
 
-				ofs += hs + icon_size;
+				offset += hs + icon_size;
 				w -= hs + icon_size;
 			}
 
 			if (is_layout_rtl()) {
-				ofs = get_size().width - ofs - w;
+				offset = get_size().width - offset - w;
 			}
 
 			// Use TextLine so we have access to accurate font metrics. This way,
@@ -2020,7 +2020,7 @@ void EditorInspectorCategory::_notification(int p_what) {
 			tl->set_width(w);
 			tl->set_horizontal_alignment(HORIZONTAL_ALIGNMENT_LEFT);
 			float text_pos_y = (get_size().height - tl->get_size().height) / 2 + v_margin_offset;
-			Point2 text_pos = Point2(ofs, text_pos_y).round();
+			Point2 text_pos = Point2(offset, text_pos_y).round();
 			tl->draw(get_canvas_item(), text_pos, theme_cache.font_color);
 		} break;
 	}
@@ -4785,9 +4785,9 @@ void EditorInspector::update_tree() {
 		const String property_label_string = EditorPropertyNameProcessor::get_singleton()->process_name(name_override, name_style, p.name, doc_name) + feature_tag;
 
 		// Remove the property from the path.
-		int idx = path.rfind_char('/');
-		if (idx > -1) {
-			path = path.left(idx);
+		int index = path.rfind_char('/');
+		if (index > -1) {
+			path = path.left(index);
 		} else {
 			path = "";
 		}
@@ -5884,12 +5884,12 @@ void EditorInspector::_edit_set(const String &p_name, const Variant &p_value, bo
 				}
 			}
 			if (String(p_name) == "resource_local_to_scene") {
-				bool prev = object->get(p_name);
+				bool previous = object->get(p_name);
 				bool next = new_value;
 				if (next) {
 					undo_redo->add_do_method(r, "setup_local_to_scene");
 				}
-				if (prev) {
+				if (previous) {
 					undo_redo->add_undo_method(r, "setup_local_to_scene");
 				}
 			}
@@ -5959,8 +5959,8 @@ void EditorInspector::_property_keyed(const String &p_path, bool p_advance) {
 	}
 
 	// The second parameter could be null, causing the event to fire with less arguments, so use the pointer call which preserves it.
-	const Variant args[3] = { p_path, object->get(p_path), p_advance };
-	const Variant *argp[3] = { &args[0], &args[1], &args[2] };
+	const Variant arguments[3] = { p_path, object->get(p_path), p_advance };
+	const Variant *argp[3] = { &arguments[0], &arguments[1], &arguments[2] };
 	emit_signalp(SNAME("property_keyed"), argp, 3);
 }
 
@@ -5992,8 +5992,8 @@ void EditorInspector::_property_keyed_with_value(const String &p_path, const Var
 	}
 
 	// The second parameter could be null, causing the event to fire with less arguments, so use the pointer call which preserves it.
-	const Variant args[3] = { p_path, p_value, p_advance };
-	const Variant *argp[3] = { &args[0], &args[1], &args[2] };
+	const Variant arguments[3] = { p_path, p_value, p_advance };
+	const Variant *argp[3] = { &arguments[0], &arguments[1], &arguments[2] };
 	emit_signalp(SNAME("property_keyed"), argp, 3);
 }
 

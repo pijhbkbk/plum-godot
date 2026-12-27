@@ -807,9 +807,9 @@ void EditorPropertyPath::_update_uid_icon() {
 
 void EditorPropertyPath::_drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from) {
 	const Dictionary drag_data = p_data;
-	const Vector<String> filesPaths = drag_data["files"];
+	const Vector<String> file_paths = drag_data["files"];
 
-	_path_selected(filesPaths[0]);
+	_path_selected(file_paths[0]);
 }
 
 bool EditorPropertyPath::_can_drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from) const {
@@ -824,10 +824,10 @@ bool EditorPropertyPath::_can_drop_data_fw(const Point2 &p_point, const Variant 
 			return false;
 		}
 	}
-	const Vector<String> filesPaths = drag_data["files"];
+	const Vector<String> file_paths = drag_data["files"];
 	if (folder) {
-		if (filesPaths.size() > 1) {
-			for (const String &p : filesPaths) {
+		if (file_paths.size() > 1) {
+			for (const String &p : file_paths) {
 				if (!p.ends_with("/")) {
 					return false;
 				}
@@ -835,12 +835,12 @@ bool EditorPropertyPath::_can_drop_data_fw(const Point2 &p_point, const Variant 
 		}
 		return true;
 	} else {
-		if (filesPaths.is_empty()) {
+		if (file_paths.is_empty()) {
 			return false;
 		}
 
 		for (const String &extension : extensions) {
-			if (filesPaths[0].ends_with(extension.substr(1))) {
+			if (file_paths[0].ends_with(extension.substr(1))) {
 				return true;
 			}
 		}
@@ -1530,8 +1530,8 @@ void EditorPropertyLayers::_button_pressed() {
 			continue;
 		}
 		layers->add_check_item(name, i);
-		int idx = layers->get_item_index(i);
-		layers->set_item_checked(idx, grid->value & (1u << i));
+		int index = layers->get_item_index(i);
+		layers->set_item_checked(index, grid->value & (1u << i));
 	}
 
 	if (layers->get_item_count() == 0) {
@@ -1598,8 +1598,8 @@ void EditorPropertyInteger::_set_read_only(bool p_read_only) {
 	spin->set_read_only(p_read_only);
 }
 
-void EditorPropertyInteger::_value_changed(int64_t val) {
-	emit_changed(get_edited_property(), val);
+void EditorPropertyInteger::_value_changed(int64_t p_value) {
+	emit_changed(get_edited_property(), p_value);
 }
 
 void EditorPropertyInteger::set_deferred_drag_mode_enabled(bool p_enabled) {
@@ -1754,11 +1754,11 @@ void EditorPropertyFloat::_set_read_only(bool p_read_only) {
 	spin->set_read_only(p_read_only);
 }
 
-void EditorPropertyFloat::_value_changed(double val) {
+void EditorPropertyFloat::_value_changed(double p_value) {
 	if (radians_as_degrees) {
-		val = Math::deg_to_rad(val);
+		p_value = Math::deg_to_rad(p_value);
 	}
-	emit_changed(get_edited_property(), val);
+	emit_changed(get_edited_property(), p_value);
 }
 
 void EditorPropertyFloat::set_deferred_drag_mode_enabled(bool p_enabled) {
@@ -2034,7 +2034,7 @@ void EditorPropertyRect2::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyRect2::_value_changed(double val, const String &p_name) {
+void EditorPropertyRect2::_value_changed(double p_value, const String &p_name) {
 	Rect2 r2;
 	r2.position.x = spin[0]->get_value();
 	r2.position.y = spin[1]->get_value();
@@ -2130,7 +2130,7 @@ void EditorPropertyRect2i::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyRect2i::_value_changed(double val, const String &p_name) {
+void EditorPropertyRect2i::_value_changed(double p_value, const String &p_name) {
 	Rect2i r2;
 	r2.position.x = spin[0]->get_value();
 	r2.position.y = spin[1]->get_value();
@@ -2224,7 +2224,7 @@ void EditorPropertyPlane::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyPlane::_value_changed(double val, const String &p_name) {
+void EditorPropertyPlane::_value_changed(double p_value, const String &p_name) {
 	Plane p;
 	p.normal.x = spin[0]->get_value();
 	p.normal.y = spin[1]->get_value();
@@ -2328,7 +2328,7 @@ void EditorPropertyQuaternion::_edit_custom_value() {
 	update_property();
 }
 
-void EditorPropertyQuaternion::_custom_value_changed(double val) {
+void EditorPropertyQuaternion::_custom_value_changed(double p_value) {
 	edit_euler.x = euler[0]->get_value();
 	edit_euler.y = euler[1]->get_value();
 	edit_euler.z = euler[2]->get_value();
@@ -2346,7 +2346,7 @@ void EditorPropertyQuaternion::_custom_value_changed(double val) {
 	_value_changed(-1, "");
 }
 
-void EditorPropertyQuaternion::_value_changed(double val, const String &p_name) {
+void EditorPropertyQuaternion::_value_changed(double p_value, const String &p_name) {
 	Quaternion p;
 	p.x = spin[0]->get_value();
 	p.y = spin[1]->get_value();
@@ -2521,7 +2521,7 @@ void EditorPropertyAABB::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyAABB::_value_changed(double val, const String &p_name) {
+void EditorPropertyAABB::_value_changed(double p_value, const String &p_name) {
 	AABB p;
 	p.position.x = spin[0]->get_value();
 	p.position.y = spin[1]->get_value();
@@ -2595,7 +2595,7 @@ void EditorPropertyTransform2D::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyTransform2D::_value_changed(double val, const String &p_name) {
+void EditorPropertyTransform2D::_value_changed(double p_value, const String &p_name) {
 	Transform2D p;
 	p[0][0] = spin[0]->get_value();
 	p[1][0] = spin[1]->get_value();
@@ -2678,7 +2678,7 @@ void EditorPropertyBasis::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyBasis::_value_changed(double val, const String &p_name) {
+void EditorPropertyBasis::_value_changed(double p_value, const String &p_name) {
 	Basis p;
 	p[0][0] = spin[0]->get_value();
 	p[0][1] = spin[1]->get_value();
@@ -2760,7 +2760,7 @@ void EditorPropertyTransform3D::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyTransform3D::_value_changed(double val, const String &p_name) {
+void EditorPropertyTransform3D::_value_changed(double p_value, const String &p_name) {
 	Transform3D p;
 	p.basis[0][0] = spin[0]->get_value();
 	p.basis[0][1] = spin[1]->get_value();
@@ -2851,7 +2851,7 @@ void EditorPropertyProjection::_set_read_only(bool p_read_only) {
 	}
 }
 
-void EditorPropertyProjection::_value_changed(double val, const String &p_name) {
+void EditorPropertyProjection::_value_changed(double p_value, const String &p_name) {
 	Projection p;
 	p.columns[0][0] = spin[0]->get_value();
 	p.columns[0][1] = spin[1]->get_value();
@@ -3564,8 +3564,8 @@ void EditorPropertyResource::_resource_changed(const Ref<Resource> &p_resource) 
 
 void EditorPropertyResource::_sub_inspector_property_keyed(const String &p_property, const Variant &p_value, bool p_advance) {
 	// The second parameter could be null, causing the event to fire with less arguments, so use the pointer call which preserves it.
-	const Variant args[3] = { String(get_edited_property()) + ":" + p_property, p_value, p_advance };
-	const Variant *argp[3] = { &args[0], &args[1], &args[2] };
+	const Variant arguments[3] = { String(get_edited_property()) + ":" + p_property, p_value, p_advance };
+	const Variant *argp[3] = { &arguments[0], &arguments[1], &arguments[2] };
 	emit_signalp(SNAME("property_keyed_with_value"), argp, 3);
 }
 
@@ -3898,10 +3898,10 @@ bool EditorInspectorDefaultPlugin::parse_property(Object *p_object, const Varian
 	return false;
 }
 
-static EditorPropertyRangeHint _parse_range_hint(PropertyHint p_hint, const String &p_hint_text, double p_default_step, bool is_int = false) {
+static EditorPropertyRangeHint _parse_range_hint(PropertyHint p_hint, const String &p_hint_text, double p_default_step, bool p_is_int = false) {
 	EditorPropertyRangeHint hint;
 	hint.step = p_default_step;
-	if (is_int) {
+	if (p_is_int) {
 		hint.hide_control = false; // Always show controls for ints, unless specified in hint range.
 	}
 	Vector<String> slices = p_hint_text.split(",");
@@ -3965,7 +3965,7 @@ static EditorPropertyRangeHint _parse_range_hint(PropertyHint p_hint, const Stri
 	return hint;
 }
 
-static EditorProperty *_get_input_action_editor(const String &p_hint_text, bool is_string_name) {
+static EditorProperty *_get_input_action_editor(const String &p_hint_text, bool p_is_string_name) {
 	// TODO: Should probably use a better editor GUI with a search bar.
 	// Said GUI could also handle showing builtin options, requiring 1 less hint.
 	EditorPropertyTextEnum *editor = memnew(EditorPropertyTextEnum);
@@ -3993,17 +3993,17 @@ static EditorProperty *_get_input_action_editor(const String &p_hint_text, bool 
 		}
 	}
 	options.append_array(builtin_options);
-	editor->setup(options, Vector<String>(), is_string_name, hints.has("loose_mode"));
+	editor->setup(options, Vector<String>(), p_is_string_name, hints.has("loose_mode"));
 	return editor;
 }
 
-static EditorProperty *_get_audio_bus_editor(bool is_string_name) {
+static EditorProperty *_get_audio_bus_editor(bool p_is_string_name) {
 	EditorPropertyTextEnum *editor = memnew(EditorPropertyTextEnum);
 	Vector<String> options;
 	for (int i = 0; i < AudioServer::get_singleton()->get_bus_count(); i++) {
 		options.append(AudioServer::get_singleton()->get_bus_name(i));
 	}
-	editor->setup(options, Vector<String>(), is_string_name, false);
+	editor->setup(options, Vector<String>(), p_is_string_name, false);
 	return editor;
 }
 

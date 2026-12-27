@@ -312,8 +312,8 @@ Ref<Texture2D> EditorPackedScenePreviewPlugin::generate_from_path(const String &
 
 	Ref<Image> img;
 	img.instantiate();
-	Error err = img->load(path);
-	if (err == OK) {
+	Error error = img->load(path);
+	if (error == OK) {
 		post_process_preview(img);
 		return ImageTexture::create_from_image(img);
 
@@ -497,9 +497,9 @@ bool EditorScriptPreviewPlugin::handles(const String &p_type) const {
 }
 
 Ref<Texture2D> EditorScriptPreviewPlugin::generate_from_path(const String &p_path, const Size2 &p_size, Dictionary &p_metadata) const {
-	Error err;
-	String code = FileAccess::get_file_as_string(p_path, &err);
-	if (err != OK) {
+	Error error;
+	String code = FileAccess::get_file_as_string(p_path, &error);
+	if (error != OK) {
 		return Ref<Texture2D>();
 	}
 
@@ -741,8 +741,8 @@ Ref<Texture2D> EditorMeshPreviewPlugin::generate(const Ref<Resource> &p_from, co
 	RS::get_singleton()->instance_set_base(mesh_instance, mesh->get_rid());
 
 	AABB aabb = mesh->get_aabb();
-	Vector3 ofs = aabb.get_center();
-	aabb.position -= ofs;
+	Vector3 offset = aabb.get_center();
+	aabb.position -= offset;
 	Transform3D xform;
 	xform.basis = Basis().rotated(Vector3(0, 1, 0), -Math::PI * 0.125);
 	xform.basis = Basis().rotated(Vector3(1, 0, 0), Math::PI * 0.125) * xform.basis;
@@ -754,7 +754,7 @@ Ref<Texture2D> EditorMeshPreviewPlugin::generate(const Ref<Resource> &p_from, co
 	m = 1.0 / m;
 	m *= 0.5;
 	xform.basis.scale(Vector3(m, m, m));
-	xform.origin = -xform.basis.xform(ofs); //-ofs*m;
+	xform.origin = -xform.basis.xform(offset); //-ofs*m;
 	xform.origin.z -= rot_aabb.size.z * 2;
 	RS::get_singleton()->instance_set_transform(mesh_instance, xform);
 

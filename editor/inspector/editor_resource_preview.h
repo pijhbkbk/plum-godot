@@ -69,7 +69,7 @@ public:
 
 	virtual bool generate_small_preview_automatically() const;
 	virtual bool can_generate_small_preview() const;
-	void request_draw_and_wait(RID viewport) const;
+	void request_draw_and_wait(RID p_viewport) const;
 };
 
 class EditorResourcePreview : public Node {
@@ -103,11 +103,11 @@ class EditorResourcePreview : public Node {
 	HashMap<String, Item> cache;
 
 	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata);
-	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &cache_base, Dictionary &p_metadata);
+	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &p_cache_base, Dictionary &p_metadata);
 
 	int small_thumbnail_size = -1;
 
-	static void _thread_func(void *ud);
+	static void _thread_func(void *p_user_data);
 	void _thread(); // For rendering drivers supporting async texture creation.
 	static void _idle_callback(); // For other rendering drivers (i.e., OpenGL).
 	void _iterate();
