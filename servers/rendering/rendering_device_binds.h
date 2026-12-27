@@ -390,12 +390,12 @@ public:
 			vnames.push_back(E.key);
 		}
 		vnames.sort_custom<StringName::AlphCompare>();
-		TypedArray<StringName> ret;
-		ret.resize(vnames.size());
+		TypedArray<StringName> version_list;
+		version_list.resize(vnames.size());
 		for (int i = 0; i < vnames.size(); i++) {
-			ret[i] = vnames[i];
+			version_list[i] = vnames[i];
 		}
-		return ret;
+		return version_list;
 	}
 
 	void set_base_error(const String &p_error) {

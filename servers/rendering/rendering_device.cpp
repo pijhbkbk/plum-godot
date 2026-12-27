@@ -4232,7 +4232,7 @@ static const char *SHADER_UNIFORM_NAMES[RenderingDevice::UNIFORM_TYPE_MAX] = {
 };
 
 String RenderingDevice::_shader_uniform_debug(RID p_shader, int p_set) {
-	String ret;
+	String assembled_text;
 	const Shader *shader = shader_owner.get_or_null(p_shader);
 	ERR_FAIL_NULL_V(shader, String());
 	for (int i = 0; i < shader->uniform_sets.size(); i++) {
@@ -4241,23 +4241,23 @@ String RenderingDevice::_shader_uniform_debug(RID p_shader, int p_set) {
 		}
 		for (int j = 0; j < shader->uniform_sets[i].size(); j++) {
 			const ShaderUniform &ui = shader->uniform_sets[i][j];
-			if (!ret.is_empty()) {
-				ret += "\n";
+			if (!assembled_text.is_empty()) {
+				assembled_text += "\n";
 			}
-			ret += "Set: " + itos(i) + " Binding: " + itos(ui.binding) + " Type: " + SHADER_UNIFORM_NAMES[ui.type] + " Writable: " + (ui.writable ? "Y" : "N") + " Length: " + itos(ui.length);
+			assembled_text += "Set: " + itos(i) + " Binding: " + itos(ui.binding) + " Type: " + SHADER_UNIFORM_NAMES[ui.type] + " Writable: " + (ui.writable ? "Y" : "N") + " Length: " + itos(ui.length);
 
 			if (ui.texture_type != TEXTURE_TYPE_MAX) {
-				ret += " Texture Type: ";
-				ret += TEXTURE_TYPE_NAMES[ui.texture_type];
+				assembled_text += " Texture Type: ";
+				assembled_text += TEXTURE_TYPE_NAMES[ui.texture_type];
 			}
 
 			if (ui.texture_format != DATA_FORMAT_MAX) {
-				ret += " Texture Format: ";
-				ret += FORMAT_NAMES[ui.texture_format];
+				assembled_text += " Texture Format: ";
+				assembled_text += FORMAT_NAMES[ui.texture_format];
 			}
 		}
 	}
-	return ret;
+	return assembled_text;
 }
 
 Vector<uint8_t> RenderingDevice::shader_compile_binary_from_spirv(const Vector<ShaderStageSPIRVData> &p_spirv, const String &p_shader_name) {
@@ -10394,12 +10394,12 @@ Error RenderingDevice::_hit_sbt_range_update(RID p_hit_sbt, HitShaderBindingTabl
 }
 
 static Vector<RenderingDevice::PipelineSpecializationConstant> _get_spec_constants(const TypedArray<RDPipelineSpecializationConstant> &p_constants) {
-	Vector<RenderingDevice::PipelineSpecializationConstant> ret;
-	ret.resize(p_constants.size());
+	Vector<RenderingDevice::PipelineSpecializationConstant> spec_constants;
+	spec_constants.resize(p_constants.size());
 	for (int i = 0; i < p_constants.size(); i++) {
 		Ref<RDPipelineSpecializationConstant> c = p_constants[i];
 		ERR_CONTINUE(c.is_null());
-		RenderingDevice::PipelineSpecializationConstant &sc = ret.write[i];
+		RenderingDevice::PipelineSpecializationConstant &sc = spec_constants.write[i];
 		Variant value = c->get_value();
 		switch (value.get_type()) {
 			case Variant::BOOL: {
@@ -10420,7 +10420,7 @@ static Vector<RenderingDevice::PipelineSpecializationConstant> _get_spec_constan
 
 		sc.constant_id = c->get_constant_id();
 	}
-	return ret;
+	return spec_constants;
 }
 
 RID RenderingDevice::_render_pipeline_create(RID p_shader, FramebufferFormatID p_framebuffer_format, VertexFormatID p_vertex_format, RenderPrimitive p_render_primitive, const Ref<RDPipelineRasterizationState> &p_rasterization_state, const Ref<RDPipelineMultisampleState> &p_multisample_state, const Ref<RDPipelineDepthStencilState> &p_depth_stencil_state, const Ref<RDPipelineColorBlendState> &p_blend_state, BitField<PipelineDynamicStateFlags> p_dynamic_state_flags, uint32_t p_for_render_pass, const TypedArray<RDPipelineSpecializationConstant> &p_specialization_constants) {

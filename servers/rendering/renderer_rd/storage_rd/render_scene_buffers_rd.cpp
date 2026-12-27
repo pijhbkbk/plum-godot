@@ -595,9 +595,9 @@ void RenderSceneBuffersRD::set_custom_data(const StringName &p_name, Ref<RenderB
 Ref<RenderBufferCustomDataRD> RenderSceneBuffersRD::get_custom_data(const StringName &p_name) const {
 	ERR_FAIL_COND_V(!data_buffers.has(p_name), Ref<RenderBufferCustomDataRD>());
 
-	Ref<RenderBufferCustomDataRD> ret = data_buffers[p_name];
+	Ref<RenderBufferCustomDataRD> custom_data = data_buffers[p_name];
 
-	return ret;
+	return custom_data;
 }
 
 // Depth texture
