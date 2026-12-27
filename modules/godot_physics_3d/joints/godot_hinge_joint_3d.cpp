@@ -230,7 +230,7 @@ void GodotHingeJoint3D::solve(real_t p_step) {
 		Vector3 vel = vel1 - vel2;
 
 		for (int i = 0; i < 3; i++) {
-			const Vector3 &normal = m_jac[i].m_linearJointAxis;
+			const Vector3 &normal = m_jac[i].linear_joint_axis;
 			real_t inverse_jacobian_diagonal = real_t(1.) / m_jac[i].getDiagonal();
 
 			real_t rel_vel;

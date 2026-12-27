@@ -140,7 +140,7 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	Vector3 velocity_b = B->get_velocity_in_local_point(m_relPosB);
 	Vector3 vel = velocity_a - velocity_b;
 	for (i = 0; i < 3; i++) {
-		const Vector3 &normal = m_jacLin[i].m_linearJointAxis;
+		const Vector3 &normal = m_jacLin[i].linear_joint_axis;
 		real_t rel_vel = normal.dot(vel);
 		// calculate positional error
 		real_t depth = m_depth[i];
