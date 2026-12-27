@@ -46,7 +46,7 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 		const uint8_t *p_buffer,
 		const uint8_t *p_color_buffer,
 		const uint32_t p_color_table_size,
-		const bmp_header_s &p_header) {
+		const BitmapHeader &p_header) {
 	Error error = OK;
 
 	if (p_buffer == nullptr) {
@@ -207,7 +207,7 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 }
 
 Error ImageLoaderBMP::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
-	bmp_header_s bmp_header;
+	BitmapHeader bmp_header;
 	Error error = ERR_INVALID_DATA;
 
 	// A valid bmp file should always at least have a

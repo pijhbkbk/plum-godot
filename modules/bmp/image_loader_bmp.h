@@ -36,8 +36,8 @@ class ImageLoaderBMP : public ImageFormatLoader {
 protected:
 	static const unsigned BITMAP_SIGNATURE = 0x4d42;
 
-	static const unsigned BITMAP_FILE_HEADER_SIZE = 14; // bmp_file_header_s
-	static const unsigned BITMAP_INFO_HEADER_MIN_SIZE = 40; // bmp_info_header_s
+	static const unsigned BITMAP_FILE_HEADER_SIZE = 14; // BitmapFileHeader
+	static const unsigned BITMAP_INFO_HEADER_MIN_SIZE = 40; // BitmapInfoHeader
 
 	enum bmp_compression_s {
 		BI_RGB = 0x00,
@@ -52,15 +52,15 @@ protected:
 		BI_CMYKRLE4 = 0x0d // compressed
 	};
 
-	struct bmp_header_s {
-		struct bmp_file_header_s {
+	struct BitmapHeader {
+		struct BitmapFileHeader {
 			uint16_t bmp_signature = 0;
 			uint32_t bmp_file_size = 0;
 			uint32_t bmp_file_padding = 0;
 			uint32_t bmp_file_offset = 0;
 		} bmp_file_header;
 
-		struct bmp_info_header_s {
+		struct BitmapInfoHeader {
 			uint32_t bmp_header_size = 0;
 			uint32_t bmp_width = 0;
 			uint32_t bmp_height = 0;
@@ -74,7 +74,7 @@ protected:
 			uint32_t bmp_important_colors = 0;
 		} bmp_info_header;
 
-		struct bmp_bitfield_s {
+		struct BitmapBitfields {
 			uint16_t alpha_mask = 0x8000;
 			uint16_t red_mask = 0x7C00;
 			uint16_t green_mask = 0x03E0;
@@ -98,7 +98,7 @@ protected:
 			const uint8_t *p_buffer,
 			const uint8_t *p_color_buffer,
 			const uint32_t p_color_table_size,
-			const bmp_header_s &p_header);
+			const BitmapHeader &p_header);
 
 public:
 	virtual Error load_image(Ref<Image> p_image, Ref<FileAccess> p_file, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale);
