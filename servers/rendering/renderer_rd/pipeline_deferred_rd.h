@@ -56,17 +56,17 @@ protected:
 	RID pipeline;
 	WorkerThreadPool::TaskID task = WorkerThreadPool::INVALID_TASK_ID;
 
-	void _create(const CreationParameters &c) {
-		if (c.is_compute) {
-			pipeline = RD::get_singleton()->compute_pipeline_create(c.shader, c.specialization_constants);
+	void _create(const CreationParameters &p_creation_parameters) {
+		if (p_creation_parameters.is_compute) {
+			pipeline = RD::get_singleton()->compute_pipeline_create(p_creation_parameters.shader, p_creation_parameters.specialization_constants);
 		} else {
-			pipeline = RD::get_singleton()->render_pipeline_create(c.shader, c.framebuffer_format, c.vertex_format, c.render_primitive, c.rasterization_state, c.multisample_state, c.depth_stencil_state, c.blend_state, c.dynamic_state_flags, c.for_render_pass, c.specialization_constants);
+			pipeline = RD::get_singleton()->render_pipeline_create(p_creation_parameters.shader, p_creation_parameters.framebuffer_format, p_creation_parameters.vertex_format, p_creation_parameters.render_primitive, p_creation_parameters.rasterization_state, p_creation_parameters.multisample_state, p_creation_parameters.depth_stencil_state, p_creation_parameters.blend_state, p_creation_parameters.dynamic_state_flags, p_creation_parameters.for_render_pass, p_creation_parameters.specialization_constants);
 		}
 	}
 
-	void _start(const CreationParameters &c) {
+	void _start(const CreationParameters &p_creation_parameters) {
 		free();
-		task = WorkerThreadPool::get_singleton()->add_template_task(this, &PipelineDeferredRD::_create, c, true, "PipelineCompilation");
+		task = WorkerThreadPool::get_singleton()->add_template_task(this, &PipelineDeferredRD::_create, p_creation_parameters, true, "PipelineCompilation");
 	}
 
 	void _wait() {
@@ -88,28 +88,28 @@ public:
 	}
 
 	void create_render_pipeline(RID p_shader, RD::FramebufferFormatID p_framebuffer_format, RD::VertexFormatID p_vertex_format, RD::RenderPrimitive p_render_primitive, const RD::PipelineRasterizationState &p_rasterization_state, const RD::PipelineMultisampleState &p_multisample_state, const RD::PipelineDepthStencilState &p_depth_stencil_state, const RD::PipelineColorBlendState &p_blend_state, BitField<RD::PipelineDynamicStateFlags> p_dynamic_state_flags = 0, uint32_t p_for_render_pass = 0, const Vector<RD::PipelineSpecializationConstant> &p_specialization_constants = Vector<RD::PipelineSpecializationConstant>()) {
-		CreationParameters c;
-		c.shader = p_shader;
-		c.framebuffer_format = p_framebuffer_format;
-		c.vertex_format = p_vertex_format;
-		c.render_primitive = p_render_primitive;
-		c.rasterization_state = p_rasterization_state;
-		c.multisample_state = p_multisample_state;
-		c.depth_stencil_state = p_depth_stencil_state;
-		c.blend_state = p_blend_state;
-		c.dynamic_state_flags = p_dynamic_state_flags;
-		c.for_render_pass = p_for_render_pass;
-		c.specialization_constants = p_specialization_constants;
-		c.is_compute = false;
-		_start(c);
+		CreationParameters creation_parameters;
+		creation_parameters.shader = p_shader;
+		creation_parameters.framebuffer_format = p_framebuffer_format;
+		creation_parameters.vertex_format = p_vertex_format;
+		creation_parameters.render_primitive = p_render_primitive;
+		creation_parameters.rasterization_state = p_rasterization_state;
+		creation_parameters.multisample_state = p_multisample_state;
+		creation_parameters.depth_stencil_state = p_depth_stencil_state;
+		creation_parameters.blend_state = p_blend_state;
+		creation_parameters.dynamic_state_flags = p_dynamic_state_flags;
+		creation_parameters.for_render_pass = p_for_render_pass;
+		creation_parameters.specialization_constants = p_specialization_constants;
+		creation_parameters.is_compute = false;
+		_start(creation_parameters);
 	}
 
 	void create_compute_pipeline(RID p_shader, const Vector<RD::PipelineSpecializationConstant> &p_specialization_constants = Vector<RD::PipelineSpecializationConstant>()) {
-		CreationParameters c = {};
-		c.shader = p_shader;
-		c.specialization_constants = p_specialization_constants;
-		c.is_compute = true;
-		_start(c);
+		CreationParameters creation_parameters = {};
+		creation_parameters.shader = p_shader;
+		creation_parameters.specialization_constants = p_specialization_constants;
+		creation_parameters.is_compute = true;
+		_start(creation_parameters);
 	}
 
 	RID get_rid() {
