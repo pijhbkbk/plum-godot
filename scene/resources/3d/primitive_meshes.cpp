@@ -412,23 +412,23 @@ void CapsuleMesh::_create_mesh_array(Array &p_arr) const {
 	create_mesh_array(p_arr, radius, height, radial_segments, rings, _add_uv2, _uv2_padding);
 }
 
-void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const float height, const int radial_segments, const int rings, bool p_add_uv2, const float p_uv2_padding) {
+void CapsuleMesh::create_mesh_array(Array &p_arr, const float p_radius, const float p_height, const int p_radial_segments, const int p_rings, bool p_add_uv2, const float p_uv2_padding) {
 	int i, j, prevrow, thisrow, point;
 	float x, y, z, u, v, w;
 	float onethird = 1.0 / 3.0;
 	float twothirds = 2.0 / 3.0;
 
 	// Only used if we calculate UV2
-	float radial_width = 2.0 * radius * Math::PI;
+	float radial_width = 2.0 * p_radius * Math::PI;
 	float radial_h = radial_width / (radial_width + p_uv2_padding);
-	float radial_length = radius * Math::PI * 0.5; // circumference of 90 degree bend
-	float vertical_length = radial_length * 2 + (height - 2.0 * radius) + p_uv2_padding; // total vertical length
+	float radial_length = p_radius * Math::PI * 0.5; // circumference of 90 degree bend
+	float vertical_length = radial_length * 2 + (p_height - 2.0 * p_radius) + p_uv2_padding; // total vertical length
 	float radial_v = radial_length / vertical_length; // v size of top and bottom section
-	float height_v = (height - 2.0 * radius) / vertical_length; // v size of height section
+	float height_v = (p_height - 2.0 * p_radius) / vertical_length; // v size of height section
 
 	// Use LocalVector for operations and copy to Vector at the end to save the cost of CoW semantics which aren't
 	// needed here and are very expensive in such a hot loop. Use reserve to avoid repeated memory allocations.
-	int num_points = (rings + 2) * (radial_segments + 1) * 2;
+	int num_points = (p_rings + 2) * (p_radial_segments + 1) * 2;
 	LocalVector<Vector3> points;
 	points.reserve(num_points);
 	LocalVector<Vector3> normals;
@@ -442,7 +442,7 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 		uv2s.reserve(num_points);
 	}
 	LocalVector<int> indices;
-	indices.reserve((rings + 1) * (radial_segments) * 6 * 2);
+	indices.reserve((p_rings + 1) * (p_radial_segments) * 6 * 2);
 	point = 0;
 
 #define ADD_TANGENT(m_x, m_y, m_z, m_d) \
@@ -456,11 +456,11 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 	/* top hemisphere */
 	thisrow = 0;
 	prevrow = 0;
-	for (j = 0; j <= (rings + 1); j++) {
+	for (j = 0; j <= (p_rings + 1); j++) {
 		v = j;
 
-		v /= (rings + 1);
-		if (j == (rings + 1)) {
+		v /= (p_rings + 1);
+		if (j == (p_rings + 1)) {
 			w = 1.0;
 			y = 0.0;
 		} else {
@@ -468,11 +468,11 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 			y = Math::cos(0.5 * Math::PI * v);
 		}
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			u = i;
-			u /= radial_segments;
+			u /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -481,7 +481,7 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 			}
 
 			Vector3 p = Vector3(x * w, y, -z * w);
-			points.push_back(p * radius + Vector3(0.0, 0.5 * height - radius, 0.0));
+			points.push_back(p * p_radius + Vector3(0.0, 0.5 * p_height - p_radius, 0.0));
 			normals.push_back(p);
 			ADD_TANGENT(-z, 0.0, -x, 1.0)
 			uvs.push_back(Vector2(u, v * onethird));
@@ -508,18 +508,18 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 	/* cylinder */
 	thisrow = point;
 	prevrow = 0;
-	for (j = 0; j <= (rings + 1); j++) {
+	for (j = 0; j <= (p_rings + 1); j++) {
 		v = j;
-		v /= (rings + 1);
+		v /= (p_rings + 1);
 
-		y = (height - 2.0 * radius) * v;
-		y = (0.5 * height - radius) - y;
+		y = (p_height - 2.0 * p_radius) * v;
+		y = (0.5 * p_height - p_radius) - y;
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			u = i;
-			u /= radial_segments;
+			u /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -527,7 +527,7 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 				z = Math::cos(u * Math::TAU);
 			}
 
-			Vector3 p = Vector3(x * radius, y, -z * radius);
+			Vector3 p = Vector3(x * p_radius, y, -z * p_radius);
 			points.push_back(p);
 			normals.push_back(Vector3(x, 0.0, -z));
 			ADD_TANGENT(-z, 0.0, -x, 1.0)
@@ -555,11 +555,11 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 	/* bottom hemisphere */
 	thisrow = point;
 	prevrow = 0;
-	for (j = 0; j <= (rings + 1); j++) {
+	for (j = 0; j <= (p_rings + 1); j++) {
 		v = j;
 
-		v /= (rings + 1);
-		if (j == (rings + 1)) {
+		v /= (p_rings + 1);
+		if (j == (p_rings + 1)) {
 			w = 0.0;
 			y = -1.0;
 		} else {
@@ -567,11 +567,11 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 			y = -Math::sin(0.5 * Math::PI * v);
 		}
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			u = i;
-			u /= radial_segments;
+			u /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -580,7 +580,7 @@ void CapsuleMesh::create_mesh_array(Array &p_arr, const float radius, const floa
 			}
 
 			Vector3 p = Vector3(x * w, y, -z * w);
-			points.push_back(p * radius + Vector3(0.0, -0.5 * height + radius, 0.0));
+			points.push_back(p * p_radius + Vector3(0.0, -0.5 * p_height + p_radius, 0.0));
 			normals.push_back(p);
 			ADD_TANGENT(-z, 0.0, -x, 1.0)
 			uvs.push_back(Vector2(u, twothirds + v * onethird));
@@ -726,7 +726,7 @@ void BoxMesh::_create_mesh_array(Array &p_arr) const {
 	BoxMesh::create_mesh_array(p_arr, size, subdivide_w, subdivide_h, subdivide_d, _add_uv2, _uv2_padding);
 }
 
-void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int subdivide_h, int subdivide_d, bool p_add_uv2, const float p_uv2_padding) {
+void BoxMesh::create_mesh_array(Array &p_arr, Vector3 p_size, int p_subdivide_w, int p_subdivide_h, int p_subdivide_d, bool p_add_uv2, const float p_uv2_padding) {
 	int i, j, prevrow, thisrow, point;
 	float x, y, z;
 	float onethird = 1.0 / 3.0;
@@ -734,21 +734,21 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 
 	// Only used if we calculate UV2
 	// TODO this could be improved by changing the order depending on which side is the longest (basically the below works best if size.y is the longest)
-	float total_h = (size.x + size.z + (2.0 * p_uv2_padding));
+	float total_h = (p_size.x + p_size.z + (2.0 * p_uv2_padding));
 	float padding_h = p_uv2_padding / total_h;
-	float width_h = size.x / total_h;
-	float depth_h = size.z / total_h;
-	float total_v = (size.y + size.y + MAX(size.x, size.z) + (3.0 * p_uv2_padding));
+	float width_h = p_size.x / total_h;
+	float depth_h = p_size.z / total_h;
+	float total_v = (p_size.y + p_size.y + MAX(p_size.x, p_size.z) + (3.0 * p_uv2_padding));
 	float padding_v = p_uv2_padding / total_v;
-	float width_v = size.x / total_v;
-	float height_v = size.y / total_v;
-	float depth_v = size.z / total_v;
+	float width_v = p_size.x / total_v;
+	float height_v = p_size.y / total_v;
+	float depth_v = p_size.z / total_v;
 
-	Vector3 start_pos = size * -0.5;
+	Vector3 start_pos = p_size * -0.5;
 
 	// Use LocalVector for operations and copy to Vector at the end to save the cost of CoW semantics which aren't
 	// needed here and are very expensive in such a hot loop. Use reserve to avoid repeated memory allocations.
-	int num_points = (subdivide_h + 2) * (subdivide_w + 2) * 6;
+	int num_points = (p_subdivide_h + 2) * (p_subdivide_w + 2) * 6;
 	LocalVector<Vector3> points;
 	points.reserve(num_points);
 	LocalVector<Vector3> normals;
@@ -762,7 +762,7 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 		uv2s.reserve(num_points);
 	}
 	LocalVector<int> indices;
-	indices.reserve((subdivide_h + 1) * (subdivide_w + 1) * 6 * 6);
+	indices.reserve((p_subdivide_h + 1) * (p_subdivide_w + 1) * 6 * 6);
 	point = 0;
 
 #define ADD_TANGENT(m_x, m_y, m_z, m_d) \
@@ -775,16 +775,16 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 	y = start_pos.y;
 	thisrow = point;
 	prevrow = 0;
-	for (j = 0; j <= subdivide_h + 1; j++) {
+	for (j = 0; j <= p_subdivide_h + 1; j++) {
 		float v = j;
-		float v2 = v / (subdivide_w + 1.0);
-		v /= (2.0 * (subdivide_h + 1.0));
+		float v2 = v / (p_subdivide_w + 1.0);
+		v /= (2.0 * (p_subdivide_h + 1.0));
 
 		x = start_pos.x;
-		for (i = 0; i <= subdivide_w + 1; i++) {
+		for (i = 0; i <= p_subdivide_w + 1; i++) {
 			float u = i;
-			float u2 = u / (subdivide_w + 1.0);
-			u /= (3.0 * (subdivide_w + 1.0));
+			float u2 = u / (p_subdivide_w + 1.0);
+			u /= (3.0 * (p_subdivide_w + 1.0));
 
 			// front
 			points.push_back(Vector3(x, -y, -start_pos.z)); // double negative on the Z!
@@ -826,10 +826,10 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 				indices.push_back(thisrow + i2 - 1);
 			}
 
-			x += size.x / (subdivide_w + 1.0);
+			x += p_size.x / (p_subdivide_w + 1.0);
 		}
 
-		y += size.y / (subdivide_h + 1.0);
+		y += p_size.y / (p_subdivide_h + 1.0);
 		prevrow = thisrow;
 		thisrow = point;
 	}
@@ -838,16 +838,16 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 	y = start_pos.y;
 	thisrow = point;
 	prevrow = 0;
-	for (j = 0; j <= (subdivide_h + 1); j++) {
+	for (j = 0; j <= (p_subdivide_h + 1); j++) {
 		float v = j;
-		float v2 = v / (subdivide_h + 1.0);
-		v /= (2.0 * (subdivide_h + 1.0));
+		float v2 = v / (p_subdivide_h + 1.0);
+		v /= (2.0 * (p_subdivide_h + 1.0));
 
 		z = start_pos.z;
-		for (i = 0; i <= (subdivide_d + 1); i++) {
+		for (i = 0; i <= (p_subdivide_d + 1); i++) {
 			float u = i;
-			float u2 = u / (subdivide_d + 1.0);
-			u /= (3.0 * (subdivide_d + 1.0));
+			float u2 = u / (p_subdivide_d + 1.0);
+			u /= (3.0 * (p_subdivide_d + 1.0));
 
 			// right
 			points.push_back(Vector3(-start_pos.x, -y, -z));
@@ -889,10 +889,10 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 				indices.push_back(thisrow + i2 - 1);
 			}
 
-			z += size.z / (subdivide_d + 1.0);
+			z += p_size.z / (p_subdivide_d + 1.0);
 		}
 
-		y += size.y / (subdivide_h + 1.0);
+		y += p_size.y / (p_subdivide_h + 1.0);
 		prevrow = thisrow;
 		thisrow = point;
 	}
@@ -901,16 +901,16 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 	z = start_pos.z;
 	thisrow = point;
 	prevrow = 0;
-	for (j = 0; j <= (subdivide_d + 1); j++) {
+	for (j = 0; j <= (p_subdivide_d + 1); j++) {
 		float v = j;
-		float v2 = v / (subdivide_d + 1.0);
-		v /= (2.0 * (subdivide_d + 1.0));
+		float v2 = v / (p_subdivide_d + 1.0);
+		v /= (2.0 * (p_subdivide_d + 1.0));
 
 		x = start_pos.x;
-		for (i = 0; i <= (subdivide_w + 1); i++) {
+		for (i = 0; i <= (p_subdivide_w + 1); i++) {
 			float u = i;
-			float u2 = u / (subdivide_w + 1.0);
-			u /= (3.0 * (subdivide_w + 1.0));
+			float u2 = u / (p_subdivide_w + 1.0);
+			u /= (3.0 * (p_subdivide_w + 1.0));
 
 			// top
 			points.push_back(Vector3(-x, -start_pos.y, -z));
@@ -952,10 +952,10 @@ void BoxMesh::create_mesh_array(Array &p_arr, Vector3 size, int subdivide_w, int
 				indices.push_back(thisrow + i2 - 1);
 			}
 
-			x += size.x / (subdivide_w + 1.0);
+			x += p_size.x / (p_subdivide_w + 1.0);
 		}
 
-		z += size.z / (subdivide_d + 1.0);
+		z += p_size.z / (p_subdivide_d + 1.0);
 		prevrow = thisrow;
 		thisrow = point;
 	}
@@ -1072,18 +1072,18 @@ void CylinderMesh::_create_mesh_array(Array &p_arr) const {
 	create_mesh_array(p_arr, top_radius, bottom_radius, height, radial_segments, rings, cap_top, cap_bottom, _add_uv2, _uv2_padding);
 }
 
-void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float bottom_radius, float height, int radial_segments, int rings, bool cap_top, bool cap_bottom, bool p_add_uv2, const float p_uv2_padding) {
+void CylinderMesh::create_mesh_array(Array &p_arr, float p_top_radius, float p_bottom_radius, float p_height, int p_radial_segments, int p_rings, bool p_cap_top, bool p_cap_bottom, bool p_add_uv2, const float p_uv2_padding) {
 	int i, j, prevrow, thisrow, point;
 	float x, y, z, u, v, radius, radius_h;
 
 	// Only used if we calculate UV2
-	float top_circumference = top_radius * Math::PI * 2.0;
-	float bottom_circumference = bottom_radius * Math::PI * 2.0;
-	float vertical_length = height + MAX(2.0 * top_radius, 2.0 * bottom_radius) + (2.0 * p_uv2_padding);
-	float height_v = height / vertical_length;
+	float top_circumference = p_top_radius * Math::PI * 2.0;
+	float bottom_circumference = p_bottom_radius * Math::PI * 2.0;
+	float vertical_length = p_height + MAX(2.0 * p_top_radius, 2.0 * p_bottom_radius) + (2.0 * p_uv2_padding);
+	float height_v = p_height / vertical_length;
 	float padding_v = p_uv2_padding / vertical_length;
 
-	float horizontal_length = MAX(MAX(2.0 * (top_radius + bottom_radius + p_uv2_padding), top_circumference + p_uv2_padding), bottom_circumference + p_uv2_padding);
+	float horizontal_length = MAX(MAX(2.0 * (p_top_radius + p_bottom_radius + p_uv2_padding), top_circumference + p_uv2_padding), bottom_circumference + p_uv2_padding);
 	float center_h = 0.5 * (horizontal_length - p_uv2_padding) / horizontal_length;
 	float top_h = top_circumference / horizontal_length;
 	float bottom_h = bottom_circumference / horizontal_length;
@@ -1091,7 +1091,7 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 
 	// Use LocalVector for operations and copy to Vector at the end to save the cost of CoW semantics which aren't
 	// needed here and are very expensive in such a hot loop. Use reserve to avoid repeated memory allocations.
-	int num_points = (rings + 2) * (radial_segments + 1) + 4 + 2 * radial_segments;
+	int num_points = (p_rings + 2) * (p_radial_segments + 1) + 4 + 2 * p_radial_segments;
 	LocalVector<Vector3> points;
 	points.reserve(num_points);
 	LocalVector<Vector3> normals;
@@ -1105,7 +1105,7 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 		uv2s.reserve(num_points);
 	}
 	LocalVector<int> indices;
-	indices.reserve((rings + 1) * (radial_segments) * 6 + 6 * radial_segments);
+	indices.reserve((p_rings + 1) * (p_radial_segments) * 6 + 6 * p_radial_segments);
 	point = 0;
 
 #define ADD_TANGENT(m_x, m_y, m_z, m_d) \
@@ -1116,22 +1116,22 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 
 	thisrow = 0;
 	prevrow = 0;
-	const real_t side_normal_y = (bottom_radius - top_radius) / height;
-	for (j = 0; j <= (rings + 1); j++) {
+	const real_t side_normal_y = (p_bottom_radius - p_top_radius) / p_height;
+	for (j = 0; j <= (p_rings + 1); j++) {
 		v = j;
-		v /= (rings + 1);
+		v /= (p_rings + 1);
 
-		radius = top_radius + ((bottom_radius - top_radius) * v);
+		radius = p_top_radius + ((p_bottom_radius - p_top_radius) * v);
 		radius_h = top_h + ((bottom_h - top_h) * v);
 
-		y = height * v;
-		y = (height * 0.5) - y;
+		y = p_height * v;
+		y = (p_height * 0.5) - y;
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			u = i;
-			u /= radial_segments;
+			u /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -1165,14 +1165,14 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 	}
 
 	// Adjust for bottom section, only used if we calculate UV2s.
-	top_h = top_radius / horizontal_length;
-	float top_v = top_radius / vertical_length;
-	bottom_h = bottom_radius / horizontal_length;
-	float bottom_v = bottom_radius / vertical_length;
+	top_h = p_top_radius / horizontal_length;
+	float top_v = p_top_radius / vertical_length;
+	bottom_h = p_bottom_radius / horizontal_length;
+	float bottom_v = p_bottom_radius / vertical_length;
 
 	// Add top.
-	if (cap_top && top_radius > 0.0) {
-		y = height * 0.5;
+	if (p_cap_top && p_top_radius > 0.0) {
+		y = p_height * 0.5;
 
 		thisrow = point;
 		points.push_back(Vector3(0.0, y, 0.0));
@@ -1184,11 +1184,11 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 		}
 		point++;
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			float r = i;
-			r /= radial_segments;
+			r /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -1199,7 +1199,7 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 			u = ((x + 1.0) * 0.25);
 			v = 0.5 + ((z + 1.0) * 0.25);
 
-			Vector3 p = Vector3(x * top_radius, y, z * top_radius);
+			Vector3 p = Vector3(x * p_top_radius, y, z * p_top_radius);
 			points.push_back(p);
 			normals.push_back(Vector3(0.0, 1.0, 0.0));
 			ADD_TANGENT(1.0, 0.0, 0.0, 1.0)
@@ -1218,8 +1218,8 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 	}
 
 	// Add bottom.
-	if (cap_bottom && bottom_radius > 0.0) {
-		y = height * -0.5;
+	if (p_cap_bottom && p_bottom_radius > 0.0) {
+		y = p_height * -0.5;
 
 		thisrow = point;
 		points.push_back(Vector3(0.0, y, 0.0));
@@ -1231,11 +1231,11 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 		}
 		point++;
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			float r = i;
-			r /= radial_segments;
+			r /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -1246,7 +1246,7 @@ void CylinderMesh::create_mesh_array(Array &p_arr, float top_radius, float botto
 			u = 0.5 + ((x + 1.0) * 0.25);
 			v = 1.0 - ((z + 1.0) * 0.25);
 
-			Vector3 p = Vector3(x * bottom_radius, y, z * bottom_radius);
+			Vector3 p = Vector3(x * p_bottom_radius, y, z * p_bottom_radius);
 			points.push_back(p);
 			normals.push_back(Vector3(0.0, -1.0, 0.0));
 			ADD_TANGENT(1.0, 0.0, 0.0, 1.0)
@@ -1985,22 +1985,22 @@ void SphereMesh::_create_mesh_array(Array &p_arr) const {
 	create_mesh_array(p_arr, radius, height, radial_segments, rings, is_hemisphere, _add_uv2, _uv2_padding);
 }
 
-void SphereMesh::create_mesh_array(Array &p_arr, float radius, float height, int radial_segments, int rings, bool is_hemisphere, bool p_add_uv2, const float p_uv2_padding) {
+void SphereMesh::create_mesh_array(Array &p_arr, float p_radius, float p_height, int p_radial_segments, int p_rings, bool p_is_hemisphere, bool p_add_uv2, const float p_uv2_padding) {
 	int i, j, prevrow, thisrow, point;
 	float x, y, z;
 
-	float scale = height / radius * (is_hemisphere ? 1.0 : 0.5);
+	float scale = p_height / p_radius * (p_is_hemisphere ? 1.0 : 0.5);
 
 	// Only used if we calculate UV2
-	float circumference = radius * Math::TAU;
+	float circumference = p_radius * Math::TAU;
 	float horizontal_length = circumference + p_uv2_padding;
 	float center_h = 0.5 * circumference / horizontal_length;
 
-	float height_v = scale * Math::PI / ((scale * Math::PI) + p_uv2_padding / radius);
+	float height_v = scale * Math::PI / ((scale * Math::PI) + p_uv2_padding / p_radius);
 
 	// Use LocalVector for operations and copy to Vector at the end to save the cost of CoW semantics which aren't
 	// needed here and are very expensive in such a hot loop. Use reserve to avoid repeated memory allocations.
-	int num_points = (rings + 2) * (radial_segments + 1);
+	int num_points = (p_rings + 2) * (p_radial_segments + 1);
 	LocalVector<Vector3> points;
 	points.reserve(num_points);
 	LocalVector<Vector3> normals;
@@ -2014,7 +2014,7 @@ void SphereMesh::create_mesh_array(Array &p_arr, float radius, float height, int
 		uv2s.reserve(num_points);
 	}
 	LocalVector<int> indices;
-	indices.reserve((rings + 1) * (radial_segments) * 6);
+	indices.reserve((p_rings + 1) * (p_radial_segments) * 6);
 	point = 0;
 
 #define ADD_TANGENT(m_x, m_y, m_z, m_d) \
@@ -2025,12 +2025,12 @@ void SphereMesh::create_mesh_array(Array &p_arr, float radius, float height, int
 
 	thisrow = 0;
 	prevrow = 0;
-	for (j = 0; j <= (rings + 1); j++) {
+	for (j = 0; j <= (p_rings + 1); j++) {
 		float v = j;
 		float w;
 
-		v /= (rings + 1);
-		if (j == (rings + 1)) {
+		v /= (p_rings + 1);
+		if (j == (p_rings + 1)) {
 			w = 0.0;
 			y = -1.0;
 		} else {
@@ -2038,11 +2038,11 @@ void SphereMesh::create_mesh_array(Array &p_arr, float radius, float height, int
 			y = Math::cos(Math::PI * v);
 		}
 
-		for (i = 0; i <= radial_segments; i++) {
+		for (i = 0; i <= p_radial_segments; i++) {
 			float u = i;
-			u /= radial_segments;
+			u /= p_radial_segments;
 
-			if (i == radial_segments) {
+			if (i == p_radial_segments) {
 				x = 0.0;
 				z = 1.0;
 			} else {
@@ -2050,12 +2050,12 @@ void SphereMesh::create_mesh_array(Array &p_arr, float radius, float height, int
 				z = Math::cos(u * Math::TAU);
 			}
 
-			if (is_hemisphere && y < 0.0) {
-				points.push_back(Vector3(x * radius * w, 0.0, z * radius * w));
+			if (p_is_hemisphere && y < 0.0) {
+				points.push_back(Vector3(x * p_radius * w, 0.0, z * p_radius * w));
 				normals.push_back(Vector3(0.0, -1.0, 0.0));
 			} else {
 				Vector3 p = Vector3(x * w, y * scale, z * w);
-				points.push_back(p * radius);
+				points.push_back(p * p_radius);
 				Vector3 normal = Vector3(x * w * scale, y, z * w * scale);
 				normals.push_back(normal.normalized());
 			}
@@ -3500,14 +3500,14 @@ void TextMesh::_create_mesh_array(Array &p_arr) const {
 							const ContourInfo &ps_info = gl_data.contours_info[k];
 							real_t length = 0.0;
 							for (int l = 0; l < ps; l++) {
-								int prev = (l == 0) ? (ps - 1) : (l - 1);
+								int previous = (l == 0) ? (ps - 1) : (l - 1);
 								int next = (l + 1 == ps) ? 0 : (l + 1);
 								Vector2 d1;
 								Vector2 d2 = (ps_ptr[next].point - ps_ptr[l].point).normalized();
 								if (ps_ptr[l].sharp) {
 									d1 = d2;
 								} else {
-									d1 = (ps_ptr[l].point - ps_ptr[prev].point).normalized();
+									d1 = (ps_ptr[l].point - ps_ptr[previous].point).normalized();
 								}
 								real_t seg_len = (ps_ptr[next].point - ps_ptr[l].point).length();
 

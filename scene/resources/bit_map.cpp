@@ -74,9 +74,9 @@ void BitMap::set_bit_rect(const Rect2i &p_rect, bool p_value) {
 
 	for (int i = current.position.x; i < current.position.x + current.size.x; i++) {
 		for (int j = current.position.y; j < current.position.y + current.size.y; j++) {
-			int ofs = width * j + i;
-			int bbyte = ofs / 8;
-			int bbit = ofs % 8;
+			int offset = width * j + i;
+			int bbyte = offset / 8;
+			int bbit = offset % 8;
 
 			uint8_t b = data[bbyte];
 
@@ -120,9 +120,9 @@ void BitMap::set_bit(int p_x, int p_y, bool p_value) {
 	ERR_FAIL_INDEX(p_x, width);
 	ERR_FAIL_INDEX(p_y, height);
 
-	int ofs = width * p_y + p_x;
-	int bbyte = ofs / 8;
-	int bbit = ofs % 8;
+	int offset = width * p_y + p_x;
+	int bbyte = offset / 8;
+	int bbit = offset % 8;
 
 	uint8_t b = bitmask[bbyte];
 
@@ -143,9 +143,9 @@ bool BitMap::get_bit(int p_x, int p_y) const {
 	ERR_FAIL_INDEX_V(p_x, width, false);
 	ERR_FAIL_INDEX_V(p_y, height, false);
 
-	int ofs = width * p_y + p_x;
-	int bbyte = ofs / 8;
-	int bbit = ofs % 8;
+	int offset = width * p_y + p_x;
+	int bbyte = offset / 8;
+	int bbit = offset % 8;
 
 	return (bitmask[bbyte] & (1 << bbit)) != 0;
 }
@@ -365,50 +365,50 @@ Vector<Vector<Vector2>> BitMap::_march_square(const Rect2i &p_rect, const Point2
 	return ret;
 }
 
-static float perpendicular_distance(const Vector2 &i, const Vector2 &start, const Vector2 &end) {
+static float perpendicular_distance(const Vector2 &p_i, const Vector2 &p_start, const Vector2 &p_end) {
 	float res;
 	float slope;
 	float intercept;
 
-	if (start.x == end.x) {
-		res = Math::abs(i.x - end.x);
-	} else if (start.y == end.y) {
-		res = Math::abs(i.y - end.y);
+	if (p_start.x == p_end.x) {
+		res = Math::abs(p_i.x - p_end.x);
+	} else if (p_start.y == p_end.y) {
+		res = Math::abs(p_i.y - p_end.y);
 	} else {
-		slope = (end.y - start.y) / (end.x - start.x);
-		intercept = start.y - (slope * start.x);
-		res = Math::abs(slope * i.x - i.y + intercept) / Math::sqrt(Math::pow(slope, 2.0f) + 1.0);
+		slope = (p_end.y - p_start.y) / (p_end.x - p_start.x);
+		intercept = p_start.y - (slope * p_start.x);
+		res = Math::abs(slope * p_i.x - p_i.y + intercept) / Math::sqrt(Math::pow(slope, 2.0f) + 1.0);
 	}
 	return res;
 }
 
-static Vector<Vector2> rdp(const Vector<Vector2> &v, float optimization) {
-	if (v.size() < 3) {
-		return v;
+static Vector<Vector2> rdp(const Vector<Vector2> &p_v, float p_optimization) {
+	if (p_v.size() < 3) {
+		return p_v;
 	}
 
 	int index = -1;
 	float dist = 0.0;
 	// Not looping first and last point.
-	for (size_t i = 1, size = v.size(); i < size - 1; ++i) {
-		float cdist = perpendicular_distance(v[i], v[0], v[v.size() - 1]);
+	for (size_t i = 1, size = p_v.size(); i < size - 1; ++i) {
+		float cdist = perpendicular_distance(p_v[i], p_v[0], p_v[p_v.size() - 1]);
 		if (cdist > dist) {
 			dist = cdist;
 			index = static_cast<int>(i);
 		}
 	}
-	if (dist > optimization) {
+	if (dist > p_optimization) {
 		Vector<Vector2> left, right;
 		left.resize(index);
 		for (int i = 0; i < index; i++) {
-			left.write[i] = v[i];
+			left.write[i] = p_v[i];
 		}
-		right.resize(v.size() - index);
+		right.resize(p_v.size() - index);
 		for (int i = 0; i < right.size(); i++) {
-			right.write[i] = v[index + i];
+			right.write[i] = p_v[index + i];
 		}
-		Vector<Vector2> r1 = rdp(left, optimization);
-		Vector<Vector2> r2 = rdp(right, optimization);
+		Vector<Vector2> r1 = rdp(left, p_optimization);
+		Vector<Vector2> r2 = rdp(right, p_optimization);
 
 		int middle = r1.size();
 		r1.resize(r1.size() + r2.size());
@@ -418,24 +418,24 @@ static Vector<Vector2> rdp(const Vector<Vector2> &v, float optimization) {
 		return r1;
 	} else {
 		Vector<Vector2> ret;
-		ret.push_back(v[0]);
-		ret.push_back(v[v.size() - 1]);
+		ret.push_back(p_v[0]);
+		ret.push_back(p_v[p_v.size() - 1]);
 		return ret;
 	}
 }
 
-static Vector<Vector2> reduce(const Vector<Vector2> &points, const Rect2i &rect, float epsilon) {
-	int size = points.size();
+static Vector<Vector2> reduce(const Vector<Vector2> &p_points, const Rect2i &p_rect, float p_epsilon) {
+	int size = p_points.size();
 	// If there are less than 3 points, then we have nothing.
 	ERR_FAIL_COND_V(size < 3, Vector<Vector2>());
 	// If there are less than 9 points (but more than 3), then we don't need to reduce it.
 	if (size < 9) {
-		return points;
+		return p_points;
 	}
 
-	float maxEp = MIN(rect.size.width, rect.size.height);
-	float ep = CLAMP(epsilon, 0.0, maxEp / 2);
-	Vector<Vector2> result = rdp(points, ep);
+	float maxEp = MIN(p_rect.size.width, p_rect.size.height);
+	float ep = CLAMP(p_epsilon, 0.0, maxEp / 2);
+	Vector<Vector2> result = rdp(p_points, ep);
 
 	Vector2 last = result[result.size() - 1];
 
@@ -452,7 +452,7 @@ struct FillBitsStackEntry {
 	int j = 0;
 };
 
-static void fill_bits(const BitMap *p_src, Ref<BitMap> &p_map, const Point2i &p_pos, const Rect2i &rect) {
+static void fill_bits(const BitMap *p_src, Ref<BitMap> &p_map, const Point2i &p_pos, const Rect2i &p_rect) {
 	// Using a custom stack to work iteratively to avoid stack overflow on big bitmaps.
 	Vector<FillBitsStackEntry> stack;
 	// Tracking size since we won't be shrinking the stack vector.
@@ -481,10 +481,10 @@ static void fill_bits(const BitMap *p_src, Ref<BitMap> &p_map, const Point2i &p_
 					continue;
 				}
 
-				if (i < rect.position.x || i >= rect.position.x + rect.size.x) {
+				if (i < p_rect.position.x || i >= p_rect.position.x + p_rect.size.x) {
 					continue;
 				}
-				if (j < rect.position.y || j >= rect.position.y + rect.size.y) {
+				if (j < p_rect.position.y || j >= p_rect.position.y + p_rect.size.y) {
 					continue;
 				}
 

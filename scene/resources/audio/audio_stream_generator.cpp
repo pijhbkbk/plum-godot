@@ -137,14 +137,14 @@ bool AudioStreamGeneratorPlayback::push_buffer(const PackedVector2Array &p_frame
 	} else {
 		//convert from double
 		AudioFrame buf[2048];
-		int ofs = 0;
+		int offset = 0;
 		while (to_write) {
 			int w = MIN(to_write, 2048);
 			for (int i = 0; i < w; i++) {
-				buf[i] = AudioFrame(r[i + ofs]);
+				buf[i] = AudioFrame(r[i + offset]);
 			}
 			buffer.write(buf, w);
-			ofs += w;
+			offset += w;
 			to_write -= w;
 		}
 	}

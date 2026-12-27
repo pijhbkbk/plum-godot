@@ -927,11 +927,11 @@ void SurfaceTool::_create_list_from_arrays(Array arr, LocalVector<Vertex> *r_ver
 	//indices
 	r_index->clear();
 
-	Vector<int> idx = arr[RSE::ARRAY_INDEX];
-	int is = idx.size();
+	Vector<int> index = arr[RSE::ARRAY_INDEX];
+	int is = index.size();
 	if (is) {
 		lformat |= RSE::ARRAY_FORMAT_INDEX;
-		const int *iarr = idx.ptr();
+		const int *iarr = index.ptr();
 		for (int i = 0; i < is; i++) {
 			r_index->push_back(iarr[i]);
 		}

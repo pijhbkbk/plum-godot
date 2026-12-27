@@ -41,8 +41,8 @@ Vector<Vector3> ConvexPolygonShape3D::get_debug_mesh_lines() const {
 	if (poly_points.size() > 1) { // Need at least 2 points for a line.
 		Vector<Vector3> varr = Variant(poly_points);
 		Geometry3D::MeshData md;
-		Error err = ConvexHullComputer::convex_hull(varr, md);
-		if (err == OK) {
+		Error error = ConvexHullComputer::convex_hull(varr, md);
+		if (error == OK) {
 			Vector<Vector3> lines;
 			lines.resize(md.edges.size() * 2);
 			for (uint32_t i = 0; i < md.edges.size(); i++) {
@@ -65,8 +65,8 @@ Ref<ArrayMesh> ConvexPolygonShape3D::get_debug_arraymesh_faces(const Color &p_mo
 
 	if (hull_points.size() >= 3) {
 		Geometry3D::MeshData md;
-		Error err = ConvexHullComputer::convex_hull(hull_points, md);
-		if (err == OK) {
+		Error error = ConvexHullComputer::convex_hull(hull_points, md);
+		if (error == OK) {
 			verts = Vector<Vector3>(md.vertices);
 			for (int i = 0; i < verts.size(); i++) {
 				colors.push_back(p_modulate);

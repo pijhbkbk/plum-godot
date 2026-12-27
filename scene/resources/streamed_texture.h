@@ -85,8 +85,8 @@ class StreamedTexture2D : public Texture2D {
 		load_data.image = Ref<Image>();
 		load_data.image.instantiate();
 
-		Error err = _load_data(p_path, p_mip_level, load_data);
-		if (err != OK) {
+		Error error = _load_data(p_path, p_mip_level, load_data);
+		if (error != OK) {
 			return Ref<Image>();
 		}
 

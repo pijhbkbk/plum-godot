@@ -949,25 +949,25 @@ Curve2D::Interval Curve2D::_find_interval(real_t p_offset) const {
 
 	int start = 0;
 	int end = pc;
-	int idx = (end + start) / 2;
+	int index = (end + start) / 2;
 	// Binary search to find baked points.
-	while (start < idx) {
-		real_t offset = baked_dist_cache[idx];
+	while (start < index) {
+		real_t offset = baked_dist_cache[index];
 		if (p_offset <= offset) {
-			end = idx;
+			end = index;
 		} else {
-			start = idx;
+			start = index;
 		}
-		idx = (end + start) / 2;
+		index = (end + start) / 2;
 	}
 
-	real_t offset_begin = baked_dist_cache[idx];
-	real_t offset_end = baked_dist_cache[idx + 1];
+	real_t offset_begin = baked_dist_cache[index];
+	real_t offset_end = baked_dist_cache[index + 1];
 
 	real_t idx_interval = offset_end - offset_begin;
 	ERR_FAIL_COND_V_MSG(p_offset < offset_begin || p_offset > offset_end, interval, "Offset out of range.");
 
-	interval.idx = idx;
+	interval.idx = index;
 	if (idx_interval < FLT_EPSILON) {
 		interval.frac = 0.5; // For a very short interval, 0.5 is a reasonable choice.
 		ERR_FAIL_V_MSG(interval, "Zero length interval.");
@@ -1796,25 +1796,25 @@ Curve3D::Interval Curve3D::_find_interval(real_t p_offset) const {
 
 	int start = 0;
 	int end = pc;
-	int idx = (end + start) / 2;
+	int index = (end + start) / 2;
 	// Binary search to find baked points.
-	while (start < idx) {
-		real_t offset = baked_dist_cache[idx];
+	while (start < index) {
+		real_t offset = baked_dist_cache[index];
 		if (p_offset <= offset) {
-			end = idx;
+			end = index;
 		} else {
-			start = idx;
+			start = index;
 		}
-		idx = (end + start) / 2;
+		index = (end + start) / 2;
 	}
 
-	real_t offset_begin = baked_dist_cache[idx];
-	real_t offset_end = baked_dist_cache[idx + 1];
+	real_t offset_begin = baked_dist_cache[index];
+	real_t offset_end = baked_dist_cache[index + 1];
 
 	real_t idx_interval = offset_end - offset_begin;
 	ERR_FAIL_COND_V_MSG(p_offset < offset_begin || p_offset > offset_end, interval, "Offset out of range.");
 
-	interval.idx = idx;
+	interval.idx = index;
 	if (idx_interval < FLT_EPSILON) {
 		interval.frac = 0.5; // For a very short interval, 0.5 is a reasonable choice.
 		ERR_FAIL_V_MSG(interval, "Zero length interval.");

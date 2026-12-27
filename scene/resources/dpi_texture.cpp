@@ -215,8 +215,8 @@ RID DPITexture::_load_at_scale(double p_scale, bool p_set_size) const {
 #ifdef MODULE_SVG_ENABLED
 	const bool upsample = !Math::is_equal_approx(Math::round(p_scale * base_scale), p_scale * base_scale);
 
-	Error err = ImageLoaderSVG::create_image_from_string(img, source, p_scale * base_scale, upsample, cmap);
-	if (err != OK) {
+	Error error = ImageLoaderSVG::create_image_from_string(img, source, p_scale * base_scale, upsample, cmap);
+	if (error != OK) {
 		return RID();
 	}
 #else

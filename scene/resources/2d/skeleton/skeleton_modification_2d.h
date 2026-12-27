@@ -61,7 +61,7 @@ protected:
 	GDVIRTUAL0(_draw_editor_gizmo)
 
 public:
-	virtual void _execute(float _delta);
+	virtual void _execute(float p_delta);
 	virtual void _setup_modification(SkeletonModificationStack2D *p_stack);
 	virtual void _draw_editor_gizmo();
 

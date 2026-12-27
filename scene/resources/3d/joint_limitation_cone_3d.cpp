@@ -144,16 +144,16 @@ void JointLimitationCone3D::draw_shape(Ref<SurfaceTool> &p_surface_tool, const T
 	for (int k = 0; k < N; k++) {
 		Basis ry(Vector3(0, 1, 0), (real_t)k * DP);
 
-		Vector3 prev = ry.xform(Vector3(sphere_r * Math::cos(t_start), sphere_r * Math::sin(t_start), 0));
+		Vector3 previous = ry.xform(Vector3(sphere_r * Math::cos(t_start), sphere_r * Math::sin(t_start), 0));
 
 		for (int s = 1; s <= N; s++) {
 			real_t t = t_start + dt * (real_t)s;
 			Vector3 cur = ry.xform(Vector3(sphere_r * Math::cos(t), sphere_r * Math::sin(t), 0));
 
-			vts.push_back(prev);
+			vts.push_back(previous);
 			vts.push_back(cur);
 
-			prev = cur;
+			previous = cur;
 		}
 
 		Vector3 mouth = ry.xform(Vector3(sphere_r * Math::cos(t_start), sphere_r * Math::sin(t_start), 0));

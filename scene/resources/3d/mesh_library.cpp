@@ -276,9 +276,9 @@ void MeshLibrary::clear() {
 Vector<int> MeshLibrary::get_item_list() const {
 	Vector<int> ret;
 	ret.resize(item_map.size());
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<int, Item> &E : item_map) {
-		ret.write[idx++] = E.key;
+		ret.write[index++] = E.key;
 	}
 
 	return ret;

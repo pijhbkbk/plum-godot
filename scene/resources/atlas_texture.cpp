@@ -198,30 +198,30 @@ bool AtlasTexture::get_rect_region(const Rect2 &p_rect, const Rect2 &p_src_rect,
 		return false;
 	}
 
-	Rect2 src = p_src_rect;
-	if (src.size == Size2()) {
-		src.size = rounded_region.size;
+	Rect2 source = p_src_rect;
+	if (source.size == Size2()) {
+		source.size = rounded_region.size;
 	}
-	if (src.size == Size2() && atlas.is_valid()) {
-		src.size = atlas->get_size();
+	if (source.size == Size2() && atlas.is_valid()) {
+		source.size = atlas->get_size();
 	}
-	Vector2 scale = p_rect.size / src.size;
+	Vector2 scale = p_rect.size / source.size;
 
-	src.position += (rounded_region.position - margin.position);
-	Rect2 src_clipped = _get_region_rect().intersection(src);
+	source.position += (rounded_region.position - margin.position);
+	Rect2 src_clipped = _get_region_rect().intersection(source);
 	if (src_clipped.size == Size2()) {
 		return false;
 	}
 
-	Vector2 ofs = (src_clipped.position - src.position);
+	Vector2 offset = (src_clipped.position - source.position);
 	if (scale.x < 0) {
-		ofs.x += (src_clipped.size.x - src.size.x);
+		offset.x += (src_clipped.size.x - source.size.x);
 	}
 	if (scale.y < 0) {
-		ofs.y += (src_clipped.size.y - src.size.y);
+		offset.y += (src_clipped.size.y - source.size.y);
 	}
 
-	r_rect = Rect2(p_rect.position + ofs * scale, src_clipped.size * scale);
+	r_rect = Rect2(p_rect.position + offset * scale, src_clipped.size * scale);
 	r_src_rect = src_clipped;
 	return true;
 }

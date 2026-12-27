@@ -200,8 +200,8 @@ class ResourceFormatSaverTextInstance {
 
 	void _find_resources(const Variant &p_variant, bool p_main = false);
 
-	static String _write_resources(void *ud, const Ref<Resource> &p_resource);
-	String _write_resource(const Ref<Resource> &res);
+	static String _write_resources(void *p_user_data, const Ref<Resource> &p_resource);
+	String _write_resource(const Ref<Resource> &p_resource);
 
 public:
 	Error save(const String &p_path, const Ref<Resource> &p_resource, uint32_t p_flags = 0);

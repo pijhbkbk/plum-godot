@@ -858,9 +858,9 @@ static int _nm_get_string(const String &p_string, HashMap<StringName, int> &name
 		return name_map[p_string];
 	}
 
-	int idx = name_map.size();
-	name_map[p_string] = idx;
-	return idx;
+	int index = name_map.size();
+	name_map[p_string] = index;
+	return index;
 }
 
 static int _vm_get_variant(const Variant &p_variant, HashMap<Variant, int> &variant_map) {
@@ -868,9 +868,9 @@ static int _vm_get_variant(const Variant &p_variant, HashMap<Variant, int> &vari
 		return variant_map[p_variant];
 	}
 
-	int idx = variant_map.size();
-	variant_map[p_variant] = idx;
-	return idx;
+	int index = variant_map.size();
+	variant_map[p_variant] = index;
+	return index;
 }
 
 Error SceneState::_parse_node(Node *p_owner, Node *p_node, int p_parent_idx, HashMap<StringName, int> &name_map, HashMap<Variant, int> &variant_map, HashMap<Node *, int> &node_map, HashMap<Node *, int> &nodepath_map, HashSet<int32_t> &ids_saved) {
@@ -1462,8 +1462,8 @@ Error SceneState::pack(Node *p_scene) {
 	variants.resize(variant_map.size());
 
 	for (const KeyValue<Variant, int> &E : variant_map) {
-		int idx = E.value;
-		variants.write[idx] = E.key;
+		int index = E.value;
+		variants.write[index] = E.key;
 	}
 
 	node_paths.resize(nodepath_map.size());

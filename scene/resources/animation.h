@@ -327,7 +327,7 @@ private:
 	_FORCE_INLINE_ T _interpolate(const LocalVector<TKey<T>> &p_keys, double p_time, InterpolationType p_interp, bool p_loop_wrap, bool *p_ok, bool p_backward = false) const;
 
 	template <typename T>
-	_FORCE_INLINE_ void _track_get_key_indices_in_range(const LocalVector<T> &p_array, double from_time, double to_time, LocalVector<int> *r_indices, bool p_is_backward) const;
+	_FORCE_INLINE_ void _track_get_key_indices_in_range(const LocalVector<T> &p_array, double p_from_time, double p_to_time, LocalVector<int> *r_indices, bool p_is_backward) const;
 
 	double length = 1.0;
 	real_t step = DEFAULT_STEP;
@@ -420,10 +420,10 @@ private:
 
 	// bind helpers
 private:
-	bool _float_track_optimize_key(const TKey<float> t0, const TKey<float> t1, const TKey<float> t2, real_t p_allowed_velocity_err, real_t p_allowed_precision_error, bool p_is_nearest);
-	bool _vector2_track_optimize_key(const TKey<Vector2> t0, const TKey<Vector2> t1, const TKey<Vector2> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
-	bool _vector3_track_optimize_key(const TKey<Vector3> t0, const TKey<Vector3> t1, const TKey<Vector3> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
-	bool _quaternion_track_optimize_key(const TKey<Quaternion> t0, const TKey<Quaternion> t1, const TKey<Quaternion> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
+	bool _float_track_optimize_key(const TKey<float> p_previous_key, const TKey<float> p_current_key, const TKey<float> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_precision_error, bool p_is_nearest);
+	bool _vector2_track_optimize_key(const TKey<Vector2> p_previous_key, const TKey<Vector2> p_current_key, const TKey<Vector2> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
+	bool _vector3_track_optimize_key(const TKey<Vector3> p_previous_key, const TKey<Vector3> p_current_key, const TKey<Vector3> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
+	bool _quaternion_track_optimize_key(const TKey<Quaternion> p_previous_key, const TKey<Quaternion> p_current_key, const TKey<Quaternion> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest);
 
 	void _position_track_optimize(int p_idx, real_t p_allowed_velocity_err, real_t p_allowed_angular_err, real_t p_allowed_precision_error);
 	void _rotation_track_optimize(int p_idx, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error);
@@ -624,12 +624,12 @@ public:
 	static Variant string_to_array(const Variant p_value);
 	static Variant array_to_string(const Variant p_value);
 
-	static Variant add_variant(const Variant &a, const Variant &b);
-	static Variant subtract_variant(const Variant &a, const Variant &b);
-	static Variant blend_variant(const Variant &a, const Variant &b, float c);
-	static Variant interpolate_variant(const Variant &a, const Variant &b, float c, bool p_snap_array_element = false);
-	static Variant cubic_interpolate_in_time_variant(const Variant &pre_a, const Variant &a, const Variant &b, const Variant &post_b, float c, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, bool p_snap_array_element = false);
-	static Variant makima_interpolate_in_time_variant(const Variant &pre_pre_a, const Variant &pre_a, const Variant &a, const Variant &b, const Variant &post_b, const Variant &post_post_b, float c, real_t p_pre_pre_a_t, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, real_t p_post_post_b_t, bool p_snap_array_element = false);
+	static Variant add_variant(const Variant &p_a, const Variant &p_b);
+	static Variant subtract_variant(const Variant &p_a, const Variant &p_b);
+	static Variant blend_variant(const Variant &p_a, const Variant &p_b, float p_c);
+	static Variant interpolate_variant(const Variant &p_a, const Variant &p_b, float p_c, bool p_snap_array_element = false);
+	static Variant cubic_interpolate_in_time_variant(const Variant &p_pre_a, const Variant &p_a, const Variant &p_b, const Variant &p_post_b, float p_c, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, bool p_snap_array_element = false);
+	static Variant makima_interpolate_in_time_variant(const Variant &p_pre_pre_a, const Variant &p_pre_a, const Variant &p_a, const Variant &p_b, const Variant &p_post_b, const Variant &p_post_post_b, float p_c, real_t p_pre_pre_a_t, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, real_t p_post_post_b_t, bool p_snap_array_element = false);
 
 	static double akima_extrapolate(double p_edge, double p_edge_next);
 	static double makima_tangent(double p_p0, double p_p1, double p_p2, double p_p3);
@@ -646,20 +646,20 @@ public:
 	static Quaternion spherical_makima_interpolate_in_time(const Quaternion &p_from, const Quaternion &p_to, const Quaternion &p_pre, const Quaternion &p_post, const Quaternion &p_pre_pre, const Quaternion &p_post_post, real_t p_weight,
 			real_t p_to_t, real_t p_pre_t, real_t p_post_t, real_t p_pre_pre_t, real_t p_post_post_t);
 
-	static bool is_less_or_equal_approx(double a, double b) {
-		return a < b || Math::is_equal_approx(a, b);
+	static bool is_less_or_equal_approx(double p_a, double p_b) {
+		return p_a < p_b || Math::is_equal_approx(p_a, p_b);
 	}
 
-	static bool is_less_approx(double a, double b) {
-		return a < b && !Math::is_equal_approx(a, b);
+	static bool is_less_approx(double p_a, double p_b) {
+		return p_a < p_b && !Math::is_equal_approx(p_a, p_b);
 	}
 
-	static bool is_greater_or_equal_approx(double a, double b) {
-		return a > b || Math::is_equal_approx(a, b);
+	static bool is_greater_or_equal_approx(double p_a, double p_b) {
+		return p_a > p_b || Math::is_equal_approx(p_a, p_b);
 	}
 
-	static bool is_greater_approx(double a, double b) {
-		return a > b && !Math::is_equal_approx(a, b);
+	static bool is_greater_approx(double p_a, double p_b) {
+		return p_a > p_b && !Math::is_equal_approx(p_a, p_b);
 	}
 
 	static TrackType get_cache_type(TrackType p_type);

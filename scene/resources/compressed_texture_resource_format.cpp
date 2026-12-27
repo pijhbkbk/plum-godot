@@ -35,11 +35,11 @@
 Ref<Resource> ResourceFormatLoaderCompressedTexture2D::load(const String &p_path, const String &p_original_path, Error *r_error, bool p_use_sub_threads, float *r_progress, CacheMode p_cache_mode) {
 	Ref<CompressedTexture2D> st;
 	st.instantiate();
-	Error err = st->load(p_path);
+	Error error = st->load(p_path);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return Ref<Resource>();
 	}
 
@@ -81,11 +81,11 @@ Ref<Resource> ResourceFormatLoaderCompressedTextureLayered::load(const String &p
 		}
 		return Ref<Resource>();
 	}
-	Error err = ct->load(p_path);
+	Error error = ct->load(p_path);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return Ref<Resource>();
 	}
 
@@ -118,11 +118,11 @@ String ResourceFormatLoaderCompressedTextureLayered::get_resource_type(const Str
 Ref<Resource> ResourceFormatLoaderCompressedTexture3D::load(const String &p_path, const String &p_original_path, Error *r_error, bool p_use_sub_threads, float *r_progress, CacheMode p_cache_mode) {
 	Ref<CompressedTexture3D> st;
 	st.instantiate();
-	Error err = st->load(p_path);
+	Error error = st->load(p_path);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return Ref<Resource>();
 	}
 

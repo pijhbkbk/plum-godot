@@ -564,8 +564,8 @@ Ref<ConvexPolygonShape3D> Mesh::create_convex_shape(bool p_clean, bool p_simplif
 
 	if (p_clean) {
 		Geometry3D::MeshData md;
-		Error err = ConvexHullComputer::convex_hull(vertices, md);
-		if (err == OK) {
+		Error error = ConvexHullComputer::convex_hull(vertices, md);
+		if (error == OK) {
 			shape->set_points(Vector<Vector3>(md.vertices));
 			return shape;
 		} else {

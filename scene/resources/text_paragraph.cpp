@@ -687,7 +687,7 @@ Rect2 TextParagraph::get_line_object_rect(int p_line, Variant p_key) const {
 	_shape_lines();
 	ERR_FAIL_COND_V(p_line < 0 || p_line >= (int)lines_rid.size(), Rect2());
 
-	Vector2 ofs;
+	Vector2 offset;
 
 	float h_offset = 0.f;
 	if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
@@ -699,20 +699,20 @@ Rect2 TextParagraph::get_line_object_rect(int p_line, Variant p_key) const {
 	for (int i = 0; i <= p_line; i++) {
 		float l_width = width > 0 ? width : get_size().x;
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			ofs.x = 0.f;
-			ofs.y += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.x = 0.f;
+			offset.y += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.x -= h_offset;
+					offset.x -= h_offset;
 				}
 				l_width -= h_offset;
 			}
 		} else {
-			ofs.y = 0.f;
-			ofs.x += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.y = 0.f;
+			offset.x += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.y -= h_offset;
+					offset.y -= h_offset;
 				}
 				l_width -= h_offset;
 			}
@@ -723,9 +723,9 @@ Rect2 TextParagraph::get_line_object_rect(int p_line, Variant p_key) const {
 				case HORIZONTAL_ALIGNMENT_FILL:
 					if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - length;
+							offset.x += l_width - length;
 						} else {
-							ofs.y += l_width - length;
+							offset.y += l_width - length;
 						}
 					}
 					break;
@@ -734,40 +734,40 @@ Rect2 TextParagraph::get_line_object_rect(int p_line, Variant p_key) const {
 				case HORIZONTAL_ALIGNMENT_CENTER: {
 					if (length <= l_width) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += Math::floor((l_width - length) / 2.0);
+							offset.x += Math::floor((l_width - length) / 2.0);
 						} else {
-							ofs.y += Math::floor((l_width - length) / 2.0);
+							offset.y += Math::floor((l_width - length) / 2.0);
 						}
 					} else if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - length;
+							offset.x += l_width - length;
 						} else {
-							ofs.y += l_width - length;
+							offset.y += l_width - length;
 						}
 					}
 				} break;
 				case HORIZONTAL_ALIGNMENT_RIGHT: {
 					if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-						ofs.x += l_width - length;
+						offset.x += l_width - length;
 					} else {
-						ofs.y += l_width - length;
+						offset.y += l_width - length;
 					}
 				} break;
 			}
 		}
 		if (i != p_line) {
 			if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-				ofs.x = 0.f;
-				ofs.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+				offset.x = 0.f;
+				offset.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 			} else {
-				ofs.y = 0.f;
-				ofs.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+				offset.y = 0.f;
+				offset.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 			}
 		}
 	}
 
 	Rect2 rect = TS->shaped_text_get_object_rect(lines_rid[p_line], p_key);
-	rect.position += ofs;
+	rect.position += offset;
 
 	return rect;
 }
@@ -842,7 +842,7 @@ void TextParagraph::draw(RID p_canvas, const Vector2 &p_pos, const Color &p_colo
 	_THREAD_SAFE_METHOD_
 
 	_shape_lines();
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	float h_offset = 0.f;
 	if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
 		h_offset = TS->shaped_text_get_size(dropcap_rid).x + dropcap_margins.size.x + dropcap_margins.position.x;
@@ -853,7 +853,7 @@ void TextParagraph::draw(RID p_canvas, const Vector2 &p_pos, const Color &p_colo
 	if (h_offset > 0) {
 		// Draw dropcap.
 		float l_width = width > 0 ? width : get_size().x;
-		Vector2 dc_off = ofs;
+		Vector2 dc_off = offset;
 		if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_RTL) {
 			if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
 				dc_off.x += l_width - h_offset;
@@ -869,20 +869,20 @@ void TextParagraph::draw(RID p_canvas, const Vector2 &p_pos, const Color &p_colo
 	for (int i = 0; i < lines_visible; i++) {
 		float l_width = width > 0 ? width : get_size().x;
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			ofs.x = p_pos.x;
-			ofs.y += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.x = p_pos.x;
+			offset.y += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.x -= h_offset;
+					offset.x -= h_offset;
 				}
 				l_width -= h_offset;
 			}
 		} else {
-			ofs.y = p_pos.y;
-			ofs.x += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.y = p_pos.y;
+			offset.x += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.y -= h_offset;
+					offset.y -= h_offset;
 				}
 				l_width -= h_offset;
 			}
@@ -893,9 +893,9 @@ void TextParagraph::draw(RID p_canvas, const Vector2 &p_pos, const Color &p_colo
 				case HORIZONTAL_ALIGNMENT_FILL:
 					if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - line_width;
+							offset.x += l_width - line_width;
 						} else {
-							ofs.y += l_width - line_width;
+							offset.y += l_width - line_width;
 						}
 					}
 					break;
@@ -904,40 +904,40 @@ void TextParagraph::draw(RID p_canvas, const Vector2 &p_pos, const Color &p_colo
 				case HORIZONTAL_ALIGNMENT_CENTER: {
 					if (line_width <= l_width) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += Math::floor((l_width - line_width) / 2.0);
+							offset.x += Math::floor((l_width - line_width) / 2.0);
 						} else {
-							ofs.y += Math::floor((l_width - line_width) / 2.0);
+							offset.y += Math::floor((l_width - line_width) / 2.0);
 						}
 					} else if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - line_width;
+							offset.x += l_width - line_width;
 						} else {
-							ofs.y += l_width - line_width;
+							offset.y += l_width - line_width;
 						}
 					}
 				} break;
 				case HORIZONTAL_ALIGNMENT_RIGHT: {
 					if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-						ofs.x += l_width - line_width;
+						offset.x += l_width - line_width;
 					} else {
-						ofs.y += l_width - line_width;
+						offset.y += l_width - line_width;
 					}
 				} break;
 			}
 		}
 		float clip_l;
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			clip_l = MAX(0, p_pos.x - ofs.x);
+			clip_l = MAX(0, p_pos.x - offset.x);
 		} else {
-			clip_l = MAX(0, p_pos.y - ofs.y);
+			clip_l = MAX(0, p_pos.y - offset.y);
 		}
-		TS->shaped_text_draw(lines_rid[i], p_canvas, ofs, clip_l, clip_l + l_width, p_color, p_oversampling);
+		TS->shaped_text_draw(lines_rid[i], p_canvas, offset, clip_l, clip_l + l_width, p_color, p_oversampling);
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			ofs.x = p_pos.x;
-			ofs.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+			offset.x = p_pos.x;
+			offset.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 		} else {
-			ofs.y = p_pos.y;
-			ofs.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+			offset.y = p_pos.y;
+			offset.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 		}
 	}
 }
@@ -946,7 +946,7 @@ void TextParagraph::draw_outline(RID p_canvas, const Vector2 &p_pos, int p_outli
 	_THREAD_SAFE_METHOD_
 
 	_shape_lines();
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 
 	float h_offset = 0.f;
 	if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
@@ -958,7 +958,7 @@ void TextParagraph::draw_outline(RID p_canvas, const Vector2 &p_pos, int p_outli
 	if (h_offset > 0) {
 		// Draw dropcap.
 		float l_width = width > 0 ? width : get_size().x;
-		Vector2 dc_off = ofs;
+		Vector2 dc_off = offset;
 		if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_RTL) {
 			if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
 				dc_off.x += l_width - h_offset;
@@ -972,20 +972,20 @@ void TextParagraph::draw_outline(RID p_canvas, const Vector2 &p_pos, int p_outli
 	for (int i = 0; i < (int)lines_rid.size(); i++) {
 		float l_width = width > 0 ? width : get_size().x;
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			ofs.x = p_pos.x;
-			ofs.y += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.x = p_pos.x;
+			offset.y += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.x -= h_offset;
+					offset.x -= h_offset;
 				}
 				l_width -= h_offset;
 			}
 		} else {
-			ofs.y = p_pos.y;
-			ofs.x += TS->shaped_text_get_ascent(lines_rid[i]);
+			offset.y = p_pos.y;
+			offset.x += TS->shaped_text_get_ascent(lines_rid[i]);
 			if (i <= dropcap_lines) {
 				if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_LTR) {
-					ofs.y -= h_offset;
+					offset.y -= h_offset;
 				}
 				l_width -= h_offset;
 			}
@@ -996,9 +996,9 @@ void TextParagraph::draw_outline(RID p_canvas, const Vector2 &p_pos, int p_outli
 				case HORIZONTAL_ALIGNMENT_FILL:
 					if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - length;
+							offset.x += l_width - length;
 						} else {
-							ofs.y += l_width - length;
+							offset.y += l_width - length;
 						}
 					}
 					break;
@@ -1007,40 +1007,40 @@ void TextParagraph::draw_outline(RID p_canvas, const Vector2 &p_pos, int p_outli
 				case HORIZONTAL_ALIGNMENT_CENTER: {
 					if (length <= l_width) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += Math::floor((l_width - length) / 2.0);
+							offset.x += Math::floor((l_width - length) / 2.0);
 						} else {
-							ofs.y += Math::floor((l_width - length) / 2.0);
+							offset.y += Math::floor((l_width - length) / 2.0);
 						}
 					} else if (TS->shaped_text_get_inferred_direction(lines_rid[i]) == TextServer::DIRECTION_RTL) {
 						if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-							ofs.x += l_width - length;
+							offset.x += l_width - length;
 						} else {
-							ofs.y += l_width - length;
+							offset.y += l_width - length;
 						}
 					}
 				} break;
 				case HORIZONTAL_ALIGNMENT_RIGHT: {
 					if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-						ofs.x += l_width - length;
+						offset.x += l_width - length;
 					} else {
-						ofs.y += l_width - length;
+						offset.y += l_width - length;
 					}
 				} break;
 			}
 		}
 		float clip_l;
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			clip_l = MAX(0, p_pos.x - ofs.x);
+			clip_l = MAX(0, p_pos.x - offset.x);
 		} else {
-			clip_l = MAX(0, p_pos.y - ofs.y);
+			clip_l = MAX(0, p_pos.y - offset.y);
 		}
-		TS->shaped_text_draw_outline(lines_rid[i], p_canvas, ofs, clip_l, clip_l + l_width, p_outline_size, p_color, p_oversampling);
+		TS->shaped_text_draw_outline(lines_rid[i], p_canvas, offset, clip_l, clip_l + l_width, p_outline_size, p_color, p_oversampling);
 		if (TS->shaped_text_get_orientation(lines_rid[i]) == TextServer::ORIENTATION_HORIZONTAL) {
-			ofs.x = p_pos.x;
-			ofs.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+			offset.x = p_pos.x;
+			offset.y += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 		} else {
-			ofs.y = p_pos.y;
-			ofs.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
+			offset.y = p_pos.y;
+			offset.x += TS->shaped_text_get_descent(lines_rid[i]) + line_spacing;
 		}
 	}
 }
@@ -1049,27 +1049,27 @@ int TextParagraph::hit_test(const Point2 &p_coords) const {
 	_THREAD_SAFE_METHOD_
 
 	_shape_lines();
-	Vector2 ofs;
+	Vector2 offset;
 	if (TS->shaped_text_get_orientation(rid) == TextServer::ORIENTATION_HORIZONTAL) {
-		if (ofs.y < 0) {
+		if (offset.y < 0) {
 			return 0;
 		}
 	} else {
-		if (ofs.x < 0) {
+		if (offset.x < 0) {
 			return 0;
 		}
 	}
 	for (const RID &line_rid : lines_rid) {
 		if (TS->shaped_text_get_orientation(line_rid) == TextServer::ORIENTATION_HORIZONTAL) {
-			if ((p_coords.y >= ofs.y) && (p_coords.y <= ofs.y + TS->shaped_text_get_size(line_rid).y)) {
+			if ((p_coords.y >= offset.y) && (p_coords.y <= offset.y + TS->shaped_text_get_size(line_rid).y)) {
 				return TS->shaped_text_hit_test_position(line_rid, p_coords.x);
 			}
-			ofs.y += TS->shaped_text_get_size(line_rid).y + line_spacing;
+			offset.y += TS->shaped_text_get_size(line_rid).y + line_spacing;
 		} else {
-			if ((p_coords.x >= ofs.x) && (p_coords.x <= ofs.x + TS->shaped_text_get_size(line_rid).x)) {
+			if ((p_coords.x >= offset.x) && (p_coords.x <= offset.x + TS->shaped_text_get_size(line_rid).x)) {
 				return TS->shaped_text_hit_test_position(line_rid, p_coords.y);
 			}
-			ofs.y += TS->shaped_text_get_size(line_rid).x + line_spacing;
+			offset.y += TS->shaped_text_get_size(line_rid).x + line_spacing;
 		}
 	}
 	return TS->shaped_text_get_range(rid).y;
@@ -1082,7 +1082,7 @@ bool TextParagraph::is_dirty() {
 void TextParagraph::draw_dropcap(RID p_canvas, const Vector2 &p_pos, const Color &p_color, float p_oversampling) const {
 	_THREAD_SAFE_METHOD_
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	float h_offset = 0.f;
 	if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
 		h_offset = TS->shaped_text_get_size(dropcap_rid).x + dropcap_margins.size.x + dropcap_margins.position.x;
@@ -1095,19 +1095,19 @@ void TextParagraph::draw_dropcap(RID p_canvas, const Vector2 &p_pos, const Color
 		float l_width = width > 0 ? width : get_size().x;
 		if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_RTL) {
 			if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
-				ofs.x += l_width - h_offset;
+				offset.x += l_width - h_offset;
 			} else {
-				ofs.y += l_width - h_offset;
+				offset.y += l_width - h_offset;
 			}
 		}
-		TS->shaped_text_draw(dropcap_rid, p_canvas, ofs + Vector2(dropcap_margins.position.x, TS->shaped_text_get_ascent(dropcap_rid) + dropcap_margins.position.y), -1, -1, p_color, p_oversampling);
+		TS->shaped_text_draw(dropcap_rid, p_canvas, offset + Vector2(dropcap_margins.position.x, TS->shaped_text_get_ascent(dropcap_rid) + dropcap_margins.position.y), -1, -1, p_color, p_oversampling);
 	}
 }
 
 void TextParagraph::draw_dropcap_outline(RID p_canvas, const Vector2 &p_pos, int p_outline_size, const Color &p_color, float p_oversampling) const {
 	_THREAD_SAFE_METHOD_
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	float h_offset = 0.f;
 	if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
 		h_offset = TS->shaped_text_get_size(dropcap_rid).x + dropcap_margins.size.x + dropcap_margins.position.x;
@@ -1120,12 +1120,12 @@ void TextParagraph::draw_dropcap_outline(RID p_canvas, const Vector2 &p_pos, int
 		float l_width = width > 0 ? width : get_size().x;
 		if (TS->shaped_text_get_inferred_direction(dropcap_rid) == TextServer::DIRECTION_RTL) {
 			if (TS->shaped_text_get_orientation(dropcap_rid) == TextServer::ORIENTATION_HORIZONTAL) {
-				ofs.x += l_width - h_offset;
+				offset.x += l_width - h_offset;
 			} else {
-				ofs.y += l_width - h_offset;
+				offset.y += l_width - h_offset;
 			}
 		}
-		TS->shaped_text_draw_outline(dropcap_rid, p_canvas, ofs + Vector2(dropcap_margins.position.x, TS->shaped_text_get_ascent(dropcap_rid) + dropcap_margins.position.y), -1, -1, p_outline_size, p_color, p_oversampling);
+		TS->shaped_text_draw_outline(dropcap_rid, p_canvas, offset + Vector2(dropcap_margins.position.x, TS->shaped_text_get_ascent(dropcap_rid) + dropcap_margins.position.y), -1, -1, p_outline_size, p_color, p_oversampling);
 	}
 }
 
@@ -1135,14 +1135,14 @@ void TextParagraph::draw_line(RID p_canvas, const Vector2 &p_pos, int p_line, co
 	_shape_lines();
 	ERR_FAIL_COND(p_line < 0 || p_line >= (int)lines_rid.size());
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 
 	if (TS->shaped_text_get_orientation(lines_rid[p_line]) == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y += TS->shaped_text_get_ascent(lines_rid[p_line]);
+		offset.y += TS->shaped_text_get_ascent(lines_rid[p_line]);
 	} else {
-		ofs.x += TS->shaped_text_get_ascent(lines_rid[p_line]);
+		offset.x += TS->shaped_text_get_ascent(lines_rid[p_line]);
 	}
-	return TS->shaped_text_draw(lines_rid[p_line], p_canvas, ofs, -1, -1, p_color, p_oversampling);
+	return TS->shaped_text_draw(lines_rid[p_line], p_canvas, offset, -1, -1, p_color, p_oversampling);
 }
 
 void TextParagraph::draw_line_outline(RID p_canvas, const Vector2 &p_pos, int p_line, int p_outline_size, const Color &p_color, float p_oversampling) const {
@@ -1151,13 +1151,13 @@ void TextParagraph::draw_line_outline(RID p_canvas, const Vector2 &p_pos, int p_
 	_shape_lines();
 	ERR_FAIL_COND(p_line < 0 || p_line >= (int)lines_rid.size());
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	if (TS->shaped_text_get_orientation(lines_rid[p_line]) == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y += TS->shaped_text_get_ascent(lines_rid[p_line]);
+		offset.y += TS->shaped_text_get_ascent(lines_rid[p_line]);
 	} else {
-		ofs.x += TS->shaped_text_get_ascent(lines_rid[p_line]);
+		offset.x += TS->shaped_text_get_ascent(lines_rid[p_line]);
 	}
-	return TS->shaped_text_draw_outline(lines_rid[p_line], p_canvas, ofs, -1, -1, p_outline_size, p_color, p_oversampling);
+	return TS->shaped_text_draw_outline(lines_rid[p_line], p_canvas, offset, -1, -1, p_outline_size, p_color, p_oversampling);
 }
 
 TextParagraph::TextParagraph(const String &p_text, const Ref<Font> &p_font, int p_font_size, const String &p_language, float p_width, TextServer::Direction p_direction, TextServer::Orientation p_orientation) {

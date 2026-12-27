@@ -130,9 +130,9 @@ void BoneMap::_validate_bone_map() {
 	Ref<SkeletonProfile> current_profile = get_profile();
 	if (current_profile.is_valid()) {
 		// Insert missing profile bones into bone map.
-		int len = current_profile->get_bone_size();
+		int length = current_profile->get_bone_size();
 		StringName profile_bone_name;
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			profile_bone_name = current_profile->get_bone_name(i);
 			if (!bone_map.has(profile_bone_name)) {
 				bone_map.insert(profile_bone_name, StringName());
@@ -149,8 +149,8 @@ void BoneMap::_validate_bone_map() {
 			}
 			++E;
 		}
-		len = delete_bones.size();
-		for (int i = 0; i < len; i++) {
+		length = delete_bones.size();
+		for (int i = 0; i < length; i++) {
 			bone_map.erase(delete_bones[i]);
 		}
 	} else {
