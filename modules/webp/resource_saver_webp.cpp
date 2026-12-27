@@ -44,9 +44,9 @@ Error ResourceSaverWebP::save(const Ref<Resource> &p_resource, const String &p_p
 
 	Ref<Image> img = texture->get_image();
 
-	Error err = save_image(p_path, img);
+	Error error = save_image(p_path, img);
 
-	return err;
+	return error;
 }
 
 Error ResourceSaverWebP::save_image(const String &p_path, const Ref<Image> &p_img, const bool p_lossy, const float p_quality) {
