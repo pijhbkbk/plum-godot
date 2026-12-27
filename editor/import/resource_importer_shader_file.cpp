@@ -73,10 +73,10 @@ bool ResourceImporterShaderFile::get_option_visibility(const String &p_path, con
 }
 
 #ifdef RD_ENABLED
-static String _include_function(const String &p_path, void *p_userpointer) {
+static String _include_function(const String &p_path, void *p_user_data) {
 	Error error;
 
-	String *base_path = (String *)p_userpointer;
+	String *base_path = (String *)p_user_data;
 
 	String include = p_path;
 	if (include.is_relative_path()) {

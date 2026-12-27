@@ -287,7 +287,7 @@ public:
 	Node *_post_fix_animations(Node *p_node, Node *p_root, const Dictionary &p_node_data, const Dictionary &p_animation_data, float p_animation_fps, bool p_remove_immutable_tracks);
 
 	Ref<Animation> _save_animation_to_file(Ref<Animation> p_anim, bool p_save_to_file, const String &p_save_to_path, bool p_keep_custom_tracks);
-	void _create_slices(AnimationPlayer *p_ap, Ref<Animation> p_anim, const Array &p_clips, bool p_bake_all);
+	void _create_slices(AnimationPlayer *p_animation_player, Ref<Animation> p_anim, const Array &p_clips, bool p_bake_all);
 	void _optimize_animations(AnimationPlayer *p_animation_player, float p_max_vel_error, float p_max_ang_error, int p_prc_error);
 	void _compress_animations(AnimationPlayer *p_animation_player, int p_page_size_kb);
 

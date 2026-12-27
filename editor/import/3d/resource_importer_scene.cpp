@@ -2005,8 +2005,8 @@ Ref<Animation> ResourceImporterScene::_save_animation_to_file(Ref<Animation> ani
 	return anim;
 }
 
-void ResourceImporterScene::_create_slices(AnimationPlayer *p_ap, Ref<Animation> p_anim, const Array &p_slices, bool p_bake_all) {
-	Ref<AnimationLibrary> al = p_ap->get_animation_library(p_ap->find_animation_library(p_anim));
+void ResourceImporterScene::_create_slices(AnimationPlayer *p_animation_player, Ref<Animation> p_anim, const Array &p_slices, bool p_bake_all) {
+	Ref<AnimationLibrary> al = p_animation_player->get_animation_library(p_animation_player->find_animation_library(p_anim));
 
 	for (int i = 0; i < p_slices.size(); i += 7) {
 		String name = p_slices[i];
@@ -2156,7 +2156,7 @@ void ResourceImporterScene::_create_slices(AnimationPlayer *p_ap, Ref<Animation>
 		}
 	}
 
-	al->remove_animation(p_ap->find_animation(p_anim)); // Remove original animation (no longer needed).
+	al->remove_animation(p_animation_player->find_animation(p_anim)); // Remove original animation (no longer needed).
 }
 
 void ResourceImporterScene::_optimize_animations(AnimationPlayer *p_animation_player, float p_max_vel_error, float p_max_ang_error, int p_prc_error) {
