@@ -255,10 +255,10 @@ void EditorCommandPalette::execute_command(const String &p_command_key) {
 	commands[p_command_key].last_used = OS::get_singleton()->get_unix_time();
 	_save_history();
 
-	Variant ret;
+	Variant call_result;
 	Callable::CallError ce;
 	const Callable &callable = commands[p_command_key].callable;
-	callable.callp(nullptr, 0, ret, ce);
+	callable.callp(nullptr, 0, call_result, ce);
 
 	if (ce.error != Callable::CallError::CALL_OK) {
 		EditorToaster::get_singleton()->popup_str(vformat(TTR("Failed to execute command \"%s\":\n%s."), p_command_key, Variant::get_callable_error_text(callable, nullptr, 0, ce)), EditorToaster::SEVERITY_ERROR);
