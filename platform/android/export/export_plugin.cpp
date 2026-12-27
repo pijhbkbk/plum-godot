@@ -3168,16 +3168,16 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 		redacted_args.find(user)->set("<REDACTED>");
 		print_line("Signing binary using: " + String("\n") + apksigner + " " + join_list(redacted_args, String(" ")));
 	}
-	int retval;
-	err = OS::get_singleton()->execute(apksigner, args, &output, &retval, true);
+	int exit_code;
+	err = OS::get_singleton()->execute(apksigner, args, &output, &exit_code, true);
 	if (err != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start apksigner executable."));
 		return err;
 	}
 	// By design, apksigner does not output credentials in its output unless --verbose is used
 	print_line(output);
-	if (retval) {
-		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("'apksigner' returned with error #%d"), retval));
+	if (exit_code) {
+		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("'apksigner' returned with error #%d"), exit_code));
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("output: \n%s"), output));
 		return ERR_CANT_CREATE;
 	}
@@ -3203,13 +3203,13 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 	}
 
 	output.clear();
-	err = OS::get_singleton()->execute(apksigner, args, &output, &retval, true);
+	err = OS::get_singleton()->execute(apksigner, args, &output, &exit_code, true);
 	if (err != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start apksigner executable."));
 		return err;
 	}
 	print_verbose(output);
-	if (retval) {
+	if (exit_code) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("'apksigner' verification of APK failed."));
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("output: \n%s"), output));
 		return ERR_CANT_CREATE;
@@ -3323,25 +3323,25 @@ void EditorExportPlatformAndroid::_remove_copied_libs(String p_gdextension_libs_
 }
 
 String EditorExportPlatformAndroid::join_list(const List<String> &p_parts, const String &p_separator) {
-	String ret;
+	String assembled_text;
 	for (List<String>::ConstIterator itr = p_parts.begin(); itr != p_parts.end(); ++itr) {
 		if (itr != p_parts.begin()) {
-			ret += p_separator;
+			assembled_text += p_separator;
 		}
-		ret += *itr;
+		assembled_text += *itr;
 	}
-	return ret;
+	return assembled_text;
 }
 
 String EditorExportPlatformAndroid::join_abis(const Vector<EditorExportPlatformAndroid::ABI> &p_parts, const String &p_separator, bool p_use_arch) {
-	String ret;
+	String assembled_text;
 	for (int i = 0; i < p_parts.size(); ++i) {
 		if (i > 0) {
-			ret += p_separator;
+			assembled_text += p_separator;
 		}
-		ret += (p_use_arch) ? p_parts[i].arch : p_parts[i].abi;
+		assembled_text += (p_use_arch) ? p_parts[i].arch : p_parts[i].abi;
 	}
-	return ret;
+	return assembled_text;
 }
 
 String EditorExportPlatformAndroid::_get_deprecated_plugins_names(const Ref<EditorExportPreset> &p_preset) const {
@@ -3976,7 +3976,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 		return ERR_FILE_NOT_FOUND;
 	}
 
-	int ret = unzGoToFirstFile(pkg);
+	int archive_status = unzGoToFirstFile(pkg);
 
 	Ref<FileAccess> io2_fa;
 	zlib_filefunc_def io2 = zipio_create_io(&io2_fa);
@@ -3998,12 +3998,12 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 	Vector<uint8_t> themed_icon_xml_data;
 	int icon_xml_compression_method = -1;
 
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		//get filename
 		unz_file_info info;
 		char fname[16384];
-		ret = unzGetCurrentFileInfo(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -4134,7 +4134,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 			zipCloseFileInZip(unaligned_apk);
 		}
 
-		ret = unzGoToNextFile(pkg);
+		archive_status = unzGoToNextFile(pkg);
 	}
 
 	// Process deferred icon.xml and replace it's data with themed_icon.xml.
@@ -4237,7 +4237,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 		CLEANUP_AND_RETURN(ERR_FILE_NOT_FOUND);
 	}
 
-	ret = unzGoToFirstFile(tmp_unaligned);
+	archive_status = unzGoToFirstFile(tmp_unaligned);
 
 	io2 = zipio_create_io(&io2_fa);
 	zipFile final_apk = zipOpen2(p_path.utf8().get_data(), APPEND_STATUS_CREATE, nullptr, &io2);
@@ -4246,14 +4246,14 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 	// in raw mode, i.e. not uncompressing and recompressing, aligning them as needed,
 	// following what is done in https://github.com/android/platform_build/blob/master/tools/zipalign/ZipAlign.cpp
 	int bias = 0;
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		unz_file_info info;
 		memset(&info, 0, sizeof(info));
 
 		char fname[16384];
 		char extra[16384];
-		ret = unzGetCurrentFileInfo(tmp_unaligned, &info, fname, 16384, extra, 16384 - ZIP_ALIGNMENT, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(tmp_unaligned, &info, fname, 16384, extra, 16384 - ZIP_ALIGNMENT, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -4301,7 +4301,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 
 		bias += padding;
 
-		ret = unzGoToNextFile(tmp_unaligned);
+		archive_status = unzGoToNextFile(tmp_unaligned);
 	}
 
 	zipClose(final_apk, nullptr);
