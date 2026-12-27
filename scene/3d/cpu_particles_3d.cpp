@@ -638,9 +638,9 @@ static uint32_t idhash(uint32_t p_x) {
 	return p_x;
 }
 
-static real_t rand_from_seed(uint32_t &seed) {
+static real_t rand_from_seed(uint32_t &r_seed) {
 	int k;
-	int s = int(seed);
+	int s = int(r_seed);
 	if (s == 0) {
 		s = 305420679;
 	}
@@ -649,8 +649,8 @@ static real_t rand_from_seed(uint32_t &seed) {
 	if (s < 0) {
 		s += 2147483647;
 	}
-	seed = uint32_t(s);
-	return (seed % uint32_t(65536)) / 65535.0;
+	r_seed = uint32_t(s);
+	return (r_seed % uint32_t(65536)) / 65535.0;
 }
 
 void CPUParticles3D::_update_internal() {

@@ -122,35 +122,35 @@ bool SpringBoneSimulator3D::_set(const StringName &p_path, const Variant &p_valu
 		} else if (what == "joint_count") {
 			set_joint_count(which, p_value);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "rotation_axis") {
-				set_joint_rotation_axis(which, idx, static_cast<RotationAxis>((int)p_value));
+				set_joint_rotation_axis(which, index, static_cast<RotationAxis>((int)p_value));
 			} else if (prop == "rotation_axis_vector") {
-				set_joint_rotation_axis_vector(which, idx, p_value);
+				set_joint_rotation_axis_vector(which, index, p_value);
 			} else if (prop == "radius") {
-				set_joint_radius(which, idx, p_value);
+				set_joint_radius(which, index, p_value);
 			} else if (prop == "stiffness") {
-				set_joint_stiffness(which, idx, p_value);
+				set_joint_stiffness(which, index, p_value);
 			} else if (prop == "drag") {
-				set_joint_drag(which, idx, p_value);
+				set_joint_drag(which, index, p_value);
 			} else if (prop == "gravity") {
-				set_joint_gravity(which, idx, p_value);
+				set_joint_gravity(which, index, p_value);
 			} else if (prop == "gravity_direction") {
-				set_joint_gravity_direction(which, idx, p_value);
+				set_joint_gravity_direction(which, index, p_value);
 			} else {
 				return false;
 			}
 		} else if (what == "exclude_collision_count") {
 			set_exclude_collision_count(which, p_value);
 		} else if (what == "exclude_collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			set_exclude_collision_path(which, idx, p_value);
+			int index = path.get_slicec('/', 3).to_int();
+			set_exclude_collision_path(which, index, p_value);
 		} else if (what == "collision_count") {
 			set_collision_count(which, p_value);
 		} else if (what == "collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			set_collision_path(which, idx, p_value);
+			int index = path.get_slicec('/', 3).to_int();
+			set_collision_path(which, index, p_value);
 		} else {
 			return false;
 		}
@@ -242,39 +242,39 @@ bool SpringBoneSimulator3D::_get(const StringName &p_path, Variant &r_ret) const
 		} else if (what == "joint_count") {
 			r_ret = get_joint_count(which);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "bone_name") {
-				r_ret = get_joint_bone_name(which, idx);
+				r_ret = get_joint_bone_name(which, index);
 			} else if (prop == "bone") {
-				r_ret = get_joint_bone(which, idx);
+				r_ret = get_joint_bone(which, index);
 			} else if (prop == "rotation_axis") {
-				r_ret = (int)get_joint_rotation_axis(which, idx);
+				r_ret = (int)get_joint_rotation_axis(which, index);
 			} else if (prop == "rotation_axis_vector") {
-				r_ret = get_joint_rotation_axis_vector(which, idx);
+				r_ret = get_joint_rotation_axis_vector(which, index);
 			} else if (prop == "radius") {
-				r_ret = get_joint_radius(which, idx);
+				r_ret = get_joint_radius(which, index);
 			} else if (prop == "stiffness") {
-				r_ret = get_joint_stiffness(which, idx);
+				r_ret = get_joint_stiffness(which, index);
 			} else if (prop == "drag") {
-				r_ret = get_joint_drag(which, idx);
+				r_ret = get_joint_drag(which, index);
 			} else if (prop == "gravity") {
-				r_ret = get_joint_gravity(which, idx);
+				r_ret = get_joint_gravity(which, index);
 			} else if (prop == "gravity_direction") {
-				r_ret = get_joint_gravity_direction(which, idx);
+				r_ret = get_joint_gravity_direction(which, index);
 			} else {
 				return false;
 			}
 		} else if (what == "exclude_collision_count") {
 			r_ret = get_exclude_collision_count(which);
 		} else if (what == "exclude_collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			r_ret = get_exclude_collision_path(which, idx);
+			int index = path.get_slicec('/', 3).to_int();
+			r_ret = get_exclude_collision_path(which, index);
 		} else if (what == "collision_count") {
 			r_ret = get_collision_count(which);
 		} else if (what == "collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			r_ret = get_collision_path(which, idx);
+			int index = path.get_slicec('/', 3).to_int();
+			r_ret = get_collision_path(which, index);
 		} else {
 			return false;
 		}

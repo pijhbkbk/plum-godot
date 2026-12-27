@@ -124,7 +124,7 @@ private:
 		Transform3D local_xform;
 	};
 
-	void _find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &plot_meshes);
+	void _find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &r_plot_meshes);
 
 	struct BVH {
 		enum {
@@ -147,7 +147,7 @@ private:
 		}
 	};
 
-	uint32_t _create_bvh(LocalVector<BVH> &bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness);
+	uint32_t _create_bvh(LocalVector<BVH> &r_bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness);
 
 	struct ComputeSDFParams {
 		float *cells = nullptr;
