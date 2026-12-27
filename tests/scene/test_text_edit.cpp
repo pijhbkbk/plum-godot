@@ -42,8 +42,8 @@ TEST_FORCE_LINK(test_text_edit)
 
 namespace TestTextEdit {
 
-static inline Array reverse_nested(Array array) {
-	Array reversed_array = array.duplicate(true);
+static inline Array reverse_nested(Array p_array) {
+	Array reversed_array = p_array.duplicate(true);
 	reversed_array.reverse();
 	for (int i = 0; i < reversed_array.size(); i++) {
 		((Array)reversed_array[i]).reverse();

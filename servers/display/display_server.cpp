@@ -1161,7 +1161,7 @@ bool DisplayServer::get_swap_cancel_ok() {
 	return false;
 }
 
-void DisplayServer::enable_for_stealing_focus(ProcessID pid) {
+void DisplayServer::enable_for_stealing_focus(ProcessID p_process_id) {
 }
 
 Error DisplayServer::embed_process(DisplayServerEnums::WindowID p_window, ProcessID p_pid, const Rect2i &p_rect, bool p_visible, bool p_grab_focus) {

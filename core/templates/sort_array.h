@@ -134,11 +134,11 @@ public:
 		if (p_last - p_first < 2) {
 			return;
 		}
-		int64_t len = p_last - p_first;
-		int64_t parent = (len - 2) / 2;
+		int64_t length = p_last - p_first;
+		int64_t parent = (length - 2) / 2;
 
 		while (true) {
-			adjust_heap(p_first, parent, len, p_array[p_first + parent], p_array);
+			adjust_heap(p_first, parent, length, p_array[p_first + parent], p_array);
 			if (parent == 0) {
 				return;
 			}

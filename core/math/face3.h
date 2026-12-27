@@ -87,7 +87,7 @@ bool Face3::intersects_aabb2(const AABB &p_aabb) const {
 	Vector3 perp = (vertex[0] - vertex[2]).cross(vertex[0] - vertex[1]);
 
 	Vector3 half_extents = p_aabb.size * 0.5f;
-	Vector3 ofs = p_aabb.position + half_extents;
+	Vector3 offset = p_aabb.position + half_extents;
 
 	Vector3 sup = Vector3(
 			(perp.x > 0) ? -half_extents.x : half_extents.x,
@@ -95,8 +95,8 @@ bool Face3::intersects_aabb2(const AABB &p_aabb) const {
 			(perp.z > 0) ? -half_extents.z : half_extents.z);
 
 	real_t d = perp.dot(vertex[0]);
-	real_t dist_a = perp.dot(ofs + sup) - d;
-	real_t dist_b = perp.dot(ofs - sup) - d;
+	real_t dist_a = perp.dot(offset + sup) - d;
+	real_t dist_b = perp.dot(offset - sup) - d;
 
 	if (dist_a * dist_b > 0) {
 		return false; //does not intersect the plane
@@ -207,26 +207,26 @@ bool Face3::intersects_aabb2(const AABB &p_aabb) const {
 					(axis.y > 0) ? -half_extents.y : half_extents.y,
 					(axis.z > 0) ? -half_extents.z : half_extents.z);
 
-			real_t maxB = axis.dot(ofs + sup2);
-			real_t minB = axis.dot(ofs - sup2);
+			real_t maxB = axis.dot(offset + sup2);
+			real_t minB = axis.dot(offset - sup2);
 			if (minB > maxB) {
 				SWAP(maxB, minB);
 			}
 
-			real_t minT = 1e20, maxT = -1e20;
+			real_t min_t = 1e20, max_t = -1e20;
 			for (int k = 0; k < 3; k++) {
 				real_t vert_d = axis.dot(vertex[k]);
 
-				if (vert_d > maxT) {
-					maxT = vert_d;
+				if (vert_d > max_t) {
+					max_t = vert_d;
 				}
 
-				if (vert_d < minT) {
-					minT = vert_d;
+				if (vert_d < min_t) {
+					min_t = vert_d;
 				}
 			}
 
-			if (maxB < minT || maxT < minB) {
+			if (maxB < min_t || max_t < minB) {
 				return false;
 			}
 		}

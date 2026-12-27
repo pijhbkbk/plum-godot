@@ -156,20 +156,20 @@ class ClassStatusProgress:
     def to_colored_string(self, format: str = "{has}/{total}", pad_format: str = "{pad_described}{s}{pad_total}"):
         ratio = float(self.described) / float(self.total) if self.total != 0 else 1
         percent = int(math.floor(100 * ratio))
-        s = format.format(has=str(self.described), total=str(self.total), percent=str(percent))
+        progress = format.format(has=str(self.described), total=str(self.total), percent=str(percent))
         if self.described >= self.total:
-            s = color("part_good", s)
+            progress = color("part_good", progress)
         elif self.described >= self.total / 4 * 3:
-            s = color("part_mostly_good", s)
+            progress = color("part_mostly_good", progress)
         elif self.described > 0:
-            s = color("part_problem", s)
+            progress = color("part_problem", progress)
         else:
-            s = color("part_big_problem", s)
+            progress = color("part_big_problem", progress)
         pad_size = max(len(str(self.described)), len(str(self.total)))
         pad_described = "".ljust(pad_size - len(str(self.described)))
         pad_percent = "".ljust(3 - len(str(percent)))
         pad_total = "".ljust(pad_size - len(str(self.total)))
-        return pad_format.format(pad_described=pad_described, pad_total=pad_total, pad_percent=pad_percent, s=s)
+        return pad_format.format(pad_described=pad_described, pad_total=pad_total, pad_percent=pad_percent, s=progress)
 
 
 class ClassStatus:
@@ -192,25 +192,25 @@ class ClassStatus:
         new_status.name = self.name
         new_status.has_brief_description = self.has_brief_description and other.has_brief_description
         new_status.has_description = self.has_description and other.has_description
-        for k in self.progresses:
-            new_status.progresses[k] = self.progresses[k] + other.progresses[k]
+        for section in self.progresses:
+            new_status.progresses[section] = self.progresses[section] + other.progresses[section]
         return new_status
 
     def is_ok(self):
         ok = True
         ok = ok and self.has_brief_description
         ok = ok and self.has_description
-        for k in self.progresses:
-            ok = ok and self.progresses[k].is_ok()
+        for section in self.progresses:
+            ok = ok and self.progresses[section].is_ok()
         return ok
 
     def is_empty(self):
-        sum = 0
-        for k in self.progresses:
-            if self.progresses[k].is_ok():
+        incomplete_section_items = 0
+        for section in self.progresses:
+            if self.progresses[section].is_ok():
                 continue
-            sum += self.progresses[k].total
-        return sum < 1
+            incomplete_section_items += self.progresses[section].total
+        return incomplete_section_items < 1
 
     def make_output(self) -> dict[str, str]:
         output: dict[str, str] = {}
@@ -228,9 +228,9 @@ class ClassStatus:
         )
         items_progress = ClassStatusProgress()
 
-        for k in ["methods", "constants", "members", "theme_items", "signals", "constructors", "operators"]:
-            items_progress += self.progresses[k]
-            output[k] = self.progresses[k].to_configured_colored_string()
+        for section in ["methods", "constants", "members", "theme_items", "signals", "constructors", "operators"]:
+            items_progress += self.progresses[section]
+            output[section] = self.progresses[section].to_configured_colored_string()
 
         output["items"] = items_progress.to_configured_colored_string()
 
@@ -258,28 +258,28 @@ class ClassStatus:
         status.name = c.attrib["name"]
 
         for tag in list(c):
-            len_tag_text = 0 if (tag.text is None) else len(tag.text.strip())
+            text_length = 0 if (tag.text is None) else len(tag.text.strip())
 
             if tag.tag == "brief_description":
-                status.has_brief_description = len_tag_text > 0
+                status.has_brief_description = text_length > 0
 
             elif tag.tag == "description":
-                status.has_description = len_tag_text > 0
+                status.has_description = text_length > 0
 
             elif tag.tag in ["methods", "signals", "operators", "constructors"]:
                 for sub_tag in list(tag):
                     is_deprecated = "deprecated" in sub_tag.attrib
                     is_experimental = "experimental" in sub_tag.attrib
-                    descr = sub_tag.find("description")
-                    has_descr = (descr is not None) and (descr.text is not None) and len(descr.text.strip()) > 0
-                    status.progresses[tag.tag].increment(is_deprecated or is_experimental or has_descr)
+                    desc_tag = sub_tag.find("description")
+                    has_text = (desc_tag is not None) and (desc_tag.text is not None) and len(desc_tag.text.strip()) > 0
+                    status.progresses[tag.tag].increment(is_deprecated or is_experimental or has_text)
             elif tag.tag in ["constants", "members", "theme_items"]:
                 for sub_tag in list(tag):
                     if sub_tag.text is not None:
                         is_deprecated = "deprecated" in sub_tag.attrib
                         is_experimental = "experimental" in sub_tag.attrib
-                        has_descr = len(sub_tag.text.strip()) > 0
-                        status.progresses[tag.tag].increment(is_deprecated or is_experimental or has_descr)
+                        has_text = len(sub_tag.text.strip()) > 0
+                        status.progresses[tag.tag].increment(is_deprecated or is_experimental or has_text)
 
             elif tag.tag in ["tutorials"]:
                 pass  # Ignore those tags for now
@@ -404,10 +404,10 @@ table_column_chars = "|"
 
 total_status = ClassStatus("Total")
 
-for cn in filtered_classes:
-    c = classes[cn]
-    validate_tag(c, "class")
-    status = ClassStatus.generate_for_class(c)
+for current_class_name in filtered_classes:
+    class_element = classes[current_class_name]
+    validate_tag(class_element, "class")
+    status = ClassStatus.generate_for_class(class_element)
 
     total_status = total_status + status
 
@@ -417,16 +417,16 @@ for cn in filtered_classes:
     if flags["e"] and status.is_empty():
         continue
 
-    out = status.make_output()
+    status_cells = status.make_output()
     row: list[str] = []
     for column in table_columns:
-        if column in out:
-            row.append(out[column])
+        if column in status_cells:
+            row.append(status_cells[column])
         else:
             row.append("")
 
-    if "comment" in out and out["comment"] != "":
-        row.append(out["comment"])
+    if "comment" in status_cells and status_cells["comment"] != "":
+        row.append(status_cells["comment"])
 
     table.append(row)
 
@@ -441,11 +441,11 @@ if len(table) == 1 and flags["a"]:
 
 if len(table) > 2 or not flags["a"]:
     total_status.name = f"Total = {len(table) - 1}"
-    out = total_status.make_output()
+    status_cells = total_status.make_output()
     row = []
     for column in table_columns:
-        if column in out:
-            row.append(out[column])
+        if column in status_cells:
+            row.append(status_cells[column])
         else:
             row.append("")
     table.append(row)

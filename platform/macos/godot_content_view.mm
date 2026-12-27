@@ -50,15 +50,15 @@
 	return self;
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid {
-	window_id = wid;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id {
+	window_id = p_window_id;
 }
 
-- (void)setNeedRedraw:(bool)redraw {
-	need_redraw = redraw;
+- (void)setNeedRedraw:(bool)p_redraw {
+	need_redraw = p_redraw;
 }
 
-- (void)displayLayer:(CALayer *)layer {
+- (void)displayLayer:(CALayer *)p_layer {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (OS::get_singleton()->get_main_loop() && ds->get_is_resizing() && need_redraw) {
 		GodotProfileFrameMark;
@@ -76,23 +76,23 @@
 
 @implementation GodotContentView
 
-- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+- (BOOL)acceptsFirstMouse:(NSEvent *)p_event {
 	return YES;
 }
 
-- (void)setFrameSize:(NSSize)newSize {
+- (void)setFrameSize:(NSSize)p_new_size {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (ds && ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
-		NSRect frameRect = [wd.window_object frame];
+		NSRect frame_rect = [wd.window_object frame];
 		if (wd.fs_transition || wd.initial_size) {
 			self.layerContentsPlacement = NSViewLayerContentsPlacementScaleAxesIndependently;
 			wd.initial_size = false;
 		} else {
-			bool left = (wd.last_frame_rect.origin.x != frameRect.origin.x);
-			bool bottom = (wd.last_frame_rect.origin.y != frameRect.origin.y);
-			bool right = (wd.last_frame_rect.origin.x + wd.last_frame_rect.size.width != frameRect.origin.x + frameRect.size.width);
-			bool top = (wd.last_frame_rect.origin.y + wd.last_frame_rect.size.height != frameRect.origin.y + frameRect.size.height);
+			bool left = (wd.last_frame_rect.origin.x != frame_rect.origin.x);
+			bool bottom = (wd.last_frame_rect.origin.y != frame_rect.origin.y);
+			bool right = (wd.last_frame_rect.origin.x + wd.last_frame_rect.size.width != frame_rect.origin.x + frame_rect.size.width);
+			bool top = (wd.last_frame_rect.origin.y + wd.last_frame_rect.size.height != frame_rect.origin.y + frame_rect.size.height);
 
 			if (left && top) {
 				self.layerContentsPlacement = NSViewLayerContentsPlacementBottomRight;
@@ -108,10 +108,10 @@
 				self.layerContentsPlacement = NSViewLayerContentsPlacementLeft;
 			}
 		}
-		wd.last_frame_rect = frameRect;
+		wd.last_frame_rect = frame_rect;
 	}
 
-	[super setFrameSize:newSize];
+	[super setFrameSize:p_new_size];
 	[layer_delegate setNeedRedraw:true];
 	[self.layer setNeedsDisplay]; // Force "drawRect" call.
 }
@@ -122,16 +122,16 @@
 	self.layer.needsDisplayOnBoundsChange = YES;
 }
 
-- (void)addObserver:(NSObject *)targetObserver forKeyPath:(NSString *)keyPath options:(NSKeyValueObservingOptions)options context:(void *)context {
-	[registered_observers addObject:[[targetObserver description] stringByAppendingString:keyPath]];
-	[super addObserver:targetObserver forKeyPath:keyPath options:options context:context];
+- (void)addObserver:(NSObject *)p_target_observer forKeyPath:(NSString *)p_key_path options:(NSKeyValueObservingOptions)p_options context:(void *)p_context {
+	[registered_observers addObject:[[p_target_observer description] stringByAppendingString:p_key_path]];
+	[super addObserver:p_target_observer forKeyPath:p_key_path options:p_options context:p_context];
 }
 
-- (void)removeObserver:(NSObject *)targetObserver forKeyPath:(NSString *)keyPath {
-	if ([registered_observers containsObject:[[targetObserver description] stringByAppendingString:keyPath]]) {
+- (void)removeObserver:(NSObject *)p_target_observer forKeyPath:(NSString *)p_key_path {
+	if ([registered_observers containsObject:[[p_target_observer description] stringByAppendingString:p_key_path]]) {
 		@try {
-			[super removeObserver:targetObserver forKeyPath:keyPath];
-			[registered_observers removeObject:[[targetObserver description] stringByAppendingString:keyPath]];
+			[super removeObserver:p_target_observer forKeyPath:p_key_path];
+			[registered_observers removeObject:[[p_target_observer description] stringByAppendingString:p_key_path]];
 		} @catch (NSException *exception) {
 			ERR_PRINT("NSException: " + String::utf8([exception reason].UTF8String));
 		}
@@ -158,8 +158,8 @@
 	return self;
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid {
-	window_id = wid;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id {
+	window_id = p_window_id;
 	[layer_delegate setWindowID:window_id];
 }
 
@@ -193,15 +193,15 @@
 }
 
 - (NSRange)selectedRange {
-	static const NSRange kEmptyRange = { NSNotFound, 0 };
-	return kEmptyRange;
+	static const NSRange EMPTY_RANGE = { NSNotFound, 0 };
+	return EMPTY_RANGE;
 }
 
-- (void)setMarkedText:(id)aString selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange {
-	if ([aString isKindOfClass:[NSAttributedString class]]) {
-		marked_text = [[NSMutableAttributedString alloc] initWithAttributedString:aString];
+- (void)setMarkedText:(id)p_string selectedRange:(NSRange)p_selected_range replacementRange:(NSRange)p_replacement_range {
+	if ([p_string isKindOfClass:[NSAttributedString class]]) {
+		marked_text = [[NSMutableAttributedString alloc] initWithAttributedString:p_string];
 	} else {
-		marked_text = [[NSMutableAttributedString alloc] initWithString:aString];
+		marked_text = [[NSMutableAttributedString alloc] initWithString:p_string];
 	}
 	if (marked_text.length == 0) {
 		[self unmarkText];
@@ -217,12 +217,12 @@
 	if (wd.im_active) {
 		ime_input_event_in_progress = true;
 		ds->pop_last_key_event();
-		ds->update_im_text(Point2i(selectedRange.location, selectedRange.length), String::utf8([[marked_text mutableString] UTF8String]));
+		ds->update_im_text(Point2i(p_selected_range.location, p_selected_range.length), String::utf8([[marked_text mutableString] UTF8String]));
 	}
 }
 
-- (void)doCommandBySelector:(SEL)aSelector {
-	[self tryToPerform:aSelector with:self];
+- (void)doCommandBySelector:(SEL)p_selector {
+	[self tryToPerform:p_selector with:self];
 }
 
 - (void)unmarkText {
@@ -247,15 +247,15 @@
 	return [NSArray array];
 }
 
-- (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange {
+- (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)p_range actualRange:(NSRangePointer)r_actual_range {
 	return nil;
 }
 
-- (NSUInteger)characterIndexForPoint:(NSPoint)aPoint {
+- (NSUInteger)characterIndexForPoint:(NSPoint)p_point {
 	return 0;
 }
 
-- (NSRect)firstRectForCharacterRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange {
+- (NSRect)firstRectForCharacterRange:(NSRange)p_range actualRange:(NSRangePointer)r_actual_range {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return NSMakeRect(0, 0, 0, 0);
@@ -279,16 +279,16 @@
 	[[NSTextInputContext currentInputContext] discardMarkedText];
 }
 
-- (void)insertText:(id)aString {
-	[self insertText:aString replacementRange:NSMakeRange(0, 0)];
+- (void)insertText:(id)p_string {
+	[self insertText:p_string replacementRange:NSMakeRange(0, 0)];
 }
 
-- (void)insertText:(id)aString replacementRange:(NSRange)replacementRange {
+- (void)insertText:(id)p_string replacementRange:(NSRange)p_replacement_range {
 	NSString *characters;
-	if ([aString isKindOfClass:[NSAttributedString class]]) {
-		characters = [aString string];
+	if ([p_string isKindOfClass:[NSAttributedString class]]) {
+		characters = [p_string string];
 	} else {
-		characters = (NSString *)aString;
+		characters = (NSString *)p_string;
 	}
 
 	NSCharacterSet *ctrl_chars = [NSCharacterSet controlCharacterSet];
@@ -337,15 +337,15 @@
 
 // MARK: Drag and drop
 
-- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)p_sender {
 	return NSDragOperationCopy;
 }
 
-- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)p_sender {
 	return NSDragOperationCopy;
 }
 
-- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)p_sender {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return NO;
@@ -354,7 +354,7 @@
 	DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 	if (wd.drop_files_callback.is_valid()) {
 		Vector<String> files;
-		NSPasteboard *pboard = [sender draggingPasteboard];
+		NSPasteboard *pboard = [p_sender draggingPasteboard];
 
 		NSArray *items = pboard.pasteboardItems;
 		for (NSPasteboardItem *item in items) {
@@ -364,9 +364,9 @@
 		}
 		Variant v_files = files;
 		const Variant *v_args[1] = { &v_files };
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
-		wd.drop_files_callback.callp((const Variant **)&v_args, 1, ret, ce);
+		wd.drop_files_callback.callp((const Variant **)&v_args, 1, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_FAIL_V_MSG(NO, vformat("Failed to execute drop files callback: %s.", Variant::get_callable_error_text(wd.drop_files_callback, v_args, 1, ce)));
 		}
@@ -394,7 +394,7 @@
 
 // MARK: Mouse
 
-- (void)cursorUpdate:(NSEvent *)event {
+- (void)cursorUpdate:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds) {
 		return;
@@ -403,7 +403,7 @@
 	ds->cursor_update_shape();
 }
 
-- (void)processMouseEvent:(NSEvent *)event index:(MouseButton)index pressed:(bool)pressed outofstream:(bool)outofstream {
+- (void)processMouseEvent:(NSEvent *)p_event index:(MouseButton)p_index pressed:(bool)p_pressed outofstream:(bool)p_out_of_stream {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -414,40 +414,40 @@
 	Ref<InputEventMouseButton> mb;
 	mb.instantiate();
 	mb->set_window_id(window_id);
-	if (outofstream) {
+	if (p_out_of_stream) {
 		ds->update_mouse_pos(wd, [wd.window_object mouseLocationOutsideOfEventStream]);
 	} else {
-		ds->update_mouse_pos(wd, [event locationInWindow]);
+		ds->update_mouse_pos(wd, [p_event locationInWindow]);
 	}
-	ds->get_key_modifier_state([event modifierFlags], mb);
-	mb->set_button_index(index);
-	mb->set_pressed(pressed);
+	ds->get_key_modifier_state([p_event modifierFlags], mb);
+	mb->set_button_index(p_index);
+	mb->set_pressed(p_pressed);
 	mb->set_position(wd.mouse_pos);
 	mb->set_global_position(wd.mouse_pos);
 	mb->set_button_mask(ds->mouse_get_button_state());
-	if (!outofstream && index == MouseButton::LEFT && pressed) {
-		mb->set_double_click([event clickCount] == 2);
+	if (!p_out_of_stream && p_index == MouseButton::LEFT && p_pressed) {
+		mb->set_double_click([p_event clickCount] == 2);
 	}
 
 	Input::get_singleton()->parse_input_event(mb);
 }
 
-- (void)mouseDown:(NSEvent *)event {
+- (void)mouseDown:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (ds && ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 		wd.edge = DisplayServerEnums::WINDOW_EDGE_MAX;
 	}
-	if (([event modifierFlags] & NSEventModifierFlagControl)) {
+	if (([p_event modifierFlags] & NSEventModifierFlagControl)) {
 		mouse_down_control = true;
-		[self processMouseEvent:event index:MouseButton::RIGHT pressed:true outofstream:false];
+		[self processMouseEvent:p_event index:MouseButton::RIGHT pressed:true outofstream:false];
 	} else {
 		mouse_down_control = false;
-		[self processMouseEvent:event index:MouseButton::LEFT pressed:true outofstream:false];
+		[self processMouseEvent:p_event index:MouseButton::LEFT pressed:true outofstream:false];
 	}
 }
 
-- (void)mouseDragged:(NSEvent *)event {
+- (void)mouseDragged:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (ds && ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
@@ -457,39 +457,39 @@
 			NSRect frame = [wd.window_object frame];
 			switch (wd.edge) {
 				case DisplayServerEnums::WINDOW_EDGE_TOP_LEFT: {
-					int clamped_dx = CLAMP(frame.size.width - event.deltaX, min_size.x, max_size.x) - frame.size.width;
-					int clamped_dy = CLAMP(frame.size.height - event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dx = CLAMP(frame.size.width - p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dy = CLAMP(frame.size.height - p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x - clamped_dx, frame.origin.y, frame.size.width + clamped_dx, frame.size.height + clamped_dy) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_TOP: {
-					int clamped_dy = CLAMP(frame.size.height - event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dy = CLAMP(frame.size.height - p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x, frame.origin.y, frame.size.width, frame.size.height + clamped_dy) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_TOP_RIGHT: {
-					int clamped_dx = CLAMP(frame.size.width + event.deltaX, min_size.x, max_size.x) - frame.size.width;
-					int clamped_dy = CLAMP(frame.size.height - event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dx = CLAMP(frame.size.width + p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dy = CLAMP(frame.size.height - p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x, frame.origin.y, frame.size.width + clamped_dx, frame.size.height + clamped_dy) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_LEFT: {
-					int clamped_dx = CLAMP(frame.size.width - event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dx = CLAMP(frame.size.width - p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x - clamped_dx, frame.origin.y, frame.size.width + clamped_dx, frame.size.height) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_RIGHT: {
-					int clamped_dx = CLAMP(frame.size.width + event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dx = CLAMP(frame.size.width + p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x, frame.origin.y, frame.size.width + clamped_dx, frame.size.height) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_BOTTOM_LEFT: {
-					int clamped_dx = CLAMP(frame.size.width - event.deltaX, min_size.x, max_size.x) - frame.size.width;
-					int clamped_dy = CLAMP(frame.size.height + event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dx = CLAMP(frame.size.width - p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dy = CLAMP(frame.size.height + p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x - clamped_dx, frame.origin.y - clamped_dy, frame.size.width + clamped_dx, frame.size.height + clamped_dy) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_BOTTOM: {
-					int clamped_dy = CLAMP(frame.size.height + event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dy = CLAMP(frame.size.height + p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x, frame.origin.y - clamped_dy, frame.size.width, frame.size.height + clamped_dy) display:YES];
 				} break;
 				case DisplayServerEnums::WINDOW_EDGE_BOTTOM_RIGHT: {
-					int clamped_dx = CLAMP(frame.size.width + event.deltaX, min_size.x, max_size.x) - frame.size.width;
-					int clamped_dy = CLAMP(frame.size.height + event.deltaY, min_size.y, max_size.y) - frame.size.height;
+					int clamped_dx = CLAMP(frame.size.width + p_event.deltaX, min_size.x, max_size.x) - frame.size.width;
+					int clamped_dy = CLAMP(frame.size.height + p_event.deltaY, min_size.y, max_size.y) - frame.size.height;
 					[wd.window_object setFrame:NSMakeRect(frame.origin.x, frame.origin.y - clamped_dy, frame.size.width + clamped_dx, frame.size.height + clamped_dy) display:YES];
 				} break;
 				default:
@@ -498,23 +498,23 @@
 			return;
 		}
 	}
-	[self mouseMoved:event];
+	[self mouseMoved:p_event];
 }
 
-- (void)mouseUp:(NSEvent *)event {
+- (void)mouseUp:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (ds && ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 		wd.edge = DisplayServerEnums::WINDOW_EDGE_MAX;
 	}
 	if (mouse_down_control) {
-		[self processMouseEvent:event index:MouseButton::RIGHT pressed:false outofstream:false];
+		[self processMouseEvent:p_event index:MouseButton::RIGHT pressed:false outofstream:false];
 	} else {
-		[self processMouseEvent:event index:MouseButton::LEFT pressed:false outofstream:false];
+		[self processMouseEvent:p_event index:MouseButton::LEFT pressed:false outofstream:false];
 	}
 }
 
-- (void)mouseMoved:(NSEvent *)event {
+- (void)mouseMoved:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -522,12 +522,12 @@
 
 	DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 
-	NSPoint delta = NSMakePoint([event deltaX], [event deltaY]);
-	const CGPoint cg_pos = CGEventGetLocation([event CGEvent]);
+	NSPoint delta = NSMakePoint([p_event deltaX], [p_event deltaY]);
+	const CGPoint cg_pos = CGEventGetLocation([p_event CGEvent]);
 	const NSPoint screen_pos = NSMakePoint(cg_pos.x, CGDisplayBounds(CGMainDisplayID()).size.height - cg_pos.y);
 	NSPoint mpos = [wd.window_object convertPointFromScreen:screen_pos];
 
-	if (ds->update_mouse_wrap(wd, delta, mpos, [event timestamp])) {
+	if (ds->update_mouse_wrap(wd, delta, mpos, [p_event timestamp])) {
 		return;
 	}
 
@@ -538,15 +538,15 @@
 	mm->set_button_mask(ds->mouse_get_button_state());
 	ds->update_mouse_pos(wd, mpos);
 	mm->set_position(wd.mouse_pos);
-	mm->set_pressure([event pressure]);
-	NSEventSubtype subtype = [event subtype];
+	mm->set_pressure([p_event pressure]);
+	NSEventSubtype subtype = [p_event subtype];
 	if (subtype == NSEventSubtypeTabletPoint) {
-		const NSPoint p = [event tilt];
+		const NSPoint p = [p_event tilt];
 		mm->set_tilt(Vector2(p.x, -p.y));
 		mm->set_pen_inverted(last_pen_inverted);
 	} else if (subtype == NSEventSubtypeTabletProximity) {
 		// Check if using the eraser end of pen only on proximity event.
-		last_pen_inverted = [event pointingDeviceType] == NSPointingDeviceTypeEraser;
+		last_pen_inverted = [p_event pointingDeviceType] == NSPointingDeviceTypeEraser;
 		mm->set_pen_inverted(last_pen_inverted);
 	}
 	mm->set_global_position(wd.mouse_pos);
@@ -555,11 +555,11 @@
 	const Vector2i relativeMotion = Vector2i(delta.x, delta.y) * ds->screen_get_max_scale();
 	mm->set_relative(relativeMotion);
 	mm->set_relative_screen_position(relativeMotion);
-	ds->get_key_modifier_state([event modifierFlags], mm);
+	ds->get_key_modifier_state([p_event modifierFlags], mm);
 
 	if (ds->get_mouseover_window() != window_id) {
-		const NSRect contentRect = [wd.window_view frame];
-		if (NSPointInRect(mpos, contentRect) && [NSWindow windowNumberAtPoint:[NSEvent mouseLocation] belowWindowWithWindowNumber:0 /*topmost*/] == [wd.window_object windowNumber]) {
+		const NSRect content_rect = [wd.window_view frame];
+		if (NSPointInRect(mpos, content_rect) && [NSWindow windowNumberAtPoint:[NSEvent mouseLocation] belowWindowWithWindowNumber:0 /*topmost*/] == [wd.window_object windowNumber]) {
 			ds->mouse_enter_window(window_id);
 		}
 	}
@@ -567,62 +567,62 @@
 	Input::get_singleton()->parse_input_event(mm);
 }
 
-- (void)rightMouseDown:(NSEvent *)event {
-	[self processMouseEvent:event index:MouseButton::RIGHT pressed:true outofstream:false];
+- (void)rightMouseDown:(NSEvent *)p_event {
+	[self processMouseEvent:p_event index:MouseButton::RIGHT pressed:true outofstream:false];
 }
 
-- (void)rightMouseDragged:(NSEvent *)event {
-	[self mouseMoved:event];
+- (void)rightMouseDragged:(NSEvent *)p_event {
+	[self mouseMoved:p_event];
 }
 
-- (void)rightMouseUp:(NSEvent *)event {
-	[self processMouseEvent:event index:MouseButton::RIGHT pressed:false outofstream:false];
+- (void)rightMouseUp:(NSEvent *)p_event {
+	[self processMouseEvent:p_event index:MouseButton::RIGHT pressed:false outofstream:false];
 }
 
-- (void)otherMouseDown:(NSEvent *)event {
-	if ((int)[event buttonNumber] == 2) {
-		[self processMouseEvent:event index:MouseButton::MIDDLE pressed:true outofstream:false];
-	} else if ((int)[event buttonNumber] == 3) {
-		[self processMouseEvent:event index:MouseButton::MB_XBUTTON1 pressed:true outofstream:false];
-	} else if ((int)[event buttonNumber] == 4) {
-		[self processMouseEvent:event index:MouseButton::MB_XBUTTON2 pressed:true outofstream:false];
+- (void)otherMouseDown:(NSEvent *)p_event {
+	if ((int)[p_event buttonNumber] == 2) {
+		[self processMouseEvent:p_event index:MouseButton::MIDDLE pressed:true outofstream:false];
+	} else if ((int)[p_event buttonNumber] == 3) {
+		[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON1 pressed:true outofstream:false];
+	} else if ((int)[p_event buttonNumber] == 4) {
+		[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON2 pressed:true outofstream:false];
 	} else {
 		return;
 	}
 }
 
-- (void)otherMouseDragged:(NSEvent *)event {
-	[self mouseMoved:event];
+- (void)otherMouseDragged:(NSEvent *)p_event {
+	[self mouseMoved:p_event];
 }
 
-- (void)otherMouseUp:(NSEvent *)event {
-	if ((int)[event buttonNumber] == 2) {
-		[self processMouseEvent:event index:MouseButton::MIDDLE pressed:false outofstream:false];
-	} else if ((int)[event buttonNumber] == 3) {
-		[self processMouseEvent:event index:MouseButton::MB_XBUTTON1 pressed:false outofstream:false];
-	} else if ((int)[event buttonNumber] == 4) {
-		[self processMouseEvent:event index:MouseButton::MB_XBUTTON2 pressed:false outofstream:false];
+- (void)otherMouseUp:(NSEvent *)p_event {
+	if ((int)[p_event buttonNumber] == 2) {
+		[self processMouseEvent:p_event index:MouseButton::MIDDLE pressed:false outofstream:false];
+	} else if ((int)[p_event buttonNumber] == 3) {
+		[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON1 pressed:false outofstream:false];
+	} else if ((int)[p_event buttonNumber] == 4) {
+		[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON2 pressed:false outofstream:false];
 	} else {
 		return;
 	}
 }
 
-- (void)swipeWithEvent:(NSEvent *)event {
+- (void)swipeWithEvent:(NSEvent *)p_event {
 	// Swipe gesture on Trackpad/Magic Mouse, or physical back/forward mouse buttons.
-	if ([event phase] == NSEventPhaseEnded || [event phase] == NSEventPhaseChanged) {
-		if (Math::is_equal_approx([event deltaX], 1.0)) {
+	if ([p_event phase] == NSEventPhaseEnded || [p_event phase] == NSEventPhaseChanged) {
+		if (Math::is_equal_approx([p_event deltaX], 1.0)) {
 			// Swipe left (back).
-			[self processMouseEvent:event index:MouseButton::MB_XBUTTON1 pressed:true outofstream:true];
-			[self processMouseEvent:event index:MouseButton::MB_XBUTTON1 pressed:false outofstream:true];
-		} else if (Math::is_equal_approx([event deltaX], -1.0)) {
+			[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON1 pressed:true outofstream:true];
+			[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON1 pressed:false outofstream:true];
+		} else if (Math::is_equal_approx([p_event deltaX], -1.0)) {
 			// Swipe right (forward).
-			[self processMouseEvent:event index:MouseButton::MB_XBUTTON2 pressed:true outofstream:true];
-			[self processMouseEvent:event index:MouseButton::MB_XBUTTON2 pressed:false outofstream:true];
+			[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON2 pressed:true outofstream:true];
+			[self processMouseEvent:p_event index:MouseButton::MB_XBUTTON2 pressed:false outofstream:true];
 		}
 	}
 }
 
-- (void)mouseExited:(NSEvent *)event {
+- (void)mouseExited:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -633,7 +633,7 @@
 	}
 }
 
-- (void)mouseEntered:(NSEvent *)event {
+- (void)mouseEntered:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -646,7 +646,7 @@
 	ds->cursor_update_shape();
 }
 
-- (void)magnifyWithEvent:(NSEvent *)event {
+- (void)magnifyWithEvent:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -657,10 +657,10 @@
 	Ref<InputEventMagnifyGesture> ev;
 	ev.instantiate();
 	ev->set_window_id(window_id);
-	ds->get_key_modifier_state([event modifierFlags], ev);
-	ds->update_mouse_pos(wd, [event locationInWindow]);
+	ds->get_key_modifier_state([p_event modifierFlags], ev);
+	ds->update_mouse_pos(wd, [p_event locationInWindow]);
 	ev->set_position(wd.mouse_pos);
-	ev->set_factor([event magnification] + 1.0);
+	ev->set_factor([p_event magnification] + 1.0);
 
 	Input::get_singleton()->parse_input_event(ev);
 }
@@ -679,7 +679,7 @@
 
 // MARK: Keyboard
 
-- (void)keyDown:(NSEvent *)event {
+- (void)keyDown:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -691,10 +691,10 @@
 
 	// Ignore all input if IME input is in progress.
 	if (!ime_input_event_in_progress) {
-		NSString *characters = [event characters];
+		NSString *characters = [p_event characters];
 		NSUInteger length = [characters length];
 
-		if (!wd.im_active && length > 0 && keycode_has_unicode(KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], true))) {
+		if (!wd.im_active && length > 0 && keycode_has_unicode(KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], true))) {
 			// Fallback unicode character handler used if IME is not active.
 			Char16String text;
 			text.resize_uninitialized([characters length] + 1);
@@ -704,12 +704,12 @@
 
 			DisplayServerMacOS::KeyEvent ke;
 			ke.window_id = window_id;
-			ke.macos_state = [event modifierFlags];
+			ke.macos_state = [p_event modifierFlags];
 			ke.pressed = true;
-			ke.echo = [event isARepeat];
-			ke.keycode = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], false);
-			ke.physical_keycode = KeyMappingMacOS::translate_key([event keyCode]);
-			ke.key_label = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], true);
+			ke.echo = [p_event isARepeat];
+			ke.keycode = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], false);
+			ke.physical_keycode = KeyMappingMacOS::translate_key([p_event keyCode]);
+			ke.key_label = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], true);
 			ke.raw = true;
 
 			if (u32text.is_empty()) {
@@ -725,14 +725,14 @@
 			DisplayServerMacOS::KeyEvent ke;
 
 			ke.window_id = window_id;
-			ke.macos_state = [event modifierFlags];
+			ke.macos_state = [p_event modifierFlags];
 			ke.pressed = true;
-			ke.echo = [event isARepeat];
-			ke.keycode = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], false);
-			ke.physical_keycode = KeyMappingMacOS::translate_key([event keyCode]);
-			ke.key_label = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], true);
+			ke.echo = [p_event isARepeat];
+			ke.keycode = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], false);
+			ke.physical_keycode = KeyMappingMacOS::translate_key([p_event keyCode]);
+			ke.key_label = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], true);
 			ke.unicode = 0;
-			ke.location = KeyMappingMacOS::translate_location([event keyCode]);
+			ke.location = KeyMappingMacOS::translate_location([p_event keyCode]);
 			ke.raw = false; // Can have composite characters.
 
 			ds->push_to_key_event_buffer(ke);
@@ -741,11 +741,11 @@
 
 	// Pass events to IME handler
 	if (wd.im_active) {
-		[self interpretKeyEvents:[NSArray arrayWithObject:event]];
+		[self interpretKeyEvents:[NSArray arrayWithObject:p_event]];
 	}
 }
 
-- (void)flagsChanged:(NSEvent *)event {
+- (void)flagsChanged:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -758,8 +758,8 @@
 	ke.echo = false;
 	ke.raw = true;
 
-	int key = [event keyCode];
-	int mod = [event modifierFlags];
+	int key = [p_event keyCode];
+	int mod = [p_event modifierFlags];
 
 	if (key == 0x36 || key == 0x37) {
 		if (mod & NSEventModifierFlagCommand) {
@@ -803,7 +803,7 @@
 	ds->push_to_key_event_buffer(ke);
 }
 
-- (void)keyUp:(NSEvent *)event {
+- (void)keyUp:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -819,14 +819,14 @@
 		DisplayServerMacOS::KeyEvent ke;
 
 		ke.window_id = window_id;
-		ke.macos_state = [event modifierFlags];
+		ke.macos_state = [p_event modifierFlags];
 		ke.pressed = false;
-		ke.echo = [event isARepeat];
-		ke.keycode = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], false);
-		ke.physical_keycode = KeyMappingMacOS::translate_key([event keyCode]);
-		ke.key_label = KeyMappingMacOS::remap_key([event keyCode], [event modifierFlags], true);
+		ke.echo = [p_event isARepeat];
+		ke.keycode = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], false);
+		ke.physical_keycode = KeyMappingMacOS::translate_key([p_event keyCode]);
+		ke.key_label = KeyMappingMacOS::remap_key([p_event keyCode], [p_event modifierFlags], true);
 		ke.unicode = 0;
-		ke.location = KeyMappingMacOS::translate_location([event keyCode]);
+		ke.location = KeyMappingMacOS::translate_location([p_event keyCode]);
 		ke.raw = true;
 
 		ds->push_to_key_event_buffer(ke);
@@ -835,22 +835,22 @@
 
 // MARK: Scroll and pan
 
-- (void)processScrollEvent:(NSEvent *)event button:(MouseButton)button factor:(double)factor {
+- (void)processScrollEvent:(NSEvent *)p_event button:(MouseButton)p_button factor:(double)p_factor {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
 	}
 
 	DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
-	MouseButtonMask mask = mouse_button_to_mask(button);
+	MouseButtonMask mask = mouse_button_to_mask(p_button);
 
 	Ref<InputEventMouseButton> sc;
 	sc.instantiate();
 
 	sc->set_window_id(window_id);
-	ds->get_key_modifier_state([event modifierFlags], sc);
-	sc->set_button_index(button);
-	sc->set_factor(factor);
+	ds->get_key_modifier_state([p_event modifierFlags], sc);
+	sc->set_button_index(p_button);
+	sc->set_factor(p_factor);
 	sc->set_pressed(true);
 	sc->set_position(wd.mouse_pos);
 	sc->set_global_position(wd.mouse_pos);
@@ -862,8 +862,8 @@
 
 	sc.instantiate();
 	sc->set_window_id(window_id);
-	sc->set_button_index(button);
-	sc->set_factor(factor);
+	sc->set_button_index(p_button);
+	sc->set_factor(p_factor);
 	sc->set_pressed(false);
 	sc->set_position(wd.mouse_pos);
 	sc->set_global_position(wd.mouse_pos);
@@ -873,7 +873,7 @@
 	Input::get_singleton()->parse_input_event(sc);
 }
 
-- (void)processPanEvent:(NSEvent *)event dx:(double)dx dy:(double)dy {
+- (void)processPanEvent:(NSEvent *)p_event dx:(double)p_dx dy:(double)p_dy {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
@@ -885,31 +885,31 @@
 	pg.instantiate();
 
 	pg->set_window_id(window_id);
-	ds->get_key_modifier_state([event modifierFlags], pg);
+	ds->get_key_modifier_state([p_event modifierFlags], pg);
 	pg->set_position(wd.mouse_pos);
-	pg->set_delta(Vector2(-dx, -dy));
+	pg->set_delta(Vector2(-p_dx, -p_dy));
 
 	Input::get_singleton()->parse_input_event(pg);
 }
 
-- (void)scrollWheel:(NSEvent *)event {
+- (void)scrollWheel:(NSEvent *)p_event {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (!ds || !ds->has_window(window_id)) {
 		return;
 	}
 
 	DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
-	ds->update_mouse_pos(wd, [event locationInWindow]);
+	ds->update_mouse_pos(wd, [p_event locationInWindow]);
 
-	double delta_x = [event deltaX];
-	double delta_y = [event deltaY];
+	double delta_x = [p_event deltaX];
+	double delta_y = [p_event deltaY];
 
-	if ([event hasPreciseScrollingDeltas]) {
-		delta_x = [event scrollingDeltaX];
-		delta_y = [event scrollingDeltaY];
+	if ([p_event hasPreciseScrollingDeltas]) {
+		delta_x = [p_event scrollingDeltaX];
+		delta_y = [p_event scrollingDeltaY];
 	}
 
-	if ([event momentumPhase] != NSEventPhaseNone) {
+	if ([p_event momentumPhase] != NSEventPhaseNone) {
 		if (ignore_momentum_scroll) {
 			return;
 		}
@@ -917,12 +917,12 @@
 		ignore_momentum_scroll = false;
 	}
 
-	if ([event phase] != NSEventPhaseNone || [event momentumPhase] != NSEventPhaseNone) {
+	if ([p_event phase] != NSEventPhaseNone || [p_event momentumPhase] != NSEventPhaseNone) {
 		// Touchpad with inertial scrolling, keep deltas as is.
-		[self processPanEvent:event dx:delta_x dy:delta_y];
+		[self processPanEvent:p_event dx:delta_x dy:delta_y];
 	} else {
 		// Mouse scroll wheel.
-		if ([event hasPreciseScrollingDeltas]) {
+		if ([p_event hasPreciseScrollingDeltas]) {
 			// Deltas are in pixels, convert to lines.
 			delta_x /= 32.0;
 			delta_y /= 32.0;
@@ -932,10 +932,10 @@
 		double delta_y_abs = Math::abs(delta_y);
 
 		if (!Math::is_zero_approx(delta_x_abs)) {
-			[self processScrollEvent:event button:(0 > delta_x ? MouseButton::WHEEL_RIGHT : MouseButton::WHEEL_LEFT) factor:delta_x_abs];
+			[self processScrollEvent:p_event button:(0 > delta_x ? MouseButton::WHEEL_RIGHT : MouseButton::WHEEL_LEFT) factor:delta_x_abs];
 		}
 		if (!Math::is_zero_approx(delta_y_abs)) {
-			[self processScrollEvent:event button:(0 < delta_y ? MouseButton::WHEEL_UP : MouseButton::WHEEL_DOWN) factor:delta_y_abs];
+			[self processScrollEvent:p_event button:(0 < delta_y ? MouseButton::WHEEL_UP : MouseButton::WHEEL_DOWN) factor:delta_y_abs];
 		}
 	}
 }

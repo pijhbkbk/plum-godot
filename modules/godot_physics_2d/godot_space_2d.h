@@ -85,8 +85,8 @@ private:
 	SelfList<GodotArea2D>::List monitor_query_list;
 	SelfList<GodotArea2D>::List area_moved_list;
 
-	static void *_broadphase_pair(GodotCollisionObject2D *A, int p_subindex_A, GodotCollisionObject2D *B, int p_subindex_B, void *p_self);
-	static void _broadphase_unpair(GodotCollisionObject2D *A, int p_subindex_A, GodotCollisionObject2D *B, int p_subindex_B, void *p_data, void *p_self);
+	static void *_broadphase_pair(GodotCollisionObject2D *p_collision_object_a, int p_subindex_a, GodotCollisionObject2D *p_collision_object_b, int p_subindex_b, void *p_self);
+	static void _broadphase_unpair(GodotCollisionObject2D *p_collision_object_a, int p_subindex_a, GodotCollisionObject2D *p_collision_object_b, int p_subindex_b, void *p_data, void *p_self);
 
 	HashSet<GodotCollisionObject2D *> objects;
 

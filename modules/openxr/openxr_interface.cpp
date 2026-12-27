@@ -1001,11 +1001,11 @@ Size2 OpenXRInterface::get_recommended_target_size() const {
 	}
 }
 
-void OpenXRInterface::set_render_target_size_multiplier(double multiplier) {
+void OpenXRInterface::set_render_target_size_multiplier(double p_multiplier) {
 	if (openxr_api == nullptr) {
 		return;
 	} else {
-		openxr_api->set_render_target_size_multiplier(multiplier);
+		openxr_api->set_render_target_size_multiplier(p_multiplier);
 	}
 }
 

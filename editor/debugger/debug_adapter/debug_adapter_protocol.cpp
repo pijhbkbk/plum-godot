@@ -57,8 +57,8 @@ Error DAPeer::handle_data() {
 				req_pos = 0;
 				ERR_FAIL_V_MSG(ERR_OUT_OF_MEMORY, "Response header too big");
 			}
-			Error err = connection->get_partial_data(&req_buf[req_pos], 1, read);
-			if (err != OK) {
+			Error error = connection->get_partial_data(&req_buf[req_pos], 1, read);
+			if (error != OK) {
 				return FAILED;
 			} else if (read != 1) { // Busy, wait until next poll
 				return ERR_BUSY;
@@ -85,8 +85,8 @@ Error DAPeer::handle_data() {
 				has_header = false;
 				ERR_FAIL_COND_V_MSG(req_pos >= DAP_MAX_BUFFER_SIZE, ERR_OUT_OF_MEMORY, "Response content too big");
 			}
-			Error err = connection->get_partial_data(&req_buf[req_pos], content_length - req_pos, read);
-			if (err != OK) {
+			Error error = connection->get_partial_data(&req_buf[req_pos], content_length - req_pos, read);
+			if (error != OK) {
 				return FAILED;
 			} else if (read < content_length - req_pos) {
 				return ERR_BUSY;
@@ -95,7 +95,7 @@ Error DAPeer::handle_data() {
 		}
 
 		// Parse data
-		String msg = String::utf8((const char *)req_buf, req_pos);
+		String message = String::utf8((const char *)req_buf, req_pos);
 
 		// Apply a timestamp if it there's none yet
 		if (!timestamp) {
@@ -103,7 +103,7 @@ Error DAPeer::handle_data() {
 		}
 
 		// Response
-		if (DebugAdapterProtocol::get_singleton()->process_message(msg)) {
+		if (DebugAdapterProtocol::get_singleton()->process_message(message)) {
 			// Reset to read again
 			req_pos = 0;
 			has_header = false;
@@ -1210,12 +1210,12 @@ void DebugAdapterProtocol::poll() {
 			to_delete.push_back(peer);
 		} else {
 			_current_peer = peer;
-			Error err = peer->handle_data();
-			if (err != OK && err != ERR_BUSY) {
+			Error error = peer->handle_data();
+			if (error != OK && error != ERR_BUSY) {
 				to_delete.push_back(peer);
 			}
-			err = peer->send_data();
-			if (err != OK && err != ERR_BUSY) {
+			error = peer->send_data();
+			if (error != OK && error != ERR_BUSY) {
 				to_delete.push_back(peer);
 			}
 		}

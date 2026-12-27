@@ -83,9 +83,9 @@ GodotApplication *GodotApp = nil;
 	}
 }
 
-- (void)mediaKeyEvent:(int)key state:(BOOL)state repeat:(BOOL)repeat {
+- (void)mediaKeyEvent:(int)p_key state:(BOOL)p_state repeat:(BOOL)p_repeat {
 	Key keycode = Key::NONE;
-	switch (key) {
+	switch (p_key) {
 		case NX_KEYTYPE_SOUND_UP: {
 			keycode = Key::VOLUMEUP;
 		} break;
@@ -136,8 +136,8 @@ GodotApplication *GodotApp = nil;
 
 		ke.window_id = ds->_get_focused_window_or_popup();
 		ke.macos_state = 0;
-		ke.pressed = state;
-		ke.echo = repeat;
+		ke.pressed = p_state;
+		ke.echo = p_repeat;
 		ke.keycode = keycode;
 		ke.physical_keycode = keycode;
 		ke.key_label = keycode;
@@ -148,33 +148,33 @@ GodotApplication *GodotApp = nil;
 	}
 }
 
-- (void)sendEvent:(NSEvent *)event {
-	if ([event type] == NSEventTypeSystemDefined && [event subtype] == 8) {
-		int keyCode = (([event data1] & 0xFFFF0000) >> 16);
-		int keyFlags = ([event data1] & 0x0000FFFF);
-		int keyState = (((keyFlags & 0xFF00) >> 8)) == 0xA;
-		int keyRepeat = (keyFlags & 0x1);
+- (void)sendEvent:(NSEvent *)p_event {
+	if ([p_event type] == NSEventTypeSystemDefined && [p_event subtype] == 8) {
+		int key_code = (([p_event data1] & 0xFFFF0000) >> 16);
+		int key_flags = ([p_event data1] & 0x0000FFFF);
+		int key_state = (((key_flags & 0xFF00) >> 8)) == 0xA;
+		int key_repeat = (key_flags & 0x1);
 
-		[self mediaKeyEvent:keyCode state:keyState repeat:keyRepeat];
+		[self mediaKeyEvent:key_code state:key_state repeat:key_repeat];
 	}
 
 	DisplayServerMacOS *ds = Object::cast_to<DisplayServerMacOS>(DisplayServer::get_singleton());
 	if (ds) {
-		if ([event type] == NSEventTypeLeftMouseDown || [event type] == NSEventTypeRightMouseDown || [event type] == NSEventTypeOtherMouseDown) {
+		if ([p_event type] == NSEventTypeLeftMouseDown || [p_event type] == NSEventTypeRightMouseDown || [p_event type] == NSEventTypeOtherMouseDown) {
 			if (ds->mouse_process_popups()) {
 				return;
 			}
 		}
-		ds->send_event(event);
+		ds->send_event(p_event);
 	}
 
 	// From http://cocoadev.com/index.pl?GameKeyboardHandlingAlmost
 	// This works around an AppKit bug, where key up events while holding
 	// down the command key don't get sent to the key window.
-	if ([event type] == NSEventTypeKeyUp && ([event modifierFlags] & NSEventModifierFlagCommand)) {
-		[[self keyWindow] sendEvent:event];
+	if ([p_event type] == NSEventTypeKeyUp && ([p_event modifierFlags] & NSEventModifierFlagCommand)) {
+		[[self keyWindow] sendEvent:p_event];
 	} else {
-		[super sendEvent:event];
+		[super sendEvent:p_event];
 	}
 }
 

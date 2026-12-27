@@ -48,7 +48,7 @@
 #include "modules/modules_enabled.gen.h" // IWYU pragma: keep. For mono.
 #include "modules/svg/image_loader_svg.h"
 
-Error EditorExportPlatformWeb::_extract_template(const String &p_template, const String &p_dir, const String &p_name, bool pwa) {
+Error EditorExportPlatformWeb::_extract_template(const String &p_template, const String &p_dir, const String &p_name, bool p_pwa) {
 	Ref<FileAccess> io_fa;
 	zlib_filefunc_def io = zipio_create_io(&io_fa);
 	unzFile pkg = unzOpen2(p_template.utf8().get_data(), &io);
@@ -78,7 +78,7 @@ Error EditorExportPlatformWeb::_extract_template(const String &p_template, const
 		}
 
 		// Skip service worker and offline page if not exporting pwa.
-		if (!pwa && (file == "godot.service.worker.js" || file == "godot.offline.html")) {
+		if (!p_pwa && (file == "godot.service.worker.js" || file == "godot.offline.html")) {
 			continue;
 		}
 		Vector<uint8_t> data;
@@ -90,10 +90,10 @@ Error EditorExportPlatformWeb::_extract_template(const String &p_template, const
 		unzCloseCurrentFile(pkg);
 
 		//write
-		String dst = p_dir.path_join(file.replace("godot", p_name));
-		Ref<FileAccess> f = FileAccess::open(dst, FileAccess::WRITE);
+		String destination = p_dir.path_join(file.replace("godot", p_name));
+		Ref<FileAccess> f = FileAccess::open(destination, FileAccess::WRITE);
 		if (f.is_null()) {
-			add_message(EXPORT_MESSAGE_ERROR, TTR("Prepare Templates"), vformat(TTR("Could not write file: \"%s\"."), dst));
+			add_message(EXPORT_MESSAGE_ERROR, TTR("Prepare Templates"), vformat(TTR("Could not write file: \"%s\"."), destination));
 			unzClose(pkg);
 			return ERR_FILE_CANT_WRITE;
 		}
@@ -140,16 +140,16 @@ void EditorExportPlatformWeb::_fix_html(Vector<uint8_t> &p_html, const Ref<Edito
 		libs.push_back(p_shared_objects[i].path.get_file());
 	}
 	Vector<String> flags = gen_export_flags(p_flags & (~DEBUG_FLAG_DUMB_CLIENT));
-	Array args;
+	Array arguments;
 	for (int i = 0; i < flags.size(); i++) {
-		args.push_back(flags[i]);
+		arguments.push_back(flags[i]);
 	}
 	config["canvasResizePolicy"] = p_preset->get("html/canvas_resize_policy");
 	config["experimentalVK"] = p_preset->get("html/experimental_virtual_keyboard");
 	config["focusCanvas"] = p_preset->get("html/focus_canvas_on_start");
 	config["gdextensionLibs"] = libs;
 	config["executable"] = p_name;
-	config["args"] = args;
+	config["args"] = arguments;
 	config["fileSizes"] = p_file_sizes;
 	config["ensureCrossOriginIsolationHeaders"] = (bool)p_preset->get("progressive_web_app/ensure_cross_origin_isolation_headers");
 
@@ -200,11 +200,11 @@ Error EditorExportPlatformWeb::_add_manifest_icon(const Ref<EditorExportPreset> 
 
 	Ref<Image> icon;
 	if (!p_icon.is_empty()) {
-		Error err = OK;
-		icon = _load_icon_or_splash_image(p_icon, &err);
-		if (err != OK || icon.is_null() || icon->is_empty()) {
+		Error error = OK;
+		icon = _load_icon_or_splash_image(p_icon, &error);
+		if (error != OK || icon.is_null() || icon->is_empty()) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Icon Creation"), vformat(TTR("Could not read file: \"%s\"."), p_icon));
-			return err;
+			return error;
 		}
 		if (icon->get_width() != p_size || icon->get_height() != p_size) {
 			icon->resize(p_size, p_size);
@@ -283,10 +283,10 @@ Error EditorExportPlatformWeb::_build_pwa(const Ref<EditorExportPreset> &p_prese
 		f->get_buffer(sw.ptrw(), sw.size());
 	}
 	_replace_strings(replaces, sw);
-	Error err = _write_or_error(sw.ptr(), sw.size(), dir.path_join(name + ".service.worker.js"));
-	if (err != OK) {
+	Error error = _write_or_error(sw.ptr(), sw.size(), dir.path_join(name + ".service.worker.js"));
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	// Custom offline page
@@ -294,10 +294,10 @@ Error EditorExportPlatformWeb::_build_pwa(const Ref<EditorExportPreset> &p_prese
 	if (!offline_page.is_empty()) {
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 		const String offline_dest = dir.path_join(name + ".offline.html");
-		err = da->copy(ProjectSettings::get_singleton()->globalize_path(offline_page), offline_dest);
-		if (err != OK) {
+		error = da->copy(ProjectSettings::get_singleton()->globalize_path(offline_page), offline_dest);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("PWA"), vformat(TTR("Could not read file: \"%s\"."), offline_dest));
-			return err;
+			return error;
 		}
 	}
 
@@ -316,30 +316,30 @@ Error EditorExportPlatformWeb::_build_pwa(const Ref<EditorExportPreset> &p_prese
 
 	Array icons_arr;
 	const String icon144_path = p_preset->get("progressive_web_app/icon_144x144");
-	err = _add_manifest_icon(p_preset, p_path, icon144_path, 144, icons_arr);
-	if (err != OK) {
+	error = _add_manifest_icon(p_preset, p_path, icon144_path, 144, icons_arr);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 	const String icon180_path = p_preset->get("progressive_web_app/icon_180x180");
-	err = _add_manifest_icon(p_preset, p_path, icon180_path, 180, icons_arr);
-	if (err != OK) {
+	error = _add_manifest_icon(p_preset, p_path, icon180_path, 180, icons_arr);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 	const String icon512_path = p_preset->get("progressive_web_app/icon_512x512");
-	err = _add_manifest_icon(p_preset, p_path, icon512_path, 512, icons_arr);
-	if (err != OK) {
+	error = _add_manifest_icon(p_preset, p_path, icon512_path, 512, icons_arr);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 	manifest["icons"] = icons_arr;
 
 	CharString cs = Variant(manifest).to_json_string().utf8();
-	err = _write_or_error((const uint8_t *)cs.get_data(), cs.length(), dir.path_join(name + ".manifest.json"));
-	if (err != OK) {
+	error = _write_or_error((const uint8_t *)cs.get_data(), cs.length(), dir.path_join(name + ".manifest.json"));
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	return OK;
@@ -534,8 +534,8 @@ Error EditorExportPlatformWeb::export_project(const Ref<EditorExportPreset> &p_p
 	{
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 		for (int i = 0; i < shared_objects.size(); i++) {
-			String dst = base_dir.path_join(shared_objects[i].path.get_file());
-			error = da->copy(shared_objects[i].path, dst);
+			String destination = base_dir.path_join(shared_objects[i].path.get_file());
+			error = da->copy(shared_objects[i].path, destination);
 			if (error != OK) {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not write file: \"%s\"."), shared_objects[i].path.get_file()));
 				return error;
@@ -843,16 +843,16 @@ Error EditorExportPlatformWeb::_export_project(const Ref<EditorExportPreset> &p_
 	const String dest = EditorPaths::get_singleton()->get_temp_dir().path_join("web");
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	if (!da->dir_exists(dest)) {
-		Error err = da->make_dir_recursive(dest);
-		if (err != OK) {
+		Error error = da->make_dir_recursive(dest);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), vformat(TTR("Could not create HTTP server directory: %s."), dest));
-			return err;
+			return error;
 		}
 	}
 
 	const String basepath = dest.path_join("tmp_js_export");
-	Error err = export_project(p_preset, true, basepath + ".html", p_debug_flags);
-	if (err != OK) {
+	Error error = export_project(p_preset, true, basepath + ".html", p_debug_flags);
+	if (error != OK) {
 		// Export generates several files, clean them up on failure.
 		DirAccess::remove_file_or_error(basepath + ".html");
 		DirAccess::remove_file_or_error(basepath + ".offline.html");
@@ -867,7 +867,7 @@ Error EditorExportPlatformWeb::_export_project(const Ref<EditorExportPreset> &p_
 		DirAccess::remove_file_or_error(basepath + ".icon.png");
 		DirAccess::remove_file_or_error(basepath + ".apple-touch-icon.png");
 	}
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformWeb::_launch_browser(const String &p_bind_host, const uint16_t p_bind_port, const bool p_use_tls) {
@@ -891,11 +891,11 @@ Error EditorExportPlatformWeb::_start_server(const String &p_bind_host, const ui
 
 	// Restart server.
 	server->stop();
-	Error err = server->listen(p_bind_port, bind_ip, p_use_tls, tls_key, tls_cert);
-	if (err != OK) {
-		add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), vformat(TTR("Error starting HTTP server: %d."), err));
+	Error error = server->listen(p_bind_port, bind_ip, p_use_tls, tls_key, tls_cert);
+	if (error != OK) {
+		add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), vformat(TTR("Error starting HTTP server: %d."), error));
 	}
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformWeb::_stop_server() {

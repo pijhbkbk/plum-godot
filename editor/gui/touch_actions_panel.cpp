@@ -77,17 +77,17 @@ void TouchActionsPanel::_notification(int p_what) {
 	}
 }
 
-void TouchActionsPanel::input(const Ref<InputEvent> &event) {
+void TouchActionsPanel::input(const Ref<InputEvent> &p_event) {
 	if (ctrl_btn_pressed) {
-		event->call(SNAME("set_ctrl_pressed"), true);
+		p_event->call(SNAME("set_ctrl_pressed"), true);
 	}
 
 	if (shift_btn_pressed) {
-		event->call(SNAME("set_shift_pressed"), true);
+		p_event->call(SNAME("set_shift_pressed"), true);
 	}
 
 	if (alt_btn_pressed) {
-		event->call(SNAME("set_alt_pressed"), true);
+		p_event->call(SNAME("set_alt_pressed"), true);
 	}
 }
 

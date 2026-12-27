@@ -36,7 +36,7 @@
 #include "scene/resources/bit_map.h"
 #include "servers/rendering/rendering_server.h"
 
-Error CompressedTexture2D::_load_data(const String &p_path, int &r_width, int &r_height, Ref<Image> &image, bool &r_request_3d, bool &r_request_normal, bool &r_request_roughness, int &mipmap_limit) {
+Error CompressedTexture2D::_load_data(const String &p_path, int &r_width, int &r_height, Ref<Image> &image, bool &r_request_3d, bool &r_request_normal, bool &r_request_roughness, int &r_mipmap_limit) {
 	alpha_cache.unref();
 
 	ERR_FAIL_COND_V(image.is_null(), ERR_INVALID_PARAMETER);
@@ -66,7 +66,7 @@ Error CompressedTexture2D::_load_data(const String &p_path, int &r_width, int &r
 #endif
 
 	//skip reserved
-	mipmap_limit = int(f->get_32());
+	r_mipmap_limit = int(f->get_32());
 	//reserved
 	f->get_32();
 	f->get_32();
@@ -306,12 +306,12 @@ void CompressedTexture2D::reload_from_file() {
 	load(path);
 }
 
-Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f) {
-	uint32_t data_format = f->get_32();
-	uint32_t w = f->get_16();
-	uint32_t h = f->get_16();
-	uint32_t mipmaps = f->get_32();
-	Image::Format format = Image::Format(f->get_32());
+Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_file) {
+	uint32_t data_format = p_file->get_32();
+	uint32_t w = p_file->get_16();
+	uint32_t h = p_file->get_16();
+	uint32_t mipmaps = p_file->get_32();
+	Image::Format format = Image::Format(p_file->get_32());
 
 	if (data_format == DATA_FORMAT_PNG || data_format == DATA_FORMAT_WEBP) {
 		//look for a PNG or WebP file inside
@@ -320,13 +320,13 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f) {
 		uint64_t total_size = 0;
 
 		for (uint32_t i = 0; i < mipmaps + 1; i++) {
-			uint32_t size = f->get_32();
+			uint32_t size = p_file->get_32();
 
 			Vector<uint8_t> pv;
 			pv.resize(size);
 			{
 				uint8_t *wr = pv.ptrw();
-				f->get_buffer(wr, size);
+				p_file->get_buffer(wr, size);
 			}
 
 			Ref<Image> img;
@@ -375,13 +375,13 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f) {
 			{
 				uint8_t *wr = img_data.ptrw();
 
-				int ofs = 0;
+				int offset = 0;
 				for (int i = 0; i < mipmap_images.size(); i++) {
 					Vector<uint8_t> id = mipmap_images[i]->get_data();
-					int len = id.size();
+					int length = id.size();
 					const uint8_t *r = id.ptr();
-					memcpy(&wr[ofs], r, len);
-					ofs += len;
+					memcpy(&wr[offset], r, length);
+					offset += length;
 				}
 			}
 
@@ -390,12 +390,12 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f) {
 		}
 
 	} else if (data_format == DATA_FORMAT_BASIS_UNIVERSAL) {
-		uint32_t size = f->get_32();
+		uint32_t size = p_file->get_32();
 		Vector<uint8_t> pv;
 		pv.resize(size);
 		{
 			uint8_t *wr = pv.ptrw();
-			f->get_buffer(wr, size);
+			p_file->get_buffer(wr, size);
 		}
 		Ref<Image> img;
 		img = Image::basis_universal_unpacker(pv);
@@ -408,7 +408,7 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f) {
 		int64_t size = Image::get_image_data_size(w, h, format, mipmaps > 0);
 		Vector<uint8_t> data;
 		data.resize(size);
-		f->get_buffer(data.ptrw(), size);
+		p_file->get_buffer(data.ptrw(), size);
 
 		return Image::create_from_data(w, h, mipmaps > 0, format, data);
 	}
@@ -594,7 +594,7 @@ Image::Format CompressedTextureLayered::get_format() const {
 	return format;
 }
 
-Error CompressedTextureLayered::_load_data(const String &p_path, Vector<Ref<Image>> &images, int &mipmap_limit) {
+Error CompressedTextureLayered::_load_data(const String &p_path, Vector<Ref<Image>> &images, int &r_mipmap_limit) {
 	ERR_FAIL_COND_V(images.size() != 0, ERR_INVALID_PARAMETER);
 
 	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ);
@@ -617,7 +617,7 @@ Error CompressedTextureLayered::_load_data(const String &p_path, Vector<Ref<Imag
 	ERR_FAIL_COND_V((int)type != layered_type, ERR_INVALID_DATA);
 
 	/* uint32_t df = */ f->get_32(); //data format (currently unused)
-	mipmap_limit = int(f->get_32());
+	r_mipmap_limit = int(f->get_32());
 	//reserved
 	f->get_32();
 	f->get_32();

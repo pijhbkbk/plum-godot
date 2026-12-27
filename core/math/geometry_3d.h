@@ -205,16 +205,16 @@ inline bool segment_intersects_cylinder(const Vector3 &p_from, const Vector3 &p_
 
 	Vector3 side_dir = axis_dir.cross(cylinder_axis).normalized();
 
-	Vector2 from2D(side_dir.dot(p_from), p_from[p_cylinder_axis]);
-	Vector2 to2D(side_dir.dot(p_to), p_to[p_cylinder_axis]);
+	Vector2 from_2d(side_dir.dot(p_from), p_from[p_cylinder_axis]);
+	Vector2 to_2d(side_dir.dot(p_to), p_to[p_cylinder_axis]);
 
 	real_t min = 0, max = 1;
 
 	int axis = -1;
 
 	for (int i = 0; i < 2; i++) {
-		real_t seg_from = from2D[i];
-		real_t seg_to = to2D[i];
+		real_t seg_from = from_2d[i];
+		real_t seg_to = to_2d[i];
 		real_t box_begin = -size[i];
 		real_t box_end = size[i];
 		real_t cmin, cmax;

@@ -171,7 +171,7 @@ class Skeleton3DEditor : public VBoxContainer {
 	void _on_click_skeleton_option(int p_skeleton_option);
 	void _file_selected(const String &p_file);
 	TreeItem *_find(TreeItem *p_node, const NodePath &p_path);
-	void edit_mode_toggled(const bool pressed);
+	void edit_mode_toggled(const bool p_pressed);
 
 	EditorFileDialog *file_export_lib = nullptr;
 
@@ -187,7 +187,7 @@ class Skeleton3DEditor : public VBoxContainer {
 	void insert_keys(const bool p_all_bones, const bool p_enable_modifier);
 
 	void create_physical_skeleton();
-	PhysicalBone3D *create_physical_bone(int bone_id, int bone_child_id, const Vector<BoneInfo> &bones_infos);
+	PhysicalBone3D *create_physical_bone(int p_bone_id, int p_bone_child_id, const Vector<BoneInfo> &p_bones_infos);
 
 	void export_skeleton_profile();
 
@@ -249,7 +249,7 @@ public:
 	Quaternion get_bone_original_rotation() const { return bone_original_rotation; }
 	Vector3 get_bone_original_scale() const { return bone_original_scale; }
 
-	Skeleton3DEditor(EditorInspectorPluginSkeleton *e_plugin, Skeleton3D *skeleton);
+	Skeleton3DEditor(EditorInspectorPluginSkeleton *p_editor_plugin, Skeleton3D *p_skeleton);
 	~Skeleton3DEditor();
 };
 

@@ -240,7 +240,7 @@ class LightmapperRD : public Lightmapper {
 		}
 	};
 
-	void _plot_triangle_into_triangle_index_list(int p_size, const Vector3i &p_ofs, const AABB &p_bounds, const Vector3 p_points[3], uint32_t p_triangle_index, LocalVector<TriangleSort> &triangles, uint32_t p_grid_size);
+	void _plot_triangle_into_triangle_index_list(int p_size, const Vector3i &p_ofs, const AABB &p_bounds, const Vector3 p_points[3], uint32_t p_triangle_index, LocalVector<TriangleSort> &r_triangles, uint32_t p_grid_size);
 	void _sort_triangle_clusters(uint32_t p_cluster_size, uint32_t p_cluster_index, uint32_t p_index_start, uint32_t p_count, LocalVector<TriangleSort> &p_triangle_sort, LocalVector<ClusterAABB> &p_cluster_aabb);
 
 	struct RasterPushConstant {
@@ -294,13 +294,13 @@ class LightmapperRD : public Lightmapper {
 		uint32_t pad;
 	};
 
-	BakeError _blit_meshes_into_atlas(int p_max_texture_size, int p_device_max_texture_size, int p_denoiser_range, Vector<Ref<Image>> &albedo_images, Vector<Ref<Image>> &emission_images, AABB &bounds, Size2i &atlas_size, int &atlas_slices, float p_supersampling_factor, BakeStepFunc p_step_function, void *p_bake_userdata);
-	void _create_acceleration_structures(RenderingDevice *rd, Size2i atlas_size, int atlas_slices, AABB &bounds, int grid_size, uint32_t p_cluster_size, Vector<Probe> &probe_positions, GenerateProbes p_generate_probes, Vector<int> &slice_triangle_count, Vector<int> &slice_seam_count, RID &vertex_buffer, RID &triangle_buffer, RID &lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &probe_positions_buffer, RID &grid_texture, RID &seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata);
-	void _raster_geometry(RenderingDevice *rd, Size2i atlas_size, int atlas_slices, int grid_size, AABB bounds, float p_bias, Vector<int> slice_triangle_count, RID position_tex, RID unocclude_tex, RID normal_tex, RID raster_depth_buffer, RID rasterize_shader, RID raster_base_uniform);
+	BakeError _blit_meshes_into_atlas(int p_max_texture_size, int p_device_max_texture_size, int p_denoiser_range, Vector<Ref<Image>> &r_albedo_images, Vector<Ref<Image>> &r_emission_images, AABB &p_unused_bounds, Size2i &r_atlas_size, int &r_atlas_slices, float p_supersampling_factor, BakeStepFunc p_step_function, void *p_bake_userdata);
+	void _create_acceleration_structures(RenderingDevice *p_rendering_device, Size2i p_atlas_size, int p_atlas_slices, AABB &r_bounds, int p_grid_size, uint32_t p_cluster_size, Vector<Probe> &p_probe_positions, GenerateProbes p_generate_probes, Vector<int> &r_slice_triangle_counts, Vector<int> &r_slice_seam_counts, RID &r_vertex_buffer, RID &r_triangle_buffer, RID &r_lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &r_probe_positions_buffer, RID &r_grid_texture, RID &r_seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata);
+	void _raster_geometry(RenderingDevice *p_rendering_device, Size2i p_atlas_size, int p_atlas_slices, int p_grid_size, AABB p_bounds, float p_bias, Vector<int> p_slice_triangle_count, RID p_position_tex, RID p_unocclude_tex, RID p_normal_tex, RID p_raster_depth_buffer, RID p_rasterize_shader, RID p_raster_base_uniform);
 
-	BakeError _dilate(RenderingDevice *rd, Ref<RDShaderFile> &compute_shader, RID &compute_base_uniform_set, PushConstant &push_constant, RID &source_light_tex, RID &dest_light_tex, const Size2i &atlas_size, int atlas_slices);
+	BakeError _dilate(RenderingDevice *p_rendering_device, Ref<RDShaderFile> &p_compute_shader, RID &p_compute_base_uniform_set, PushConstant &r_push_constant, RID &p_source_light_texture, RID &p_destination_light_texture, const Size2i &p_atlas_size, int p_atlas_slices);
 	BakeError _denoise(RenderingDevice *p_rd, Ref<RDShaderFile> &p_compute_shader, const RID &p_compute_base_uniform_set, PushConstant &p_push_constant, RID p_source_light_tex, RID p_source_normal_tex, RID p_dest_light_tex, RID p_unocclude_tex, float p_denoiser_strength, int p_denoiser_range, const Size2i &p_atlas_size, int p_atlas_slices, bool p_bake_sh, BakeStepFunc p_step_function, void *p_bake_userdata);
-	BakeError _pack_l1(RenderingDevice *rd, Ref<RDShaderFile> &compute_shader, RID &compute_base_uniform_set, PushConstant &push_constant, RID &source_light_tex, RID &dest_light_tex, const Size2i &atlas_size, int atlas_slices);
+	BakeError _pack_l1(RenderingDevice *p_rendering_device, Ref<RDShaderFile> &p_compute_shader, RID &p_compute_base_uniform_set, PushConstant &r_push_constant, RID &p_source_light_texture, RID &p_destination_light_texture, const Size2i &p_atlas_size, int p_atlas_slices);
 
 	Error _store_pfm(RenderingDevice *p_rd, RID p_atlas_tex, int p_index, const Size2i &p_atlas_size, const String &p_name, bool p_shadowmask);
 	Ref<Image> _read_pfm(const String &p_name, bool p_shadowmask);

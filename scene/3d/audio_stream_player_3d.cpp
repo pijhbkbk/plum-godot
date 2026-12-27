@@ -60,16 +60,16 @@ private:
 	Vector<Speaker> speakers;
 
 public:
-	Spcap(unsigned int speaker_count, const Vector3 *speaker_directions) {
-		speakers.resize(speaker_count);
+	Spcap(unsigned int p_speaker_count, const Vector3 *p_speaker_directions) {
+		speakers.resize(p_speaker_count);
 		Speaker *w = speakers.ptrw();
-		for (unsigned int speaker_num = 0; speaker_num < speaker_count; speaker_num++) {
-			w[speaker_num].direction = speaker_directions[speaker_num];
+		for (unsigned int speaker_num = 0; speaker_num < p_speaker_count; speaker_num++) {
+			w[speaker_num].direction = p_speaker_directions[speaker_num];
 			w[speaker_num].squared_gain = 0.0;
 			w[speaker_num].effective_number_of_speakers = 0.0;
 		}
-		for (unsigned int speaker_num = 0; speaker_num < speaker_count; speaker_num++) {
-			for (unsigned int other_speaker_num = 0; other_speaker_num < speaker_count; other_speaker_num++) {
+		for (unsigned int speaker_num = 0; speaker_num < p_speaker_count; speaker_num++) {
+			for (unsigned int other_speaker_num = 0; other_speaker_num < p_speaker_count; other_speaker_num++) {
 				w[speaker_num].effective_number_of_speakers += 0.5 * (1.0 + w[speaker_num].direction.dot(w[other_speaker_num].direction));
 			}
 		}
@@ -79,20 +79,20 @@ public:
 		return (unsigned int)speakers.size();
 	}
 
-	Vector3 get_speaker_direction(unsigned int index) const {
-		return speakers.ptr()[index].direction;
+	Vector3 get_speaker_direction(unsigned int p_index) const {
+		return speakers.ptr()[p_index].direction;
 	}
 
-	void calculate(const Vector3 &source_direction, real_t tightness, unsigned int volume_count, real_t *volumes) const {
+	void calculate(const Vector3 &p_source_direction, real_t p_tightness, unsigned int p_volume_count, real_t *volumes) const {
 		const Speaker *r = speakers.ptr();
 		real_t sum_squared_gains = 0.0;
 		for (unsigned int speaker_num = 0; speaker_num < (unsigned int)speakers.size(); speaker_num++) {
-			real_t initial_gain = 0.5 * std::pow(1.0 + r[speaker_num].direction.dot(source_direction), tightness) / r[speaker_num].effective_number_of_speakers;
+			real_t initial_gain = 0.5 * std::pow(1.0 + r[speaker_num].direction.dot(p_source_direction), p_tightness) / r[speaker_num].effective_number_of_speakers;
 			r[speaker_num].squared_gain = initial_gain * initial_gain;
 			sum_squared_gains += r[speaker_num].squared_gain;
 		}
 
-		for (unsigned int speaker_num = 0; speaker_num < MIN(volume_count, (unsigned int)speakers.size()); speaker_num++) {
+		for (unsigned int speaker_num = 0; speaker_num < MIN(p_volume_count, (unsigned int)speakers.size()); speaker_num++) {
 			volumes[speaker_num] = std::sqrt(r[speaker_num].squared_gain / sum_squared_gains);
 		}
 	}
@@ -109,7 +109,7 @@ static const Vector3 speaker_directions[7] = {
 	Vector3(1.0, 0.0, 0.0).normalized(), // side-right
 };
 
-void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &source_dir, real_t tightness, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &output) {
+void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &p_source_dir, real_t p_tightness, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &output) {
 	unsigned int speaker_count = 0; // only main speakers (no LFE)
 	switch (AudioServer::get_singleton()->get_speaker_mode()) {
 		case AuSE::SPEAKER_MODE_STEREO:
@@ -128,7 +128,7 @@ void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &source_dir, real_t tig
 
 	Spcap spcap(speaker_count, speaker_directions); //TODO: should only be created/recreated once the speaker mode / speaker positions changes
 	real_t volumes[7] = {};
-	spcap.calculate(source_dir, tightness, speaker_count, volumes);
+	spcap.calculate(p_source_dir, p_tightness, speaker_count, volumes);
 
 	switch (AudioServer::get_singleton()->get_speaker_mode()) {
 		case AuSE::SPEAKER_SURROUND_71:
@@ -153,27 +153,27 @@ void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &source_dir, real_t tig
 // Set the volume to cosine of half horizontal the angle from the source to the left/right speaker direction ignoring elevation.
 // Then scale `cosx` so that greatest ratio of the speaker volumes is `1-panning_strength`.
 // See https://github.com/godotengine/godot/issues/103989 for evidence that this is the most standard implementation.
-AudioFrame AudioStreamPlayer3D::_calc_output_vol_stereo(const Vector3 &source_dir, real_t panning_strength) {
-	double flatrad = sqrt(source_dir.x * source_dir.x + source_dir.z * source_dir.z);
-	double g = CLAMP((1.0 - panning_strength) * (1.0 - panning_strength), 0.0, 1.0);
+AudioFrame AudioStreamPlayer3D::_calc_output_vol_stereo(const Vector3 &p_source_dir, real_t p_panning_strength) {
+	double flatrad = sqrt(p_source_dir.x * p_source_dir.x + p_source_dir.z * p_source_dir.z);
+	double g = CLAMP((1.0 - p_panning_strength) * (1.0 - p_panning_strength), 0.0, 1.0);
 	double f = (1.0 - g) / (1.0 + g);
-	double cosx = CLAMP(source_dir.x / (flatrad == 0.0 ? 1.0 : flatrad), -1.0, 1.0);
+	double cosx = CLAMP(p_source_dir.x / (flatrad == 0.0 ? 1.0 : flatrad), -1.0, 1.0);
 	double fcosx = cosx * f;
 	return AudioFrame(sqrt((-fcosx + 1.0) / 2.0), sqrt((fcosx + 1.0) / 2.0));
 }
 
 #ifndef PHYSICS_3D_DISABLED
-void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *area, Vector3 listener_area_pos, const FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &direct_path_vol, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &reverb_vol) {
+void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *p_area, Vector3 p_listener_area_pos, const FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &p_direct_path_vol, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &reverb_vol) {
 	reverb_vol.resize_uninitialized(VOLUME_VECTOR_SIZE);
 	for (AudioFrame &frame : reverb_vol) {
 		frame = AudioFrame(0, 0);
 	}
 
-	float uniformity = area->get_reverb_uniformity();
-	float area_send = area->get_reverb_amount();
+	float uniformity = p_area->get_reverb_uniformity();
+	float area_send = p_area->get_reverb_amount();
 
 	if (uniformity > 0.0) {
-		float distance = listener_area_pos.length();
+		float distance = p_listener_area_pos.length();
 		float attenuation = Math::db_to_linear(_get_attenuation_db(distance));
 
 		// Determine the fraction of sound that would come from each speaker if they were all driven uniformly.
@@ -183,7 +183,7 @@ void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *area, Vector3 listener_area_p
 
 		if (attenuation < 1.0) {
 			//pan the uniform sound
-			Vector3 rev_pos = listener_area_pos;
+			Vector3 rev_pos = p_listener_area_pos;
 			rev_pos.y = 0;
 			rev_pos.normalize();
 
@@ -220,13 +220,13 @@ void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *area, Vector3 listener_area_p
 		}
 
 		for (int i = 0; i < channel_count; i++) {
-			reverb_vol[i] = direct_path_vol[i].lerp(reverb_vol[i] * attenuation, uniformity);
+			reverb_vol[i] = p_direct_path_vol[i].lerp(reverb_vol[i] * attenuation, uniformity);
 			reverb_vol[i] *= area_send;
 		}
 
 	} else {
 		for (int i = 0; i < 4; i++) {
-			reverb_vol[i] = direct_path_vol[i] * area_send;
+			reverb_vol[i] = p_direct_path_vol[i] * area_send;
 		}
 	}
 }

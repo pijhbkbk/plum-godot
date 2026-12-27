@@ -183,23 +183,23 @@ void RotatedFileLogger::logv(const char *p_format, va_list p_list, bool p_err) {
 	if (file.is_valid()) {
 		const int static_buf_size = 512;
 		char static_buf[static_buf_size];
-		char *buf = static_buf;
+		char *buffer = static_buf;
 		va_list list_copy;
 		va_copy(list_copy, p_list);
-		int len = vsnprintf(buf, static_buf_size, p_format, p_list);
-		if (len >= static_buf_size) {
-			buf = (char *)Memory::alloc_static(len + 1);
-			vsnprintf(buf, len + 1, p_format, list_copy);
+		int length = vsnprintf(buffer, static_buf_size, p_format, p_list);
+		if (length >= static_buf_size) {
+			buffer = (char *)Memory::alloc_static(length + 1);
+			vsnprintf(buffer, length + 1, p_format, list_copy);
 		}
 		va_end(list_copy);
 
 		// Strip ANSI escape codes (such as those inserted by `print_rich()`)
 		// before writing to file, as text editors cannot display those
 		// correctly.
-		file->store_string(strip_ansi_regex->sub(String::utf8(buf), "", true));
+		file->store_string(strip_ansi_regex->sub(String::utf8(buffer), "", true));
 
-		if (len >= static_buf_size) {
-			Memory::free_static(buf);
+		if (length >= static_buf_size) {
+			Memory::free_static(buffer);
 		}
 
 		if (p_err || _flush_stdout_on_print) {

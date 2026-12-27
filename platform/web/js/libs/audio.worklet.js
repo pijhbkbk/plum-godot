@@ -142,8 +142,8 @@ class GodotProcessor extends AudioWorkletProcessor {
 		}
 	}
 
-	static array_has_data(arr) {
-		return arr.length && arr[0].length && arr[0][0].length;
+	static array_has_data(audio_buffers) {
+		return audio_buffers.length && audio_buffers[0].length && audio_buffers[0][0].length;
 	}
 
 	process(inputs, outputs, parameters) {

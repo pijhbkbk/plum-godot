@@ -151,10 +151,10 @@ void SpriteFramesEditor::_sheet_preview_draw() {
 	int font_size = get_theme_font_size(SNAME("bold_size"), EditorStringName(EditorFonts));
 
 	for (int i = 0; i < frames_ordered.size(); ++i) {
-		const int idx = frames_ordered[i].second;
+		const int index = frames_ordered[i].second;
 
-		const int x = idx % frame_count.x;
-		const int y = idx / frame_count.x;
+		const int x = index % frame_count.x;
+		const int y = index / frame_count.x;
 		const Point2 pos = draw_offset + Point2(x, y) * (draw_frame_size + draw_sep);
 		split_sheet_preview->draw_rect(Rect2(pos + Size2(5, 5), draw_frame_size - Size2(10, 10)), Color(0, 0, 0, 0.35), true);
 		split_sheet_preview->draw_rect(Rect2(pos, draw_frame_size), Color(0, 0, 0, 1), false);
@@ -181,13 +181,13 @@ void SpriteFramesEditor::_sheet_preview_draw() {
 void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 	const Ref<InputEventMouseButton> mb = p_event;
 	if (mb.is_valid() && mb->is_pressed() && mb->get_button_index() == MouseButton::LEFT) {
-		const int idx = _sheet_preview_position_to_frame_index(mb->get_position());
+		const int index = _sheet_preview_position_to_frame_index(mb->get_position());
 
-		if (idx != -1) {
+		if (index != -1) {
 			if (mb->is_shift_pressed() && last_frame_selected >= 0) {
 				// Select multiple frames.
 				const int from = last_frame_selected;
-				const int to = idx;
+				const int to = index;
 
 				const int diff = Math::abs(to - from);
 				const int dir = SIGN(to - from);
@@ -207,19 +207,19 @@ void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 				}
 			} else {
 				// Prevent double-toggling the same frame when moving the mouse when the mouse button is still held.
-				frames_toggled_by_mouse_hover.insert(idx);
+				frames_toggled_by_mouse_hover.insert(index);
 
-				if (frames_selected.has(idx)) {
-					frames_selected.erase(idx);
+				if (frames_selected.has(index)) {
+					frames_selected.erase(index);
 				} else {
-					frames_selected.insert(idx, selected_count);
+					frames_selected.insert(index, selected_count);
 					selected_count++;
 				}
 			}
 		}
 
-		if (last_frame_selected != idx || idx != -1) {
-			last_frame_selected = idx;
+		if (last_frame_selected != index || index != -1) {
+			last_frame_selected = index;
 			frames_need_sort = true;
 			split_sheet_preview->queue_redraw();
 		}
@@ -232,22 +232,22 @@ void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 	const Ref<InputEventMouseMotion> mm = p_event;
 	if (mm.is_valid() && (mm->get_button_mask().has_flag(MouseButtonMask::LEFT))) {
 		// Select by holding down the mouse button on frames.
-		const int idx = _sheet_preview_position_to_frame_index(mm->get_position());
+		const int index = _sheet_preview_position_to_frame_index(mm->get_position());
 
-		if (idx != -1 && !frames_toggled_by_mouse_hover.has(idx)) {
+		if (index != -1 && !frames_toggled_by_mouse_hover.has(index)) {
 			// Only allow toggling each tile once per mouse hold.
 			// Otherwise, the selection would constantly "flicker" in and out when moving the mouse cursor.
 			// The mouse button must be released before it can be toggled again.
-			frames_toggled_by_mouse_hover.insert(idx);
+			frames_toggled_by_mouse_hover.insert(index);
 
-			if (frames_selected.has(idx)) {
-				frames_selected.erase(idx);
+			if (frames_selected.has(index)) {
+				frames_selected.erase(index);
 			} else {
-				frames_selected.insert(idx, selected_count);
+				frames_selected.insert(index, selected_count);
 				selected_count++;
 			}
 
-			last_frame_selected = idx;
+			last_frame_selected = index;
 			frames_need_sort = true;
 			split_sheet_preview->queue_redraw();
 		}
@@ -298,9 +298,9 @@ void SpriteFramesEditor::_sheet_add_frames() {
 	_sheet_sort_frames();
 
 	for (const Pair<int, int> &pair : frames_ordered) {
-		const int idx = pair.second;
+		const int index = pair.second;
 
-		const Point2 frame_coords(idx % frame_count.x, idx / frame_count.x);
+		const Point2 frame_coords(index % frame_count.x, index / frame_count.x);
 
 		Ref<AtlasTexture> at;
 		at.instantiate();
@@ -1217,34 +1217,34 @@ void SpriteFramesEditor::_animation_name_edited() {
 	animations->grab_focus();
 }
 
-void SpriteFramesEditor::_rename_node_animation(EditorUndoRedoManager *undo_redo, bool is_undo, const String &p_filter, const String &p_new_animation, const String &p_new_autoplay) {
+void SpriteFramesEditor::_rename_node_animation(EditorUndoRedoManager *p_undo_redo, bool p_is_undo, const String &p_filter, const String &p_new_animation, const String &p_new_autoplay) {
 	List<Node *> nodes;
 	_find_anim_sprites(EditorNode::get_singleton()->get_edited_scene(), &nodes, Ref<SpriteFrames>(frames));
 
-	if (is_undo) {
+	if (p_is_undo) {
 		for (Node *E : nodes) {
 			String current_name = E->call("get_animation");
 			if (current_name == p_filter) {
-				undo_redo->force_fixed_history(); // Fixes corner-case when editing SpriteFrames stored as separate file.
-				undo_redo->add_undo_method(E, "set_animation", p_new_animation);
+				p_undo_redo->force_fixed_history(); // Fixes corner-case when editing SpriteFrames stored as separate file.
+				p_undo_redo->add_undo_method(E, "set_animation", p_new_animation);
 			}
 			String autoplay_name = E->call("get_autoplay");
 			if (autoplay_name == p_filter) {
-				undo_redo->force_fixed_history();
-				undo_redo->add_undo_method(E, "set_autoplay", p_new_autoplay);
+				p_undo_redo->force_fixed_history();
+				p_undo_redo->add_undo_method(E, "set_autoplay", p_new_autoplay);
 			}
 		}
 	} else {
 		for (Node *E : nodes) {
 			String current_name = E->call("get_animation");
 			if (current_name == p_filter) {
-				undo_redo->force_fixed_history();
-				undo_redo->add_do_method(E, "set_animation", p_new_animation);
+				p_undo_redo->force_fixed_history();
+				p_undo_redo->add_do_method(E, "set_animation", p_new_animation);
 			}
 			String autoplay_name = E->call("get_autoplay");
 			if (autoplay_name == p_filter) {
-				undo_redo->force_fixed_history();
-				undo_redo->add_do_method(E, "set_autoplay", p_new_autoplay);
+				p_undo_redo->force_fixed_history();
+				p_undo_redo->add_do_method(E, "set_autoplay", p_new_autoplay);
 			}
 		}
 	}
@@ -1884,27 +1884,27 @@ Variant SpriteFramesEditor::get_drag_data_fw(const Point2 &p_point, Control *p_f
 		return false;
 	}
 
-	int idx = -1;
+	int index = -1;
 	if (p_point == Vector2(Math::INF, Math::INF)) {
 		if (frame_list->is_anything_selected()) {
-			idx = frame_list->get_selected_items()[0];
+			index = frame_list->get_selected_items()[0];
 		}
 	} else {
-		idx = frame_list->get_item_at_position(p_point, true);
+		index = frame_list->get_item_at_position(p_point, true);
 	}
 
-	if (idx < 0 || idx >= frames->get_frame_count(edited_anim)) {
+	if (index < 0 || index >= frames->get_frame_count(edited_anim)) {
 		return Variant();
 	}
 
-	Ref<Resource> frame = frames->get_frame_texture(edited_anim, idx);
+	Ref<Resource> frame = frames->get_frame_texture(edited_anim, index);
 
 	if (frame.is_null()) {
 		return Variant();
 	}
 
 	Dictionary drag_data = EditorNode::get_singleton()->drag_resource(frame, p_from);
-	drag_data["frame"] = idx; // store the frame, in case we want to reorder frames inside 'drop_data_fw'
+	drag_data["frame"] = index; // store the frame, in case we want to reorder frames inside 'drop_data_fw'
 	return drag_data;
 }
 

@@ -46,8 +46,8 @@ bool equals(const PackedByteArray &p_a, const PackedByteArray &p_b) {
 	return memcmp(p_a.ptr(), p_b.ptr(), p_a.size()) == 0;
 }
 
-Vector<uint8_t> to_vec(String s) {
-	return s.to_utf8_buffer();
+Vector<uint8_t> to_vec(String p_string) {
+	return p_string.to_utf8_buffer();
 }
 
 TEST_CASE("[AESContext] ECB start") {

@@ -1756,7 +1756,7 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 	RendererRD::MaterialStorage::TexBlitShaderData *shader_data = m->shader_data;
 	ERR_FAIL_NULL(shader_data);
 	material_storage->_update_queued_materials();
-	RID shaderRD = tex_blit_shader.shader.version_get_shader(shader_data->version, p_source_textures.size() - 1);
+	RID shader_rd = tex_blit_shader.shader.version_get_shader(shader_data->version, p_source_textures.size() - 1);
 
 	RID tar_textures[4];
 	Texture *src_textures[4];
@@ -1765,7 +1765,7 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 	int TEX_BLIT_MATERIAL_SET = 1;
 	int TEX_BLIT_TEXTURE_SET = 0;
 	int srgb_mask = 0;
-	const int srgbMaskArray[4] = { 1, 2, 4, 8 };
+	const int srgb_mask_array[4] = { 1, 2, 4, 8 };
 	LocalVector<RD::Uniform> uniforms;
 
 	int i = 0;
@@ -1778,7 +1778,7 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 			if (i > 0) {
 				ERR_FAIL_COND_MSG(texture_2d_get_size(p_textures[i - 1]) != texture_2d_get_size(p_textures[i]), "All Blit_Rect output textures must be same size.");
 			}
-			srgb_mask += tex->drawable_type == RSE::TEXTURE_DRAWABLE_FORMAT_RGBA8_SRGB ? srgbMaskArray[i] : 0;
+			srgb_mask += tex->drawable_type == RSE::TEXTURE_DRAWABLE_FORMAT_RGBA8_SRGB ? srgb_mask_array[i] : 0;
 			tar_textures[i] = tex->cached_rd_slices[p_to_mipmap];
 		}
 
@@ -1864,7 +1864,7 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 
 	material_storage->samplers_rd_get_default().append_uniforms(uniforms, BLIT_TEXTURE_SAMPLERS_BINDING_FIRST_INDEX);
 
-	uniform_texture_set = UniformSetCacheRD::get_singleton()->get_cache_vec(shaderRD, TEX_BLIT_TEXTURE_SET, uniforms);
+	uniform_texture_set = UniformSetCacheRD::get_singleton()->get_cache_vec(shader_rd, TEX_BLIT_TEXTURE_SET, uniforms);
 
 	{
 		// Push Constants
@@ -1931,17 +1931,17 @@ Ref<Image> TextureStorage::texture_2d_get(RID p_texture) const {
 		uint32_t *ptr = (uint32_t *)data.ptr();
 		uint32_t num_pixels = data.size() / 4;
 
-		for (uint32_t ofs = 0; ofs < num_pixels; ofs++) {
-			uint32_t px = ptr[ofs];
+		for (uint32_t offset = 0; offset < num_pixels; offset++) {
+			uint32_t px = ptr[offset];
 			uint32_t r = (px & 0x3FF);
 			uint32_t g = ((px >> 10) & 0x3FF);
 			uint32_t b = ((px >> 20) & 0x3FF);
 			uint32_t a = ((px >> 30) & 0x3);
 
-			ndp[ofs * 4 + 0] = Math::make_half_float(float(r) / 1023.0);
-			ndp[ofs * 4 + 1] = Math::make_half_float(float(g) / 1023.0);
-			ndp[ofs * 4 + 2] = Math::make_half_float(float(b) / 1023.0);
-			ndp[ofs * 4 + 3] = Math::make_half_float(float(a) / 3.0);
+			ndp[offset * 4 + 0] = Math::make_half_float(float(r) / 1023.0);
+			ndp[offset * 4 + 1] = Math::make_half_float(float(g) / 1023.0);
+			ndp[offset * 4 + 2] = Math::make_half_float(float(b) / 1023.0);
+			ndp[offset * 4 + 3] = Math::make_half_float(float(a) / 3.0);
 		}
 		image = Image::create_from_data(tex->width, tex->height, tex->mipmaps > 1, tex->validated_format, new_data);
 	} else {
@@ -3512,10 +3512,10 @@ void TextureStorage::update_area_light_atlas() {
 		itemsv.resize(area_light_atlas.textures.size());
 		uint32_t base_size = 1;
 
-		int idx = 0;
+		int index = 0;
 
 		for (const KeyValue<RID, AreaLightAtlas::Texture> &E : area_light_atlas.textures) {
-			AreaLightAtlas::SortItem &si = itemsv.write[idx];
+			AreaLightAtlas::SortItem &si = itemsv.write[index];
 
 			Texture *src_tex = get_texture(E.key);
 			Vector2i b_size = Vector2i(Math::ceil(float(src_tex->width) / border), Math::ceil(float(src_tex->height) / border));
@@ -3535,7 +3535,7 @@ void TextureStorage::update_area_light_atlas() {
 			}
 
 			si.texture = E.key;
-			idx++;
+			index++;
 		}
 
 		//sort items by size
@@ -3976,10 +3976,10 @@ void TextureStorage::update_decal_atlas() {
 		itemsv.resize(decal_atlas.textures.size());
 		uint32_t base_size = 8;
 
-		int idx = 0;
+		int index = 0;
 
 		for (const KeyValue<RID, DecalAtlas::Texture> &E : decal_atlas.textures) {
-			DecalAtlas::SortItem &si = itemsv.write[idx];
+			DecalAtlas::SortItem &si = itemsv.write[index];
 
 			Texture *src_tex = get_texture(E.key);
 
@@ -3992,7 +3992,7 @@ void TextureStorage::update_decal_atlas() {
 			}
 
 			si.texture = E.key;
-			idx++;
+			index++;
 		}
 
 		//sort items by size
@@ -4426,40 +4426,40 @@ RID TextureStorage::RenderTarget::get_framebuffer() {
 	}
 }
 
-void TextureStorage::_clear_render_target(RenderTarget *rt) {
+void TextureStorage::_clear_render_target(RenderTarget *p_render_target) {
 	// clear overrides, we assume these are freed by the object that created them
-	rt->overridden.color = RID();
-	rt->overridden.depth = RID();
-	rt->overridden.velocity = RID();
-	rt->overridden.cached_slices.clear(); // these are automatically freed when their parent textures are freed so just clear
+	p_render_target->overridden.color = RID();
+	p_render_target->overridden.depth = RID();
+	p_render_target->overridden.velocity = RID();
+	p_render_target->overridden.cached_slices.clear(); // these are automatically freed when their parent textures are freed so just clear
 
 	// free in reverse dependency order
-	if (rt->framebuffer_uniform_set.is_valid()) {
-		rt->framebuffer_uniform_set = RID(); //chain deleted
+	if (p_render_target->framebuffer_uniform_set.is_valid()) {
+		p_render_target->framebuffer_uniform_set = RID(); //chain deleted
 	}
 
-	if (rt->color.is_valid()) {
-		RD::get_singleton()->free_rid(rt->color);
+	if (p_render_target->color.is_valid()) {
+		RD::get_singleton()->free_rid(p_render_target->color);
 	}
-	rt->color_slices.clear(); // these are automatically freed.
+	p_render_target->color_slices.clear(); // these are automatically freed.
 
-	if (rt->color_multisample.is_valid()) {
-		RD::get_singleton()->free_rid(rt->color_multisample);
-	}
-
-	if (rt->backbuffer.is_valid()) {
-		RD::get_singleton()->free_rid(rt->backbuffer);
-		rt->backbuffer = RID();
-		rt->backbuffer_mipmaps.clear();
-		rt->backbuffer_uniform_set = RID(); //chain deleted
+	if (p_render_target->color_multisample.is_valid()) {
+		RD::get_singleton()->free_rid(p_render_target->color_multisample);
 	}
 
-	_render_target_clear_sdf(rt);
+	if (p_render_target->backbuffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_render_target->backbuffer);
+		p_render_target->backbuffer = RID();
+		p_render_target->backbuffer_mipmaps.clear();
+		p_render_target->backbuffer_uniform_set = RID(); //chain deleted
+	}
 
-	rt->color = RID();
-	rt->color_multisample = RID();
-	if (rt->texture.is_valid()) {
-		Texture *tex = get_texture(rt->texture);
+	_render_target_clear_sdf(p_render_target);
+
+	p_render_target->color = RID();
+	p_render_target->color_multisample = RID();
+	if (p_render_target->texture.is_valid()) {
+		Texture *tex = get_texture(p_render_target->texture);
 		tex->render_target = nullptr;
 	}
 }
@@ -5018,10 +5018,10 @@ void TextureStorage::render_target_set_sdf_size_and_scale(RID p_render_target, R
 	_render_target_clear_sdf(rt);
 }
 
-Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *rt) const {
+Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *p_render_target) const {
 	Size2i margin;
 	int scale;
-	switch (rt->sdf_oversize) {
+	switch (p_render_target->sdf_oversize) {
 		case RSE::VIEWPORT_SDF_OVERSIZE_100_PERCENT: {
 			scale = 100;
 		} break;
@@ -5040,9 +5040,9 @@ Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *rt) const
 		} break;
 	}
 
-	margin = (rt->size * scale / 100) - rt->size;
+	margin = (p_render_target->size * scale / 100) - p_render_target->size;
 
-	Rect2i r(Vector2i(), rt->size);
+	Rect2i r(Vector2i(), p_render_target->size);
 	r.position -= margin;
 	r.size += margin * 2;
 
@@ -5190,21 +5190,21 @@ void TextureStorage::_render_target_allocate_sdf(RenderTarget *rt) {
 	}
 }
 
-void TextureStorage::_render_target_clear_sdf(RenderTarget *rt) {
-	if (rt->sdf_buffer_read.is_valid()) {
-		RD::get_singleton()->free_rid(rt->sdf_buffer_read);
-		rt->sdf_buffer_read = RID();
+void TextureStorage::_render_target_clear_sdf(RenderTarget *p_render_target) {
+	if (p_render_target->sdf_buffer_read.is_valid()) {
+		RD::get_singleton()->free_rid(p_render_target->sdf_buffer_read);
+		p_render_target->sdf_buffer_read = RID();
 	}
-	if (rt->sdf_buffer_write_fb.is_valid()) {
-		RD::get_singleton()->free_rid(rt->sdf_buffer_write);
-		RD::get_singleton()->free_rid(rt->sdf_buffer_process[0]);
-		RD::get_singleton()->free_rid(rt->sdf_buffer_process[1]);
-		rt->sdf_buffer_write = RID();
-		rt->sdf_buffer_write_fb = RID();
-		rt->sdf_buffer_process[0] = RID();
-		rt->sdf_buffer_process[1] = RID();
-		rt->sdf_buffer_process_uniform_sets[0] = RID();
-		rt->sdf_buffer_process_uniform_sets[1] = RID();
+	if (p_render_target->sdf_buffer_write_fb.is_valid()) {
+		RD::get_singleton()->free_rid(p_render_target->sdf_buffer_write);
+		RD::get_singleton()->free_rid(p_render_target->sdf_buffer_process[0]);
+		RD::get_singleton()->free_rid(p_render_target->sdf_buffer_process[1]);
+		p_render_target->sdf_buffer_write = RID();
+		p_render_target->sdf_buffer_write_fb = RID();
+		p_render_target->sdf_buffer_process[0] = RID();
+		p_render_target->sdf_buffer_process[1] = RID();
+		p_render_target->sdf_buffer_process_uniform_sets[0] = RID();
+		p_render_target->sdf_buffer_process_uniform_sets[1] = RID();
 	}
 }
 

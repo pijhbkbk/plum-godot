@@ -132,13 +132,13 @@ void OptionButton::_notification(int p_what) {
 
 			Size2 size = get_size();
 
-			Point2 ofs;
+			Point2 offset;
 			if (is_layout_rtl()) {
-				ofs = Point2(theme_cache.arrow_margin, int(Math::abs((size.height - theme_cache.arrow_icon->get_height()) / 2)));
+				offset = Point2(theme_cache.arrow_margin, int(Math::abs((size.height - theme_cache.arrow_icon->get_height()) / 2)));
 			} else {
-				ofs = Point2(size.width - theme_cache.arrow_icon->get_width() - theme_cache.arrow_margin, int(Math::abs((size.height - theme_cache.arrow_icon->get_height()) / 2)));
+				offset = Point2(size.width - theme_cache.arrow_icon->get_width() - theme_cache.arrow_margin, int(Math::abs((size.height - theme_cache.arrow_icon->get_height()) / 2)));
 			}
-			theme_cache.arrow_icon->draw(ci, ofs, clr);
+			theme_cache.arrow_icon->draw(ci, offset, clr);
 		} break;
 
 		case NOTIFICATION_TRANSLATION_CHANGED:
@@ -535,8 +535,8 @@ int OptionButton::get_selected_id() const {
 }
 
 Variant OptionButton::get_selected_metadata() const {
-	int idx = get_selected();
-	if (idx < 0) {
+	int index = get_selected();
+	if (index < 0) {
 		return Variant();
 	}
 	return get_item_metadata(current);

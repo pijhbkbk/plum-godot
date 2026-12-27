@@ -608,13 +608,13 @@ void MenuBar::_popup_changed(ObjectID p_menu) {
 		return;
 	}
 
-	int idx = get_menu_idx_from_control(pm);
+	int index = get_menu_idx_from_control(pm);
 
 	String menu_name = pm->get_title().is_empty() ? String(pm->get_name()) : pm->get_title();
 	menu_name = String(pm->get_meta("_menu_name", menu_name));
 
-	menu_cache.write[idx].name = menu_name;
-	shape(menu_cache.write[idx]);
+	menu_cache.write[index].name = menu_name;
+	shape(menu_cache.write[index]);
 
 	update_minimum_size();
 	queue_redraw();
@@ -705,14 +705,14 @@ void MenuBar::remove_child_notify(Node *p_child) {
 		return;
 	}
 
-	int idx = get_menu_idx_from_control(pm);
+	int index = get_menu_idx_from_control(pm);
 
 	if (!global_menu_tag.is_empty()) {
 		if (!pm->is_system_menu()) {
-			if (menu_cache[idx].submenu_rid.is_valid()) {
+			if (menu_cache[index].submenu_rid.is_valid()) {
 				NativeMenu *nmenu = NativeMenu::get_singleton();
 				RID main_menu = nmenu->get_system_menu(NativeMenu::MAIN_MENU_ID);
-				int item_idx = nmenu->find_item_index_with_submenu(main_menu, menu_cache[idx].submenu_rid);
+				int item_idx = nmenu->find_item_index_with_submenu(main_menu, menu_cache[index].submenu_rid);
 				if (item_idx >= 0) {
 					nmenu->remove_item(main_menu, item_idx);
 				}
@@ -722,7 +722,7 @@ void MenuBar::remove_child_notify(Node *p_child) {
 	}
 
 	pm->disconnect("title_changed", callable_mp(this, &MenuBar::_popup_changed));
-	menu_cache.remove_at(idx);
+	menu_cache.remove_at(index);
 
 	p_child->remove_meta("_menu_name");
 	p_child->update_configuration_warnings();

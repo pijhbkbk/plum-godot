@@ -41,9 +41,9 @@ bool ConvexPolygonShape2D::_edit_is_selected_on_click(const Point2 &p_point, dou
 
 #ifdef DEBUG_ENABLED
 // Check if point p3 is to the left of [p1, p2] segment or on it.
-bool left_test(const Vector2 &p1, const Vector2 &p2, const Vector2 &p3) {
-	Vector2 p12 = p2 - p1;
-	Vector2 p13 = p3 - p1;
+bool left_test(const Vector2 &p_p1, const Vector2 &p_p2, const Vector2 &p_p3) {
+	Vector2 p12 = p_p2 - p_p1;
+	Vector2 p13 = p_p3 - p_p1;
 	// If the value of the cross product is positive or zero; p3 is to the left or on the segment, respectively.
 	return p12.cross(p13) >= 0;
 }

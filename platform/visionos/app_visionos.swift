@@ -80,8 +80,8 @@ final class Model {
 	private static func readInitialImmersionStyleFromInfoPlist() -> any ImmersionStyle {
 		guard let sceneManifest = Bundle.main.infoDictionary?["UIApplicationSceneManifest"] as? [String: Any],
 		      let sceneConfigurations = sceneManifest["UISceneConfigurations"] as? [String: Any],
-		      let cpSceneConfiguration = sceneConfigurations["UISceneSessionRoleImmersiveSpaceApplication"] as? [[String: Any]],
-		      let immersionStyleString = cpSceneConfiguration.first?["UISceneInitialImmersionStyle"] as? String else {
+		      let immersiveSceneConfigurations = sceneConfigurations["UISceneSessionRoleImmersiveSpaceApplication"] as? [[String: Any]],
+		      let immersionStyleString = immersiveSceneConfigurations.first?["UISceneInitialImmersionStyle"] as? String else {
 			return .full
 		}
 		switch immersionStyleString {

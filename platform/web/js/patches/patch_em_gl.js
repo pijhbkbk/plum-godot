@@ -32,16 +32,16 @@ addOnPostRun(function () {
 	GL.getSource = (shader, count, string, length) => {
 		let source = '';
 		for (let i = 0; i < count; ++i) {
-			const ptr = HEAPU32[(string + i * 4) >> 2];
+			const sourcePtr = HEAPU32[(string + i * 4) >> 2];
 			const len = length ? HEAPU32[(length + i * 4) >> 2] : undefined;
 			if (len) {
-				const endPtr = ptr + len;
+				const endPtr = sourcePtr + len;
 				const slice = HEAPU8.buffer instanceof ArrayBuffer
-					? HEAPU8.subarray(ptr, endPtr)
-					: HEAPU8.slice(ptr, endPtr);
+					? HEAPU8.subarray(sourcePtr, endPtr)
+					: HEAPU8.slice(sourcePtr, endPtr);
 				source += UTF8Decoder.decode(slice);
 			} else {
-				source += UTF8ToString(ptr, len);
+				source += UTF8ToString(sourcePtr, len);
 			}
 		}
 		return source;

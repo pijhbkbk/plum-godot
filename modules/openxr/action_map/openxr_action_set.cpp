@@ -139,9 +139,9 @@ void OpenXRActionSet::add_action(const Ref<OpenXRAction> &p_action) {
 }
 
 void OpenXRActionSet::remove_action(const Ref<OpenXRAction> &p_action) {
-	int idx = actions.find(p_action);
-	if (idx != -1) {
-		actions.remove_at(idx);
+	int index = actions.find(p_action);
+	if (index != -1) {
+		actions.remove_at(index);
 
 		ERR_FAIL_COND_MSG(p_action->action_set != this, "Removing action that belongs to this action set but had incorrect action set pointer."); // This should never happen!
 		p_action->action_set = nullptr;

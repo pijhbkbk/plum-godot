@@ -20,14 +20,14 @@ namespace Godot.NativeInterop
     [StackTraceHidden]
     public static unsafe partial class NativeFuncs
     {
-        private static bool initialized;
+        private static bool _initialized;
 
         // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         public static void Initialize(IntPtr unmanagedCallbacks, int unmanagedCallbacksSize)
         {
-            if (initialized)
+            if (_initialized)
                 throw new InvalidOperationException("Already initialized.");
-            initialized = true;
+            _initialized = true;
 
             if (unmanagedCallbacksSize != sizeof(UnmanagedCallbacks))
                 throw new ArgumentException("Unmanaged callbacks size mismatch.", nameof(unmanagedCallbacksSize));

@@ -184,10 +184,10 @@ Error WebSocketMultiplayerPeer::create_server(int p_port, IPAddress p_bind_ip, c
 	ERR_FAIL_COND_V(p_options.is_valid() && !p_options->is_server(), ERR_INVALID_PARAMETER);
 	_clear();
 	tcp_server.instantiate();
-	Error err = tcp_server->listen(p_port, p_bind_ip);
-	if (err != OK) {
+	Error error = tcp_server->listen(p_port, p_bind_ip);
+	if (error != OK) {
 		tcp_server.unref();
-		return err;
+		return error;
 	}
 	unique_id = 1;
 	connection_status = CONNECTION_CONNECTED;
@@ -309,8 +309,8 @@ void WebSocketMultiplayerPeer::_poll_server() {
 					continue;
 				}
 				int32_t peer_id = id;
-				Error err = peer.ws->put_packet((const uint8_t *)&peer_id, sizeof(peer_id));
-				if (err == OK) {
+				Error error = peer.ws->put_packet((const uint8_t *)&peer_id, sizeof(peer_id));
+				if (error == OK) {
 					peers_map[id] = peer.ws;
 					emit_signal("peer_connected", id);
 				} else {
@@ -334,8 +334,8 @@ void WebSocketMultiplayerPeer::_poll_server() {
 		} else {
 			if (peer.connection == peer.tcp) {
 				Ref<StreamPeerTLS> tls = Ref<StreamPeerTLS>(StreamPeerTLS::create());
-				Error err = tls->accept_stream(peer.tcp, tls_server_options);
-				if (err != OK) {
+				Error error = tls->accept_stream(peer.tcp, tls_server_options);
+				if (error != OK) {
 					to_remove.insert(id);
 					continue;
 				}
@@ -377,8 +377,8 @@ void WebSocketMultiplayerPeer::_poll_server() {
 		while (pkts > 0 && ws->get_ready_state() == WebSocketPeer::STATE_OPEN) {
 			const uint8_t *in_buffer;
 			int size = 0;
-			Error err = ws->get_packet(&in_buffer, size);
-			if (err != OK || size <= 0) {
+			Error error = ws->get_packet(&in_buffer, size);
+			if (error != OK || size <= 0) {
 				break;
 			}
 			Packet packet;

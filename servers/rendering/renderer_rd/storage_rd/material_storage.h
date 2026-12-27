@@ -78,7 +78,7 @@ public:
 		virtual void get_instance_param_list(List<RendererMaterialStorage::InstanceShaderParam> *p_param_list) const;
 		virtual bool is_parameter_texture(const StringName &p_param) const;
 
-		virtual void set_code(const String &p_Code) = 0;
+		virtual void set_code(const String &p_code) = 0;
 		virtual bool is_animated() const = 0;
 		virtual bool casts_shadows() const = 0;
 		virtual RenderingServerTypes::ShaderNativeSourceCode get_native_source_code() const = 0;
@@ -154,7 +154,7 @@ public:
 
 		BlendMode blend_mode;
 
-		virtual void set_code(const String &p_Code);
+		virtual void set_code(const String &p_code);
 		virtual bool is_animated() const;
 		virtual bool casts_shadows() const;
 		virtual RenderingServerTypes::ShaderNativeSourceCode get_native_source_code() const;
@@ -419,7 +419,7 @@ public:
 
 	/* Samplers */
 
-	Samplers samplers_rd_allocate(float p_mipmap_bias = 0.0f, RSE::ViewportAnisotropicFiltering anisotropic_filtering_level = RSE::ViewportAnisotropicFiltering::VIEWPORT_ANISOTROPY_4X) const;
+	Samplers samplers_rd_allocate(float p_mipmap_bias = 0.0f, RSE::ViewportAnisotropicFiltering p_anisotropic_filtering_level = RSE::ViewportAnisotropicFiltering::VIEWPORT_ANISOTROPY_4X) const;
 	void samplers_rd_free(Samplers &p_samplers) const;
 
 	_FORCE_INLINE_ RID sampler_rd_get_default(RSE::CanvasItemTextureFilter p_filter, RSE::CanvasItemTextureRepeat p_repeat) {
@@ -485,7 +485,7 @@ public:
 
 	bool owns_material(RID p_rid) { return material_owner.owns(p_rid); }
 
-	void _material_queue_update(Material *material, bool p_uniform, bool p_texture);
+	void _material_queue_update(Material *p_material, bool p_uniform, bool p_texture);
 	void _update_queued_materials();
 
 	virtual RID material_allocate() override;
@@ -499,7 +499,7 @@ public:
 	virtual Variant material_get_param(RID p_material, const StringName &p_param) const override;
 
 	virtual void material_set_next_pass(RID p_material, RID p_next_material) override;
-	virtual void material_set_render_priority(RID p_material, int priority) override;
+	virtual void material_set_render_priority(RID p_material, int p_priority) override;
 
 	virtual bool material_is_animated(RID p_material) override;
 	virtual bool material_casts_shadows(RID p_material) override;

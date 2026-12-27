@@ -275,21 +275,21 @@ FT_Error tvg_svg_in_ot_preset_slot(FT_GlyphSlot p_slot, FT_Bool p_cache, FT_Poin
 	float metrics_width = (float)gl_state.w;
 	float metrics_height = (float)gl_state.h;
 
-	float horiBearingX = (float)gl_state.x;
-	float horiBearingY = (float)-gl_state.y;
+	float hori_bearing_x = (float)gl_state.x;
+	float hori_bearing_y = (float)-gl_state.y;
 
-	float vertBearingX = p_slot->metrics.horiBearingX / 64.0f - p_slot->metrics.horiAdvance / 64.0f / 2;
-	float vertBearingY = (p_slot->metrics.vertAdvance / 64.0f - p_slot->metrics.height / 64.0f) / 2;
+	float vert_bearing_x = p_slot->metrics.horiBearingX / 64.0f - p_slot->metrics.horiAdvance / 64.0f / 2;
+	float vert_bearing_y = (p_slot->metrics.vertAdvance / 64.0f - p_slot->metrics.height / 64.0f) / 2;
 
 	float tmpf = Math::round(metrics_width * 64);
 	p_slot->metrics.width = (FT_Pos)tmpf;
 	tmpf = Math::round(metrics_height * 64);
 	p_slot->metrics.height = (FT_Pos)tmpf;
 
-	p_slot->metrics.horiBearingX = (FT_Pos)(horiBearingX * 64);
-	p_slot->metrics.horiBearingY = (FT_Pos)(horiBearingY * 64);
-	p_slot->metrics.vertBearingX = (FT_Pos)(vertBearingX * 64);
-	p_slot->metrics.vertBearingY = (FT_Pos)(vertBearingY * 64);
+	p_slot->metrics.horiBearingX = (FT_Pos)(hori_bearing_x * 64);
+	p_slot->metrics.horiBearingY = (FT_Pos)(hori_bearing_y * 64);
+	p_slot->metrics.vertBearingX = (FT_Pos)(vert_bearing_x * 64);
+	p_slot->metrics.vertBearingY = (FT_Pos)(vert_bearing_y * 64);
 
 	if (p_slot->metrics.vertAdvance == 0) {
 		p_slot->metrics.vertAdvance = (FT_Pos)(metrics_height * 1.2f * 64);

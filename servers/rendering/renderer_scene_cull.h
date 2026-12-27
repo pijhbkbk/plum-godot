@@ -371,8 +371,8 @@ public:
 
 	mutable RID_Owner<Scenario, true> scenario_owner;
 
-	static void _instance_pair(Instance *p_A, Instance *p_B);
-	static void _instance_unpair(Instance *p_A, Instance *p_B);
+	static void _instance_pair(Instance *p_instance_a, Instance *p_instance_b);
+	static void _instance_unpair(Instance *p_instance_a, Instance *p_instance_b);
 
 	void _instance_update_mesh_instance(Instance *p_instance) const;
 
@@ -495,8 +495,8 @@ public:
 
 		DependencyTracker dependency_tracker;
 
-		static void dependency_changed(Dependency::DependencyChangedNotification p_notification, DependencyTracker *tracker) {
-			Instance *instance = (Instance *)tracker->userdata;
+		static void dependency_changed(Dependency::DependencyChangedNotification p_notification, DependencyTracker *p_tracker) {
+			Instance *instance = (Instance *)p_tracker->userdata;
 			switch (p_notification) {
 				case Dependency::DEPENDENCY_CHANGED_SKELETON_DATA:
 				case Dependency::DEPENDENCY_CHANGED_SKELETON_BONES:
@@ -531,8 +531,8 @@ public:
 			}
 		}
 
-		static void dependency_deleted(const RID &p_dependency, DependencyTracker *tracker) {
-			Instance *instance = (Instance *)tracker->userdata;
+		static void dependency_deleted(const RID &p_dependency, DependencyTracker *p_tracker) {
+			Instance *instance = (Instance *)p_tracker->userdata;
 
 			if (p_dependency == instance->base) {
 				singleton->instance_set_base(instance->self, RID());
@@ -1136,8 +1136,8 @@ public:
 		uint32_t cull_count;
 	};
 
-	void _visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *cull_data);
-	void _visibility_cull(const VisibilityCullData &cull_data, uint64_t p_from, uint64_t p_to);
+	void _visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *p_cull_data);
+	void _visibility_cull(const VisibilityCullData &p_cull_data, uint64_t p_from, uint64_t p_to);
 	template <bool p_fade_check>
 	_FORCE_INLINE_ int _visibility_range_check(InstanceVisibilityData &r_vis_data, const Vector3 &p_camera_pos, uint64_t p_viewport_mask);
 
@@ -1153,8 +1153,8 @@ public:
 		uint64_t visibility_viewport_mask;
 	};
 
-	void _scene_cull_threaded(uint32_t p_thread, CullData *cull_data);
-	void _scene_cull(CullData &cull_data, InstanceCullResult &cull_result, uint64_t p_from, uint64_t p_to);
+	void _scene_cull_threaded(uint32_t p_thread, CullData *p_cull_data);
+	void _scene_cull(CullData &p_cull_data, InstanceCullResult &r_cull_result, uint64_t p_from, uint64_t p_to);
 	static void _scene_particles_set_view_axis(RID p_particles, const Vector3 &p_axis, const Vector3 &p_up_axis);
 	_FORCE_INLINE_ bool _visibility_parent_check(const CullData &p_cull_data, const InstanceData &p_instance_data);
 

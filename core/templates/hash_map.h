@@ -112,27 +112,27 @@ private:
 		const uint32_t capacity = hash_table_size_primes[_capacity_idx];
 		const uint64_t capacity_inv = hash_table_size_primes_inv[_capacity_idx];
 		const uint32_t start_idx = fastmod(p_hash, capacity_inv, capacity);
-		uint32_t idx = start_idx;
+		uint32_t index = start_idx;
 
-		if (_hashes[idx] == EMPTY_HASH) {
+		if (_hashes[index] == EMPTY_HASH) {
 			return false;
 		}
-		if (_hashes[idx] == p_hash && Comparator::compare(_elements[idx]->data.key, p_key)) {
-			r_idx = idx;
+		if (_hashes[index] == p_hash && Comparator::compare(_elements[index]->data.key, p_key)) {
+			r_idx = index;
 			return true;
 		}
 		while (true) {
-			_increment_mod(idx, capacity);
-			if (_hashes[idx] == EMPTY_HASH) {
+			_increment_mod(index, capacity);
+			if (_hashes[index] == EMPTY_HASH) {
 				return false;
 			}
-			if (_hashes[idx] != p_hash) {
+			if (_hashes[index] != p_hash) {
 				// Stop search if we probed further than this element.
-				if (_probe_length_cmp(fastmod(_hashes[idx], capacity_inv, capacity), start_idx, idx)) {
+				if (_probe_length_cmp(fastmod(_hashes[index], capacity_inv, capacity), start_idx, index)) {
 					return false;
 				}
-			} else if (Comparator::compare(_elements[idx]->data.key, p_key)) {
-				r_idx = idx;
+			} else if (Comparator::compare(_elements[index]->data.key, p_key)) {
+				r_idx = index;
 				return true;
 			}
 		}
@@ -249,9 +249,9 @@ private:
 	void _clear_data() {
 		HashMapElement<TKey, TValue> *current = _tail_element;
 		while (current != nullptr) {
-			HashMapElement<TKey, TValue> *prev = current->prev;
+			HashMapElement<TKey, TValue> *previous = current->prev;
 			Allocator::delete_allocation(current);
-			current = prev;
+			current = previous;
 		}
 	}
 
@@ -294,35 +294,35 @@ public:
 	}
 
 	TValue &get(const TKey &p_key) _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 		CRASH_COND_MSG(!exists, "HashMap key not found.");
-		return _elements[idx]->data.value;
+		return _elements[index]->data.value;
 	}
 
 	const TValue &get(const TKey &p_key) const _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 		CRASH_COND_MSG(!exists, "HashMap key not found.");
-		return _elements[idx]->data.value;
+		return _elements[index]->data.value;
 	}
 
 	const TValue *getptr(const TKey &p_key) const _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 
 		if (exists) {
-			return &_elements[idx]->data.value;
+			return &_elements[index]->data.value;
 		}
 		return nullptr;
 	}
 
 	TValue *getptr(const TKey &p_key) _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 
 		if (exists) {
-			return &_elements[idx]->data.value;
+			return &_elements[index]->data.value;
 		}
 		return nullptr;
 	}
@@ -527,12 +527,12 @@ public:
 	}
 
 	_FORCE_INLINE_ Iterator find(const TKey &p_key) _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 		if (!exists) {
 			return end();
 		}
-		return Iterator(_elements[idx]);
+		return Iterator(_elements[index]);
 	}
 
 	_FORCE_INLINE_ void remove(const Iterator &p_iter) {
@@ -552,31 +552,31 @@ public:
 	}
 
 	_FORCE_INLINE_ ConstIterator find(const TKey &p_key) const _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 		if (!exists) {
 			return end();
 		}
-		return ConstIterator(_elements[idx]);
+		return ConstIterator(_elements[index]);
 	}
 
 	/* Indexing */
 
 	const TValue &operator[](const TKey &p_key) const _LIFETIME_BOUND_ {
-		uint32_t idx = 0;
-		bool exists = _lookup_idx(p_key, idx);
+		uint32_t index = 0;
+		bool exists = _lookup_idx(p_key, index);
 		CRASH_COND(!exists);
-		return _elements[idx]->data.value;
+		return _elements[index]->data.value;
 	}
 
 	TValue &operator[](const TKey &p_key) _LIFETIME_BOUND_ {
 		const uint32_t hash = _hash(p_key);
-		uint32_t idx = 0;
-		bool exists = _elements && _size > 0 && _lookup_idx_unchecked(p_key, hash, idx);
+		uint32_t index = 0;
+		bool exists = _elements && _size > 0 && _lookup_idx_unchecked(p_key, hash, index);
 		if (!exists) {
 			return _insert(p_key, TValue(), hash)->data.value;
 		} else {
-			return _elements[idx]->data.value;
+			return _elements[index]->data.value;
 		}
 	}
 
@@ -584,13 +584,13 @@ public:
 
 	Iterator insert(const TKey &p_key, const TValue &p_value, bool p_front_insert = false) {
 		const uint32_t hash = _hash(p_key);
-		uint32_t idx = 0;
-		bool exists = _elements && _size > 0 && _lookup_idx_unchecked(p_key, hash, idx);
+		uint32_t index = 0;
+		bool exists = _elements && _size > 0 && _lookup_idx_unchecked(p_key, hash, index);
 		if (!exists) {
 			return Iterator(_insert(p_key, p_value, hash, p_front_insert));
 		} else {
-			_elements[idx]->data.value = p_value;
-			return Iterator(_elements[idx]);
+			_elements[index]->data.value = p_value;
+			return Iterator(_elements[index]);
 		}
 	}
 

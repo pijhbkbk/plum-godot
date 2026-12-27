@@ -901,8 +901,8 @@ bool EditorNode::_is_project_data_missing() {
 
 	String uid_cache = ResourceUID::get_singleton()->get_cache_file();
 	if (!da->file_exists(uid_cache)) {
-		Error err = ResourceUID::get_singleton()->save_to_cache();
-		if (err != OK) {
+		Error error = ResourceUID::get_singleton()->save_to_cache();
+		if (error != OK) {
 			ERR_PRINT("Failed to create file " + uid_cache.quote() + ".");
 		}
 	}
@@ -1402,7 +1402,7 @@ void EditorNode::_fs_changed() {
 
 	// FIXME: Move this to a cleaner location, it's hacky to do this in _fs_changed.
 	String export_error;
-	Error err = OK;
+	Error error = OK;
 	// It's important to wait for the first scan to finish; otherwise, scripts or resources might not be imported.
 	if (!export_defer.preset.is_empty() && !EditorFileSystem::get_singleton()->is_scanning()) {
 		String preset_name = export_defer.preset;
@@ -1421,7 +1421,7 @@ void EditorNode::_fs_changed() {
 		if (export_preset.is_null()) {
 			Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
 			if (da->file_exists("res://export_presets.cfg")) {
-				err = FAILED;
+				error = FAILED;
 				export_error = vformat(
 						"Invalid export preset name: %s.\nThe following presets were detected in this project's `export_presets.cfg`:\n\n",
 						preset_name);
@@ -1430,36 +1430,36 @@ void EditorNode::_fs_changed() {
 					export_error += vformat("        \"%s\"\n", EditorExport::get_singleton()->get_export_preset(i)->get_name());
 				}
 			} else {
-				err = FAILED;
+				error = FAILED;
 				export_error = "This project doesn't have an `export_presets.cfg` file at its root.\nCreate an export preset from the \"Project > Export\" dialog and try again.";
 			}
 		} else {
 			Ref<EditorExportPlatform> platform = export_preset->get_platform();
 			const String export_path = export_defer.path.is_empty() ? export_preset->get_export_path() : export_defer.path;
 			if (export_path.is_empty()) {
-				err = FAILED;
+				error = FAILED;
 				export_error = vformat("Export preset \"%s\" doesn't have a default export path, and none was specified.", preset_name);
 			} else if (platform.is_null()) {
-				err = FAILED;
+				error = FAILED;
 				export_error = vformat("Export preset \"%s\" doesn't have a matching platform.", preset_name);
 			} else {
 				export_preset->update_value_overrides();
 				if (export_defer.pack_only) { // Only export .pck or .zip data pack.
 					if (export_path.ends_with(".zip")) {
 						if (export_defer.patch) {
-							err = platform->export_zip_patch(export_preset, export_defer.debug, export_path, export_defer.patches);
+							error = platform->export_zip_patch(export_preset, export_defer.debug, export_path, export_defer.patches);
 						} else {
-							err = platform->export_zip(export_preset, export_defer.debug, export_path);
+							error = platform->export_zip(export_preset, export_defer.debug, export_path);
 						}
 					} else if (export_path.ends_with(".pck")) {
 						if (export_defer.patch) {
-							err = platform->export_pack_patch(export_preset, export_defer.debug, export_path, export_defer.patches);
+							error = platform->export_pack_patch(export_preset, export_defer.debug, export_path, export_defer.patches);
 						} else {
-							err = platform->export_pack(export_preset, export_defer.debug, export_path);
+							error = platform->export_pack(export_preset, export_defer.debug, export_path);
 						}
 					} else {
 						ERR_PRINT(vformat("Export path \"%s\" doesn't end with a supported extension.", export_path));
-						err = FAILED;
+						error = FAILED;
 					}
 				} else { // Normal project export.
 					String config_error;
@@ -1469,13 +1469,13 @@ void EditorNode::_fs_changed() {
 					}
 					if (!platform->can_export(export_preset, config_error, missing_templates, export_defer.debug)) {
 						ERR_PRINT(vformat("Cannot export project with preset \"%s\" due to configuration errors:\n%s", preset_name, config_error));
-						err = missing_templates ? ERR_FILE_NOT_FOUND : ERR_UNCONFIGURED;
+						error = missing_templates ? ERR_FILE_NOT_FOUND : ERR_UNCONFIGURED;
 					} else {
 						platform->clear_messages();
-						err = platform->export_project(export_preset, export_defer.debug, export_path);
+						error = platform->export_project(export_preset, export_defer.debug, export_path);
 					}
 				}
-				if (err != OK) {
+				if (error != OK) {
 					export_error = vformat("Project export for preset \"%s\" failed.", preset_name);
 				} else if (platform->get_worst_message_type() >= EditorExportPlatform::EXPORT_MESSAGE_WARNING) {
 					export_error = vformat("Project export for preset \"%s\" completed with warnings.", preset_name);
@@ -1483,7 +1483,7 @@ void EditorNode::_fs_changed() {
 			}
 		}
 
-		if (err != OK) {
+		if (error != OK) {
 			ERR_PRINT(export_error);
 			_exit_editor(EXIT_FAILURE);
 			return;
@@ -1693,8 +1693,8 @@ void EditorNode::_reload_modified_scenes() {
 			editor_data.set_edited_scene(i);
 			_remove_edited_scene(false);
 
-			Error err = open_scene(filename);
-			if (err != OK) {
+			Error error = open_scene(filename);
+			if (error != OK) {
 				ERR_PRINT(vformat("Failed to load scene: %s", filename));
 			}
 			editor_data.move_edited_scene_to_index(i);
@@ -1755,13 +1755,13 @@ void EditorNode::_open_command_palette() {
 Error EditorNode::load_resource(const String &p_resource, bool p_ignore_broken_deps) {
 	dependency_errors.clear();
 
-	Error err;
+	Error error;
 
 	Ref<Resource> res;
 	if (force_textfile_extensions.has(p_resource.get_extension())) {
 		const String resource_type = ResourceLoader::get_resource_type(p_resource);
 		if (resource_type != "Translation" && ResourceLoader::exists(p_resource, "")) {
-			res = ResourceLoader::load(p_resource, "", ResourceFormatLoader::CACHE_MODE_REUSE, &err);
+			res = ResourceLoader::load(p_resource, "", ResourceFormatLoader::CACHE_MODE_REUSE, &error);
 		}
 		if (res.is_null()) {
 			res = ResourceCache::get_ref(p_resource);
@@ -1770,7 +1770,7 @@ Error EditorNode::load_resource(const String &p_resource, bool p_ignore_broken_d
 			}
 		}
 	} else if (ResourceLoader::exists(p_resource, "")) {
-		res = ResourceLoader::load(p_resource, "", ResourceFormatLoader::CACHE_MODE_REUSE, &err);
+		res = ResourceLoader::load(p_resource, "", ResourceFormatLoader::CACHE_MODE_REUSE, &error);
 	} else if (textfile_extensions.has(p_resource.get_extension())) {
 		res = ScriptEditor::get_singleton()->open_file(p_resource);
 	} else if (other_file_extensions.has(p_resource.get_extension())) {
@@ -1822,13 +1822,13 @@ void EditorNode::save_resource_in_path(const Ref<Resource> &p_resource, const St
 	}
 
 	String path = ProjectSettings::get_singleton()->localize_path(p_path);
-	Error err = ResourceSaver::save(p_resource, path, flg | ResourceSaver::FLAG_REPLACE_SUBRESOURCE_PATHS);
+	Error error = ResourceSaver::save(p_resource, path, flg | ResourceSaver::FLAG_REPLACE_SUBRESOURCE_PATHS);
 
-	if (err != OK) {
+	if (error != OK) {
 		if (ResourceLoader::is_imported(p_resource->get_path())) {
 			show_warning(vformat(TTR("Cannot save resource at path \"%s\", as it is imported.\nImported resources can't be saved. Instead, modify the source file or change options in the Import dock."), path));
 		} else {
-			show_warning(vformat(TTR("Error saving resource at path \"%s\": %s."), path, TTR(error_names[err])));
+			show_warning(vformat(TTR("Error saving resource at path \"%s\": %s."), path, TTR(error_names[error])));
 		}
 
 		saving_resources_in_path.erase(p_resource);
@@ -2225,33 +2225,33 @@ void EditorNode::_save_editor_states(const String &p_file, int p_idx) {
 	ERR_FAIL_COND_MSG(err != OK, "Cannot save config file to '" + path + "'.");
 }
 
-bool EditorNode::_find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &processed, int32_t flags) {
+bool EditorNode::_find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
 	if (p_res.is_null()) {
 		return false;
 	}
 
-	if (processed.has(p_res)) {
-		return processed[p_res];
+	if (r_processed_resources.has(p_res)) {
+		return r_processed_resources[p_res];
 	}
 
 	bool changed = p_res->is_edited();
 	p_res->set_edited(false);
 
-	bool subchanged = _find_and_save_edited_subresources(p_res.ptr(), processed, flags);
+	bool subchanged = _find_and_save_edited_subresources(p_res.ptr(), r_processed_resources, p_flags);
 
 	if (p_res->get_path().is_resource_file()) {
 		if (changed || subchanged) {
-			ResourceSaver::save(p_res, p_res->get_path(), flags);
+			ResourceSaver::save(p_res, p_res->get_path(), p_flags);
 		}
-		processed[p_res] = false; // Because it's a file.
+		r_processed_resources[p_res] = false; // Because it's a file.
 		return false;
 	} else {
-		processed[p_res] = changed;
+		r_processed_resources[p_res] = changed;
 		return changed;
 	}
 }
 
-bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &processed, int32_t flags) {
+bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
 	bool ret_changed = false;
 	List<PropertyInfo> pi;
 	obj->get_property_list(&pi);
@@ -2264,18 +2264,18 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 			case Variant::OBJECT: {
 				Ref<Resource> res = obj->get(E.name);
 
-				if (_find_and_save_resource(res, processed, flags)) {
+				if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 					ret_changed = true;
 				}
 
 			} break;
 			case Variant::ARRAY: {
 				Array varray = obj->get(E.name);
-				int len = varray.size();
-				for (int i = 0; i < len; i++) {
+				int length = varray.size();
+				for (int i = 0; i < length; i++) {
 					const Variant &v = varray.get(i);
 					Ref<Resource> res = v;
-					if (_find_and_save_resource(res, processed, flags)) {
+					if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 						ret_changed = true;
 					}
 				}
@@ -2285,7 +2285,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 				Dictionary d = obj->get(E.name);
 				for (const KeyValue<Variant, Variant> &kv : d) {
 					Ref<Resource> res = kv.value;
-					if (_find_and_save_resource(res, processed, flags)) {
+					if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 						ret_changed = true;
 					}
 				}
@@ -2298,31 +2298,31 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 	return ret_changed;
 }
 
-void EditorNode::_save_edited_subresources(Node *scene, HashMap<Ref<Resource>, bool> &processed, int32_t flags) {
-	_find_and_save_edited_subresources(scene, processed, flags);
+void EditorNode::_save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
+	_find_and_save_edited_subresources(p_scene, r_processed_resources, p_flags);
 
-	for (int i = 0; i < scene->get_child_count(); i++) {
-		Node *n = scene->get_child(i);
+	for (int i = 0; i < p_scene->get_child_count(); i++) {
+		Node *n = p_scene->get_child(i);
 		if (n->get_owner() != editor_data.get_edited_scene_root()) {
 			continue;
 		}
-		_save_edited_subresources(n, processed, flags);
+		_save_edited_subresources(n, r_processed_resources, p_flags);
 	}
 }
 
-void EditorNode::_find_node_types(Node *p_node, int &count_2d, int &count_3d) {
+void EditorNode::_find_node_types(Node *p_node, int &r_count_2d, int &r_count_3d) {
 	if (p_node->is_class("Viewport") || (p_node != editor_data.get_edited_scene_root() && p_node->get_owner() != editor_data.get_edited_scene_root())) {
 		return;
 	}
 
 	if (p_node->is_class("CanvasItem")) {
-		count_2d++;
+		r_count_2d++;
 	} else if (p_node->is_class("Node3D")) {
-		count_3d++;
+		r_count_3d++;
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_find_node_types(p_node->get_child(i), count_2d, count_3d);
+		_find_node_types(p_node->get_child(i), r_count_2d, r_count_3d);
 	}
 }
 
@@ -2537,10 +2537,10 @@ static void _reset_animation_mixers(Node *p_node, List<Pair<AnimationMixer *, Re
 	}
 }
 
-void EditorNode::_save_scene(String p_file, int idx) {
+void EditorNode::_save_scene(String p_file, int p_index) {
 	ERR_FAIL_COND_MSG(!saving_scene.is_empty() && saving_scene == p_file, "Scene saved while already being saved!");
 
-	Node *scene = editor_data.get_edited_scene_root(idx);
+	Node *scene = editor_data.get_edited_scene_root(p_index);
 
 	if (!scene) {
 		show_warning(TTR("This operation can't be done without a tree root."));
@@ -2558,7 +2558,7 @@ void EditorNode::_save_scene(String p_file, int idx) {
 	save_default_environment();
 	List<Pair<AnimationMixer *, Ref<AnimatedValuesBackup>>> anim_backups;
 	_reset_animation_mixers(scene, &anim_backups);
-	_save_editor_states(p_file, idx);
+	_save_editor_states(p_file, p_index);
 
 	Ref<PackedScene> sdata;
 
@@ -2576,9 +2576,9 @@ void EditorNode::_save_scene(String p_file, int idx) {
 	} else {
 		sdata.instantiate();
 	}
-	Error err = sdata->pack(scene);
+	Error error = sdata->pack(scene);
 
-	if (err != OK) {
+	if (error != OK) {
 		show_warning(TTR("Couldn't save scene. Likely dependencies (instances or inheritance) couldn't be satisfied."));
 		return;
 	}
@@ -2589,7 +2589,7 @@ void EditorNode::_save_scene(String p_file, int idx) {
 	}
 	flg |= ResourceSaver::FLAG_REPLACE_SUBRESOURCE_PATHS;
 
-	err = ResourceSaver::save(sdata, p_file, flg);
+	error = ResourceSaver::save(sdata, p_file, flg);
 
 	// This needs to be emitted before saving external resources.
 	emit_signal(SNAME("scene_saved"), p_file);
@@ -2604,10 +2604,10 @@ void EditorNode::_save_scene(String p_file, int idx) {
 		E.first->restore(E.second);
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		scene->set_scene_file_path(ProjectSettings::get_singleton()->localize_path(p_file));
-		editor_data.set_scene_as_saved(idx);
-		editor_data.set_scene_modified_time(idx, FileAccess::get_modified_time(p_file));
+		editor_data.set_scene_as_saved(p_index);
+		editor_data.set_scene_modified_time(p_index, FileAccess::get_modified_time(p_file));
 
 		if (EDITOR_GET("filesystem/on_save/warn_on_saving_large_text_resources")) {
 			if (p_file.ends_with(".tscn") || p_file.ends_with(".tres")) {
@@ -2626,7 +2626,7 @@ void EditorNode::_save_scene(String p_file, int idx) {
 		_update_title();
 		scene_tabs->update_scene_tabs();
 	} else {
-		_dialog_display_save_error(p_file, err);
+		_dialog_display_save_error(p_file, error);
 	}
 
 	scene->propagate_notification(NOTIFICATION_EDITOR_POST_SAVE);
@@ -2639,9 +2639,9 @@ void EditorNode::save_all_scenes() {
 }
 
 void EditorNode::save_scene_if_open(const String &p_scene_path) {
-	int idx = editor_data.get_edited_scene_from_path(p_scene_path);
-	if (idx >= 0) {
-		_save_scene(p_scene_path, idx);
+	int index = editor_data.get_edited_scene_from_path(p_scene_path);
+	if (index >= 0) {
+		_save_scene(p_scene_path, index);
 	}
 }
 
@@ -2861,8 +2861,8 @@ void EditorNode::_dialog_action(String p_file) {
 
 			MeshLibraryEditor::update_library_file(editor_data.get_edited_scene_root(), ml, merge_with_existing_library, apply_mesh_instance_transforms);
 
-			Error err = ResourceSaver::save(ml, p_file);
-			if (err) {
+			Error error = ResourceSaver::save(ml, p_file);
+			if (error) {
 				show_warning(TTR("Error saving MeshLibrary!"));
 				return;
 			} else if (ResourceCache::has(p_file)) {
@@ -2899,11 +2899,11 @@ void EditorNode::_dialog_action(String p_file) {
 
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
 
-			if (err == ERR_FILE_CANT_OPEN || err == ERR_FILE_NOT_FOUND) {
+			if (error == ERR_FILE_CANT_OPEN || error == ERR_FILE_NOT_FOUND) {
 				config.instantiate();
-			} else if (err != OK) {
+			} else if (error != OK) {
 				show_warning(TTR("An error occurred while trying to save the editor layout.\nMake sure the editor's user data path is writable."));
 				return;
 			}
@@ -2924,8 +2924,8 @@ void EditorNode::_dialog_action(String p_file) {
 			Ref<ConfigFile> config;
 			config.instantiate();
 
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err != OK || !config->has_section(p_file)) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error != OK || !config->has_section(p_file)) {
 				show_warning(TTR("Layout name not found!"));
 				return;
 			}
@@ -4440,9 +4440,9 @@ void EditorNode::replace_resources_in_object(Object *p_object, const Vector<Ref<
 			} break;
 			case Variant::ARRAY: {
 				Array varray = p_object->get(E.name);
-				int len = varray.size();
+				int length = varray.size();
 				bool array_requires_updating = false;
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					const Variant &v = varray.get(i);
 					Ref<Resource> res = v;
 
@@ -4609,8 +4609,8 @@ void EditorNode::set_addon_plugin_enabled(const String &p_addon, bool p_enabled,
 		WARN_PRINT("Addon '" + addon_path + "' failed to load. No directory found. Removing from enabled plugins.");
 		return;
 	}
-	Error err = cf->load(addon_path);
-	if (err != OK) {
+	Error error = cf->load(addon_path);
+	if (error != OK) {
 		show_warning(vformat(TTR("Unable to enable addon plugin at: '%s' parsing of config failed."), addon_path));
 		return;
 	}
@@ -4908,21 +4908,21 @@ void EditorNode::_set_current_scene_nocheck(int p_idx, bool p_ignore_state) {
 }
 
 void EditorNode::soft_reload_edited_scene() {
-	int idx = editor_data.get_edited_scene();
-	const String scene_path = editor_data.get_scene_path(idx);
+	int index = editor_data.get_edited_scene();
+	const String scene_path = editor_data.get_scene_path(index);
 
 	editor_data.save_edited_scene_state(editor_selection, &editor_history, _get_main_scene_state());
 	editor_selection->clear();
 
-	if (!scene_path.is_empty() && editor_data.get_edited_scene_root(idx)) {
-		editor_folding.save_scene_folding(editor_data.get_edited_scene_root(idx), scene_path);
+	if (!scene_path.is_empty() && editor_data.get_edited_scene_root(index)) {
+		editor_folding.save_scene_folding(editor_data.get_edited_scene_root(index), scene_path);
 	}
 
-	editor_data.reload_scene_from_memory(idx, true);
+	editor_data.reload_scene_from_memory(index, true);
 	InspectorDock::get_inspector_singleton()->update_tree();
 
 	if (!scene_path.is_empty()) {
-		editor_folding.load_scene_folding(editor_data.get_edited_scene_root(idx), scene_path);
+		editor_folding.load_scene_folding(editor_data.get_edited_scene_root(index), scene_path);
 	}
 
 	const Dictionary state = editor_data.restore_edited_scene_state(editor_selection, &editor_history);
@@ -4996,8 +4996,8 @@ bool EditorNode::is_multi_window_enabled() const {
 }
 
 int EditorNode::new_scene() {
-	int idx = editor_data.add_edited_scene(-1);
-	_set_current_scene(idx); // Before trying to remove an empty scene, set the current tab index to the newly added tab index.
+	int index = editor_data.add_edited_scene(-1);
+	_set_current_scene(index); // Before trying to remove an empty scene, set the current tab index to the newly added tab index.
 
 	// Remove placeholder empty scene.
 	if (editor_data.get_edited_scene_count() > 1) {
@@ -5005,14 +5005,14 @@ int EditorNode::new_scene() {
 			bool unsaved = EditorUndoRedoManager::get_singleton()->is_history_unsaved(editor_data.get_scene_history_id(i));
 			if (!unsaved && editor_data.get_scene_path(i).is_empty() && editor_data.get_edited_scene_root(i) == nullptr) {
 				editor_data.remove_scene(i);
-				idx--;
+				index--;
 			}
 		}
 	}
 
 	editor_data.clear_editor_states();
 	scene_tabs->update_scene_tabs();
-	return idx;
+	return index;
 }
 
 Error EditorNode::load_scene(const String &p_scene, bool p_ignore_broken_deps, bool p_set_inherited, bool p_force_open_imported, bool p_update_tabs) {
@@ -5043,8 +5043,8 @@ Error EditorNode::load_scene(const String &p_scene, bool p_ignore_broken_deps, b
 
 	dependency_errors.clear();
 
-	Error err;
-	Ref<PackedScene> sdata = ResourceLoader::load(lpath, "", ResourceFormatLoader::CACHE_MODE_REPLACE, &err);
+	Error error;
+	Ref<PackedScene> sdata = ResourceLoader::load(lpath, "", ResourceFormatLoader::CACHE_MODE_REPLACE, &error);
 
 	if (!p_ignore_broken_deps && !dependency_errors.is_empty()) {
 		current_menu_option = -1;
@@ -5054,7 +5054,7 @@ Error EditorNode::load_scene(const String &p_scene, bool p_ignore_broken_deps, b
 	}
 
 	if (sdata.is_null()) {
-		_dialog_display_load_error(lpath, err);
+		_dialog_display_load_error(lpath, error);
 		return ERR_FILE_NOT_FOUND;
 	}
 
@@ -5101,16 +5101,16 @@ Error EditorNode::load_scene(const String &p_scene, bool p_ignore_broken_deps, b
 		_add_to_recent_scenes(lpath);
 	}
 
-	int idx = editor_data.get_edited_scene();
-	if (idx == -1 || editor_data.get_edited_scene_root() || !editor_data.get_scene_path(idx).is_empty()) {
-		idx = editor_data.add_edited_scene(-1);
+	int index = editor_data.get_edited_scene();
+	if (index == -1 || editor_data.get_edited_scene_root() || !editor_data.get_scene_path(index).is_empty()) {
+		index = editor_data.add_edited_scene(-1);
 	}
-	editor_data.set_scene_root(idx, new_scene);
-	editor_data.set_scene_resource(idx, sdata);
+	editor_data.set_scene_root(index, new_scene);
+	editor_data.set_scene_resource(index, sdata);
 
 	const Ref<ConfigFile> editor_state_cf = _load_scene_config(lpath);
 	if (editor_state_cf->has_section("editor_states")) {
-		editor_data.load_editor_plugin_states_from_config(editor_state_cf, idx);
+		editor_data.load_editor_plugin_states_from_config(editor_state_cf, index);
 	}
 
 	if (editor_folding.has_folding_data(lpath)) {
@@ -6517,8 +6517,8 @@ void EditorNode::_load_editor_layout() {
 	ep.step(TTR("Loading editor layout..."), 0, true);
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
-	if (err != OK) { // No config.
+	Error error = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
+	if (error != OK) { // No config.
 		// If config is not found, expand the res:// folder and favorites by default.
 		TreeItem *root = FileSystemDock::get_singleton()->get_tree_control()->get_item_with_metadata("res://", 0);
 		if (root) {
@@ -6667,8 +6667,8 @@ bool EditorNode::has_scenes_in_session() {
 	}
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
-	if (err != OK) {
+	Error error = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
+	if (error != OK) {
 		return false;
 	}
 	if (!config->has_section(EDITOR_NODE_CONFIG_SECTION) || !config->has_section_key(EDITOR_NODE_CONFIG_SECTION, "open_scenes")) {
@@ -6742,8 +6742,8 @@ bool EditorNode::validate_custom_directory() {
 }
 
 void EditorNode::run_editor_script(const Ref<Script> &p_script) {
-	Error err = p_script->reload(true); // Always hard reload the script before running.
-	if (err != OK || !p_script->is_script_valid()) {
+	Error error = p_script->reload(true); // Always hard reload the script before running.
+	if (error != OK || !p_script->is_script_valid()) {
 		EditorToaster::get_singleton()->popup_str(TTR("Cannot run the script because it contains errors, check the output log."), EditorToaster::SEVERITY_WARNING);
 		return;
 	}
@@ -6827,14 +6827,14 @@ void EditorNode::_update_layouts_menu() {
 
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-	if (err == OK && config->has_section("Default")) {
+	Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+	if (error == OK && config->has_section("Default")) {
 		overridden_default_layout = true;
 	}
 
 	editor_layouts->add_shortcut(ED_SHORTCUT("layout/default", overridden_default_layout ? TTRC("Default (Overridden)") : TTRC("Default")), LAYOUT_DEFAULT);
 
-	if (err != OK) {
+	if (error != OK) {
 		return; // No config.
 	}
 
@@ -6865,8 +6865,8 @@ void EditorNode::_layout_menu_option(int p_id) {
 			// Check if the default layout was overridden, and if so, select that instead.
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err == OK && config->has_section("Default")) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error == OK && config->has_section("Default")) {
 				editor_dock_manager->load_docks_from_config(config, "Default");
 				_save_editor_layout();
 
@@ -6880,8 +6880,8 @@ void EditorNode::_layout_menu_option(int p_id) {
 		default: {
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err == OK) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error == OK) {
 				editor_dock_manager->load_docks_from_config(config, editor_layouts->get_item_text(p_id));
 				_save_editor_layout();
 			}
@@ -6944,40 +6944,40 @@ void EditorNode::_restart_editor(bool p_goto_project_manager) {
 
 	_exit_editor(EXIT_SUCCESS);
 
-	List<String> args;
+	List<String> arguments;
 	for (const String &a : Main::get_forwardable_cli_arguments(Main::CLI_SCOPE_TOOL)) {
-		args.push_back(a);
+		arguments.push_back(a);
 	}
 
 	if (p_goto_project_manager) {
-		args.push_back("--project-manager");
+		arguments.push_back("--project-manager");
 
 		// Setup working directory.
 		const String exec_dir = OS::get_singleton()->get_executable_path().get_base_dir();
 		if (!exec_dir.is_empty()) {
-			args.push_back("--path");
-			args.push_back(exec_dir);
+			arguments.push_back("--path");
+			arguments.push_back(exec_dir);
 		}
 
-		List<String>::Element *vbf = args.find("--verbose");
+		List<String>::Element *vbf = arguments.find("--verbose");
 		if (vbf) {
-			args.erase(vbf);
+			arguments.erase(vbf);
 		}
 	} else {
-		args.push_back("--path");
-		args.push_back(ProjectSettings::get_singleton()->get_resource_path());
+		arguments.push_back("--path");
+		arguments.push_back(ProjectSettings::get_singleton()->get_resource_path());
 
-		args.push_back("-e");
+		arguments.push_back("-e");
 	}
 	if (!files_to_delete_on_exit.is_empty()) {
-		args.push_back("--clear-shader-cache");
+		arguments.push_back("--clear-shader-cache");
 	}
 
 	if (!to_reopen.is_empty()) {
-		args.push_back(to_reopen);
+		arguments.push_back(to_reopen);
 	}
 
-	OS::get_singleton()->set_restart_on_exit(true, args);
+	OS::get_singleton()->set_restart_on_exit(true, arguments);
 }
 
 void EditorNode::_scene_tab_closed(int p_tab) {
@@ -7199,9 +7199,9 @@ Dictionary EditorNode::drag_files_and_dirs(const Vector<String> &p_paths, Contro
 }
 
 void EditorNode::add_tool_menu_item(const String &p_name, const Callable &p_callback) {
-	int idx = tool_menu->get_item_count();
+	int index = tool_menu->get_item_count();
 	tool_menu->add_item(p_name, TOOLS_CUSTOM);
-	tool_menu->set_item_metadata(idx, p_callback);
+	tool_menu->set_item_metadata(index, p_callback);
 }
 
 void EditorNode::add_tool_submenu_item(const String &p_name, PopupMenu *p_submenu) {
@@ -7245,13 +7245,13 @@ void EditorNode::_dropped_files(const Vector<String> &p_files) {
 	EditorFileSystem::get_singleton()->scan_changes();
 }
 
-void EditorNode::_add_dropped_files_recursive(const Vector<String> &p_files, String to_path) {
+void EditorNode::_add_dropped_files_recursive(const Vector<String> &p_files, String p_to_path) {
 	Ref<DirAccess> dir = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	ERR_FAIL_COND(dir.is_null());
 
 	for (int i = 0; i < p_files.size(); i++) {
 		const String &from = p_files[i];
-		String to = to_path.path_join(from.get_file());
+		String to = p_to_path.path_join(from.get_file());
 
 		if (dir->dir_exists(from)) {
 			Vector<String> sub_files;
@@ -7334,8 +7334,8 @@ void EditorNode::reload_scene(const String &p_path) {
 
 	// Reload scene.
 	_remove_scene(scene_idx, false);
-	Error err = load_scene(p_path, true, false, true, false);
-	if (err != OK) {
+	Error error = load_scene(p_path, true, false, true, false);
+	if (error != OK) {
 		return;
 	}
 
@@ -8123,10 +8123,10 @@ void EditorNode::_print_handler_impl(const String &p_string, bool p_error, bool 
 
 static void _execute_thread(void *p_ud) {
 	EditorNode::ExecuteThreadArgs *eta = (EditorNode::ExecuteThreadArgs *)p_ud;
-	Error err = OS::get_singleton()->execute(eta->path, eta->args, &eta->output, &eta->exitcode, true, &eta->execute_output_mutex);
+	Error error = OS::get_singleton()->execute(eta->path, eta->args, &eta->output, &eta->exitcode, true, &eta->execute_output_mutex);
 	print_verbose("Thread exit status: " + itos(eta->exitcode));
-	if (err != OK) {
-		eta->exitcode = err;
+	if (error != OK) {
+		eta->exitcode = error;
 	}
 
 	eta->done.set();

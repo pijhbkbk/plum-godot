@@ -60,9 +60,9 @@ void EditorInspectorToolButtonPlugin::_call_action(const Variant &p_object, cons
 }
 
 void EditorInspectorToolButtonPlugin::_invoke_callable(const Callable &p_callable) {
-	Variant ret;
+	Variant call_result;
 	Callable::CallError ce;
-	p_callable.callp(nullptr, 0, ret, ce);
+	p_callable.callp(nullptr, 0, call_result, ce);
 	ERR_FAIL_COND_MSG(ce.error != Callable::CallError::CALL_OK, vformat(R"(Error calling tool button action "%s": %s)", p_callable, Variant::get_call_error_text(p_callable.get_method(), nullptr, 0, ce)));
 }
 

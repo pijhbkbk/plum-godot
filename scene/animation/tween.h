@@ -184,7 +184,7 @@ public:
 	RequiredResult<Tween> parallel();
 	RequiredResult<Tween> chain();
 
-	static real_t run_equation(TransitionType p_trans_type, EaseType p_ease_type, real_t t, real_t b, real_t c, real_t d);
+	static real_t run_equation(TransitionType p_trans_type, EaseType p_ease_type, real_t p_t, real_t p_b, real_t p_c, real_t p_d);
 	static Variant interpolate_variant(const Variant &p_initial_val, const Variant &p_delta_val, double p_time, double p_duration, Tween::TransitionType p_trans, Tween::EaseType p_ease);
 
 	bool step(double p_delta);

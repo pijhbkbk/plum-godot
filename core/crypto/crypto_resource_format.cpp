@@ -34,23 +34,23 @@
 
 Ref<Resource> ResourceFormatLoaderCrypto::load(const String &p_path, const String &p_original_path, Error *r_error, bool p_use_sub_threads, float *r_progress, CacheMode p_cache_mode) {
 	Ref<Resource> out;
-	Error err = ERR_UNAVAILABLE;
+	Error error = ERR_UNAVAILABLE;
 	String el = p_path.get_extension().to_lower();
 	if (el == "crt") {
 		Ref<X509Certificate> cert = X509Certificate::create();
-		if (cert.is_valid() && (err = cert->load(p_path)) == OK) {
+		if (cert.is_valid() && (error = cert->load(p_path)) == OK) {
 			out = cert;
 		}
 	} else if (el == "key" || el == "pub") {
 		Ref<CryptoKey> key = CryptoKey::create();
-		if (key.is_valid() && (err = key->load(p_path, el == "pub")) == OK) {
+		if (key.is_valid() && (error = key->load(p_path, el == "pub")) == OK) {
 			out = key;
 		}
 	} else {
-		err = ERR_FILE_UNRECOGNIZED;
+		error = ERR_FILE_UNRECOGNIZED;
 	}
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
 	return out;
 }

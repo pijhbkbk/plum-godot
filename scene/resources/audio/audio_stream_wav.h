@@ -195,7 +195,7 @@ public:
 		r_dst_data.resize(datalen / 2 + 4);
 		uint8_t *w = r_dst_data.ptrw();
 
-		int i, step_idx = 0, prev = 0;
+		int i, step_idx = 0, previous = 0;
 		uint8_t *out = w;
 		const float *in = p_data.ptr();
 
@@ -218,7 +218,7 @@ public:
 				xm_sample = CLAMP(in[i] * 32767.0, -32768, 32767);
 			}
 
-			diff = (int)xm_sample - prev;
+			diff = (int)xm_sample - previous;
 
 			nibble = 0;
 			step = _ima_adpcm_step_table[step_idx];
@@ -240,12 +240,12 @@ public:
 			}
 
 			if (nibble & 8) {
-				prev -= vpdiff;
+				previous -= vpdiff;
 			} else {
-				prev += vpdiff;
+				previous += vpdiff;
 			}
 
-			prev = CLAMP(prev, -32768, 32767);
+			previous = CLAMP(previous, -32768, 32767);
 
 			step_idx += _ima_adpcm_index_table[nibble];
 			step_idx = CLAMP(step_idx, 0, 88);

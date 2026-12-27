@@ -270,7 +270,7 @@ class GDScriptTokenizerText : public GDScriptTokenizer {
 	bool has_error() const { return !error_stack.is_empty(); }
 	Token pop_error();
 	char32_t _advance();
-	String _get_indent_char_name(char32_t ch);
+	String _get_indent_char_name(char32_t p_ch);
 	void _skip_whitespace();
 	void check_indent();
 

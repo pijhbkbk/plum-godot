@@ -28,7 +28,7 @@ namespace GodotTools.Ides.MonoDevelop
 
             if (OS.IsMacOS)
             {
-                string bundleId = BundleIds[_editorId];
+                string bundleId = _bundleIds[_editorId];
 
                 if (Internal.IsMacOSAppBundleInstalled(bundleId))
                 {
@@ -45,12 +45,12 @@ namespace GodotTools.Ides.MonoDevelop
                 }
                 else
                 {
-                    command = OS.PathWhich(ExecutableNames[_editorId]);
+                    command = OS.PathWhich(_executableNames[_editorId]);
                 }
             }
             else
             {
-                command = OS.PathWhich(ExecutableNames[_editorId]);
+                command = OS.PathWhich(_executableNames[_editorId]);
             }
 
             args.Add("--ipc-tcp");
@@ -98,20 +98,20 @@ namespace GodotTools.Ides.MonoDevelop
             _process?.Dispose();
         }
 
-        private static readonly IReadOnlyDictionary<EditorId, string> ExecutableNames;
-        private static readonly IReadOnlyDictionary<EditorId, string> BundleIds;
+        private static readonly IReadOnlyDictionary<EditorId, string> _executableNames;
+        private static readonly IReadOnlyDictionary<EditorId, string> _bundleIds;
 
         static Instance()
         {
             if (OS.IsMacOS)
             {
-                ExecutableNames = new Dictionary<EditorId, string>
+                _executableNames = new Dictionary<EditorId, string>
                 {
                     // Rely on PATH
                     {EditorId.MonoDevelop, "monodevelop"},
                     {EditorId.VisualStudioForMac, "VisualStudio"}
                 };
-                BundleIds = new Dictionary<EditorId, string>
+                _bundleIds = new Dictionary<EditorId, string>
                 {
                     // TODO EditorId.MonoDevelop
                     {EditorId.VisualStudioForMac, "com.microsoft.visual-studio"}
@@ -119,7 +119,7 @@ namespace GodotTools.Ides.MonoDevelop
             }
             else if (OS.IsWindows)
             {
-                ExecutableNames = new Dictionary<EditorId, string>
+                _executableNames = new Dictionary<EditorId, string>
                 {
                     // XamarinStudio is no longer a thing, and the latest version is quite old
                     // MonoDevelop is available from source only on Windows. The recommendation
@@ -130,14 +130,14 @@ namespace GodotTools.Ides.MonoDevelop
             }
             else if (OS.IsUnixLike)
             {
-                ExecutableNames = new Dictionary<EditorId, string>
+                _executableNames = new Dictionary<EditorId, string>
                 {
                     // Rely on PATH
                     {EditorId.MonoDevelop, "monodevelop"}
                 };
             }
-            ExecutableNames ??= new Dictionary<EditorId, string>();
-            BundleIds ??= new Dictionary<EditorId, string>();
+            _executableNames ??= new Dictionary<EditorId, string>();
+            _bundleIds ??= new Dictionary<EditorId, string>();
         }
     }
 }

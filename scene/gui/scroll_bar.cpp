@@ -109,7 +109,7 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 		}
 
 		if (b->is_pressed()) {
-			double ofs = orientation == VERTICAL ? b->get_position().y : b->get_position().x;
+			double offset = orientation == VERTICAL ? b->get_position().y : b->get_position().x;
 			Ref<Texture2D> decr = theme_cache.decrement_icon;
 			Ref<Texture2D> incr = theme_cache.increment_icon;
 
@@ -122,7 +122,7 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 			double grabber_size = get_grabber_size();
 			double total = orientation == VERTICAL ? get_size().height : get_size().width;
 
-			if (ofs < decr_len) {
+			if (offset < decr_len) {
 				decr_active = true;
 				play_theme_sound(Math::is_equal_approx(get_value(), get_min()) ? theme_cache.value_change_rejected_sound : theme_cache.value_changed_sound);
 				scroll(-(custom_step >= 0 ? custom_step : get_step()));
@@ -130,7 +130,7 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 				return;
 			}
 
-			if (ofs > total - incr_len) {
+			if (offset > total - incr_len) {
 				incr_active = true;
 				play_theme_sound(Math::is_equal_approx(get_value(), get_max()) ? theme_cache.value_change_rejected_sound : theme_cache.value_changed_sound);
 				scroll(custom_step >= 0 ? custom_step : get_step());
@@ -138,9 +138,9 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 				return;
 			}
 
-			ofs -= decr_len + theme_cache.scroll_style->get_margin(orientation == VERTICAL ? SIDE_TOP : SIDE_LEFT);
+			offset -= decr_len + theme_cache.scroll_style->get_margin(orientation == VERTICAL ? SIDE_TOP : SIDE_LEFT);
 
-			if (ofs < grabber_ofs) {
+			if (offset < grabber_ofs) {
 				if (scrolling) {
 					target_scroll = CLAMP(target_scroll - get_page(), get_min(), get_max() - get_page());
 				} else {
@@ -159,14 +159,14 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 				return;
 			}
 
-			ofs -= grabber_ofs;
+			offset -= grabber_ofs;
 
-			if (ofs < grabber_size) {
+			if (offset < grabber_size) {
 				if (!drag.active) {
 					play_theme_sound(theme_cache.drag_started_sound);
 				}
 				drag.active = true;
-				drag.pos_at_click = grabber_ofs + ofs;
+				drag.pos_at_click = grabber_ofs + offset;
 				drag.value_at_click = get_as_ratio();
 				queue_redraw();
 			} else {
@@ -203,14 +203,14 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 		accept_event();
 
 		if (drag.active) {
-			double ofs = orientation == VERTICAL ? m->get_position().y : m->get_position().x;
+			double offset = orientation == VERTICAL ? m->get_position().y : m->get_position().x;
 			Ref<Texture2D> decr = theme_cache.decrement_icon;
 			Size2 decr_size = _fit_icon_size(decr->get_size()).round();
 
 			double decr_len = orientation == VERTICAL ? decr_size.height : decr_size.width;
-			ofs -= decr_len + theme_cache.scroll_style->get_margin(orientation == VERTICAL ? SIDE_TOP : SIDE_LEFT);
+			offset -= decr_len + theme_cache.scroll_style->get_margin(orientation == VERTICAL ? SIDE_TOP : SIDE_LEFT);
 
-			double diff = (ofs - drag.pos_at_click) / get_area_size();
+			double diff = (offset - drag.pos_at_click) / get_area_size();
 
 			double prev_scroll = get_value();
 
@@ -220,7 +220,7 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 				emit_signal(SNAME("scrolling"));
 			}
 		} else {
-			double ofs = orientation == VERTICAL ? m->get_position().y : m->get_position().x;
+			double offset = orientation == VERTICAL ? m->get_position().y : m->get_position().x;
 			Ref<Texture2D> decr = theme_cache.decrement_icon;
 			Ref<Texture2D> incr = theme_cache.increment_icon;
 
@@ -233,10 +233,10 @@ void ScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 
 			HighlightStatus new_hilite;
 
-			if (ofs < decr_len) {
+			if (offset < decr_len) {
 				new_hilite = HIGHLIGHT_DECR;
 
-			} else if (ofs > total - incr_len) {
+			} else if (offset > total - incr_len) {
 				new_hilite = HIGHLIGHT_INCR;
 
 			} else {
@@ -333,14 +333,14 @@ void ScrollBar::_notification(int p_what) {
 				grabber = theme_cache.grabber_style;
 			}
 
-			Point2 ofs;
+			Point2 offset;
 
 			decr->draw_rect(ci, Rect2(Point2(), decr_size));
 
 			if (orientation == HORIZONTAL) {
-				ofs.x += decr_size.width;
+				offset.x += decr_size.width;
 			} else {
-				ofs.y += decr_size.height;
+				offset.y += decr_size.height;
 			}
 
 			Size2 area = get_size();
@@ -352,18 +352,18 @@ void ScrollBar::_notification(int p_what) {
 			}
 
 			if (has_focus(true)) {
-				theme_cache.scroll_focus_style->draw(ci, Rect2(ofs, area));
+				theme_cache.scroll_focus_style->draw(ci, Rect2(offset, area));
 			} else {
-				theme_cache.scroll_style->draw(ci, Rect2(ofs, area));
+				theme_cache.scroll_style->draw(ci, Rect2(offset, area));
 			}
 
 			if (orientation == HORIZONTAL) {
-				ofs.width += area.width;
+				offset.width += area.width;
 			} else {
-				ofs.height += area.height;
+				offset.height += area.height;
 			}
 
-			incr->draw_rect(ci, Rect2(ofs, incr_size));
+			incr->draw_rect(ci, Rect2(offset, incr_size));
 			Rect2 grabber_rect;
 
 			if (orientation == HORIZONTAL) {

@@ -41,7 +41,7 @@ private:
 
 protected:
 	static void _bind_methods();
-	Error _rpc_bind(int p_peer, Object *p_obj, const StringName &p_method, Array args = Array());
+	Error _rpc_bind(int p_peer, Object *p_obj, const StringName &p_method, Array p_arguments = Array());
 
 public:
 	enum RPCMode {

@@ -217,19 +217,19 @@ public:
 		return links;
 	}
 
-	bool has_agent(NavAgent3D *agent) const;
-	void add_agent(NavAgent3D *agent);
-	void remove_agent(NavAgent3D *agent);
+	bool has_agent(NavAgent3D *p_agent) const;
+	void add_agent(NavAgent3D *p_agent);
+	void remove_agent(NavAgent3D *p_agent);
 	const LocalVector<NavAgent3D *> &get_agents() const {
 		return agents;
 	}
 
-	void set_agent_as_controlled(NavAgent3D *agent);
-	void remove_agent_as_controlled(NavAgent3D *agent);
+	void set_agent_as_controlled(NavAgent3D *p_agent);
+	void remove_agent_as_controlled(NavAgent3D *p_agent);
 
-	bool has_obstacle(NavObstacle3D *obstacle) const;
-	void add_obstacle(NavObstacle3D *obstacle);
-	void remove_obstacle(NavObstacle3D *obstacle);
+	bool has_obstacle(NavObstacle3D *p_obstacle) const;
+	void add_obstacle(NavObstacle3D *p_obstacle);
+	void remove_obstacle(NavObstacle3D *p_obstacle);
 	const LocalVector<NavObstacle3D *> &get_obstacles() const {
 		return obstacles;
 	}
@@ -276,10 +276,10 @@ private:
 	void _sync_dirty_avoidance_update_requests();
 	void _sync_async_tasks();
 
-	void compute_single_step(uint32_t index, NavAgent3D **agent);
+	void compute_single_step(uint32_t p_index, NavAgent3D **p_agent);
 
-	void compute_single_avoidance_step_2d(uint32_t index, NavAgent3D **agent);
-	void compute_single_avoidance_step_3d(uint32_t index, NavAgent3D **agent);
+	void compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **p_agent);
+	void compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **p_agent);
 
 	void _sync_avoidance();
 	void _update_rvo_simulation();

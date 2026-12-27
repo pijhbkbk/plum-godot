@@ -835,8 +835,8 @@ void AnimationNodeBlendTreeEditor::_filter_clear_selection_recursive(EditorUndoR
 	}
 }
 
-bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &anode) {
-	if (updating || _filter_edit != anode) {
+bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &p_anode) {
+	if (updating || _filter_edit != p_anode) {
 		return false;
 	}
 
@@ -884,7 +884,7 @@ bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &ano
 		}
 	}
 
-	filter_enabled->set_pressed(anode->is_filter_enabled());
+	filter_enabled->set_pressed(p_anode->is_filter_enabled());
 	filters->clear();
 	TreeItem *root = filters->create_item();
 
@@ -932,11 +932,11 @@ bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &ano
 			if (skeleton && skeleton->find_bone(concat) != -1) {
 				//path in skeleton
 				const String &bone = concat;
-				int idx = skeleton->find_bone(bone);
+				int index = skeleton->find_bone(bone);
 				List<String> bone_path;
-				while (idx != -1) {
-					bone_path.push_front(skeleton->get_bone_name(idx));
-					idx = skeleton->get_bone_parent(idx);
+				while (index != -1) {
+					bone_path.push_front(skeleton->get_bone_name(index));
+					index = skeleton->get_bone_parent(index);
 				}
 
 				accum += ":";
@@ -962,7 +962,7 @@ bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &ano
 				ti->set_selectable(0, true);
 				ti->set_cell_mode(0, TreeItem::CELL_MODE_CHECK);
 				ti->set_text(0, concat);
-				ti->set_checked(0, anode->is_path_filtered(path));
+				ti->set_checked(0, p_anode->is_path_filtered(path));
 				ti->set_icon(0, get_editor_theme_icon(SNAME("Bone")));
 				ti->set_metadata(0, path);
 
@@ -973,7 +973,7 @@ bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &ano
 				ti->set_text(0, concat);
 				ti->set_editable(0, !read_only);
 				ti->set_selectable(0, true);
-				ti->set_checked(0, anode->is_path_filtered(path));
+				ti->set_checked(0, p_anode->is_path_filtered(path));
 				ti->set_metadata(0, path);
 			}
 		} else {
@@ -995,7 +995,7 @@ bool AnimationNodeBlendTreeEditor::_update_filters(const Ref<AnimationNode> &ano
 				ti->set_text(0, types_text);
 				ti->set_editable(0, !read_only);
 				ti->set_selectable(0, true);
-				ti->set_checked(0, anode->is_path_filtered(path));
+				ti->set_checked(0, p_anode->is_path_filtered(path));
 				ti->set_metadata(0, path);
 			}
 		}

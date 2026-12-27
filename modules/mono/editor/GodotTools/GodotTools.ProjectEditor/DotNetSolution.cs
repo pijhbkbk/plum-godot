@@ -11,7 +11,7 @@ namespace GodotTools.ProjectEditor
 {
     public class DotNetSolution
     {
-        private const string _solutionTemplate =
+        private const string SolutionTemplate =
 @"Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
 {0}
@@ -25,14 +25,14 @@ Global
 EndGlobal
 ";
 
-        private const string _projectDeclaration =
+        private const string ProjectDeclaration =
 @"Project(""{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}"") = ""{0}"", ""{1}"", ""{{{2}}}""
 EndProject";
 
-        private const string _solutionPlatformsConfig =
+        private const string SolutionPlatformsConfig =
 @"	{0}|Any CPU = {0}|Any CPU";
 
-        private const string _projectPlatformsConfig =
+        private const string ProjectPlatformsConfig =
 @"		{{{0}}}.{1}|Any CPU.ActiveCfg = {1}|Any CPU
 		{{{0}}}.{1}|Any CPU.Build.0 = {1}|Any CPU";
 
@@ -94,7 +94,7 @@ EndProject";
                 if (!isFirstProject)
                     projectsDecl += "\n";
 
-                projectsDecl += string.Format(CultureInfo.InvariantCulture, _projectDeclaration,
+                projectsDecl += string.Format(CultureInfo.InvariantCulture, ProjectDeclaration,
                     name, projectInfo.PathRelativeToSolution.Replace("/", "\\", StringComparison.Ordinal), projectInfo.Guid);
 
                 for (int i = 0; i < projectInfo.Configs.Count; i++)
@@ -107,15 +107,15 @@ EndProject";
                         projPlatformsCfg += "\n";
                     }
 
-                    slnPlatformsCfg += string.Format(CultureInfo.InvariantCulture, _solutionPlatformsConfig, config);
-                    projPlatformsCfg += string.Format(CultureInfo.InvariantCulture, _projectPlatformsConfig, projectInfo.Guid, config);
+                    slnPlatformsCfg += string.Format(CultureInfo.InvariantCulture, SolutionPlatformsConfig, config);
+                    projPlatformsCfg += string.Format(CultureInfo.InvariantCulture, ProjectPlatformsConfig, projectInfo.Guid, config);
                 }
 
                 isFirstProject = false;
             }
 
             string solutionPath = Path.Combine(DirectoryPath, Name + ".sln");
-            string content = string.Format(CultureInfo.InvariantCulture, _solutionTemplate, projectsDecl, slnPlatformsCfg, projPlatformsCfg);
+            string content = string.Format(CultureInfo.InvariantCulture, SolutionTemplate, projectsDecl, slnPlatformsCfg, projPlatformsCfg);
 
             File.WriteAllText(solutionPath, content, Encoding.UTF8); // UTF-8 with BOM
         }

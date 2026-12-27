@@ -1230,8 +1230,8 @@ Ref<ConvexPolygonShape3D> ImporterMesh::create_convex_shape(bool p_clean, bool p
 
 	if (p_clean) {
 		Geometry3D::MeshData md;
-		Error err = ConvexHullComputer::convex_hull(vertices, md);
-		if (err == OK) {
+		Error error = ConvexHullComputer::convex_hull(vertices, md);
+		if (error == OK) {
 			shape->set_points(Vector<Vector3>(md.vertices));
 			return shape;
 		} else {
@@ -1280,14 +1280,14 @@ Ref<NavigationMesh> ImporterMesh::create_navigation_mesh() {
 		face_indices.resize(3);
 		for (int j = 0; j < 3; j++) {
 			Vector3 v = faces[i].vertex[j];
-			int idx;
+			int index;
 			if (unique_vertices.has(v)) {
-				idx = unique_vertices[v];
+				index = unique_vertices[v];
 			} else {
-				idx = unique_vertices.size();
-				unique_vertices[v] = idx;
+				index = unique_vertices.size();
+				unique_vertices[v] = index;
 			}
-			face_indices.write[j] = idx;
+			face_indices.write[j] = index;
 		}
 		face_polygons.write[i] = face_indices;
 	}

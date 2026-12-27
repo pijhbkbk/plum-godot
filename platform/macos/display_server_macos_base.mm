@@ -101,36 +101,36 @@ bool DisplayServerMacOSBase::mouse_is_mode_override_enabled() const {
 void DisplayServerMacOSBase::clipboard_set(const String &p_text) {
 	_THREAD_SAFE_METHOD_
 
-	NSString *copiedString = [NSString stringWithUTF8String:p_text.utf8().get_data()];
-	NSArray *copiedStringArray = [NSArray arrayWithObject:copiedString];
+	NSString *copied_string = [NSString stringWithUTF8String:p_text.utf8().get_data()];
+	NSArray *copied_string_array = [NSArray arrayWithObject:copied_string];
 
 	NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
 	[pasteboard clearContents];
-	[pasteboard writeObjects:copiedStringArray];
+	[pasteboard writeObjects:copied_string_array];
 }
 
 String DisplayServerMacOSBase::clipboard_get() const {
 	_THREAD_SAFE_METHOD_
 
 	NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
-	NSArray *classArray = [NSArray arrayWithObject:[NSString class]];
+	NSArray *class_array = [NSArray arrayWithObject:[NSString class]];
 	NSDictionary *options = [NSDictionary dictionary];
 
-	BOOL ok = [pasteboard canReadObjectForClasses:classArray options:options];
+	BOOL ok = [pasteboard canReadObjectForClasses:class_array options:options];
 
 	if (!ok) {
 		return "";
 	}
 
-	NSArray *objectsToPaste = [pasteboard readObjectsForClasses:classArray options:options];
-	if (!objectsToPaste || [objectsToPaste count] < 1) {
+	NSArray *objects_to_paste = [pasteboard readObjectsForClasses:class_array options:options];
+	if (!objects_to_paste || [objects_to_paste count] < 1) {
 		return "";
 	}
-	NSString *string = [objectsToPaste objectAtIndex:0];
+	NSString *string = [objects_to_paste objectAtIndex:0];
 
-	String ret;
-	ret.append_utf8([string UTF8String]);
-	return ret;
+	String clipboard_text;
+	clipboard_text.append_utf8([string UTF8String]);
+	return clipboard_text;
 }
 
 Ref<Image> DisplayServerMacOSBase::clipboard_get_image() const {
@@ -145,17 +145,17 @@ Ref<Image> DisplayServerMacOSBase::clipboard_get_image() const {
 		return image;
 	}
 	NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:data];
-	NSData *pngData = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+	NSData *png_data = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
 	image.instantiate();
-	PNGDriverCommon::png_to_image((const uint8_t *)pngData.bytes, pngData.length, false, image);
+	PNGDriverCommon::png_to_image((const uint8_t *)png_data.bytes, png_data.length, false, image);
 	return image;
 }
 
 bool DisplayServerMacOSBase::clipboard_has() const {
 	NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
-	NSArray *classArray = [NSArray arrayWithObject:[NSString class]];
+	NSArray *class_array = [NSArray arrayWithObject:[NSString class]];
 	NSDictionary *options = [NSDictionary dictionary];
-	return [pasteboard canReadObjectForClasses:classArray options:options];
+	return [pasteboard canReadObjectForClasses:class_array options:options];
 }
 
 bool DisplayServerMacOSBase::clipboard_has_image() const {
@@ -281,7 +281,7 @@ void DisplayServerMacOSBase::_update_keyboard_layouts() const {
 	keyboard_layout_dirty = false;
 }
 
-void DisplayServerMacOSBase::_keyboard_layout_changed(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef user_info) {
+void DisplayServerMacOSBase::_keyboard_layout_changed(CFNotificationCenterRef p_center, void *p_observer, CFStringRef p_name, const void *p_object, CFDictionaryRef p_user_info) {
 	DisplayServerMacOSBase *ds = (DisplayServerMacOSBase *)DisplayServer::get_singleton();
 	if (ds) {
 		ds->keyboard_layout_dirty = true;
@@ -495,13 +495,13 @@ float DisplayServerMacOSBase::screen_get_refresh_rate(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, SCREEN_REFRESH_RATE_FALLBACK);
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
-		NSScreen *screen = [screenArray objectAtIndex:p_screen];
-		const CGDisplayModeRef displayMode = CGDisplayCopyDisplayMode(_get_display_id_for_screen(screen));
-		const double displayRefreshRate = CGDisplayModeGetRefreshRate(displayMode);
-		CGDisplayModeRelease(displayMode);
-		return (float)displayRefreshRate;
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
+		NSScreen *screen = [available_screens objectAtIndex:p_screen];
+		const CGDisplayModeRef display_mode = CGDisplayCopyDisplayMode(_get_display_id_for_screen(screen));
+		const double display_refresh_rate_hz = CGDisplayModeGetRefreshRate(display_mode);
+		CGDisplayModeRelease(display_mode);
+		return (float)display_refresh_rate_hz;
 	}
 	ERR_PRINT("An error occurred while trying to get the screen refresh rate.");
 	return SCREEN_REFRESH_RATE_FALLBACK;
@@ -509,9 +509,9 @@ float DisplayServerMacOSBase::screen_get_refresh_rate(int p_screen) const {
 
 void DisplayServerMacOSBase::emit_system_theme_changed() {
 	if (system_theme_changed.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
-		system_theme_changed.callp(nullptr, 0, ret, ce);
+		system_theme_changed.callp(nullptr, 0, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute system theme changed callback: %s.", Variant::get_callable_error_text(system_theme_changed, nullptr, 0, ce)));
 		}

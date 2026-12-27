@@ -784,8 +784,8 @@ void SceneImportSettingsDialog::open_settings(const String &p_path, const String
 
 		Ref<ConfigFile> config;
 		config.instantiate();
-		Error err = config->load(p_path + ".import");
-		if (err == OK) {
+		Error error = config->load(p_path + ".import");
+		if (error == OK) {
 			Vector<String> keys = config->get_section_keys("params");
 			for (const String &E : keys) {
 				Variant value = config->get_value("params", E);
@@ -1645,8 +1645,8 @@ void SceneImportSettingsDialog::_save_dir_confirm() {
 				ERR_CONTINUE(!material_map.has(id));
 				MaterialData &md = material_map[id];
 
-				Error err = ResourceSaver::save(md.material, path);
-				if (err != OK) {
+				Error error = ResourceSaver::save(md.material, path);
+				if (error != OK) {
 					EditorNode::get_singleton()->add_io_error(TTR("Can't make material external to file, write error:") + "\n\t" + path);
 					continue;
 				}

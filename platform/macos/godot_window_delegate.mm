@@ -50,11 +50,11 @@
 	return self;
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid {
-	window_id = wid;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id {
+	window_id = p_window_id;
 }
 
-- (BOOL)windowShouldClose:(id)sender {
+- (BOOL)windowShouldClose:(id)p_sender {
 	if (!ds->has_window(window_id)) {
 		return YES;
 	}
@@ -63,7 +63,7 @@
 	return NO;
 }
 
-- (void)windowWillClose:(NSNotification *)notification {
+- (void)windowWillClose:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -83,7 +83,7 @@
 	ds->window_destroy(window_id);
 }
 
-- (void)windowWillEnterFullScreen:(NSNotification *)notification {
+- (void)windowWillEnterFullScreen:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -100,7 +100,7 @@
 	}
 }
 
-- (void)windowDidFailToEnterFullScreen:(NSWindow *)window {
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)p_window {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -109,7 +109,7 @@
 	wd.fs_transition = false;
 }
 
-- (void)windowDidEnterFullScreen:(NSNotification *)notification {
+- (void)windowDidEnterFullScreen:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -130,10 +130,10 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_TITLEBAR_CHANGE);
 
 	// Force window resize event and redraw.
-	[self windowDidResize:notification];
+	[self windowDidResize:p_notification];
 }
 
-- (void)windowWillExitFullScreen:(NSNotification *)notification {
+- (void)windowWillExitFullScreen:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -149,7 +149,7 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_TITLEBAR_CHANGE);
 }
 
-- (void)windowDidFailToExitFullScreen:(NSWindow *)window {
+- (void)windowDidFailToExitFullScreen:(NSWindow *)p_window {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -164,7 +164,7 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_TITLEBAR_CHANGE);
 }
 
-- (void)windowDidExitFullScreen:(NSNotification *)notification {
+- (void)windowDidExitFullScreen:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -207,10 +207,10 @@
 	}
 
 	// Force window resize event and redraw.
-	[self windowDidResize:notification];
+	[self windowDidResize:p_notification];
 }
 
-- (BOOL)windowShouldZoom:(NSWindow *)window toFrame:(NSRect)newFrame {
+- (BOOL)windowShouldZoom:(NSWindow *)p_window toFrame:(NSRect)p_new_frame {
 	if (ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 		if (!wd.borderless && !(NSEqualRects([wd.window_object frame], [[wd.window_object screen] visibleFrame]))) {
@@ -220,7 +220,7 @@
 	return YES;
 }
 
-- (void)windowDidChangeBackingProperties:(NSNotification *)notification {
+- (void)windowDidChangeBackingProperties:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -228,7 +228,7 @@
 	DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 
 	CGFloat new_scale_factor = [wd.window_object backingScaleFactor];
-	CGFloat old_scale_factor = [[[notification userInfo] objectForKey:@"NSBackingPropertyOldScaleFactorKey"] doubleValue];
+	CGFloat old_scale_factor = [[[p_notification userInfo] objectForKey:@"NSBackingPropertyOldScaleFactorKey"] doubleValue];
 
 	if (new_scale_factor != old_scale_factor) {
 		// Set new display scale and window size.
@@ -246,11 +246,11 @@
 		}
 
 		//Force window resize event
-		[self windowDidResize:notification];
+		[self windowDidResize:p_notification];
 	}
 }
 
-- (void)windowWillStartLiveResize:(NSNotification *)notification {
+- (void)windowWillStartLiveResize:(NSNotification *)p_notification {
 	if (ds->has_window(window_id)) {
 		DisplayServerMacOS::WindowData &wd = ds->get_window(window_id);
 		wd.last_frame_rect = [wd.window_object frame];
@@ -258,11 +258,11 @@
 	}
 }
 
-- (void)windowDidEndLiveResize:(NSNotification *)notification {
+- (void)windowDidEndLiveResize:(NSNotification *)p_notification {
 	ds->set_is_resizing(false);
 }
 
-- (void)windowDidResize:(NSNotification *)notification {
+- (void)windowDidResize:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -285,7 +285,7 @@
 	}
 }
 
-- (void)windowDidChangeScreen:(NSNotification *)notification {
+- (void)windowDidChangeScreen:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -293,7 +293,7 @@
 	ds->reparent_check(window_id);
 }
 
-- (void)windowDidMove:(NSNotification *)notification {
+- (void)windowDidMove:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -306,7 +306,7 @@
 	}
 }
 
-- (void)windowDidBecomeKey:(NSNotification *)notification {
+- (void)windowDidBecomeKey:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -331,7 +331,7 @@
 		ds->set_confinement_window(window_id);
 	}
 
-	[self windowDidResize:notification]; // Emit resize event, to ensure content is resized if the window was resized while it was hidden.
+	[self windowDidResize:p_notification]; // Emit resize event, to ensure content is resized if the window was resized while it was hidden.
 
 	wd.focused = true;
 	ds->set_last_focused_window(window_id);
@@ -340,7 +340,7 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_IN);
 }
 
-- (void)windowDidResignKey:(NSNotification *)notification {
+- (void)windowDidResignKey:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -364,7 +364,7 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
 }
 
-- (void)windowDidMiniaturize:(NSNotification *)notification {
+- (void)windowDidMiniaturize:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -378,7 +378,7 @@
 	ds->send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
 }
 
-- (void)windowDidDeminiaturize:(NSNotification *)notification {
+- (void)windowDidDeminiaturize:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}
@@ -394,7 +394,7 @@
 	}
 }
 
-- (void)windowDidChangeOcclusionState:(NSNotification *)notification {
+- (void)windowDidChangeOcclusionState:(NSNotification *)p_notification {
 	if (!ds->has_window(window_id)) {
 		return;
 	}

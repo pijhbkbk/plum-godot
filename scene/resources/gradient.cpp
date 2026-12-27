@@ -191,10 +191,10 @@ void Gradient::reverse() {
 	emit_changed();
 }
 
-void Gradient::set_offset(int pos, const float offset) {
+void Gradient::set_offset(int pos, const float p_offset) {
 	ERR_FAIL_UNSIGNED_INDEX((uint32_t)pos, points.size());
 	_update_sorting();
-	points[pos].offset = offset;
+	points[pos].offset = p_offset;
 	is_sorted = false;
 	emit_changed();
 }
@@ -205,10 +205,10 @@ float Gradient::get_offset(int pos) {
 	return points[pos].offset;
 }
 
-void Gradient::set_color(int pos, const Color &color) {
+void Gradient::set_color(int pos, const Color &p_color) {
 	ERR_FAIL_UNSIGNED_INDEX((uint32_t)pos, points.size());
 	_update_sorting();
-	points[pos].color = color;
+	points[pos].color = p_color;
 	emit_changed();
 }
 

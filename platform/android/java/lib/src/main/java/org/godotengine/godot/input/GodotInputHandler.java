@@ -84,13 +84,13 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 		"uinput-atrus",
 	};
 
-	private final SparseIntArray mJoystickIds = new SparseIntArray(4);
-	private final SparseArray<Joystick> mJoysticksDevices = new SparseArray<>(4);
-	private final HashSet<Integer> mHardwareKeyboardIds = new HashSet<>();
+	private final SparseIntArray joystickIdsByDeviceId = new SparseIntArray(4);
+	private final SparseArray<Joystick> joysticksByDeviceId = new SparseArray<>(4);
+	private final HashSet<Integer> hardwareKeyboardDeviceIds = new HashSet<>();
 
 	private final Godot godot;
-	private final InputManager mInputManager;
-	private final DisplayManager mDisplayManager;
+	private final InputManager inputManager;
+	private final DisplayManager displayManager;
 	private final WindowManager windowManager;
 	final GestureDetector gestureDetector;
 	final ScaleGestureDetector scaleGestureDetector;
@@ -107,7 +107,7 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 	private boolean overrideVolumeButtons = false;
 	private boolean hasHardwareKeyboardConfig = false;
 
-	private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+	private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
 		@Override
 		public void onDisplayAdded(int displayId) {}
 
@@ -122,10 +122,10 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 
 	public GodotInputHandler(Context context, Godot godot) {
 		this.godot = godot;
-		mInputManager = (InputManager)context.getSystemService(Context.INPUT_SERVICE);
-		mInputManager.registerInputDeviceListener(this, null);
+		inputManager = (InputManager)context.getSystemService(Context.INPUT_SERVICE);
+		inputManager.registerInputDeviceListener(this, null);
 
-		mDisplayManager = (DisplayManager)context.getSystemService(Context.DISPLAY_SERVICE);
+		displayManager = (DisplayManager)context.getSystemService(Context.DISPLAY_SERVICE);
 		windowManager = (WindowManager)context.getSystemService(Context.WINDOW_SERVICE);
 
 		this.godotGestureHandler = new GodotGestureHandler(this);
@@ -216,7 +216,7 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 		if (hasHardwareKeyboardConfig) {
 			return true;
 		}
-		return !mHardwareKeyboardIds.isEmpty();
+		return !hardwareKeyboardDeviceIds.isEmpty();
 	}
 
 	private boolean isKeyEventGameDevice(int source) {
@@ -241,17 +241,17 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 		if (isKeyEventGameDevice(source)) {
 			// Check if the device exists
 			final int deviceId = event.getDeviceId();
-			if (mJoystickIds.indexOfKey(deviceId) >= 0) {
+			if (joystickIdsByDeviceId.indexOfKey(deviceId) >= 0) {
 				final int button = getGodotButton(keyCode);
-				final int godotJoyId = mJoystickIds.get(deviceId);
+				final int godotJoyId = joystickIdsByDeviceId.get(deviceId);
 				handleJoystickButtonEvent(godotJoyId, button, false);
 			}
 		} else {
 			// getKeyCode(): The physical key that was pressed.
-			final int physical_keycode = event.getKeyCode();
+			final int physicalKeyCode = event.getKeyCode();
 			final int unicode = event.getUnicodeChar();
-			final int key_label = event.getDisplayLabel();
-			handleKeyEvent(physical_keycode, unicode, key_label, false, event.getRepeatCount() > 0);
+			final int keyLabel = event.getDisplayLabel();
+			handleKeyEvent(physicalKeyCode, unicode, keyLabel, false, event.getRepeatCount() > 0);
 		};
 
 		if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
@@ -270,16 +270,16 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 			if (event.getRepeatCount() > 0) // ignore key echo
 				return true;
 
-			if (mJoystickIds.indexOfKey(deviceId) >= 0) {
+			if (joystickIdsByDeviceId.indexOfKey(deviceId) >= 0) {
 				final int button = getGodotButton(keyCode);
-				final int godotJoyId = mJoystickIds.get(deviceId);
+				final int godotJoyId = joystickIdsByDeviceId.get(deviceId);
 				handleJoystickButtonEvent(godotJoyId, button, true);
 			}
 		} else {
-			final int physical_keycode = event.getKeyCode();
+			final int physicalKeyCode = event.getKeyCode();
 			final int unicode = event.getUnicodeChar();
-			final int key_label = event.getDisplayLabel();
-			handleKeyEvent(physical_keycode, unicode, key_label, true, event.getRepeatCount() > 0);
+			final int keyLabel = event.getDisplayLabel();
+			handleKeyEvent(physicalKeyCode, unicode, keyLabel, true, event.getRepeatCount() > 0);
 		}
 
 		if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
@@ -321,9 +321,9 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 		if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) && event.getActionMasked() == MotionEvent.ACTION_MOVE) {
 			// Check if the device exists
 			final int deviceId = event.getDeviceId();
-			if (mJoystickIds.indexOfKey(deviceId) >= 0) {
-				final int godotJoyId = mJoystickIds.get(deviceId);
-				Joystick joystick = mJoysticksDevices.get(deviceId);
+			if (joystickIdsByDeviceId.indexOfKey(deviceId) >= 0) {
+				final int godotJoyId = joystickIdsByDeviceId.get(deviceId);
+				Joystick joystick = joysticksByDeviceId.get(deviceId);
 				if (joystick == null) {
 					return true;
 				}
@@ -371,9 +371,9 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 
 	public void initInputDevices() {
 		/* initially add input devices*/
-		int[] deviceIds = mInputManager.getInputDeviceIds();
+		int[] deviceIds = inputManager.getInputDeviceIds();
 		for (int deviceId : deviceIds) {
-			InputDevice device = mInputManager.getInputDevice(deviceId);
+			InputDevice device = inputManager.getInputDevice(deviceId);
 			if (device != null) {
 				if (DEBUG) {
 					Log.v(TAG, String.format("init() deviceId:%d, Name:%s\n", deviceId, device.getName()));
@@ -385,10 +385,10 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 
 	private int assignJoystickIdNumber(int deviceId) {
 		int godotJoyId = 0;
-		while (mJoystickIds.indexOfValue(godotJoyId) >= 0) {
+		while (joystickIdsByDeviceId.indexOfValue(godotJoyId) >= 0) {
 			godotJoyId++;
 		}
-		mJoystickIds.put(deviceId, godotJoyId);
+		joystickIdsByDeviceId.put(deviceId, godotJoyId);
 		return godotJoyId;
 	}
 
@@ -396,11 +396,11 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 	public void onInputDeviceAdded(int deviceId) {
 		// Check if the device has not been already added
 
-		if (mJoystickIds.indexOfKey(deviceId) >= 0) {
+		if (joystickIdsByDeviceId.indexOfKey(deviceId) >= 0) {
 			return;
 		}
 
-		InputDevice device = mInputManager.getInputDevice(deviceId);
+		InputDevice device = inputManager.getInputDevice(deviceId);
 		//device can be null if deviceId is not found
 		if (device == null) {
 			return;
@@ -411,7 +411,7 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 				device.supportsSource(InputDevice.SOURCE_KEYBOARD) &&
 				device.isExternal() &&
 				device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
-			mHardwareKeyboardIds.add(deviceId);
+			hardwareKeyboardDeviceIds.add(deviceId);
 		}
 
 		// Device may not be a joystick or gamepad
@@ -431,7 +431,7 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 		final int id = assignJoystickIdNumber(deviceId);
 
 		final Joystick joystick = new Joystick();
-		joystick.device_id = deviceId;
+		joystick.deviceId = deviceId;
 		joystick.name = device.getName();
 
 		//Helps with creating new joypad mappings.
@@ -461,22 +461,22 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 			//Helps with creating new joypad mappings.
 			Log.i(TAG, " - Mapping Android axis " + joystick.axes.get(idx) + " to Godot axis " + idx);
 		}
-		mJoysticksDevices.put(deviceId, joystick);
+		joysticksByDeviceId.put(deviceId, joystick);
 
 		handleJoystickConnectionChangedEvent(id, true, joystick.name);
 	}
 
 	@Override
 	public void onInputDeviceRemoved(int deviceId) {
-		mHardwareKeyboardIds.remove(deviceId);
+		hardwareKeyboardDeviceIds.remove(deviceId);
 
 		// Check if the device has not been already removed
-		if (mJoystickIds.indexOfKey(deviceId) < 0) {
+		if (joystickIdsByDeviceId.indexOfKey(deviceId) < 0) {
 			return;
 		}
-		final int godotJoyId = mJoystickIds.get(deviceId);
-		mJoystickIds.delete(deviceId);
-		mJoysticksDevices.delete(deviceId);
+		final int godotJoyId = joystickIdsByDeviceId.get(deviceId);
+		joystickIdsByDeviceId.delete(deviceId);
+		joysticksByDeviceId.delete(deviceId);
 		handleJoystickConnectionChangedEvent(godotJoyId, false, "");
 	}
 
@@ -936,16 +936,16 @@ public class GodotInputHandler implements InputManager.InputDeviceListener, Sens
 
 	@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 	public void onActivityResumed() {
-		if (mDisplayManager != null) {
-			mDisplayManager.registerDisplayListener(mDisplayListener, null);
+		if (displayManager != null) {
+			displayManager.registerDisplayListener(displayListener, null);
 		}
 		updateCachedRotation();
 	}
 
 	@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 	public void onActivityPaused() {
-		if (mDisplayManager != null) {
-			mDisplayManager.unregisterDisplayListener(mDisplayListener);
+		if (displayManager != null) {
+			displayManager.unregisterDisplayListener(displayListener);
 		}
 	}
 }

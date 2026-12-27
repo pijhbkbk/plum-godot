@@ -104,31 +104,31 @@ String OpenXRUtil::get_handle_as_hex_string(void *p_handle) {
 	return "0x" + hex;
 }
 
-String OpenXRUtil::string_from_xruuid(const XrUuid &xr_uuid) {
-	String ret;
+String OpenXRUtil::string_from_xruuid(const XrUuid &p_xr_uuid) {
+	String assembled_text;
 	bool non_zero = false;
 
 	for (int i = 0; i < XR_UUID_SIZE; i++) {
-		non_zero |= xr_uuid.data[i] != 0;
+		non_zero |= p_xr_uuid.data[i] != 0;
 
-		char a = (xr_uuid.data[i] & 0xF0) >> 4;
-		char b = xr_uuid.data[i] & 0x0F;
+		char a = (p_xr_uuid.data[i] & 0xF0) >> 4;
+		char b = p_xr_uuid.data[i] & 0x0F;
 
 		if (a < 10) {
-			ret += '0' + a;
+			assembled_text += '0' + a;
 		} else {
-			ret += 'a' + a - 10;
+			assembled_text += 'a' + a - 10;
 		}
 
 		if (b < 10) {
-			ret += '0' + b;
+			assembled_text += '0' + b;
 		} else {
-			ret += 'a' + b - 10;
+			assembled_text += 'a' + b - 10;
 		}
 	}
 
 	if (non_zero) {
-		return ret;
+		return assembled_text;
 	} else {
 		return "";
 	}
@@ -188,68 +188,68 @@ XrUuid OpenXRUtil::xruuid_from_string(const String &p_uuid) {
 //              "Tightening the Precision of Perspective Rendering"
 //              Paul Upchurch, Mathieu Desbrun
 //              Journal of Graphics Tools, Volume 16, Issue 1, 2012
-void OpenXRUtil::XrMatrix4x4f_CreateProjection(XrMatrix4x4f *result, const float tanAngleLeft, const float tanAngleRight,
-		const float tanAngleUp, const float tanAngleDown, const float nearZ, const float farZ) {
-	const float tanAngleWidth = tanAngleRight - tanAngleLeft;
+void OpenXRUtil::XrMatrix4x4f_CreateProjection(XrMatrix4x4f *r_matrix, const float p_tan_angle_left, const float p_tan_angle_right,
+		const float p_tan_angle_up, const float p_tan_angle_down, const float p_near_z, const float p_far_z) {
+	const float tan_angle_width = p_tan_angle_right - p_tan_angle_left;
 
 	// Set to tanAngleUp - tanAngleDown for a clip space with positive Y up.
-	const float tanAngleHeight = (tanAngleUp - tanAngleDown);
+	const float tan_angle_height = (p_tan_angle_up - p_tan_angle_down);
 
 	// Set to nearZ for a [-1,1] Z clip space.
-	const float offsetZ = nearZ;
+	const float offset_z = p_near_z;
 
-	if (farZ <= nearZ) {
+	if (p_far_z <= p_near_z) {
 		// place the far plane at infinity
-		result->m[0] = 2.0f / tanAngleWidth;
-		result->m[4] = 0.0f;
-		result->m[8] = (tanAngleRight + tanAngleLeft) / tanAngleWidth;
-		result->m[12] = 0.0f;
+		r_matrix->m[0] = 2.0f / tan_angle_width;
+		r_matrix->m[4] = 0.0f;
+		r_matrix->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
+		r_matrix->m[12] = 0.0f;
 
-		result->m[1] = 0.0f;
-		result->m[5] = 2.0f / tanAngleHeight;
-		result->m[9] = (tanAngleUp + tanAngleDown) / tanAngleHeight;
-		result->m[13] = 0.0f;
+		r_matrix->m[1] = 0.0f;
+		r_matrix->m[5] = 2.0f / tan_angle_height;
+		r_matrix->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
+		r_matrix->m[13] = 0.0f;
 
-		result->m[2] = 0.0f;
-		result->m[6] = 0.0f;
-		result->m[10] = -1.0f;
-		result->m[14] = -(nearZ + offsetZ);
+		r_matrix->m[2] = 0.0f;
+		r_matrix->m[6] = 0.0f;
+		r_matrix->m[10] = -1.0f;
+		r_matrix->m[14] = -(p_near_z + offset_z);
 
-		result->m[3] = 0.0f;
-		result->m[7] = 0.0f;
-		result->m[11] = -1.0f;
-		result->m[15] = 0.0f;
+		r_matrix->m[3] = 0.0f;
+		r_matrix->m[7] = 0.0f;
+		r_matrix->m[11] = -1.0f;
+		r_matrix->m[15] = 0.0f;
 	} else {
 		// normal projection
-		result->m[0] = 2.0f / tanAngleWidth;
-		result->m[4] = 0.0f;
-		result->m[8] = (tanAngleRight + tanAngleLeft) / tanAngleWidth;
-		result->m[12] = 0.0f;
+		r_matrix->m[0] = 2.0f / tan_angle_width;
+		r_matrix->m[4] = 0.0f;
+		r_matrix->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
+		r_matrix->m[12] = 0.0f;
 
-		result->m[1] = 0.0f;
-		result->m[5] = 2.0f / tanAngleHeight;
-		result->m[9] = (tanAngleUp + tanAngleDown) / tanAngleHeight;
-		result->m[13] = 0.0f;
+		r_matrix->m[1] = 0.0f;
+		r_matrix->m[5] = 2.0f / tan_angle_height;
+		r_matrix->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
+		r_matrix->m[13] = 0.0f;
 
-		result->m[2] = 0.0f;
-		result->m[6] = 0.0f;
-		result->m[10] = -(farZ + offsetZ) / (farZ - nearZ);
-		result->m[14] = -(farZ * (nearZ + offsetZ)) / (farZ - nearZ);
+		r_matrix->m[2] = 0.0f;
+		r_matrix->m[6] = 0.0f;
+		r_matrix->m[10] = -(p_far_z + offset_z) / (p_far_z - p_near_z);
+		r_matrix->m[14] = -(p_far_z * (p_near_z + offset_z)) / (p_far_z - p_near_z);
 
-		result->m[3] = 0.0f;
-		result->m[7] = 0.0f;
-		result->m[11] = -1.0f;
-		result->m[15] = 0.0f;
+		r_matrix->m[3] = 0.0f;
+		r_matrix->m[7] = 0.0f;
+		r_matrix->m[11] = -1.0f;
+		r_matrix->m[15] = 0.0f;
 	}
 }
 
 // Creates a projection matrix based on the specified FOV.
-void OpenXRUtil::XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *result, const XrFovf fov, const float nearZ, const float farZ) {
-	const float tanLeft = Math::tan(fov.angleLeft);
-	const float tanRight = Math::tan(fov.angleRight);
+void OpenXRUtil::XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *r_matrix, const XrFovf p_fov, const float p_near_z, const float p_far_z) {
+	const float tan_left = Math::tan(p_fov.angleLeft);
+	const float tan_right = Math::tan(p_fov.angleRight);
 
-	const float tanDown = Math::tan(fov.angleDown);
-	const float tanUp = Math::tan(fov.angleUp);
+	const float tan_down = Math::tan(p_fov.angleDown);
+	const float tan_up = Math::tan(p_fov.angleUp);
 
-	XrMatrix4x4f_CreateProjection(result, tanLeft, tanRight, tanUp, tanDown, nearZ, farZ);
+	XrMatrix4x4f_CreateProjection(r_matrix, tan_left, tan_right, tan_up, tan_down, p_near_z, p_far_z);
 }

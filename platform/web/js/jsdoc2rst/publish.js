@@ -49,8 +49,8 @@ class JSDoclet {
 		this.header = this.tags.filter((t) => t['title'] === 'header').map((t) => t['text']).pop() || null;
 	}
 
-	add_member(obj) {
-		this.members.push(obj);
+	add_member(member) {
+		this.members.push(member);
 	}
 
 	is_static() {
@@ -122,10 +122,10 @@ function indent_multiline(text, depth) {
 	return text.split('\n').map((l) => (l === '' ? l : indent + l)).join('\n');
 }
 
-function make_rst_signature(obj, types = false, style = false) {
+function make_rst_signature(signature_info, types = false, style = false) {
 	let out = '';
 	const fmt = style ? '*' : '';
-	obj.params.forEach((arg, idx) => {
+	signature_info.params.forEach((arg, idx) => {
 		if (idx > 0) {
 			if (arg.optional) {
 				out += ` ${fmt}[`;
@@ -151,35 +151,35 @@ function make_rst_signature(obj, types = false, style = false) {
 	return out;
 }
 
-function make_rst_param(f, obj, depth = 0) {
+function make_rst_param(f, parameter_info, depth = 0) {
 	const indent = ' '.repeat(depth * 3);
 	f.write(indent);
-	f.write(`:param ${obj.type} ${obj.name}:\n`);
-	f.write(indent_multiline(obj.description, (depth + 1) * 3));
+	f.write(`:param ${parameter_info.type} ${parameter_info.name}:\n`);
+	f.write(indent_multiline(parameter_info.description, (depth + 1) * 3));
 	f.write('\n\n');
 }
 
-function make_rst_attribute(f, obj, depth = 0, brief = false) {
+function make_rst_attribute(f, attribute_info, depth = 0, brief = false) {
 	const indent = ' '.repeat(depth * 3);
 	f.write(indent);
-	f.write(`.. js:attribute:: ${obj.name}\n\n`);
+	f.write(`.. js:attribute:: ${attribute_info.name}\n\n`);
 
 	if (brief) {
-		if (obj.summary) {
-			f.write(indent_multiline(obj.summary, (depth + 1) * 3));
+		if (attribute_info.summary) {
+			f.write(indent_multiline(attribute_info.summary, (depth + 1) * 3));
 		}
 		f.write('\n\n');
 		return;
 	}
 
-	f.write(indent_multiline(obj.description, (depth + 1) * 3));
+	f.write(indent_multiline(attribute_info.description, (depth + 1) * 3));
 	f.write('\n\n');
 
 	f.write(indent);
-	f.write(`   :type: ${obj.type}\n\n`);
+	f.write(`   :type: ${attribute_info.type}\n\n`);
 
-	if (obj.defaultvalue !== undefined) {
-		let defval = obj.defaultvalue;
+	if (attribute_info.defaultvalue !== undefined) {
+		let defval = attribute_info.defaultvalue;
 		if (defval === '') {
 			defval = '""';
 		}
@@ -188,80 +188,80 @@ function make_rst_attribute(f, obj, depth = 0, brief = false) {
 	}
 }
 
-function make_rst_function(f, obj, depth = 0) {
+function make_rst_function(f, function_info, depth = 0) {
 	let prefix = '';
-	if (obj.is_instance()) {
+	if (function_info.is_instance()) {
 		prefix = 'prototype.';
 	}
 
 	const indent = ' '.repeat(depth * 3);
-	const sig = make_rst_signature(obj);
+	const sig = make_rst_signature(function_info);
 	f.write(indent);
-	f.write(`.. js:function:: ${prefix}${obj.name}(${sig})\n`);
+	f.write(`.. js:function:: ${prefix}${function_info.name}(${sig})\n`);
 	f.write('\n');
 
-	f.write(indent_multiline(obj.description, (depth + 1) * 3));
+	f.write(indent_multiline(function_info.description, (depth + 1) * 3));
 	f.write('\n\n');
 
-	obj.params.forEach((param) => {
+	function_info.params.forEach((param) => {
 		make_rst_param(f, param, depth + 1);
 	});
 
-	if (obj.returns !== 'void') {
+	if (function_info.returns !== 'void') {
 		f.write(indent);
 		f.write('   :return:\n');
-		f.write(indent_multiline(obj.returns_desc, (depth + 2) * 3));
+		f.write(indent_multiline(function_info.returns_desc, (depth + 2) * 3));
 		f.write('\n\n');
 		f.write(indent);
-		f.write(`   :rtype: ${obj.returns}\n\n`);
+		f.write(`   :rtype: ${function_info.returns}\n\n`);
 	}
 }
 
-function make_rst_object(f, obj) {
+function make_rst_object(f, object_info) {
 	let brief = false;
 	// Our custom header flag.
-	if (obj.header !== null) {
-		f.write(make_header(obj.header, '-'));
-		f.write(`${obj.description}\n\n`);
+	if (object_info.header !== null) {
+		f.write(make_header(object_info.header, '-'));
+		f.write(`${object_info.description}\n\n`);
 		brief = true;
 	}
 
 	// Format members table and descriptions
-	const data = [['type', 'name']].concat(obj.members.map((m) => [m.type, `:js:attr:\`${m.name}\``]));
+	const data = [['type', 'name']].concat(object_info.members.map((m) => [m.type, `:js:attr:\`${m.name}\``]));
 
 	f.write(make_header('Properties', '~'));
 	format_table(f, data, 0);
 
-	make_rst_attribute(f, obj, 0, brief);
+	make_rst_attribute(f, object_info, 0, brief);
 
-	if (!obj.members.length) {
+	if (!object_info.members.length) {
 		return;
 	}
 
 	f.write('   **Property Descriptions**\n\n');
 
 	// Properties first
-	obj.members.filter((m) => !m.is_function()).forEach((m) => {
+	object_info.members.filter((m) => !m.is_function()).forEach((m) => {
 		make_rst_attribute(f, m, 1);
 	});
 
 	// Callbacks last
-	obj.members.filter((m) => m.is_function()).forEach((m) => {
+	object_info.members.filter((m) => m.is_function()).forEach((m) => {
 		make_rst_function(f, m, 1);
 	});
 }
 
-function make_rst_class(f, obj) {
-	const header = obj.header ? obj.header : obj.name;
+function make_rst_class(f, class_info) {
+	const header = class_info.header ? class_info.header : class_info.name;
 	f.write(make_header(header, '-'));
 
-	if (obj.classdesc) {
-		f.write(`${obj.classdesc}\n\n`);
+	if (class_info.classdesc) {
+		f.write(`${class_info.classdesc}\n\n`);
 	}
 
-	const funcs = obj.members.filter((m) => m.is_function());
+	const funcs = class_info.members.filter((m) => m.is_function());
 	function make_data(m) {
-		const base = m.is_static() ? obj.name : `${obj.name}.prototype`;
+		const base = m.is_static() ? class_info.name : `${class_info.name}.prototype`;
 		const params = make_rst_signature(m, true, true);
 		const sig = `:js:attr:\`${m.name} <${base}.${m.name}>\` **(**${params}**)**`;
 		return [m.returns, sig];
@@ -275,12 +275,12 @@ function make_rst_class(f, obj) {
 	f.write(make_header('Instance Methods', '~'));
 	format_table(f, ifuncs.map((m) => make_data(m)));
 
-	const sig = make_rst_signature(obj);
-	f.write(`.. js:class:: ${obj.name}(${sig})\n\n`);
-	f.write(indent_multiline(obj.description, 3));
+	const sig = make_rst_signature(class_info);
+	f.write(`.. js:class:: ${class_info.name}(${sig})\n\n`);
+	f.write(indent_multiline(class_info.description, 3));
 	f.write('\n\n');
 
-	obj.params.forEach((p) => {
+	class_info.params.forEach((p) => {
 		make_rst_param(f, p, 1);
 	});
 
@@ -295,22 +295,22 @@ function make_rst_class(f, obj) {
 	});
 }
 
-function make_rst_module(f, obj) {
-	const header = obj.header !== null ? obj.header : obj.name;
+function make_rst_module(f, module_info) {
+	const header = module_info.header !== null ? module_info.header : module_info.name;
 	f.write(make_header(header, '='));
-	f.write(obj.description);
+	f.write(module_info.description);
 	f.write('\n\n');
 }
 
-function write_base_object(f, obj) {
-	if (obj.is_object()) {
-		make_rst_object(f, obj);
-	} else if (obj.is_function()) {
-		make_rst_function(f, obj);
-	} else if (obj.is_class()) {
-		make_rst_class(f, obj);
-	} else if (obj.is_module()) {
-		make_rst_module(f, obj);
+function write_base_object(f, documented_object) {
+	if (documented_object.is_object()) {
+		make_rst_object(f, documented_object);
+	} else if (documented_object.is_function()) {
+		make_rst_function(f, documented_object);
+	} else if (documented_object.is_class()) {
+		make_rst_class(f, documented_object);
+	} else if (documented_object.is_module()) {
+		make_rst_module(f, documented_object);
 	}
 }
 
@@ -333,7 +333,7 @@ function generate(f, docs) {
 	});
 
 	f.write(HEADER);
-	globs.forEach((obj) => write_base_object(f, obj));
+	globs.forEach((global_object) => write_base_object(f, global_object));
 }
 
 /**

@@ -36,9 +36,9 @@ const GodotJSWrapper = {
 		proxies: null,
 		cb_ret: null,
 
-		MyProxy: function (val) {
+		MyProxy: function (value) {
 			const id = IDHandler.add(this);
-			GodotJSWrapper.proxies.set(val, id);
+			GodotJSWrapper.proxies.set(value, id);
 			let refs = 1;
 			this.ref = function () {
 				refs++;
@@ -47,21 +47,21 @@ const GodotJSWrapper = {
 				refs--;
 				if (refs === 0) {
 					IDHandler.remove(id);
-					GodotJSWrapper.proxies.delete(val);
+					GodotJSWrapper.proxies.delete(value);
 				}
 			};
 			this.get_val = function () {
-				return val;
+				return value;
 			};
 			this.get_id = function () {
 				return id;
 			};
 		},
 
-		get_proxied: function (val) {
-			const id = GodotJSWrapper.proxies.get(val);
+		get_proxied: function (value) {
+			const id = GodotJSWrapper.proxies.get(value);
 			if (id === undefined) {
-				const proxy = new GodotJSWrapper.MyProxy(val);
+				const proxy = new GodotJSWrapper.MyProxy(value);
 				return proxy.get_id();
 			}
 			IDHandler.get(id).ref();
@@ -76,25 +76,25 @@ const GodotJSWrapper = {
 			return proxy.get_val();
 		},
 
-		variant2js: function (type, val) {
+		variant2js: function (type, value_ptr) {
 			switch (type) {
 			case 0:
 				return null;
 			case 1:
-				return Boolean(GodotRuntime.getHeapValue(val, 'i64'));
+				return Boolean(GodotRuntime.getHeapValue(value_ptr, 'i64'));
 			case 2: {
 				// `heap_value` may be a bigint.
-				const heap_value = GodotRuntime.getHeapValue(val, 'i64');
+				const heap_value = GodotRuntime.getHeapValue(value_ptr, 'i64');
 				return heap_value >= Number.MIN_SAFE_INTEGER && heap_value <= Number.MAX_SAFE_INTEGER
 					? Number(heap_value)
 					: heap_value;
 			}
 			case 3:
-				return Number(GodotRuntime.getHeapValue(val, 'double'));
+				return Number(GodotRuntime.getHeapValue(value_ptr, 'double'));
 			case 4:
-				return GodotRuntime.parseString(GodotRuntime.getHeapValue(val, '*'));
+				return GodotRuntime.parseString(GodotRuntime.getHeapValue(value_ptr, '*'));
 			case 24: // OBJECT
-				return GodotJSWrapper.get_proxied_value(GodotRuntime.getHeapValue(val, 'i64'));
+				return GodotJSWrapper.get_proxied_value(GodotRuntime.getHeapValue(value_ptr, 'i64'));
 			default:
 				return undefined;
 			}
@@ -128,8 +128,8 @@ const GodotJSWrapper = {
 			return 24; // OBJECT
 		},
 
-		isBuffer: function (obj) {
-			return obj instanceof ArrayBuffer || ArrayBuffer.isView(obj);
+		isBuffer: function (value) {
+			return value instanceof ArrayBuffer || ArrayBuffer.isView(value);
 		},
 	},
 
@@ -146,42 +146,42 @@ const GodotJSWrapper = {
 	godot_js_wrapper_object_get__proxy: 'sync',
 	godot_js_wrapper_object_get__sig: 'iiii',
 	godot_js_wrapper_object_get: function (p_id, p_exchange, p_prop) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (obj === undefined) {
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (proxied_object === undefined) {
 			return 0;
 		}
 		if (p_prop) {
 			const prop = GodotRuntime.parseString(p_prop);
 			try {
-				return GodotJSWrapper.js2variant(obj[prop], p_exchange);
+				return GodotJSWrapper.js2variant(proxied_object[prop], p_exchange);
 			} catch (e) {
-				GodotRuntime.error(`Error getting variable ${prop} on object`, obj);
+				GodotRuntime.error(`Error getting variable ${prop} on object`, proxied_object);
 				return 0; // NIL
 			}
 		}
-		return GodotJSWrapper.js2variant(obj, p_exchange);
+		return GodotJSWrapper.js2variant(proxied_object, p_exchange);
 	},
 
 	godot_js_wrapper_object_set__proxy: 'sync',
 	godot_js_wrapper_object_set__sig: 'viiii',
 	godot_js_wrapper_object_set: function (p_id, p_name, p_type, p_exchange) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (obj === undefined) {
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (proxied_object === undefined) {
 			return;
 		}
 		const name = GodotRuntime.parseString(p_name);
 		try {
-			obj[name] = GodotJSWrapper.variant2js(p_type, p_exchange);
+			proxied_object[name] = GodotJSWrapper.variant2js(p_type, p_exchange);
 		} catch (e) {
-			GodotRuntime.error(`Error setting variable ${name} on object`, obj);
+			GodotRuntime.error(`Error setting variable ${name} on object`, proxied_object);
 		}
 	},
 
 	godot_js_wrapper_object_call__proxy: 'sync',
 	godot_js_wrapper_object_call__sig: 'iiiiiiiii',
 	godot_js_wrapper_object_call: function (p_id, p_method, p_args, p_argc, p_convert_callback, p_exchange, p_lock, p_free_lock_callback) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (obj === undefined) {
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (proxied_object === undefined) {
 			return -1;
 		}
 		const method = GodotRuntime.parseString(p_method);
@@ -197,10 +197,10 @@ const GodotJSWrapper = {
 			}
 		}
 		try {
-			const res = obj[method](...args);
-			return GodotJSWrapper.js2variant(res, p_exchange);
+			const method_result = proxied_object[method](...args);
+			return GodotJSWrapper.js2variant(method_result, p_exchange);
 		} catch (e) {
-			GodotRuntime.error(`Error calling method ${method} on:`, obj, 'error:', e);
+			GodotRuntime.error(`Error calling method ${method} on:`, proxied_object, 'error:', e);
 			return -1;
 		}
 	},
@@ -231,9 +231,9 @@ const GodotJSWrapper = {
 			const argsProxy = new GodotJSWrapper.MyProxy(args);
 			func(p_ref, argsProxy.get_id(), args.length);
 			argsProxy.unref();
-			const ret = GodotJSWrapper.cb_ret;
+			const callback_result = GodotJSWrapper.cb_ret;
 			GodotJSWrapper.cb_ret = null;
-			return ret;
+			return callback_result;
 		};
 		id = GodotJSWrapper.get_proxied(cb);
 		return id;
@@ -248,8 +248,8 @@ const GodotJSWrapper = {
 	godot_js_wrapper_object_getvar__proxy: 'sync',
 	godot_js_wrapper_object_getvar__sig: 'iiii',
 	godot_js_wrapper_object_getvar: function (p_id, p_type, p_exchange) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (obj === undefined) {
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (proxied_object === undefined) {
 			return -1;
 		}
 		const prop = GodotJSWrapper.variant2js(p_type, p_exchange);
@@ -257,9 +257,9 @@ const GodotJSWrapper = {
 			return -1;
 		}
 		try {
-			return GodotJSWrapper.js2variant(obj[prop], p_exchange);
+			return GodotJSWrapper.js2variant(proxied_object[prop], p_exchange);
 		} catch (e) {
-			GodotRuntime.error(`Error getting variable ${prop} on object`, obj, e);
+			GodotRuntime.error(`Error getting variable ${prop} on object`, proxied_object, e);
 			return -1;
 		}
 	},
@@ -267,16 +267,16 @@ const GodotJSWrapper = {
 	godot_js_wrapper_object_setvar__proxy: 'sync',
 	godot_js_wrapper_object_setvar__sig: 'iiiiii',
 	godot_js_wrapper_object_setvar: function (p_id, p_key_type, p_key_ex, p_val_type, p_val_ex) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (obj === undefined) {
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (proxied_object === undefined) {
 			return -1;
 		}
 		const key = GodotJSWrapper.variant2js(p_key_type, p_key_ex);
 		try {
-			obj[key] = GodotJSWrapper.variant2js(p_val_type, p_val_ex);
+			proxied_object[key] = GodotJSWrapper.variant2js(p_val_type, p_val_ex);
 			return 0;
 		} catch (e) {
-			GodotRuntime.error(`Error setting variable ${key} on object`, obj);
+			GodotRuntime.error(`Error setting variable ${key} on object`, proxied_object);
 			return -1;
 		}
 	},
@@ -300,8 +300,8 @@ const GodotJSWrapper = {
 			}
 		}
 		try {
-			const res = new window[name](...args);
-			return GodotJSWrapper.js2variant(res, p_exchange);
+			const instance = new window[name](...args);
+			return GodotJSWrapper.js2variant(instance, p_exchange);
 		} catch (e) {
 			GodotRuntime.error(`Error calling constructor ${name} with args:`, args, 'error:', e);
 			return -1;
@@ -311,8 +311,8 @@ const GodotJSWrapper = {
 	godot_js_wrapper_object_is_buffer__proxy: 'sync',
 	godot_js_wrapper_object_is_buffer__sig: 'ii',
 	godot_js_wrapper_object_is_buffer: function (p_id) {
-		const obj = GodotJSWrapper.get_proxied_value(p_id);
-		return GodotJSWrapper.isBuffer(obj)
+		const proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		return GodotJSWrapper.isBuffer(proxied_object)
 			? 1
 			: 0;
 	},
@@ -320,20 +320,20 @@ const GodotJSWrapper = {
 	godot_js_wrapper_object_transfer_buffer__proxy: 'sync',
 	godot_js_wrapper_object_transfer_buffer__sig: 'viiii',
 	godot_js_wrapper_object_transfer_buffer: function (p_id, p_byte_arr, p_byte_arr_write, p_callback) {
-		let obj = GodotJSWrapper.get_proxied_value(p_id);
-		if (!GodotJSWrapper.isBuffer(obj)) {
+		let proxied_object = GodotJSWrapper.get_proxied_value(p_id);
+		if (!GodotJSWrapper.isBuffer(proxied_object)) {
 			return;
 		}
 
-		if (ArrayBuffer.isView(obj) && !(obj instanceof Uint8Array)) {
-			obj = new Uint8Array(obj.buffer);
-		} else if (obj instanceof ArrayBuffer) {
-			obj = new Uint8Array(obj);
+		if (ArrayBuffer.isView(proxied_object) && !(proxied_object instanceof Uint8Array)) {
+			proxied_object = new Uint8Array(proxied_object.buffer);
+		} else if (proxied_object instanceof ArrayBuffer) {
+			proxied_object = new Uint8Array(proxied_object);
 		}
 
 		const resizePackedByteArrayAndOpenWrite = GodotRuntime.get_func(p_callback);
-		const bytesPtr = resizePackedByteArrayAndOpenWrite(p_byte_arr, p_byte_arr_write, obj.length);
-		HEAPU8.set(obj, bytesPtr);
+		const bytesPtr = resizePackedByteArrayAndOpenWrite(p_byte_arr, p_byte_arr_write, proxied_object.length);
+		HEAPU8.set(proxied_object, bytesPtr);
 	},
 };
 

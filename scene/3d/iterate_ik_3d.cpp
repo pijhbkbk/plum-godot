@@ -44,27 +44,27 @@ bool IterateIK3D::_set(const StringName &p_path, const Variant &p_value) {
 		if (what == "target_node") {
 			set_target_node(which, p_value);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "rotation_axis") {
-				set_joint_rotation_axis(which, idx, static_cast<RotationAxis>((int)p_value));
+				set_joint_rotation_axis(which, index, static_cast<RotationAxis>((int)p_value));
 			} else if (prop == "rotation_axis_vector") {
-				set_joint_rotation_axis_vector(which, idx, p_value);
+				set_joint_rotation_axis_vector(which, index, p_value);
 			} else if (prop == "limitation") {
 				String opt = path.get_slicec('/', 5);
 				if (opt.is_empty()) {
-					set_joint_limitation(which, idx, p_value);
+					set_joint_limitation(which, index, p_value);
 				} else if (opt == "right_axis") {
-					set_joint_limitation_right_axis(which, idx, p_value);
+					set_joint_limitation_right_axis(which, index, p_value);
 				} else if (opt == "right_axis_vector") {
-					set_joint_limitation_right_axis_vector(which, idx, p_value);
+					set_joint_limitation_right_axis_vector(which, index, p_value);
 				} else if (opt == "rotation_offset") {
-					set_joint_limitation_rotation_offset(which, idx, p_value);
+					set_joint_limitation_rotation_offset(which, index, p_value);
 				} else {
 					return false;
 				}
 			} else if (prop == "use_rest_for_limitation") {
-				set_joint_use_rest_for_limitation(which, idx, p_value);
+				set_joint_use_rest_for_limitation(which, index, p_value);
 			} else {
 				return false;
 			}

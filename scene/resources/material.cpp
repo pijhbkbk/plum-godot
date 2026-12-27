@@ -4141,13 +4141,13 @@ bool StandardMaterial3D::_set(const StringName &p_name, const Variant &p_value) 
 			{ nullptr, nullptr },
 		};
 
-		int idx = 0;
-		while (remaps[idx].first) {
-			if (p_name == remaps[idx].first) {
-				set(remaps[idx].second, p_value);
+		int index = 0;
+		while (remaps[index].first) {
+			if (p_name == remaps[index].first) {
+				set(remaps[index].second, p_value);
 				return true;
 			}
-			idx++;
+			index++;
 		}
 
 		WARN_PRINT("Godot 3.x SpatialMaterial remapped parameter not found: " + String(p_name));

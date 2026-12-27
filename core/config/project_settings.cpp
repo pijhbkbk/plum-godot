@@ -706,9 +706,9 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 		bool ok = _load_resource_pack(p_main_pack, false, 0, true);
 		ERR_FAIL_COND_V_MSG(!ok, ERR_CANT_OPEN, vformat("Cannot open resource pack '%s'.", p_main_pack));
 
-		Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
+		Error error = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
 #ifdef OVERRIDE_ENABLED
-		if (err == OK && !p_ignore_override) {
+		if (error == OK && !p_ignore_override) {
 			// Load override from location of the main pack
 			// Optional, we don't mind if it fails
 			bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
@@ -717,7 +717,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 			}
 		}
 #endif // OVERRIDE_ENABLED
-		return err;
+		return error;
 	}
 
 	String exec_path = OS::get_singleton()->get_executable_path();
@@ -761,9 +761,9 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 
 		// If we opened our package, try and load our project.
 		if (found) {
-			Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
+			Error error = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
 #ifdef OVERRIDE_ENABLED
-			if (err == OK && !p_ignore_override) {
+			if (error == OK && !p_ignore_override) {
 				// Load overrides from the PCK and the executable location.
 				// Optional, we don't mind if either fails.
 				bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
@@ -773,7 +773,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 				}
 			}
 #endif // OVERRIDE_ENABLED
-			return err;
+			return error;
 		}
 	}
 
@@ -786,9 +786,9 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 	// (Only Android -when reading from PCK-.)
 
 	if (!OS::get_singleton()->get_resource_dir().is_empty()) {
-		Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
+		Error error = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
 #ifdef OVERRIDE_ENABLED
-		if (err == OK && !p_ignore_override) {
+		if (error == OK && !p_ignore_override) {
 			// Optional, we don't mind if it fails.
 			bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
 			if (!disable_override) {
@@ -796,7 +796,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 			}
 		}
 #endif // OVERRIDE_ENABLED
-		return err;
+		return error;
 	}
 
 #if defined(MACOS_ENABLED) || defined(APPLE_EMBEDDED_ENABLED)
@@ -810,10 +810,10 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 		ERR_FAIL_COND_V_MSG(d.is_null(), ERR_CANT_CREATE, vformat("Cannot create DirAccess for path '%s'.", resource_path));
 		d->change_dir(resource_path);
 
-		Error err;
+		Error error;
 
-		err = _load_settings_text_or_binary(resource_path.path_join("project.godot"), resource_path.path_join("project.binary"));
-		if (err == OK && !p_ignore_override) {
+		error = _load_settings_text_or_binary(resource_path.path_join("project.godot"), resource_path.path_join("project.binary"));
+		if (error == OK && !p_ignore_override) {
 			// Optional, we don't mind if it fails.
 #ifdef OVERRIDE_ENABLED
 			bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
@@ -821,7 +821,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 				_load_settings_text(resource_path.path_join("override.cfg"));
 			}
 #endif // OVERRIDE_ENABLED
-			return err;
+			return error;
 		}
 	}
 #endif // MACOS_ENABLED
@@ -835,14 +835,14 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 
 	String current_dir = d->get_current_dir();
 	bool found = false;
-	Error err;
+	Error error;
 
 	while (true) {
 		// Set the resource path early so things can be resolved when loading.
 		resource_path = current_dir;
 		resource_path = resource_path.replace_char('\\', '/'); // Windows path to Unix path just in case.
-		err = _load_settings_text_or_binary(current_dir.path_join("project.godot"), current_dir.path_join("project.binary"));
-		if (err == OK) {
+		error = _load_settings_text_or_binary(current_dir.path_join("project.godot"), current_dir.path_join("project.binary"));
+		if (error == OK) {
 #ifdef OVERRIDE_ENABLED
 			if (!p_ignore_override) {
 				// Optional, we don't mind if it fails.
@@ -873,7 +873,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 	}
 
 	if (!found) {
-		return err;
+		return error;
 	}
 
 	if (resource_path.length() && resource_path[resource_path.length() - 1] == '/') {
@@ -884,9 +884,9 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 }
 
 Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bool p_upwards, bool p_ignore_override) {
-	Error err = _setup(p_path, p_main_pack, p_upwards, p_ignore_override);
+	Error error = _setup(p_path, p_main_pack, p_upwards, p_ignore_override);
 #ifdef OVERRIDE_ENABLED
-	if (err == OK && !p_ignore_override) {
+	if (error == OK && !p_ignore_override) {
 		bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
 		if (!disable_override) {
 			String custom_settings = GLOBAL_GET("application/config/project_settings_override");
@@ -912,8 +912,8 @@ Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bo
 
 	load_scene_groups_cache();
 
-	project_loaded = err == OK;
-	return err;
+	project_loaded = error == OK;
+	return error;
 }
 
 bool ProjectSettings::has_setting(const String &p_var) const {
@@ -1110,16 +1110,16 @@ Error ProjectSettings::_save_settings_binary(const String &p_file, const RBMap<S
 		String key = CoreStringName(_custom_features);
 		file->store_pascal_string(key);
 
-		int len;
-		err = encode_variant(p_custom_features, nullptr, len, false);
+		int length;
+		err = encode_variant(p_custom_features, nullptr, length, false);
 		ERR_FAIL_COND_V(err != OK, err);
 
 		Vector<uint8_t> buff;
-		buff.resize(len);
+		buff.resize(length);
 
-		err = encode_variant(p_custom_features, buff.ptrw(), len, false);
+		err = encode_variant(p_custom_features, buff.ptrw(), length, false);
 		ERR_FAIL_COND_V(err != OK, err);
-		file->store_32(uint32_t(len));
+		file->store_32(uint32_t(length));
 		file->store_buffer(buff.ptr(), buff.size());
 
 	} else {
@@ -1142,16 +1142,16 @@ Error ProjectSettings::_save_settings_binary(const String &p_file, const RBMap<S
 
 			file->store_pascal_string(k);
 
-			int len;
-			err = encode_variant(value, nullptr, len, true);
+			int length;
+			err = encode_variant(value, nullptr, length, true);
 			ERR_FAIL_COND_V_MSG(err != OK, ERR_INVALID_DATA, "Error when trying to encode Variant.");
 
 			Vector<uint8_t> buff;
-			buff.resize(len);
+			buff.resize(length);
 
-			err = encode_variant(value, buff.ptrw(), len, true);
+			err = encode_variant(value, buff.ptrw(), length, true);
 			ERR_FAIL_COND_V_MSG(err != OK, ERR_INVALID_DATA, "Error when trying to encode Variant.");
-			file->store_32(uint32_t(len));
+			file->store_32(uint32_t(length));
 			file->store_buffer(buff.ptr(), buff.size());
 		}
 	}

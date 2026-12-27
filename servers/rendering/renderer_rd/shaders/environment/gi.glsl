@@ -132,10 +132,10 @@ layout(push_constant, std430) uniform Params {
 params;
 
 vec2 octahedron_wrap(vec2 v) {
-	vec2 signVal;
-	signVal.x = v.x >= 0.0 ? 1.0 : -1.0;
-	signVal.y = v.y >= 0.0 ? 1.0 : -1.0;
-	return (1.0 - abs(v.yx)) * signVal;
+	vec2 component_sign;
+	component_sign.x = v.x >= 0.0 ? 1.0 : -1.0;
+	component_sign.y = v.y >= 0.0 ? 1.0 : -1.0;
+	return (1.0 - abs(v.yx)) * component_sign;
 }
 
 vec2 octahedron_encode(vec3 n) {
@@ -147,15 +147,15 @@ vec2 octahedron_encode(vec3 n) {
 }
 
 vec4 blend_color(vec4 src, vec4 dst) {
-	vec4 res;
+	vec4 blended_color;
 	float sa = 1.0 - src.a;
-	res.a = dst.a * sa + src.a;
-	if (res.a == 0.0) {
-		res.rgb = vec3(0);
+	blended_color.a = dst.a * sa + src.a;
+	if (blended_color.a == 0.0) {
+		blended_color.rgb = vec3(0);
 	} else {
-		res.rgb = (dst.rgb * dst.a * sa + src.rgb * src.a) / res.a;
+		blended_color.rgb = (dst.rgb * dst.a * sa + src.rgb * src.a) / blended_color.a;
 	}
-	return res;
+	return blended_color;
 }
 
 vec3 reconstruct_position(ivec2 screen_pos) {

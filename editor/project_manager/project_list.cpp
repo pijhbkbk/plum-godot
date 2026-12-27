@@ -148,10 +148,10 @@ void ProjectListItemControl::_notification(int p_what) {
 		case NOTIFICATION_FOCUS_ENTER: {
 			ProjectList *pl = get_list();
 			if (pl) {
-				int idx = pl->get_index(this);
-				if (idx >= 0) {
+				int index = pl->get_index(this);
+				if (index >= 0) {
 					// has_focus(true) is false on mouse-initiated focus, true on keyboard navigation.
-					pl->select_project(idx, !has_focus(true));
+					pl->select_project(index, !has_focus(true));
 
 					pl->emit_signal(SNAME(ProjectList::SIGNAL_SELECTION_CHANGED));
 				}
@@ -191,9 +191,9 @@ ProjectList *ProjectListItemControl::get_list() const {
 void ProjectListItemControl::_accessibility_action_scroll_into_view(const Variant &p_data) {
 	ProjectList *pl = get_list();
 	if (pl) {
-		int idx = pl->get_index(this);
-		if (idx >= 0) {
-			pl->ensure_project_visible(idx);
+		int index = pl->get_index(this);
+		if (index >= 0) {
+			pl->ensure_project_visible(index);
 		}
 	}
 }
@@ -208,10 +208,10 @@ void ProjectListItemControl::_accessibility_action_open(const Variant &p_data) {
 void ProjectListItemControl::_accessibility_action_focus(const Variant &p_data) {
 	ProjectList *pl = get_list();
 	if (pl) {
-		int idx = pl->get_index(this);
-		if (idx >= 0) {
-			pl->ensure_project_visible(idx);
-			pl->select_project(idx);
+		int index = pl->get_index(this);
+		if (index >= 0) {
+			pl->ensure_project_visible(index);
+			pl->select_project(index);
 		}
 	}
 }
@@ -219,10 +219,10 @@ void ProjectListItemControl::_accessibility_action_focus(const Variant &p_data) 
 void ProjectListItemControl::_accessibility_action_blur(const Variant &p_data) {
 	ProjectList *pl = get_list();
 	if (pl) {
-		int idx = pl->get_index(this);
-		if (idx >= 0) {
-			pl->ensure_project_visible(idx);
-			pl->deselect_project(idx);
+		int index = pl->get_index(this);
+		if (index >= 0) {
+			pl->ensure_project_visible(index);
+			pl->deselect_project(index);
 		}
 	}
 }
@@ -606,22 +606,22 @@ struct ProjectListComparator {
 	ProjectList::FilterOption order_option = ProjectList::FilterOption::EDIT_DATE;
 
 	// operator<
-	_FORCE_INLINE_ bool operator()(const ProjectList::Item &a, const ProjectList::Item &b) const {
-		if (a.favorite && !b.favorite) {
+	_FORCE_INLINE_ bool operator()(const ProjectList::Item &p_left, const ProjectList::Item &p_right) const {
+		if (p_left.favorite && !p_right.favorite) {
 			return true;
 		}
-		if (b.favorite && !a.favorite) {
+		if (p_right.favorite && !p_left.favorite) {
 			return false;
 		}
 		switch (order_option) {
 			case ProjectList::PATH:
-				return a.path < b.path;
+				return p_left.path < p_right.path;
 			case ProjectList::EDIT_DATE:
-				return a.last_edited > b.last_edited;
+				return p_left.last_edited > p_right.last_edited;
 			case ProjectList::TAGS:
-				return a.tag_sort_string < b.tag_sort_string;
+				return p_left.tag_sort_string < p_right.tag_sort_string;
 			default:
-				return a.project_name < b.project_name;
+				return p_left.project_name < p_right.project_name;
 		}
 	}
 };
@@ -756,11 +756,11 @@ void ProjectList::_migrate_config() {
 		String path = EDITOR_GET(property_key);
 		print_line("Migrating legacy project '" + path + "'.");
 
-		String favoriteKey = "favorite_projects/" + property_key.get_slicec('/', 1);
-		bool favorite = EditorSettings::get_singleton()->has_setting(favoriteKey);
+		String favorite_key = "favorite_projects/" + property_key.get_slicec('/', 1);
+		bool favorite = EditorSettings::get_singleton()->has_setting(favorite_key);
 		add_project(path, favorite);
 		if (favorite) {
-			EditorSettings::get_singleton()->erase(favoriteKey);
+			EditorSettings::get_singleton()->erase(favorite_key);
 		}
 		EditorSettings::get_singleton()->erase(property_key);
 	}
@@ -805,9 +805,9 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 
 	String icon = cf->get_value("application", "config/icon", "");
 	if (icon.begins_with("uid://")) {
-		Error err;
-		Ref<FileAccess> file = FileAccess::open(p_path.path_join(".godot/uid_cache.bin"), FileAccess::READ, &err);
-		if (err == OK) {
+		Error error;
+		Ref<FileAccess> file = FileAccess::open(p_path.path_join(".godot/uid_cache.bin"), FileAccess::READ, &error);
+		if (error == OK) {
 			icon = ResourceUID::get_path_from_cache(file, icon);
 			if (icon.is_empty()) {
 				WARN_PRINT(vformat("Could not load icon from UID for project at path \"%s\". Make sure UID cache exists.", p_path));
@@ -900,8 +900,8 @@ void ProjectList::_load_project_icon(int p_index) {
 	if (!item.icon.is_empty()) {
 		Ref<Image> img;
 		img.instantiate();
-		Error err = img->load(item.icon.replace_first("res://", item.path + "/"));
-		if (err == OK) {
+		Error error = img->load(item.icon.replace_first("res://", item.path + "/"));
+		if (error == OK) {
 			img->resize(default_icon->get_width(), default_icon->get_height(), Image::INTERPOLATE_LANCZOS);
 			icon = ImageTexture::create_from_image(img);
 		}
@@ -1098,9 +1098,9 @@ void ProjectList::_scan_folder_recursive(const String &p_path, List<String> *r_p
 
 // Project list items.
 
-void ProjectList::add_project(const String &dir_path, bool favorite) {
-	if (!_config.has_section(dir_path)) {
-		_config.set_value(dir_path, "favorite", favorite);
+void ProjectList::add_project(const String &p_dir_path, bool p_favorite) {
+	if (!_config.has_section(p_dir_path)) {
+		_config.set_value(p_dir_path, "favorite", p_favorite);
 	}
 	queue_accessibility_update();
 }
@@ -1215,12 +1215,12 @@ void ProjectList::_create_project_item_control(int p_index) {
 	project_list_vbox->add_child(hb);
 }
 
-void ProjectList::_update_project_control_translatable_fields(const Item &item) {
-	ProjectListItemControl *control = item.control;
+void ProjectList::_update_project_control_translatable_fields(const Item &p_item) {
+	ProjectListItemControl *control = p_item.control;
 
-	control->set_project_title(!item.missing ? item.project_name : TTR("Missing Project"));
-	control->set_last_edited_info(item.get_last_edited_string());
-	control->set_unsupported_features(item.unsupported_features.duplicate());
+	control->set_project_title(!p_item.missing ? p_item.project_name : TTR("Missing Project"));
+	control->set_last_edited_info(p_item.get_last_edited_string());
+	control->set_unsupported_features(p_item.unsupported_features.duplicate());
 }
 
 void ProjectList::_toggle_project(int p_index) {
@@ -1687,19 +1687,19 @@ void ProjectList::update_dock_menu() {
 }
 
 void ProjectList::_global_menu_new_window(const Variant &p_tag) {
-	List<String> args;
-	args.push_back("-p");
-	OS::get_singleton()->create_instance(args);
+	List<String> arguments;
+	arguments.push_back("-p");
+	OS::get_singleton()->create_instance(arguments);
 }
 
 void ProjectList::_global_menu_open_project(const Variant &p_tag) {
-	int idx = (int)p_tag;
+	int index = (int)p_tag;
 
-	if (idx >= 0 && idx < _projects.size()) {
-		String conf = _projects[idx].path.path_join("project.godot");
-		List<String> args;
-		args.push_back(conf);
-		OS::get_singleton()->create_instance(args);
+	if (index >= 0 && index < _projects.size()) {
+		String conf = _projects[index].path.path_join("project.godot");
+		List<String> arguments;
+		arguments.push_back(conf);
+		OS::get_singleton()->create_instance(arguments);
 	}
 }
 

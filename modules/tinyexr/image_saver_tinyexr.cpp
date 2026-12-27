@@ -200,10 +200,10 @@ Vector<uint8_t> save_exr_buffer(const Ref<Image> &p_img, bool p_grayscale, bool 
 		for (int channel_index = 0; channel_index < channel_count; ++channel_index) {
 			// De-interleave channels
 
-			PackedByteArray &dst = channels[channel_index];
-			dst.resize(pixel_count * target_pixel_type_size);
+			PackedByteArray &destination = channels[channel_index];
+			destination.resize(pixel_count * target_pixel_type_size);
 
-			uint8_t *dst_w = dst.ptrw();
+			uint8_t *dst_w = destination.ptrw();
 
 			if (src_pixel_type == SRC_FLOAT && target_pixel_type == TINYEXR_PIXELTYPE_FLOAT) {
 				// Note: we don't save mipmaps

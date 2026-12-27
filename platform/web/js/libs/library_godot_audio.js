@@ -156,15 +156,15 @@ function GodotSampleDriver(audioContext, positionWorkletPath) {
 			return buses.indexOf(bus);
 		};
 		/** @param {number} val */
-		bus.setVolumeDb = function (val) {
-			const linear = db_to_linear(val);
+		bus.setVolumeDb = function (volume_db) {
+			const linear = db_to_linear(volume_db);
 			if (isFinite(linear)) {
 				gainNode.gain.value = linear;
 			}
 		};
 		/** @param {?GodotBus} val */
-		bus.setSend = function (val) {
-			if (val == null) {
+		bus.setSend = function (destination_bus) {
+			if (destination_bus == null) {
 				if (bus.getId() != 0) {
 					GodotRuntime.error(`Cannot set bus send to null when the bus not at index 0 (current index: ${bus.getId()})`);
 					return;
@@ -172,7 +172,7 @@ function GodotSampleDriver(audioContext, positionWorkletPath) {
 				bus.getOutputNode().connect(ctx.destination);
 			} else {
 				bus.getOutputNode().disconnect();
-				bus.getOutputNode().connect(val.getInputNode());
+				bus.getOutputNode().connect(destination_bus.getInputNode());
 			}
 		};
 		/** @param {boolean} enable */
@@ -428,9 +428,9 @@ function GodotSampleDriver(audioContext, positionWorkletPath) {
 			// Worklet
 			workletId = Math.floor(Math.random() * MAX_SAFE_FLOAT32_INTEGER);
 			if (audioPositionWorkletPromise) { // Unavailable outside secure contexts.
-				audioPositionWorkletPromise.then(attachWorklet).catch((err) => {
+				audioPositionWorkletPromise.then(attachWorklet).catch((worklet_error) => {
 					const newErr = new Error('Failed to create PositionWorklet.');
-					newErr.cause = err;
+					newErr.cause = worklet_error;
 					GodotRuntime.error(newErr);
 				});
 			}
@@ -1208,12 +1208,12 @@ const GodotAudioWorklet = {
 							GodotAudioWorklet.worklet.port
 						);
 					} else if (event.data['cmd'] === 'input') {
-						const buf = event.data['data'];
-						if (buf.length > p_in_size) {
+						const input_samples = event.data['data'];
+						if (input_samples.length > p_in_size) {
 							GodotRuntime.error('Input chunk is too big');
 							return;
 						}
-						GodotAudioWorklet.ring_buffer.receive(buf);
+						GodotAudioWorklet.ring_buffer.receive(input_samples);
 					} else {
 						GodotRuntime.error(event.data);
 					}
@@ -1241,9 +1241,9 @@ const GodotAudioWorklet = {
 					GodotAudioWorklet.worklet = null;
 					GodotAudioWorklet.promise = null;
 					resolve();
-				}).catch(function (err) {
+				}).catch(function (worklet_error) {
 					// Aborted?
-					GodotRuntime.error(err);
+					GodotRuntime.error(worklet_error);
 				});
 			});
 		},

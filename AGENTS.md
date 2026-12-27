@@ -23,3 +23,22 @@ granted under the MIT license.
 - Credit upstream patches with a link and commit ID. Keep license notices intact.
 - Use a small, distributable test project for reproductions. Keep private game
   sources, assets, saves, signing material and local diagnostics out of this repository.
+
+## Coding standards
+
+Read the [coding standards](misc/plum/CODING_STANDARDS.md) or the
+[Chinese edition](misc/plum/CODING_STANDARDS.zh-CN.md) before writing or reviewing code.
+Apply these requirements equally to inherited Godot code, Plum changes and upstream imports.
+
+- Follow Godot's rules for each language. In engine C++, use PascalCase for types and namespaces,
+  UPPER_SNAKE_CASE for named constants and macros, and snake_case for ordinary identifiers.
+  Prefix input parameters with p_ and result parameters with r_ according to their role.
+- Prefer full, unambiguous words. Describe the actual state, operation, unit, clock and coordinate
+  space where relevant. Distinguish requests, submission, completion, CPU visibility and delivery.
+- Resolve new violations in the change. Review existing names by the same standard, track unresolved
+  findings explicitly and correct confirmed violations in independently verifiable batches.
+- Rename by symbol. Check declarations, callers, macros, conditional builds, dynamic lookups and
+  generated bindings. Preserve published APIs, ABI, asset keys, data formats, platform contracts
+  and intentional test inputs. Fix generator sources and keep vendor originals intact.
+- Keep renames separate from behavior changes. Compare affected interfaces and run relevant tests.
+  Report the exact revision, coverage gaps, remaining names, unrun checks and rollback steps.

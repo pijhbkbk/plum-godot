@@ -46,14 +46,14 @@ GLTFImageIndex GLTFTexture::get_src_image() const {
 	return src_image;
 }
 
-void GLTFTexture::set_src_image(GLTFImageIndex val) {
-	src_image = val;
+void GLTFTexture::set_src_image(GLTFImageIndex p_value) {
+	src_image = p_value;
 }
 
 GLTFTextureSamplerIndex GLTFTexture::get_sampler() const {
 	return sampler;
 }
 
-void GLTFTexture::set_sampler(GLTFTextureSamplerIndex val) {
-	sampler = val;
+void GLTFTexture::set_sampler(GLTFTextureSamplerIndex p_value) {
+	sampler = p_value;
 }

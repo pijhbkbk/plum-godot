@@ -173,14 +173,14 @@ bool GDScriptEditorLanguage::validate(const String &p_script, const String &p_pa
 	GDScriptParser parser;
 	GDScriptAnalyzer analyzer(&parser);
 
-	Error err = parser.parse(p_script, p_path, false);
-	if (err == OK) {
-		err = analyzer.analyze();
+	Error error = parser.parse(p_script, p_path, false);
+	if (error == OK) {
+		error = analyzer.analyze();
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		GDScriptLinter linter(parser);
-		err = linter.lint();
+		error = linter.lint();
 	}
 
 	if (r_warnings) {
@@ -196,7 +196,7 @@ bool GDScriptEditorLanguage::validate(const String &p_script, const String &p_pa
 			r_warnings->push_back(w);
 		}
 	}
-	if (err) {
+	if (error) {
 		if (r_errors) {
 			for (const GDScriptParser::ParserError &pe : parser.get_errors()) {
 				ScriptError e;
@@ -2440,8 +2440,8 @@ static bool _guess_expression_type(GDScriptParser::CompletionContext &p_context,
 
 	// If the found type was not fully analyzed we analyze it now.
 	if (found && r_type.type.kind == GDScriptParser::DataType::CLASS && !r_type.type.class_type->resolved_body) {
-		Error err;
-		Ref<GDScriptParserRef> r = GDScriptCache::get_parser(r_type.type.script_path, GDScriptParserRef::FULLY_SOLVED, err);
+		Error error;
+		Ref<GDScriptParserRef> r = GDScriptCache::get_parser(r_type.type.script_path, GDScriptParserRef::FULLY_SOLVED, error);
 	}
 
 	// Check type hint last. For collections we want chance to get the actual value first
@@ -4313,7 +4313,7 @@ static Error _lookup_symbol_from_base(const GDScriptParser::DataType &p_base, co
 						} else {
 							const int dot_pos = doc_enum_name.rfind_char('.');
 							if (dot_pos >= 0) {
-								Error err = OK;
+								Error error = OK;
 								r_result.type = EditorLanguage::LookupResult::Type::CLASS_CONSTANT;
 								if (base_type.class_type != nullptr) {
 									// For script enums the value isn't accessible as class constant so we need the full enum name.
@@ -4343,7 +4343,7 @@ static Error _lookup_symbol_from_base(const GDScriptParser::DataType &p_base, co
 									r_result.class_name = doc_enum_name.left(dot_pos);
 									r_result.class_member = p_symbol;
 								}
-								return err;
+								return error;
 							}
 						}
 					} else if (Variant::has_builtin_method(Variant::DICTIONARY, p_symbol)) {
@@ -4666,17 +4666,17 @@ static Error _lookup_symbol_from_base(const GDScriptParser::DataType &p_base, co
 			const GDScriptParser::TypeNode *type = static_cast<const GDScriptParser::TypeNode *>(context.node);
 
 			GDScriptParser::DataType base_type;
-			const GDScriptParser::IdentifierNode *prev = nullptr;
+			const GDScriptParser::IdentifierNode *previous = nullptr;
 			for (const GDScriptParser::IdentifierNode *E : type->type_chain) {
-				if (E->name == p_symbol && prev != nullptr) {
-					base_type = prev->type_constraint;
+				if (E->name == p_symbol && previous != nullptr) {
+					base_type = previous->type_constraint;
 					break;
 				}
-				prev = E;
+				previous = E;
 			}
 			if (base_type.kind != GDScriptParser::DataType::CLASS) {
 				GDScriptCompletionIdentifier base;
-				if (!_guess_expression_type(context, prev, base)) {
+				if (!_guess_expression_type(context, previous, base)) {
 					break;
 				}
 				base_type = base.type;

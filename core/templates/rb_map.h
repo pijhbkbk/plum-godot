@@ -341,11 +341,11 @@ private:
 
 	Element *_find_closest(const K &p_key) const {
 		Element *node = _data._root->left;
-		Element *prev = nullptr;
+		Element *previous = nullptr;
 		C less;
 
 		while (node != _data._nil) {
-			prev = node;
+			previous = node;
 
 			if (less(p_key, node->_data.key)) {
 				node = node->left;
@@ -356,15 +356,15 @@ private:
 			}
 		}
 
-		if (prev == nullptr) {
+		if (previous == nullptr) {
 			return nullptr; // tree empty
 		}
 
-		if (less(p_key, prev->_data.key)) {
-			prev = prev->_prev;
+		if (less(p_key, previous->_data.key)) {
+			previous = previous->_prev;
 		}
 
-		return prev;
+		return previous;
 	}
 
 	Element *_lower_bound(const K &p_key) const {

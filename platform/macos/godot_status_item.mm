@@ -39,7 +39,7 @@
 	return self;
 }
 
-- (IBAction)click:(id)sender {
+- (IBAction)click:(id)p_sender {
 	NSEvent *current_event = [NSApp currentEvent];
 	MouseButton index = MouseButton::LEFT;
 	if (current_event) {
@@ -67,17 +67,17 @@
 		Variant v_button = index;
 		Variant v_pos = ds->mouse_get_position();
 		const Variant *v_args[2] = { &v_button, &v_pos };
-		Variant ret;
+		Variant call_result;
 		Callable::CallError ce;
-		cb.callp((const Variant **)&v_args, 2, ret, ce);
+		cb.callp((const Variant **)&v_args, 2, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_PRINT(vformat("Failed to execute status indicator callback: %s.", Variant::get_callable_error_text(cb, v_args, 2, ce)));
 		}
 	}
 }
 
-- (void)setCallback:(const Callable &)callback {
-	cb = callback;
+- (void)setCallback:(const Callable &)p_callback {
+	cb = p_callback;
 }
 
 @end

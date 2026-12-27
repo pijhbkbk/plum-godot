@@ -1322,7 +1322,7 @@ void CodeTextEditor::set_indent_using_spaces(bool p_use_spaces) {
 	indentation_txt->set_text(p_use_spaces ? TTR("Spaces", "Indentation") : TTR("Tabs", "Indentation"));
 }
 
-void CodeTextEditor::toggle_inline_comment(const String &delimiter) {
+void CodeTextEditor::toggle_inline_comment(const String &p_delimiter) {
 	text_editor->begin_complex_operation();
 	text_editor->begin_multicaret_edit();
 
@@ -1342,12 +1342,12 @@ void CodeTextEditor::toggle_inline_comment(const String &delimiter) {
 		bool is_all_empty = true;
 		for (int line = from_line; line <= to_line; line++) {
 			// `+ delimiter.length()` here because comment delimiter is not actually `in comment` so we check first character after it
-			int delimiter_idx = text_editor->is_in_comment(line, text_editor->get_first_non_whitespace_column(line) + delimiter.length());
+			int delimiter_idx = text_editor->is_in_comment(line, text_editor->get_first_non_whitespace_column(line) + p_delimiter.length());
 			// Empty lines should not be counted.
 			bool is_empty = text_editor->get_line(line).strip_edges().is_empty();
 			is_all_empty = is_all_empty && is_empty;
 			// get_delimiter_start_key will return `##` instead of `#` when there is multiple comment delimiter in a line.
-			if (!is_empty && (delimiter_idx == -1 || !text_editor->get_delimiter_start_key(delimiter_idx).begins_with(delimiter))) {
+			if (!is_empty && (delimiter_idx == -1 || !text_editor->get_delimiter_start_key(delimiter_idx).begins_with(p_delimiter))) {
 				is_commented = false;
 				break;
 			}
@@ -1374,20 +1374,20 @@ void CodeTextEditor::toggle_inline_comment(const String &delimiter) {
 		// Comment/uncomment.
 		for (int line = from_line; line <= to_line; line++) {
 			if (is_all_empty) {
-				text_editor->insert_text(delimiter, line, 0);
+				text_editor->insert_text(p_delimiter, line, 0);
 				continue;
 			}
 
 			if (is_commented) {
-				int delimiter_column = text_editor->get_line(line).find(delimiter);
+				int delimiter_column = text_editor->get_line(line).find(p_delimiter);
 				if (delimiter_column != -1) {
-					text_editor->remove_text(line, delimiter_column, line, delimiter_column + delimiter.length());
+					text_editor->remove_text(line, delimiter_column, line, delimiter_column + p_delimiter.length());
 				}
 			} else {
 				int col = is_multiline_selection
 						? MIN(min_indent, text_editor->get_line(line).length())
 						: text_editor->get_first_non_whitespace_column(line);
-				text_editor->insert_text(delimiter, line, col);
+				text_editor->insert_text(p_delimiter, line, col);
 			}
 		}
 	}

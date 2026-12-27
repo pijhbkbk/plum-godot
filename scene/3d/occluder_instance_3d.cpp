@@ -689,9 +689,9 @@ OccluderInstance3D::BakeError OccluderInstance3D::bake_scene(Node *p_from_node, 
 
 	occ->set_arrays(vertices, indices);
 
-	Error err = ResourceSaver::save(occ, p_occluder_path);
+	Error error = ResourceSaver::save(occ, p_occluder_path);
 
-	if (err != OK) {
+	if (error != OK) {
 		return BAKE_ERROR_CANT_SAVE;
 	}
 

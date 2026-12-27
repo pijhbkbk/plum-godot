@@ -49,21 +49,21 @@ func test_exceptions() -> bool:
 func test_multiple_signatures() -> bool:
 	var TestClass: JavaClass = JavaClassWrapper.wrap('com.godot.game.test.javaclasswrapper.TestClass')
 
-	var ai := [1, 2]
-	assert_equal(TestClass.testMethod(1, ai), "IntArray: [1, 2]")
+	var untyped_integers := [1, 2]
+	assert_equal(TestClass.testMethod(1, untyped_integers), "IntArray: [1, 2]")
 
-	var astr := ["abc"]
-	assert_equal(TestClass.testMethod(2, astr), "IntArray: [0]")
+	var untyped_strings := ["abc"]
+	assert_equal(TestClass.testMethod(2, untyped_strings), "IntArray: [0]")
 
-	var atstr: Array[String] = ["abc"]
-	assert_equal(TestClass.testMethod(3, atstr), "StringArray: [abc]")
+	var typed_strings: Array[String] = ["abc"]
+	assert_equal(TestClass.testMethod(3, typed_strings), "StringArray: [abc]")
 
 	var TestClass2: JavaClass = JavaClassWrapper.wrap('com.godot.game.test.javaclasswrapper.TestClass2')
-	var aobjl: Array[Object] = [
+	var test_objects: Array[Object] = [
 		TestClass2.TestClass2(27),
 		TestClass2.TestClass2(135),
 	]
-	assert_equal(TestClass.testMethod(3, aobjl), "testObjects: 27 135")
+	assert_equal(TestClass.testMethod(3, test_objects), "testObjects: 27 135")
 
 	return true
 
@@ -114,9 +114,9 @@ func test_array_return() -> bool:
 	assert_equal(TestClass.testRetDoubleArray(), PackedFloat64Array([41.1, 42.2, 43.3]))
 	assert_equal(TestClass.testRetWrappedDoubleArray(), PackedFloat64Array([41.1, 42.2, 43.3]))
 
-	var obj_array = TestClass.testRetObjectArray()
-	assert_equal(str(obj_array[0]), '<JavaObject:com.godot.game.test.javaclasswrapper.TestClass2 "51">')
-	assert_equal(str(obj_array[1]), '<JavaObject:com.godot.game.test.javaclasswrapper.TestClass2 "52">')
+	var returned_objects = TestClass.testRetObjectArray()
+	assert_equal(str(returned_objects[0]), '<JavaObject:com.godot.game.test.javaclasswrapper.TestClass2 "51">')
+	assert_equal(str(returned_objects[1]), '<JavaObject:com.godot.game.test.javaclasswrapper.TestClass2 "52">')
 
 	assert_equal(TestClass.testRetStringArray(), PackedStringArray(["I", "am", "String"]))
 	assert_equal(TestClass.testRetCharSequenceArray(), PackedStringArray(["I", "am", "CharSequence"]))
@@ -136,26 +136,26 @@ func test_object_overload() -> bool:
 	var TestClass2: JavaClass = JavaClassWrapper.wrap('com.godot.game.test.javaclasswrapper.TestClass2')
 	var TestClass3: JavaClass = JavaClassWrapper.wrap('com.godot.game.test.javaclasswrapper.TestClass3')
 
-	var t2 = TestClass2.TestClass2(33)
-	var t3 = TestClass3.TestClass3("thirty three")
+	var integer_instance = TestClass2.TestClass2(33)
+	var string_instance = TestClass3.TestClass3("thirty three")
 
-	assert_equal(TestClass.testObjectOverload(t2), "TestClass2: 33")
-	assert_equal(TestClass.testObjectOverload(t3), "TestClass3: thirty three")
+	assert_equal(TestClass.testObjectOverload(integer_instance), "TestClass2: 33")
+	assert_equal(TestClass.testObjectOverload(string_instance), "TestClass3: thirty three")
 
-	var arr_of_t2 = [t2, TestClass2.TestClass2(34)]
-	var arr_of_t3 = [t3, TestClass3.TestClass3("thirty four")]
+	var integer_instances = [integer_instance, TestClass2.TestClass2(34)]
+	var string_instances = [string_instance, TestClass3.TestClass3("thirty four")]
 
-	assert_equal(TestClass.testObjectOverloadArray(arr_of_t2), "TestClass2: [33, 34]")
-	assert_equal(TestClass.testObjectOverloadArray(arr_of_t3), "TestClass3: [thirty three, thirty four]")
+	assert_equal(TestClass.testObjectOverloadArray(integer_instances), "TestClass2: [33, 34]")
+	assert_equal(TestClass.testObjectOverloadArray(string_instances), "TestClass3: [thirty three, thirty four]")
 	return true
 
 func test_variant_conversion_safe_from_stack_overflow() -> bool:
 	var TestClass: JavaClass = JavaClassWrapper.wrap('com.godot.game.test.javaclasswrapper.TestClass')
-	var arr: Array = [42]
-	var dict: Dictionary = {"arr": arr}
-	arr.append(dict)
+	var cyclic_array: Array = [42]
+	var cyclic_dictionary: Dictionary = {"arr": cyclic_array}
+	cyclic_array.append(cyclic_dictionary)
 	# The following line will crash with stack overflow if not handled property:
-	TestClass.testDictionary(dict)
+	TestClass.testDictionary(cyclic_dictionary)
 	return true
 
 func test_big_integers() -> bool:
@@ -169,27 +169,27 @@ func test_callable() -> bool:
 	var android_runtime = Engine.get_singleton("AndroidRuntime")
 	assert_true(android_runtime != null)
 
-	var cb1_data := {called = false}
-	var cb1 = func():
-		cb1_data['called'] = true
+	var runnable_state := {called = false}
+	var runnable_callback = func():
+		runnable_state['called'] = true
 		return null
-	android_runtime.createRunnableFromGodotCallable(cb1).run()
-	assert_equal(cb1_data['called'], true)
+	android_runtime.createRunnableFromGodotCallable(runnable_callback).run()
+	assert_equal(runnable_state['called'], true)
 
 	return true
 
 func test_interface_callable_proxy() -> bool:
-	var cb1_data := {called = false, content = ""}
-	var cb1 = func (content: String) -> void:
-		cb1_data['called'] = true
-		cb1_data['content'] = content
+	var printer_state := {called = false, content = ""}
+	var printer_callback = func (content: String) -> void:
+		printer_state['called'] = true
+		printer_state['content'] = content
 
-	var printer_proxy = JavaClassWrapper.create_sam_callback("android.util.Printer", cb1)
+	var printer_proxy = JavaClassWrapper.create_sam_callback("android.util.Printer", printer_callback)
 	assert_true(printer_proxy != null)
 
 	printer_proxy.println("This is a callback test")
-	assert_equal(cb1_data['called'], true)
-	assert_equal(cb1_data['content'], "This is a callback test")
+	assert_equal(printer_state['called'], true)
+	assert_equal(printer_state['content'], "This is a callback test")
 	return true
 
 class PrintProxy:
@@ -261,8 +261,8 @@ func test_instance_fields() -> bool:
 	assert_equal(instance.stringField, "instance")
 
 	# Verify another instance has separate fields
-	var instance2 = TestClass.TestClass()
-	assert_equal(instance2.intField, 4)
+	var independent_instance = TestClass.TestClass()
+	assert_equal(independent_instance.intField, 4)
 
 	return true
 

@@ -932,8 +932,8 @@ class Godot private constructor(val context: Context) {
 		@StringRes titleResId: Int,
 		okCallback: Runnable?
 	) {
-		val res: Resources = context.resources ?: return
-		alert(res.getString(messageResId), res.getString(titleResId), okCallback)
+		val alertResources: Resources = context.resources ?: return
+		alert(alertResources.getString(messageResId), alertResources.getString(titleResId), okCallback)
 	}
 
 	@JvmOverloads

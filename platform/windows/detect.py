@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from SCons.Script.SConscript import SConsEnvironment
 
 # To match other platforms
-STACK_SIZE = 8388608
-STACK_SIZE_SANITIZERS = 30 * 1024 * 1024
+STACK_SIZE_BYTES = 8388608
+SANITIZER_STACK_SIZE_BYTES = 30 * 1024 * 1024
 
 
 def get_name():
@@ -21,23 +21,23 @@ def get_name():
 
 
 def try_cmd(test, prefix, arch, check_clang=False):
-    archs = ["x86_64", "x86_32", "arm64", "arm32"]
+    candidate_architectures = ["x86_64", "x86_32", "arm64", "arm32"]
     if arch:
-        archs = [arch]
+        candidate_architectures = [arch]
     if os.name == "nt":
-        archs += [""]
+        candidate_architectures += [""]
 
-    for a in archs:
+    for architecture in candidate_architectures:
         try:
-            out = subprocess.Popen(
-                get_mingw_bin_prefix(prefix, a) + test,
+            process = subprocess.Popen(
+                get_mingw_bin_prefix(prefix, architecture) + test,
                 shell=True,
                 stderr=subprocess.PIPE,
                 stdout=subprocess.PIPE,
             )
-            outs, errs = out.communicate()
-            if out.returncode == 0:
-                if check_clang and not outs.startswith(b"clang"):
+            stdout_data, stderr_data = process.communicate()
+            if process.returncode == 0:
+                if check_clang and not stdout_data.startswith(b"clang"):
                     return False
                 return True
         except Exception:
@@ -332,7 +332,7 @@ def configure_msvc(env: "SConsEnvironment"):
             tmp_stdout, tmp_stdout_name = mkstemp()
             os.close(tmp_stdout)
             args.append(f">{tmp_stdout_name}")
-            ret = old_spawn(sh, escape, cmd, args, env)
+            exit_code = old_spawn(sh, escape, cmd, args, env)
 
             try:
                 with open(tmp_stdout_name, "r", encoding=sys.stdout.encoding, errors="replace") as tmp_stdout:
@@ -343,7 +343,7 @@ def configure_msvc(env: "SConsEnvironment"):
 
             # Early process no lines (OSError)
             if not lines:
-                return ret
+                return exit_code
 
             is_cl = args[0] == "cl"
             content = ""
@@ -364,7 +364,7 @@ def configure_msvc(env: "SConsEnvironment"):
             if content:
                 sys.stderr.write(content)
 
-            return ret
+            return exit_code
 
         env["SPAWN"] = spawn_capture
 
@@ -573,13 +573,13 @@ def configure_msvc(env: "SConsEnvironment"):
     env.Append(LINKFLAGS=["/NATVIS:platform\\windows\\godot.natvis"])
 
     if env["use_asan"]:
-        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE_SANITIZERS)])
+        env.AppendUnique(LINKFLAGS=["/STACK:" + str(SANITIZER_STACK_SIZE_BYTES)])
     else:
-        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE)])
+        env.AppendUnique(LINKFLAGS=["/STACK:" + str(STACK_SIZE_BYTES)])
 
 
 def get_ar_version(env):
-    ret = {
+    version_info = {
         "major": -1,
         "minor": -1,
         "patch": -1,
@@ -594,28 +594,28 @@ def get_ar_version(env):
         )
     except (subprocess.CalledProcessError, OSError):
         print_warning("Couldn't check version of `ar`.")
-        return ret
+        return version_info
 
     match = re.search(r"GNU ar(?: \((?:GNU )?Binutils[^\)]*\)| version) (\d+)\.(\d+)(?:\.(\d+))?", output)
     if match:
-        ret["major"] = int(match[1])
-        ret["minor"] = int(match[2])
+        version_info["major"] = int(match[1])
+        version_info["minor"] = int(match[2])
         if match[3]:
-            ret["patch"] = int(match[3])
+            version_info["patch"] = int(match[3])
         else:
-            ret["patch"] = 0
-        return ret
+            version_info["patch"] = 0
+        return version_info
 
     match = re.search(r"LLVM version (\d+)\.(\d+)\.(\d+)", output)
     if match:
-        ret["major"] = int(match[1])
-        ret["minor"] = int(match[2])
-        ret["patch"] = int(match[3])
-        ret["is_llvm"] = True
-        return ret
+        version_info["major"] = int(match[1])
+        version_info["minor"] = int(match[2])
+        version_info["patch"] = int(match[3])
+        version_info["is_llvm"] = True
+        return version_info
 
     print_warning("Couldn't parse version of `ar`.")
-    return ret
+    return version_info
 
 
 def get_is_ar_thin_supported(env):
@@ -776,9 +776,9 @@ def configure_mingw(env: "SConsEnvironment"):
             env.Append(LINKFLAGS=["-fno-use-linker-plugin", "-fwhole-program"])
 
     if env["use_asan"]:
-        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE_SANITIZERS)])
+        env.Append(LINKFLAGS=["-Wl,--stack," + str(SANITIZER_STACK_SIZE_BYTES)])
     else:
-        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE)])
+        env.Append(LINKFLAGS=["-Wl,--stack," + str(STACK_SIZE_BYTES)])
 
     if env["debug_symbols"]:
         env.Append(LINKFLAGS=["-Wl,--build-id"])

@@ -428,22 +428,22 @@ void EditorSpinSlider::_draw_spin_slider() {
 		} else {
 			const int grabber_w = 4 * EDSCALE;
 			const int width = size.width - sb->get_minimum_size().width - grabber_w;
-			const int ofs = sb->get_offset().x;
+			const int offset = sb->get_offset().x;
 			const int svofs = (size.height + vofs) / 2 - 1;
 			Color c = fc;
 
 			// Draw the horizontal slider's background.
 			c.a = 0.2;
-			draw_rect(Rect2(ofs, svofs + 1, width, 2 * EDSCALE), c);
+			draw_rect(Rect2(offset, svofs + 1, width, 2 * EDSCALE), c);
 
 			// Draw the horizontal slider's filled part on the left.
 			const int gofs = get_as_ratio() * width;
 			c.a = 0.45;
-			draw_rect(Rect2(ofs, svofs + 1, gofs, 2 * EDSCALE), c);
+			draw_rect(Rect2(offset, svofs + 1, gofs, 2 * EDSCALE), c);
 
 			// Draw the horizontal slider's grabber.
 			c.a = 0.9;
-			const Rect2 grabber_rect = Rect2(ofs + gofs, svofs, grabber_w, 4 * EDSCALE);
+			const Rect2 grabber_rect = Rect2(offset + gofs, svofs, grabber_w, 4 * EDSCALE);
 			draw_rect(grabber_rect, c);
 
 			grabbing_spinner_mouse_pos = get_global_position() + grabber_rect.get_center();
@@ -611,14 +611,14 @@ void EditorSpinSlider::_evaluate_input_text() {
 	text = text.replace_char(';', ',');
 	text = TranslationServer::get_singleton()->parse_number(text, lang);
 
-	Error err = expr->parse(text);
-	if (err != OK) {
+	Error error = expr->parse(text);
+	if (error != OK) {
 		// If the expression failed try without converting commas to dots - they might have been for parameter separation.
 		text = value_input->get_text();
 		text = TranslationServer::get_singleton()->parse_number(text, lang);
 
-		err = expr->parse(text);
-		if (err != OK) {
+		error = expr->parse(text);
+		if (error != OK) {
 			return;
 		}
 	}

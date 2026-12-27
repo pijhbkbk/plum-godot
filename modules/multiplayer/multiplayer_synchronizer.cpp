@@ -382,16 +382,16 @@ Error MultiplayerSynchronizer::_watch_changes(uint64_t p_usec) {
 	}
 	Node *node = get_root_node();
 	ERR_FAIL_NULL_V(node, FAILED);
-	int idx = -1;
+	int index = -1;
 	Watcher *ptr = watchers.ptrw();
 	for (const NodePath &prop : props) {
-		idx++;
+		index++;
 		bool valid = false;
 		const Object *obj = _get_prop_target(node, prop);
 		ERR_CONTINUE_MSG(!obj, vformat("Node not found for property '%s'.", prop));
 		Variant v = obj->get_indexed(prop.get_subnames(), &valid);
 		ERR_CONTINUE_MSG(!valid, vformat("Property '%s' not found.", prop));
-		Watcher &w = ptr[idx];
+		Watcher &w = ptr[index];
 		if (w.prop != prop) {
 			w.prop = prop;
 			w.value = v.duplicate(true);
@@ -438,9 +438,9 @@ List<NodePath> MultiplayerSynchronizer::get_delta_properties(uint64_t p_indexes)
 	List<NodePath> out;
 	ERR_FAIL_COND_V(replication_config.is_null(), out);
 	const List<NodePath> watch_props(replication_config->get_watch_properties());
-	int idx = 0;
+	int index = 0;
 	for (const NodePath &prop : watch_props) {
-		if ((p_indexes & (1ULL << idx++)) == 0) {
+		if ((p_indexes & (1ULL << index++)) == 0) {
 			continue;
 		}
 		out.push_back(prop);

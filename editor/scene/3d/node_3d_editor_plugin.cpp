@@ -717,29 +717,29 @@ void Node3DEditor::_xform_dialog_action() {
 	undo_redo->commit_action();
 }
 
-void Node3DEditor::_menu_item_toggled(bool pressed, int p_option) {
+void Node3DEditor::_menu_item_toggled(bool p_pressed, int p_option) {
 	switch (p_option) {
 		case MENU_TOOL_LOCAL_COORDS: {
-			tool_option_button[TOOL_OPT_LOCAL_COORDS]->set_pressed(pressed);
+			tool_option_button[TOOL_OPT_LOCAL_COORDS]->set_pressed(p_pressed);
 			update_transform_gizmo();
 		} break;
 
 		case MENU_TOOL_USE_SNAP: {
-			tool_option_button[TOOL_OPT_USE_SNAP]->set_pressed(pressed);
-			snap_enabled = pressed;
+			tool_option_button[TOOL_OPT_USE_SNAP]->set_pressed(p_pressed);
+			snap_enabled = p_pressed;
 		} break;
 
 		case MENU_TOOL_USE_TRACKBALL: {
-			tool_option_button[TOOL_OPT_USE_TRACKBALL]->set_pressed(pressed);
-			trackball_enabled = pressed;
+			tool_option_button[TOOL_OPT_USE_TRACKBALL]->set_pressed(p_pressed);
+			trackball_enabled = p_pressed;
 			for (uint32_t i = 0; i < VIEWPORTS_COUNT; i++) {
 				viewports[i]->update_transform_gizmo_highlight();
 			}
 		} break;
 
 		case MENU_TOOL_PRESERVE_CHILDREN_TRANSFORM: {
-			tool_option_button[TOOL_OPT_PRESERVE_CHILDREN_TRANSFORM]->set_pressed(pressed);
-			if (pressed) {
+			tool_option_button[TOOL_OPT_PRESERVE_CHILDREN_TRANSFORM]->set_pressed(p_pressed);
+			if (p_pressed) {
 				EditorNode::get_editor_data().add_undo_redo_inspector_hook_callback(callable_mp(this, &Node3DEditor::_undo_redo_inspector_callback));
 			} else {
 				EditorNode::get_editor_data().remove_undo_redo_inspector_hook_callback(callable_mp(this, &Node3DEditor::_undo_redo_inspector_callback));
@@ -781,20 +781,20 @@ void Node3DEditor::_undo_redo_inspector_callback(Object *p_undo_redo, Object *p_
 }
 
 void Node3DEditor::_menu_gizmo_toggled(int p_option) {
-	const int idx = gizmos_menu->get_item_index(p_option);
-	gizmos_menu->toggle_item_multistate(idx);
+	const int index = gizmos_menu->get_item_index(p_option);
+	gizmos_menu->toggle_item_multistate(index);
 
 	// Change icon
-	const int state = gizmos_menu->get_item_state(idx);
+	const int state = gizmos_menu->get_item_state(index);
 	switch (state) {
 		case EditorNode3DGizmoPlugin::VISIBLE:
-			gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
+			gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
 			break;
 		case EditorNode3DGizmoPlugin::ON_TOP:
-			gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
+			gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
 			break;
 		case EditorNode3DGizmoPlugin::HIDDEN:
-			gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
+			gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
 			break;
 	}
 
@@ -1432,8 +1432,8 @@ void fragment() {
 					Vector3 vertex = basis.xform(ivec2 * GIZMO_CIRCLE_SIZE);
 
 					for (int k = 0; k < m; ++k) {
-						Vector2 ofs = Vector2(Math::cos((Math::TAU * k) / m), Math::sin((Math::TAU * k) / m));
-						Vector3 normal = ivec * ofs.x + ivec2 * ofs.y;
+						Vector2 offset = Vector2(Math::cos((Math::TAU * k) / m), Math::sin((Math::TAU * k) / m));
+						Vector3 normal = ivec * offset.x + ivec2 * offset.y;
 
 						surftool->set_normal(basis.xform(normal));
 						surftool->add_vertex(vertex);
@@ -1726,19 +1726,19 @@ void Node3DEditor::_update_gizmos_menu() {
 		String plugin_name = gizmo_plugins_by_name[i]->get_gizmo_name();
 		const int plugin_state = gizmo_plugins_by_name[i]->get_state();
 		gizmos_menu->add_multistate_item(plugin_name, 3, plugin_state, i);
-		const int idx = gizmos_menu->get_item_index(i);
+		const int index = gizmos_menu->get_item_index(i);
 		gizmos_menu->set_item_tooltip(
-				idx,
+				index,
 				TTR("Click to toggle between visibility states.\n\nOpen eye: Gizmo is visible.\nClosed eye: Gizmo is hidden.\nHalf-open eye: Gizmo is also visible through opaque surfaces (\"x-ray\")."));
 		switch (plugin_state) {
 			case EditorNode3DGizmoPlugin::VISIBLE:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
 				break;
 			case EditorNode3DGizmoPlugin::ON_TOP:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
 				break;
 			case EditorNode3DGizmoPlugin::HIDDEN:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
 				break;
 		}
 	}
@@ -1750,16 +1750,16 @@ void Node3DEditor::_update_gizmos_menu_theme() {
 			continue;
 		}
 		const int plugin_state = gizmo_plugins_by_name[i]->get_state();
-		const int idx = gizmos_menu->get_item_index(i);
+		const int index = gizmos_menu->get_item_index(i);
 		switch (plugin_state) {
 			case EditorNode3DGizmoPlugin::VISIBLE:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityVisible")));
 				break;
 			case EditorNode3DGizmoPlugin::ON_TOP:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityXray")));
 				break;
 			case EditorNode3DGizmoPlugin::HIDDEN:
-				gizmos_menu->set_item_icon(idx, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
+				gizmos_menu->set_item_icon(index, EditorIconManager::get_icon(SNAME("GuiVisibilityHidden")));
 				break;
 		}
 	}
@@ -1881,7 +1881,7 @@ void Node3DEditor::_init_grid() {
 			}
 		}
 
-		int idx = 0;
+		int index = 0;
 		ref_grid.resize(expected_size);
 		ref_grid_normals.resize(expected_size);
 		ref_grid_colors.resize(expected_size);
@@ -1908,13 +1908,13 @@ void Node3DEditor::_init_grid() {
 				line_end[a] = position_a;
 				line_bgn[b] = bgn_b;
 				line_end[b] = end_b;
-				ref_grid[idx] = line_bgn;
-				ref_grid[idx + 1] = line_end;
-				ref_grid_colors[idx] = line_color;
-				ref_grid_colors[idx + 1] = line_color;
-				ref_grid_normals[idx] = normal;
-				ref_grid_normals[idx + 1] = normal;
-				idx += 2;
+				ref_grid[index] = line_bgn;
+				ref_grid[index + 1] = line_end;
+				ref_grid_colors[index] = line_color;
+				ref_grid_colors[index + 1] = line_color;
+				ref_grid_normals[index] = normal;
+				ref_grid_normals[index + 1] = normal;
+				index += 2;
 			}
 
 			if (!(origin_enabled && Math::is_zero_approx(position_b))) {
@@ -1924,13 +1924,13 @@ void Node3DEditor::_init_grid() {
 				line_end[b] = position_b;
 				line_bgn[a] = bgn_a;
 				line_end[a] = end_a;
-				ref_grid[idx] = line_bgn;
-				ref_grid[idx + 1] = line_end;
-				ref_grid_colors[idx] = line_color;
-				ref_grid_colors[idx + 1] = line_color;
-				ref_grid_normals[idx] = normal;
-				ref_grid_normals[idx + 1] = normal;
-				idx += 2;
+				ref_grid[index] = line_bgn;
+				ref_grid[index + 1] = line_end;
+				ref_grid_colors[index] = line_color;
+				ref_grid_colors[index + 1] = line_color;
+				ref_grid_normals[index] = normal;
+				ref_grid_normals[index + 1] = normal;
+				index += 2;
 			}
 		}
 
@@ -2135,15 +2135,15 @@ void Node3DEditor::_refresh_menu_icons() {
 }
 
 template <typename T>
-HashSet<T *> _get_child_nodes(Node *parent_node) {
+HashSet<T *> _get_child_nodes(Node *p_parent_node) {
 	HashSet<T *> nodes = HashSet<T *>();
-	T *node = Node::cast_to<T>(parent_node);
+	T *node = Node::cast_to<T>(p_parent_node);
 	if (node) {
 		nodes.insert(node);
 	}
 
-	for (int i = 0; i < parent_node->get_child_count(); i++) {
-		Node *child_node = parent_node->get_child(i);
+	for (int i = 0; i < p_parent_node->get_child_count(); i++) {
+		Node *child_node = p_parent_node->get_child(i);
 		HashSet<T *> child_nodes = _get_child_nodes<T>(child_node);
 		for (T *I : child_nodes) {
 			nodes.insert(I);
@@ -2153,13 +2153,13 @@ HashSet<T *> _get_child_nodes(Node *parent_node) {
 	return nodes;
 }
 
-HashSet<RID> _get_physics_bodies_rid(Node *node) {
+HashSet<RID> _get_physics_bodies_rid(Node *p_node) {
 	HashSet<RID> rids = HashSet<RID>();
-	PhysicsBody3D *pb = Node::cast_to<PhysicsBody3D>(node);
+	PhysicsBody3D *pb = Node::cast_to<PhysicsBody3D>(p_node);
 	if (pb) {
 		rids.insert(pb->get_rid());
 	}
-	HashSet<PhysicsBody3D *> child_nodes = _get_child_nodes<PhysicsBody3D>(node);
+	HashSet<PhysicsBody3D *> child_nodes = _get_child_nodes<PhysicsBody3D>(p_node);
 	for (const PhysicsBody3D *I : child_nodes) {
 		rids.insert(I->get_rid());
 	}
@@ -2679,13 +2679,13 @@ bool Node3DEditor::is_current_selected_gizmo(const EditorNode3DGizmo *p_gizmo) {
 Vector<int> Node3DEditor::get_subgizmo_selection() {
 	Node3DEditorSelectedItem *se = selected ? editor_selection->get_node_editor_data<Node3DEditorSelectedItem>(selected) : nullptr;
 
-	Vector<int> ret;
+	Vector<int> subgizmo_selection;
 	if (se) {
 		for (const KeyValue<int, Transform3D> &E : se->subgizmos) {
-			ret.push_back(E.key);
+			subgizmo_selection.push_back(E.key);
 		}
 	}
-	return ret;
+	return subgizmo_selection;
 }
 
 void Node3DEditor::clear_subgizmo_selection(Object *p_obj) {
@@ -4339,8 +4339,8 @@ bool Node3DEditor::are_local_coords_enabled() const {
 	return tool_option_button[Node3DEditor::TOOL_OPT_LOCAL_COORDS]->is_pressed();
 }
 
-void Node3DEditor::set_local_coords_enabled(bool on) const {
-	tool_option_button[Node3DEditor::TOOL_OPT_LOCAL_COORDS]->set_pressed(on);
+void Node3DEditor::set_local_coords_enabled(bool p_on) const {
+	tool_option_button[Node3DEditor::TOOL_OPT_LOCAL_COORDS]->set_pressed(p_on);
 }
 
 bool Node3DEditor::is_preserve_children_transform_enabled() const {

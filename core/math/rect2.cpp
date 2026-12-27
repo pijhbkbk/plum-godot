@@ -367,22 +367,22 @@ Rect2 Rect2::intersection_transformed(const Transform2D &p_xform, const Rect2 &p
 		Vector2 output[8];
 		int output_count = 0;
 
-		Vector2 prev = subject[subject_count - 1];
-		bool prev_in_halfplane = is_min ? (prev[axis] >= intersected[axis]) : (prev[axis] <= intersected[axis]);
+		Vector2 previous = subject[subject_count - 1];
+		bool prev_in_halfplane = is_min ? (previous[axis] >= intersected[axis]) : (previous[axis] <= intersected[axis]);
 
 		for (int i = 0; i < subject_count; i++) {
 			const Vector2 &curr = subject[i];
 			bool curr_in_halfplane = is_min ? (curr[axis] >= intersected[axis]) : (curr[axis] <= intersected[axis]);
 			if (prev_in_halfplane != curr_in_halfplane) {
 				// Entering/exiting the half-plane.
-				real_t t = (intersected[axis] - prev[axis]) / (curr[axis] - prev[axis]);
-				intersected[another_axis] = prev[another_axis] + (curr[another_axis] - prev[another_axis]) * t;
+				real_t t = (intersected[axis] - previous[axis]) / (curr[axis] - previous[axis]);
+				intersected[another_axis] = previous[another_axis] + (curr[another_axis] - previous[another_axis]) * t;
 				output[output_count++] = intersected;
 			}
 			if (curr_in_halfplane) {
 				output[output_count++] = curr;
 			}
-			prev = curr;
+			previous = curr;
 			prev_in_halfplane = curr_in_halfplane;
 		}
 
@@ -415,10 +415,10 @@ Rect2 Rect2::intersection_transformed(const Transform2D &p_xform, const Rect2 &p
 	for (int point_idx = 0; point_idx < 4; point_idx++) {
 		bool has_pos = false;
 		bool has_neg = false;
-		for (int idx = 0; idx < 4; idx++) {
-			const int next_idx = (idx + 1) % 4;
-			Vector2 v0 = xf_points[next_idx] - xf_points[idx];
-			Vector2 v1 = corners[point_idx] - xf_points[idx];
+		for (int index = 0; index < 4; index++) {
+			const int next_idx = (index + 1) % 4;
+			Vector2 v0 = xf_points[next_idx] - xf_points[index];
+			Vector2 v1 = corners[point_idx] - xf_points[index];
 			real_t cross = v0.cross(v1);
 			if (cross > CMP_EPSILON) {
 				has_pos = true;

@@ -770,16 +770,16 @@ String VisualShaderGroup::get_reroute_parameter_name(int p_reroute_node) const {
 }
 
 TypedArray<Dictionary> VisualShaderGroup::_get_node_connections() const {
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> connections;
 	for (const ShaderGraph::Connection &E : graph->get_connections()) {
 		Dictionary d;
 		d["from_node"] = E.from_node;
 		d["from_port"] = E.from_port;
 		d["to_node"] = E.to_node;
 		d["to_port"] = E.to_port;
-		ret.push_back(d);
+		connections.push_back(d);
 	}
-	return ret;
+	return connections;
 }
 
 void VisualShaderGroup::get_node_connections(List<ShaderGraph::Connection> *r_connections) const {

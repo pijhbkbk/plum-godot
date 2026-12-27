@@ -101,25 +101,25 @@ bool StyleBoxFlat::get_border_blend() const {
 	return blend_border;
 }
 
-void StyleBoxFlat::set_corner_radius(const Corner p_corner, const int radius) {
+void StyleBoxFlat::set_corner_radius(const Corner p_corner, const int p_radius) {
 	ERR_FAIL_INDEX((int)p_corner, 4);
-	corner_radius[p_corner] = radius;
+	corner_radius[p_corner] = p_radius;
 	emit_changed();
 }
 
-void StyleBoxFlat::set_corner_radius_all(int radius) {
+void StyleBoxFlat::set_corner_radius_all(int p_radius) {
 	for (int i = 0; i < 4; i++) {
-		corner_radius[i] = radius;
+		corner_radius[i] = p_radius;
 	}
 
 	emit_changed();
 }
 
-void StyleBoxFlat::set_corner_radius_individual(const int radius_top_left, const int radius_top_right, const int radius_bottom_right, const int radius_bottom_left) {
-	corner_radius[0] = radius_top_left;
-	corner_radius[1] = radius_top_right;
-	corner_radius[2] = radius_bottom_right;
-	corner_radius[3] = radius_bottom_left;
+void StyleBoxFlat::set_corner_radius_individual(const int p_radius_top_left, const int p_radius_top_right, const int p_radius_bottom_right, const int p_radius_bottom_left) {
+	corner_radius[0] = p_radius_top_left;
+	corner_radius[1] = p_radius_top_right;
+	corner_radius[2] = p_radius_bottom_right;
+	corner_radius[3] = p_radius_bottom_left;
 
 	emit_changed();
 }
@@ -228,32 +228,32 @@ real_t StyleBoxFlat::get_aa_size() const {
 	return aa_size;
 }
 
-inline void set_inner_corner_radius(const Rect2 style_rect, const Rect2 inner_rect, const real_t corner_radius[4], real_t *inner_corner_radius) {
-	real_t border_left = inner_rect.position.x - style_rect.position.x;
-	real_t border_top = inner_rect.position.y - style_rect.position.y;
-	real_t border_right = style_rect.size.width - inner_rect.size.width - border_left;
-	real_t border_bottom = style_rect.size.height - inner_rect.size.height - border_top;
+inline void set_inner_corner_radius(const Rect2 p_style_rect, const Rect2 p_inner_rect, const real_t p_corner_radius[4], real_t *r_inner_corner_radius) {
+	real_t border_left = p_inner_rect.position.x - p_style_rect.position.x;
+	real_t border_top = p_inner_rect.position.y - p_style_rect.position.y;
+	real_t border_right = p_style_rect.size.width - p_inner_rect.size.width - border_left;
+	real_t border_bottom = p_style_rect.size.height - p_inner_rect.size.height - border_top;
 
-	inner_corner_radius[0] = MAX(corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
-	inner_corner_radius[1] = MAX(corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
-	inner_corner_radius[2] = MAX(corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
-	inner_corner_radius[3] = MAX(corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
+	r_inner_corner_radius[0] = MAX(p_corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
+	r_inner_corner_radius[1] = MAX(p_corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
+	r_inner_corner_radius[2] = MAX(p_corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
+	r_inner_corner_radius[3] = MAX(p_corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
 }
 
-inline void set_corner_scale(const Rect2 &style_rect, const Rect2 &inner_rect, const real_t corner_radius[4], Point2 *inner_scale) {
-	real_t border_left = inner_rect.position.x - style_rect.position.x;
-	real_t border_top = inner_rect.position.y - style_rect.position.y;
-	real_t border_right = style_rect.size.width - inner_rect.size.width - border_left;
-	real_t border_bottom = style_rect.size.height - inner_rect.size.height - border_top;
+inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rect, const real_t p_corner_radius[4], Point2 *r_inner_scale) {
+	real_t border_left = p_inner_rect.position.x - p_style_rect.position.x;
+	real_t border_top = p_inner_rect.position.y - p_style_rect.position.y;
+	real_t border_right = p_style_rect.size.width - p_inner_rect.size.width - border_left;
+	real_t border_bottom = p_style_rect.size.height - p_inner_rect.size.height - border_top;
 
 	// Amount of overflow along an edge.
 	// Ex. SIDE_LEFT edge is the overflow between top_left and bottom_left corners.
 	// MIN(0,) is to ignore underflow, and negating is to make values positive.
 	real_t edge_overflow[4] = {
-		-MIN(0, inner_rect.size.y - corner_radius[CORNER_TOP_LEFT] - corner_radius[CORNER_BOTTOM_LEFT]),
-		-MIN(0, inner_rect.size.x - corner_radius[CORNER_TOP_LEFT] - corner_radius[CORNER_TOP_RIGHT]),
-		-MIN(0, inner_rect.size.y - corner_radius[CORNER_TOP_RIGHT] - corner_radius[CORNER_BOTTOM_RIGHT]),
-		-MIN(0, inner_rect.size.x - corner_radius[CORNER_BOTTOM_LEFT] - corner_radius[CORNER_BOTTOM_RIGHT])
+		-MIN(0, p_inner_rect.size.y - p_corner_radius[CORNER_TOP_LEFT] - p_corner_radius[CORNER_BOTTOM_LEFT]),
+		-MIN(0, p_inner_rect.size.x - p_corner_radius[CORNER_TOP_LEFT] - p_corner_radius[CORNER_TOP_RIGHT]),
+		-MIN(0, p_inner_rect.size.y - p_corner_radius[CORNER_TOP_RIGHT] - p_corner_radius[CORNER_BOTTOM_RIGHT]),
+		-MIN(0, p_inner_rect.size.x - p_corner_radius[CORNER_BOTTOM_LEFT] - p_corner_radius[CORNER_BOTTOM_RIGHT])
 	};
 
 	// Sums of borders.
@@ -280,10 +280,10 @@ inline void set_corner_scale(const Rect2 &style_rect, const Rect2 &inner_rect, c
 
 	// Corner Radii as Point2s.
 	Point2 pcr[4] = {
-		Point2(corner_radius[0], corner_radius[0]),
-		Point2(corner_radius[1], corner_radius[1]),
-		Point2(corner_radius[2], corner_radius[2]),
-		Point2(corner_radius[3], corner_radius[3]),
+		Point2(p_corner_radius[0], p_corner_radius[0]),
+		Point2(p_corner_radius[1], p_corner_radius[1]),
+		Point2(p_corner_radius[2], p_corner_radius[2]),
+		Point2(p_corner_radius[3], p_corner_radius[3]),
 	};
 
 	// If corner radii are too small, they won't shrink the full amount.
@@ -309,42 +309,42 @@ inline void set_corner_scale(const Rect2 &style_rect, const Rect2 &inner_rect, c
 		// Unshrinkable is how much is still left over, even after distributing leftovers.
 		// Exclude it from the final scale.
 		Point2 unshrinkable = (leftovers[(i + 1) % 4] + leftovers[(i + 4 - 1) % 4] - distributed[i]).maxf(0);
-		inner_scale[i] = distributed[i] / (pcr[i] - unshrinkable).maxf(FLT_EPSILON);
+		r_inner_scale[i] = distributed[i] / (pcr[i] - unshrinkable).maxf(FLT_EPSILON);
 	}
 }
 
-inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices, Vector<Color> &colors, const Rect2 &style_rect, const real_t corner_radius[4],
-		const Rect2 &ring_rect, const Rect2 &inner_rect, const Color &inner_color, const Color &outer_color, const int corner_detail, const Vector2 &skew, bool is_filled = false) {
-	int vert_offset = verts.size();
-	int adapted_corner_detail = (corner_radius[0] > 0) || (corner_radius[1] > 0) || (corner_radius[2] > 0) || (corner_radius[3] > 0) ? corner_detail : 1;
+inline void draw_rounded_rectangle(Vector<Vector2> &r_vertices, Vector<int> &r_indices, Vector<Color> &r_colors, const Rect2 &p_style_rect, const real_t p_corner_radius[4],
+		const Rect2 &p_ring_rect, const Rect2 &p_inner_rect, const Color &p_inner_color, const Color &p_outer_color, const int p_corner_detail, const Vector2 &p_skew, bool p_is_filled = false) {
+	int vert_offset = r_vertices.size();
+	int adapted_corner_detail = (p_corner_radius[0] > 0) || (p_corner_radius[1] > 0) || (p_corner_radius[2] > 0) || (p_corner_radius[3] > 0) ? p_corner_detail : 1;
 
-	bool draw_border = !is_filled;
+	bool draw_border = !p_is_filled;
 
 	real_t ring_corner_radius[4];
-	set_inner_corner_radius(style_rect, ring_rect, corner_radius, ring_corner_radius);
+	set_inner_corner_radius(p_style_rect, p_ring_rect, p_corner_radius, ring_corner_radius);
 
 	Point2 ring_scale[4];
-	set_corner_scale(style_rect, ring_rect, ring_corner_radius, ring_scale);
+	set_corner_scale(p_style_rect, p_ring_rect, ring_corner_radius, ring_scale);
 
 	// Corner radius center points.
 	Vector<Point2> outer_points = {
-		ring_rect.position + Vector2(ring_corner_radius[0], ring_corner_radius[0]) * ring_scale[0], //tl
-		Point2(ring_rect.position.x + ring_rect.size.x - ring_corner_radius[1] * ring_scale[1].x, ring_rect.position.y + ring_corner_radius[1] * ring_scale[1].y), //tr
-		ring_rect.position + ring_rect.size - Vector2(ring_corner_radius[2], ring_corner_radius[2]) * ring_scale[2], //br
-		Point2(ring_rect.position.x + ring_corner_radius[3] * ring_scale[3].x, ring_rect.position.y + ring_rect.size.y - ring_corner_radius[3] * ring_scale[3].y) //bl
+		p_ring_rect.position + Vector2(ring_corner_radius[0], ring_corner_radius[0]) * ring_scale[0], //tl
+		Point2(p_ring_rect.position.x + p_ring_rect.size.x - ring_corner_radius[1] * ring_scale[1].x, p_ring_rect.position.y + ring_corner_radius[1] * ring_scale[1].y), //tr
+		p_ring_rect.position + p_ring_rect.size - Vector2(ring_corner_radius[2], ring_corner_radius[2]) * ring_scale[2], //br
+		Point2(p_ring_rect.position.x + ring_corner_radius[3] * ring_scale[3].x, p_ring_rect.position.y + p_ring_rect.size.y - ring_corner_radius[3] * ring_scale[3].y) //bl
 	};
 
 	real_t inner_corner_radius[4];
-	set_inner_corner_radius(style_rect, inner_rect, corner_radius, inner_corner_radius);
+	set_inner_corner_radius(p_style_rect, p_inner_rect, p_corner_radius, inner_corner_radius);
 
 	Point2 inner_scale[4];
-	set_corner_scale(style_rect, inner_rect, inner_corner_radius, inner_scale);
+	set_corner_scale(p_style_rect, p_inner_rect, inner_corner_radius, inner_scale);
 
 	Vector<Point2> inner_points = {
-		inner_rect.position + Vector2(inner_corner_radius[0], inner_corner_radius[0]) * inner_scale[0], //tl
-		Point2(inner_rect.position.x + inner_rect.size.x - inner_corner_radius[1] * inner_scale[1].x, inner_rect.position.y + inner_corner_radius[1] * inner_scale[1].y), //tr
-		inner_rect.position + inner_rect.size - Vector2(inner_corner_radius[2], inner_corner_radius[2]) * inner_scale[2], //br
-		Point2(inner_rect.position.x + inner_corner_radius[3] * inner_scale[3].x, inner_rect.position.y + inner_rect.size.y - inner_corner_radius[3] * inner_scale[3].y) //bl
+		p_inner_rect.position + Vector2(inner_corner_radius[0], inner_corner_radius[0]) * inner_scale[0], //tl
+		Point2(p_inner_rect.position.x + p_inner_rect.size.x - inner_corner_radius[1] * inner_scale[1].x, p_inner_rect.position.y + inner_corner_radius[1] * inner_scale[1].y), //tr
+		p_inner_rect.position + p_inner_rect.size - Vector2(inner_corner_radius[2], inner_corner_radius[2]) * inner_scale[2], //br
+		Point2(p_inner_rect.position.x + inner_corner_radius[3] * inner_scale[3].x, p_inner_rect.position.y + p_inner_rect.size.y - inner_corner_radius[3] * inner_scale[3].y) //bl
 	};
 
 	// Calculate the vertices.
@@ -352,16 +352,16 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 	// If the center is filled, we do not draw the border and directly use the inner ring as reference. Because all calls to this
 	// method either draw a ring or a filled rounded rectangle, but not both.
 	const real_t quarter_arc_rad = Math::PI / 2.0;
-	const Point2 style_rect_center = style_rect.get_center();
+	const Point2 style_rect_center = p_style_rect.get_center();
 
-	const int colors_size = colors.size();
-	const int verts_size = verts.size();
+	const int colors_size = r_colors.size();
+	const int verts_size = r_vertices.size();
 	const int new_verts_amount = (adapted_corner_detail + 1) * (draw_border ? 8 : 4);
 
-	colors.resize(colors_size + new_verts_amount);
-	verts.resize(verts_size + new_verts_amount);
-	Color *colors_ptr = colors.ptrw();
-	Vector2 *verts_ptr = verts.ptrw();
+	r_colors.resize(colors_size + new_verts_amount);
+	r_vertices.resize(verts_size + new_verts_amount);
+	Color *colors_ptr = r_colors.ptrw();
+	Vector2 *verts_ptr = r_vertices.ptrw();
 
 	for (int corner_idx = 0; corner_idx < 4; corner_idx++) {
 		for (int detail = 0; detail <= adapted_corner_detail; detail++) {
@@ -377,31 +377,31 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 			{
 				const real_t x = inner_corner_radius[corner_idx] * angle_cosine * inner_scale[corner_idx].x + inner_points[corner_idx].x;
 				const real_t y = inner_corner_radius[corner_idx] * angle_sine * inner_scale[corner_idx].y + inner_points[corner_idx].y;
-				const float x_skew = -skew.x * (y - style_rect_center.y);
-				const float y_skew = -skew.y * (x - style_rect_center.x);
+				const float x_skew = -p_skew.x * (y - style_rect_center.y);
+				const float y_skew = -p_skew.y * (x - style_rect_center.x);
 				verts_ptr[verts_size + idx_ofs] = Vector2(x + x_skew, y + y_skew);
-				colors_ptr[colors_size + idx_ofs] = inner_color;
+				colors_ptr[colors_size + idx_ofs] = p_inner_color;
 			}
 
 			if (draw_border) {
 				const real_t x = ring_corner_radius[corner_idx] * angle_cosine * ring_scale[corner_idx].x + outer_points[corner_idx].x;
 				const real_t y = ring_corner_radius[corner_idx] * angle_sine * ring_scale[corner_idx].y + outer_points[corner_idx].y;
-				const float x_skew = -skew.x * (y - style_rect_center.y);
-				const float y_skew = -skew.y * (x - style_rect_center.x);
+				const float x_skew = -p_skew.x * (y - style_rect_center.y);
+				const float y_skew = -p_skew.y * (x - style_rect_center.x);
 				verts_ptr[verts_size + idx_ofs + 1] = Vector2(x + x_skew, y + y_skew);
-				colors_ptr[colors_size + idx_ofs + 1] = outer_color;
+				colors_ptr[colors_size + idx_ofs + 1] = p_outer_color;
 			}
 		}
 	}
 
-	int ring_vert_count = verts.size() - vert_offset;
+	int ring_vert_count = r_vertices.size() - vert_offset;
 
 	// Fill the indices and the colors for the border.
 
 	if (draw_border) {
-		int indices_size = indices.size();
-		indices.resize(indices_size + ring_vert_count * 3);
-		int *indices_ptr = indices.ptrw();
+		int indices_size = r_indices.size();
+		r_indices.resize(indices_size + ring_vert_count * 3);
+		int *indices_ptr = r_indices.ptrw();
 
 		for (int i = 0; i < ring_vert_count; i++) {
 			int idx_ofs = indices_size + i * 3;
@@ -411,16 +411,16 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 		}
 	}
 
-	if (is_filled) {
+	if (p_is_filled) {
 		// Compute the triangles pattern to draw the rounded rectangle.
 		// Consists of vertical stripes of two triangles each.
 
 		int stripes_count = ring_vert_count / 2 - 1;
 		int last_vert_id = ring_vert_count - 1;
 
-		int indices_size = indices.size();
-		indices.resize(indices_size + stripes_count * 6);
-		int *indices_ptr = indices.ptrw();
+		int indices_size = r_indices.size();
+		r_indices.resize(indices_size + stripes_count * 6);
+		int *indices_ptr = r_indices.ptrw();
 
 		for (int i = 0; i < stripes_count; i++) {
 			int idx_ofs = indices_size + i * 6;

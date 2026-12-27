@@ -86,12 +86,12 @@ Ref<Resource> ResourceLoader::load(const String &p_path, const String &p_type_hi
 Vector<String> ResourceLoader::get_recognized_extensions_for_type(const String &p_type) {
 	List<String> exts;
 	::ResourceLoader::get_recognized_extensions_for_type(p_type, &exts);
-	Vector<String> ret;
+	Vector<String> recognized_extensions_for_type;
 	for (const String &E : exts) {
-		ret.push_back(E);
+		recognized_extensions_for_type.push_back(E);
 	}
 
-	return ret;
+	return recognized_extensions_for_type;
 }
 
 void ResourceLoader::add_resource_format_loader(RequiredParam<ResourceFormatLoader> p_format_loader, bool p_at_front) {
@@ -112,12 +112,12 @@ PackedStringArray ResourceLoader::get_dependencies(const String &p_path) {
 	List<String> deps;
 	::ResourceLoader::get_dependencies(p_path, &deps);
 
-	PackedStringArray ret;
+	PackedStringArray dependencies;
 	for (const String &E : deps) {
-		ret.push_back(E);
+		dependencies.push_back(E);
 	}
 
-	return ret;
+	return dependencies;
 }
 
 bool ResourceLoader::has_cached(const String &p_path) {
@@ -190,11 +190,11 @@ Vector<String> ResourceSaver::get_recognized_extensions(RequiredParam<Resource> 
 	EXTRACT_PARAM_OR_FAIL_V(resource, p_resource, Vector<String>());
 	List<String> exts;
 	::ResourceSaver::get_recognized_extensions(resource, &exts);
-	Vector<String> ret;
+	Vector<String> recognized_extensions;
 	for (const String &E : exts) {
-		ret.push_back(E);
+		recognized_extensions.push_back(E);
 	}
-	return ret;
+	return recognized_extensions;
 }
 
 void ResourceSaver::add_resource_format_saver(RequiredParam<ResourceFormatSaver> p_format_saver, bool p_at_front) {
@@ -257,24 +257,24 @@ void OS::LoggerBind::logv(const char *p_format, va_list p_list, bool p_err) {
 
 	constexpr int static_buf_size = 1024;
 	char static_buf[static_buf_size] = { '\0' };
-	char *buf = static_buf;
+	char *buffer = static_buf;
 	va_list list_copy;
 	va_copy(list_copy, p_list);
-	int len = vsnprintf(buf, static_buf_size, p_format, p_list);
-	if (len >= static_buf_size) {
-		buf = (char *)Memory::alloc_static(len + 1);
-		vsnprintf(buf, len + 1, p_format, list_copy);
+	int length = vsnprintf(buffer, static_buf_size, p_format, p_list);
+	if (length >= static_buf_size) {
+		buffer = (char *)Memory::alloc_static(length + 1);
+		vsnprintf(buffer, length + 1, p_format, list_copy);
 	}
 	va_end(list_copy);
 
 	String str;
-	str.append_utf8(buf, len);
+	str.append_utf8(buffer, length);
 	for (Ref<CoreBind::Logger> &logger : loggers) {
 		logger->log_message(str, p_err);
 	}
 
-	if (len >= static_buf_size) {
-		Memory::free_static(buf);
+	if (length >= static_buf_size) {
+		Memory::free_static(buffer);
 	}
 }
 
@@ -409,39 +409,39 @@ OS::StdHandleType OS::get_stderr_type() const {
 }
 
 int OS::execute(const String &p_path, const Vector<String> &p_arguments, Array r_output, bool p_read_stderr, bool p_open_console) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	String pipe;
 	int exitcode = 0;
-	Error err = ::OS::get_singleton()->execute(p_path, args, &pipe, &exitcode, p_read_stderr, nullptr, p_open_console);
+	Error error = ::OS::get_singleton()->execute(p_path, arguments, &pipe, &exitcode, p_read_stderr, nullptr, p_open_console);
 	// Default array should never be modified, it causes the hash of the method to change.
 	if (!ClassDB::is_default_array_arg(r_output)) {
 		r_output.push_back(pipe);
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return -1;
 	}
 	return exitcode;
 }
 
 Dictionary OS::execute_with_pipe(const String &p_path, const Vector<String> &p_arguments, bool p_blocking) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
-	return ::OS::get_singleton()->execute_with_pipe(p_path, args, p_blocking);
+	return ::OS::get_singleton()->execute_with_pipe(p_path, arguments, p_blocking);
 }
 
 int OS::create_instance(const Vector<String> &p_arguments) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	ProcessID pid = 0;
-	Error err = ::OS::get_singleton()->create_instance(args, &pid);
-	if (err != OK) {
+	Error error = ::OS::get_singleton()->create_instance(arguments, &pid);
+	if (error != OK) {
 		return -1;
 	}
 	return pid;
@@ -456,13 +456,13 @@ Error OS::open_with_program(const String &p_program_path, const Vector<String> &
 }
 
 int OS::create_process(const String &p_path, const Vector<String> &p_arguments, bool p_open_console) {
-	List<String> args;
+	List<String> arguments;
 	for (const String &arg : p_arguments) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 	ProcessID pid = 0;
-	Error err = ::OS::get_singleton()->create_process(p_path, args, &pid, p_open_console);
-	if (err != OK) {
+	Error error = ::OS::get_singleton()->create_process(p_path, arguments, &pid, p_open_console);
+	if (error != OK) {
 		return -1;
 	}
 	return pid;
@@ -554,9 +554,9 @@ bool OS::is_restart_on_exit_set() const {
 }
 
 Vector<String> OS::get_restart_on_exit_arguments() const {
-	List<String> args = ::OS::get_singleton()->get_restart_on_exit_arguments();
+	List<String> arguments = ::OS::get_singleton()->get_restart_on_exit_arguments();
 	Vector<String> args_vector;
-	for (const String &arg : args) {
+	for (const String &arg : arguments) {
 		args_vector.push_back(arg);
 	}
 
@@ -1324,18 +1324,18 @@ Marshalls *Marshalls::get_singleton() {
 }
 
 String Marshalls::variant_to_base64(const Variant &p_var, bool p_full_objects) {
-	int len;
-	Error err = encode_variant(p_var, nullptr, len, p_full_objects);
+	int length;
+	Error err = encode_variant(p_var, nullptr, length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, "", "Error when trying to encode Variant.");
 
 	Vector<uint8_t> buff;
-	buff.resize(len);
+	buff.resize(length);
 	uint8_t *w = buff.ptrw();
 
-	err = encode_variant(p_var, &w[0], len, p_full_objects);
+	err = encode_variant(p_var, &w[0], length, p_full_objects);
 	ERR_FAIL_COND_V_MSG(err != OK, "", "Error when trying to encode Variant.");
 
-	String ret = CryptoCore::b64_encode_str(&w[0], len);
+	String ret = CryptoCore::b64_encode_str(&w[0], length);
 	ERR_FAIL_COND_V(ret.is_empty(), ret);
 
 	return ret;
@@ -1489,13 +1489,13 @@ void Thread::_start_func(void *p_ud) {
 	t = Ref<Thread>();
 
 	Callable::CallError ce;
-	Variant ret;
-	target_callable.callp(nullptr, 0, ret, ce);
+	Variant call_result;
+	target_callable.callp(nullptr, 0, call_result, ce);
 	// If script properly kept a reference to the thread, we should be able to re-reference it now
 	// (well, or if the call failed, since we had to break chains anyway because the outcome isn't known upfront).
 	t = ObjectDB::get_ref<Thread>(th_instance_id);
 	if (t.is_valid()) {
-		t->ret = ret;
+		t->ret = call_result;
 		t->running.clear();
 	} else {
 		// We could print a warning here, but the Thread object will be eventually destroyed
@@ -1581,10 +1581,10 @@ PackedStringArray ClassDB::get_class_list() const {
 	PackedStringArray ret;
 	ret.resize(classes.size());
 	String *ptrw = ret.ptrw();
-	int idx = 0;
+	int index = 0;
 	for (const StringName &cls : classes) {
-		ptrw[idx] = cls;
-		idx++;
+		ptrw[index] = cls;
+		index++;
 	}
 
 	return ret;
@@ -1594,14 +1594,14 @@ PackedStringArray ClassDB::get_inheriters_from_class(const StringName &p_class) 
 	LocalVector<StringName> classes;
 	::ClassDB::get_inheriters_from_class(p_class, classes);
 
-	PackedStringArray ret;
-	ret.resize(classes.size());
-	int idx = 0;
+	PackedStringArray derived_classes;
+	derived_classes.resize(classes.size());
+	int index = 0;
 	for (const StringName &E : classes) {
-		ret.set(idx++, E);
+		derived_classes.set(index++, E);
 	}
 
-	return ret;
+	return derived_classes;
 }
 
 StringName ClassDB::get_parent_class(const StringName &p_class) const {
@@ -1667,12 +1667,12 @@ TypedArray<Dictionary> ClassDB::class_get_signal_list(const StringName &p_class,
 TypedArray<Dictionary> ClassDB::class_get_property_list(const StringName &p_class, bool p_no_inheritance) const {
 	List<PropertyInfo> plist;
 	::ClassDB::get_property_list(p_class, &plist, p_no_inheritance);
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> properties;
 	for (const PropertyInfo &E : plist) {
-		ret.push_back(E.operator Dictionary());
+		properties.push_back(E.operator Dictionary());
 	}
 
-	return ret;
+	return properties;
 }
 
 StringName ClassDB::class_get_property_getter(const StringName &p_class, const StringName &p_property) {
@@ -1685,9 +1685,9 @@ StringName ClassDB::class_get_property_setter(const StringName &p_class, const S
 
 Variant ClassDB::class_get_property(RequiredParam<Object> p_object, const StringName &p_property) const {
 	EXTRACT_PARAM_OR_FAIL_V(object, p_object, Variant());
-	Variant ret;
-	::ClassDB::get_property(object, p_property, ret);
-	return ret;
+	Variant property_value;
+	::ClassDB::get_property(object, p_property, property_value);
+	return property_value;
 }
 
 Error ClassDB::class_set_property(RequiredParam<Object> p_object, const StringName &p_property, const Variant &p_value) const {
@@ -1703,9 +1703,9 @@ Error ClassDB::class_set_property(RequiredParam<Object> p_object, const StringNa
 
 Variant ClassDB::class_get_property_default_value(const StringName &p_class, const StringName &p_property) const {
 	bool valid;
-	Variant ret = ::ClassDB::class_get_default_property_value(p_class, p_property, &valid);
+	Variant default_value = ::ClassDB::class_get_default_property_value(p_class, p_property, &valid);
 	if (valid) {
-		return ret;
+		return default_value;
 	}
 	return Variant();
 }
@@ -1769,14 +1769,14 @@ PackedStringArray ClassDB::class_get_integer_constant_list(const StringName &p_c
 	List<String> constants;
 	::ClassDB::get_integer_constant_list(p_class, &constants, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(constants.size());
-	int idx = 0;
+	PackedStringArray integer_constants;
+	integer_constants.resize(constants.size());
+	int index = 0;
 	for (const String &E : constants) {
-		ret.set(idx++, E);
+		integer_constants.set(index++, E);
 	}
 
-	return ret;
+	return integer_constants;
 }
 
 bool ClassDB::class_has_integer_constant(const StringName &p_class, const StringName &p_name) const {
@@ -1800,28 +1800,28 @@ PackedStringArray ClassDB::class_get_enum_list(const StringName &p_class, bool p
 	List<StringName> enums;
 	::ClassDB::get_enum_list(p_class, &enums, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(enums.size());
-	int idx = 0;
+	PackedStringArray enum_names;
+	enum_names.resize(enums.size());
+	int index = 0;
 	for (const StringName &E : enums) {
-		ret.set(idx++, E);
+		enum_names.set(index++, E);
 	}
 
-	return ret;
+	return enum_names;
 }
 
 PackedStringArray ClassDB::class_get_enum_constants(const StringName &p_class, const StringName &p_enum, bool p_no_inheritance) const {
 	List<StringName> constants;
 	::ClassDB::get_enum_constants(p_class, p_enum, &constants, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(constants.size());
-	int idx = 0;
+	PackedStringArray enum_constants;
+	enum_constants.resize(constants.size());
+	int index = 0;
 	for (const StringName &E : constants) {
-		ret.set(idx++, E);
+		enum_constants.set(index++, E);
 	}
 
-	return ret;
+	return enum_constants;
 }
 
 StringName ClassDB::class_get_integer_constant_enum(const StringName &p_class, const StringName &p_name, bool p_no_inheritance) const {
@@ -2051,11 +2051,11 @@ void Engine::unregister_singleton(const StringName &p_name) {
 Vector<String> Engine::get_singleton_list() const {
 	List<::Engine::Singleton> singletons;
 	::Engine::get_singleton()->get_singletons(&singletons);
-	Vector<String> ret;
+	Vector<String> singleton_list;
 	for (const ::Engine::Singleton &E : singletons) {
-		ret.push_back(E.name);
+		singleton_list.push_back(E.name);
 	}
-	return ret;
+	return singleton_list;
 }
 
 Error Engine::register_script_language(RequiredParam<ScriptLanguage> p_language) {

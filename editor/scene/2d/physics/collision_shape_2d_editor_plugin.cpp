@@ -58,7 +58,7 @@ void CollisionShape2DEditor::_node_removed(Node *p_node) {
 	}
 }
 
-Variant CollisionShape2DEditor::get_handle_value(int idx) const {
+Variant CollisionShape2DEditor::get_handle_value(int p_index) const {
 	switch (shape_type) {
 		case CAPSULE_SHAPE: {
 			Ref<CapsuleShape2D> capsule = node->get_shape();
@@ -69,7 +69,7 @@ Variant CollisionShape2DEditor::get_handle_value(int idx) const {
 		case CIRCLE_SHAPE: {
 			Ref<CircleShape2D> circle = node->get_shape();
 
-			if (idx == 0) {
+			if (p_index == 0) {
 				return circle->get_radius();
 			}
 
@@ -78,21 +78,21 @@ Variant CollisionShape2DEditor::get_handle_value(int idx) const {
 		case CONCAVE_POLYGON_SHAPE: {
 			Ref<ConcavePolygonShape2D> shape = node->get_shape();
 			const Vector<Vector2> &segments = shape->get_segments();
-			return segments[idx];
+			return segments[p_index];
 
 		} break;
 
 		case CONVEX_POLYGON_SHAPE: {
 			Ref<ConvexPolygonShape2D> shape = node->get_shape();
 			const Vector<Vector2> &points = shape->get_points();
-			return points[idx];
+			return points[p_index];
 
 		} break;
 
 		case WORLD_BOUNDARY_SHAPE: {
 			Ref<WorldBoundaryShape2D> world_boundary = node->get_shape();
 
-			if (idx == 0) {
+			if (p_index == 0) {
 				return world_boundary->get_distance();
 			} else {
 				return world_boundary->get_normal();
@@ -103,7 +103,7 @@ Variant CollisionShape2DEditor::get_handle_value(int idx) const {
 		case SEPARATION_RAY_SHAPE: {
 			Ref<SeparationRayShape2D> ray = node->get_shape();
 
-			if (idx == 0) {
+			if (p_index == 0) {
 				return ray->get_length();
 			}
 
@@ -112,7 +112,7 @@ Variant CollisionShape2DEditor::get_handle_value(int idx) const {
 		case RECTANGLE_SHAPE: {
 			Ref<RectangleShape2D> rect = node->get_shape();
 
-			if (idx < 8) {
+			if (p_index < 8) {
 				return rect->get_size().abs();
 			}
 
@@ -121,9 +121,9 @@ Variant CollisionShape2DEditor::get_handle_value(int idx) const {
 		case SEGMENT_SHAPE: {
 			Ref<SegmentShape2D> seg = node->get_shape();
 
-			if (idx == 0) {
+			if (p_index == 0) {
 				return seg->get_a();
-			} else if (idx == 1) {
+			} else if (p_index == 1) {
 				return seg->get_b();
 			}
 
@@ -780,8 +780,8 @@ bool CollisionShape2DEditorPlugin::handles(Object *p_obj) const {
 	return p_obj->is_class("CollisionShape2D");
 }
 
-void CollisionShape2DEditorPlugin::make_visible(bool visible) {
-	if (!visible) {
+void CollisionShape2DEditorPlugin::make_visible(bool p_visible) {
+	if (!p_visible) {
 		edit(nullptr);
 	}
 }

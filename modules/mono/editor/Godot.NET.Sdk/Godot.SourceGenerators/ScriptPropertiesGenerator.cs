@@ -754,7 +754,7 @@ namespace Godot.SourceGenerators
                     hintStringBuilder.Append(enumFieldName);
                     nameOnlyHintStringBuilder.Append(enumFieldName);
 
-                    long val = enumField.ConstantValue switch
+                    long enumValue = enumField.ConstantValue switch
                     {
                         sbyte v => v,
                         short v => v,
@@ -768,11 +768,11 @@ namespace Godot.SourceGenerators
                     };
 
                     uint expectedVal = (uint)(hint == PropertyHint.Flags ? 1 << i : i);
-                    if (val != expectedVal)
+                    if (enumValue != expectedVal)
                         usesDefaultValues = false;
 
                     hintStringBuilder.Append(":");
-                    hintStringBuilder.Append(val);
+                    hintStringBuilder.Append(enumValue);
                 }
 
                 hintString = !usesDefaultValues

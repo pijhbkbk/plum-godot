@@ -228,7 +228,7 @@ public:
 		struct Weight {
 			int bone_idx = 0;
 			float weight = 0;
-			bool operator<(const Weight w) const { return weight > w.weight; } //heaviest first
+			bool operator<(const Weight p_w) const { return weight > p_w.weight; } //heaviest first
 		};
 
 		Vector<Weight> weights;

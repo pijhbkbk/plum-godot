@@ -248,8 +248,8 @@ void EditorDebuggerNode::_bind_methods() {
 }
 
 void EditorDebuggerNode::update_layout(EditorDock::DockLayout p_layout, int p_slot) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->update_layout(p_layout, p_slot);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->update_layout(p_layout, p_slot);
 	});
 }
 
@@ -345,13 +345,13 @@ void EditorDebuggerNode::stop(bool p_force) {
 
 	current_uri.clear();
 	// Also close all debugging sessions.
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
 		// If the server is also still active, let the debugger notify that it stopped.
 		// Otherwise, just stop it silently.
-		if (server.is_valid() || dbg->is_session_active()) {
-			dbg->_stop_and_notify();
+		if (server.is_valid() || p_debugger->is_session_active()) {
+			p_debugger->_stop_and_notify();
 		} else {
-			dbg->stop();
+			p_debugger->stop();
 		}
 	});
 
@@ -453,11 +453,11 @@ void EditorDebuggerNode::_notification(int p_what) {
 			// Take connections.
 			if (server->is_connection_available()) {
 				ScriptEditorDebugger *debugger = nullptr;
-				_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-					if (debugger || dbg->is_session_active()) {
+				_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+					if (debugger || p_debugger->is_session_active()) {
 						return;
 					}
-					debugger = dbg;
+					debugger = p_debugger;
 				});
 				if (debugger == nullptr) {
 					if (tabs->get_tab_count() <= 4) { // Max 4 debugging sessions active.
@@ -497,16 +497,16 @@ void EditorDebuggerNode::_notification(int p_what) {
 void EditorDebuggerNode::_update_errors(bool p_force) {
 	int error_count = 0;
 	int warning_count = 0;
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		if (dbg->is_session_active()) {
-			error_count += dbg->get_error_count();
-			warning_count += dbg->get_warning_count();
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		if (p_debugger->is_session_active()) {
+			error_count += p_debugger->get_error_count();
+			warning_count += p_debugger->get_warning_count();
 		}
 	});
 
 	if (p_force || error_count != last_error_count || warning_count != last_warning_count) {
-		_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-			dbg->update_tabs();
+		_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+			p_debugger->update_tabs();
 		});
 
 		last_error_count = error_count;
@@ -687,11 +687,11 @@ void EditorDebuggerNode::_update_debug_options() {
 
 void EditorDebuggerNode::_paused() {
 	const bool paused = EditorRunBar::get_singleton()->get_pause_button()->is_pressed();
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		if (paused && !dbg->is_breaked()) {
-			dbg->debug_break();
-		} else if (!paused && dbg->is_breaked()) {
-			dbg->debug_continue();
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		if (paused && !p_debugger->is_breaked()) {
+			p_debugger->debug_break();
+		} else if (!paused && p_debugger->is_breaked()) {
+			p_debugger->debug_continue();
 		}
 	});
 }
@@ -720,8 +720,8 @@ bool EditorDebuggerNode::is_ignore_error_breaks() const {
 
 void EditorDebuggerNode::set_breakpoint(const String &p_path, int p_line, bool p_enabled) {
 	breakpoints[Breakpoint(p_path, p_line)] = p_enabled;
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->set_breakpoint(p_path, p_line, p_enabled);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->set_breakpoint(p_path, p_line, p_enabled);
 	});
 
 	emit_signal(SNAME("breakpoint_toggled"), p_path, p_line, p_enabled);
@@ -741,14 +741,14 @@ void EditorDebuggerNode::set_breakpoints(const String &p_path, const Array &p_li
 }
 
 void EditorDebuggerNode::reload_all_scripts() {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->reload_all_scripts();
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->reload_all_scripts();
 	});
 }
 
 void EditorDebuggerNode::reload_scripts(const Vector<String> &p_script_paths) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->reload_scripts(p_script_paths);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->reload_scripts(p_script_paths);
 	});
 }
 
@@ -934,8 +934,8 @@ void EditorDebuggerNode::_methods_changed(void *p_ud, Object *p_base, const Stri
 	if (!singleton) {
 		return;
 	}
-	_for_all(singleton->tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->_method_changed(p_base, p_name, p_args, p_argcount);
+	_for_all(singleton->tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->_method_changed(p_base, p_name, p_args, p_argcount);
 	});
 }
 
@@ -943,69 +943,69 @@ void EditorDebuggerNode::_properties_changed(void *p_ud, Object *p_base, const S
 	if (!singleton) {
 		return;
 	}
-	_for_all(singleton->tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->_property_changed(p_base, p_property, p_value);
+	_for_all(singleton->tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->_property_changed(p_base, p_property, p_value);
 	});
 }
 
 // LiveDebug
 void EditorDebuggerNode::set_live_debugging(bool p_enabled) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->set_live_debugging(p_enabled);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->set_live_debugging(p_enabled);
 	});
 }
 
 void EditorDebuggerNode::update_live_edit_root() {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->update_live_edit_root();
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->update_live_edit_root();
 	});
 }
 
 void EditorDebuggerNode::live_debug_create_node(const NodePath &p_parent, const String &p_type, const String &p_name) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_create_node(p_parent, p_type, p_name);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_create_node(p_parent, p_type, p_name);
 	});
 }
 
 void EditorDebuggerNode::live_debug_instantiate_node(const NodePath &p_parent, const String &p_path, const String &p_name) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_instantiate_node(p_parent, p_path, p_name);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_instantiate_node(p_parent, p_path, p_name);
 	});
 }
 
 void EditorDebuggerNode::live_debug_remove_node(const NodePath &p_at) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_remove_node(p_at);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_remove_node(p_at);
 	});
 }
 
 void EditorDebuggerNode::live_debug_remove_and_keep_node(const NodePath &p_at, ObjectID p_keep_id) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_remove_and_keep_node(p_at, p_keep_id);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_remove_and_keep_node(p_at, p_keep_id);
 	});
 }
 
 void EditorDebuggerNode::live_debug_restore_node(ObjectID p_id, const NodePath &p_at, int p_at_pos) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_restore_node(p_id, p_at, p_at_pos);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_restore_node(p_id, p_at, p_at_pos);
 	});
 }
 
 void EditorDebuggerNode::live_debug_duplicate_node(const NodePath &p_at, const String &p_new_name) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_duplicate_node(p_at, p_new_name);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_duplicate_node(p_at, p_new_name);
 	});
 }
 
 void EditorDebuggerNode::live_debug_reparent_node(const NodePath &p_at, const NodePath &p_new_place, const String &p_new_name, int p_at_pos) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->live_debug_reparent_node(p_at, p_new_place, p_new_name, p_at_pos);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->live_debug_reparent_node(p_at, p_new_place, p_new_name, p_at_pos);
 	});
 }
 
 void EditorDebuggerNode::set_debug_mute_audio(bool p_mute) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->set_debug_mute_audio(p_mute);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->set_debug_mute_audio(p_mute);
 	});
 	debug_mute_audio = p_mute;
 }
@@ -1015,14 +1015,14 @@ bool EditorDebuggerNode::get_debug_mute_audio() const {
 }
 
 void EditorDebuggerNode::set_debug_collisions(bool p_enabled) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->set_debug_collisions(p_enabled);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->set_debug_collisions(p_enabled);
 	});
 }
 
 void EditorDebuggerNode::set_camera_override(CameraOverride p_override) {
-	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
-		dbg->set_camera_override(p_override);
+	_for_all(tabs, [&](ScriptEditorDebugger *p_debugger) {
+		p_debugger->set_camera_override(p_override);
 	});
 	camera_override = p_override;
 }

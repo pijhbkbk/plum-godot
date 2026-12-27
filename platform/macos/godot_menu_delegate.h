@@ -36,6 +36,6 @@
 @interface GodotMenuDelegate : NSObject <NSMenuDelegate> {
 }
 
-- (void)doNothing:(id)sender;
+- (void)doNothing:(id)p_sender;
 
 @end

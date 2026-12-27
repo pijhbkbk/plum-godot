@@ -123,9 +123,9 @@ void EditorResourcePreviewGenerator::DrawRequester::abort() {
 	}
 }
 
-void EditorResourcePreviewGenerator::request_draw_and_wait(RID viewport) const {
+void EditorResourcePreviewGenerator::request_draw_and_wait(RID p_viewport) const {
 	DrawRequester draw_requester;
-	draw_requester.request_and_wait(viewport);
+	draw_requester.request_and_wait(p_viewport);
 }
 
 void EditorResourcePreviewGenerator::DrawRequester::_prepare_draw(RID p_viewport) {
@@ -141,8 +141,8 @@ bool EditorResourcePreview::is_threaded() const {
 	return RSG::rasterizer->can_create_resources_async();
 }
 
-void EditorResourcePreview::_thread_func(void *ud) {
-	EditorResourcePreview *erp = (EditorResourcePreview *)ud;
+void EditorResourcePreview::_thread_func(void *p_user_data) {
+	EditorResourcePreview *erp = (EditorResourcePreview *)p_user_data;
 	erp->_thread();
 }
 

@@ -77,20 +77,20 @@ constexpr size_t strlen(const wchar_t *p_str) {
 
 // strnlen equivalent function for char16_t * arguments.
 constexpr size_t strnlen(const char16_t *p_str, size_t p_clip_to_len) {
-	size_t len = 0;
-	while (len < p_clip_to_len && *(p_str++) != 0) {
-		len++;
+	size_t length = 0;
+	while (length < p_clip_to_len && *(p_str++) != 0) {
+		length++;
 	}
-	return len;
+	return length;
 }
 
 // strnlen equivalent function for char32_t * arguments.
 constexpr size_t strnlen(const char32_t *p_str, size_t p_clip_to_len) {
-	size_t len = 0;
-	while (len < p_clip_to_len && *(p_str++) != 0) {
-		len++;
+	size_t length = 0;
+	while (length < p_clip_to_len && *(p_str++) != 0) {
+		length++;
 	}
-	return len;
+	return length;
 }
 
 // strnlen equivalent function for wchar_t * arguments; depends on the platform.
@@ -231,9 +231,9 @@ public:
 		const int lhs_len = length();
 		resize_uninitialized(lhs_len + 2);
 
-		T *dst = ptrw();
-		dst[lhs_len] = p_char;
-		dst[lhs_len + 1] = _null;
+		T *destination = ptrw();
+		destination[lhs_len] = p_char;
+		destination[lhs_len + 1] = _null;
 
 		return *this;
 	}
@@ -247,17 +247,17 @@ protected:
 			return;
 		}
 
-		size_t len = strlen(p_cstr);
-		if (len == 0) {
+		size_t length = strlen(p_cstr);
+		if (length == 0) {
 			resize_uninitialized(0);
 			return;
 		}
 
-		Error err = resize_uninitialized(++len); // include terminating null char.
+		Error err = resize_uninitialized(++length); // include terminating null char.
 
 		ERR_FAIL_COND_MSG(err != OK, "Failed to copy C-string.");
 
-		memcpy(ptrw(), p_cstr, len * sizeof(T));
+		memcpy(ptrw(), p_cstr, length * sizeof(T));
 	}
 };
 

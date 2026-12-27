@@ -462,9 +462,9 @@ Vector<Vector3> AStar3D::get_point_path(int64_t p_from_id, int64_t p_to_id, bool
 		Vector3 *w = path.ptrw();
 
 		Point *p2 = end_point;
-		int64_t idx = pc - 1;
+		int64_t index = pc - 1;
 		while (p2 != begin_point) {
-			w[idx--] = p2->pos;
+			w[index--] = p2->pos;
 			p2 = p2->prev_point;
 		}
 
@@ -510,9 +510,9 @@ Vector<int64_t> AStar3D::get_id_path(int64_t p_from_id, int64_t p_to_id, bool p_
 		int64_t *w = path.ptrw();
 
 		p = end_point;
-		int64_t idx = pc - 1;
+		int64_t index = pc - 1;
 		while (p != begin_point) {
-			w[idx--] = p->id;
+			w[index--] = p->id;
 			p = p->prev_point;
 		}
 
@@ -756,9 +756,9 @@ Vector<Vector2> AStar2D::get_point_path(int64_t p_from_id, int64_t p_to_id, bool
 		Vector2 *w = path.ptrw();
 
 		AStar3D::Point *p2 = end_point;
-		int64_t idx = pc - 1;
+		int64_t index = pc - 1;
 		while (p2 != begin_point) {
-			w[idx--] = Vector2(p2->pos.x, p2->pos.y);
+			w[index--] = Vector2(p2->pos.x, p2->pos.y);
 			p2 = p2->prev_point;
 		}
 
@@ -804,9 +804,9 @@ Vector<int64_t> AStar2D::get_id_path(int64_t p_from_id, int64_t p_to_id, bool p_
 		int64_t *w = path.ptrw();
 
 		p = end_point;
-		int64_t idx = pc - 1;
+		int64_t index = pc - 1;
 		while (p != begin_point) {
-			w[idx--] = p->id;
+			w[index--] = p->id;
 			p = p->prev_point;
 		}
 

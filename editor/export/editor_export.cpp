@@ -272,15 +272,15 @@ void EditorExport::_notification(int p_what) {
 void EditorExport::load_config() {
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load("res://export_presets.cfg");
-	if (err != OK) {
+	Error error = config->load("res://export_presets.cfg");
+	if (error != OK) {
 		return;
 	}
 
 	Ref<ConfigFile> credentials;
 	credentials.instantiate();
-	err = credentials->load("res://.godot/export_credentials.cfg");
-	if (!(err == OK || err == ERR_FILE_NOT_FOUND)) {
+	error = credentials->load("res://.godot/export_credentials.cfg");
+	if (!(error == OK || error == ERR_FILE_NOT_FOUND)) {
 		return;
 	}
 

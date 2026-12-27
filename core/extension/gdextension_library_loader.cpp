@@ -229,11 +229,11 @@ Error GDExtensionLibraryLoader::initialize(GDExtensionInterfaceGetProcAddress p_
 
 	void *entry_funcptr = nullptr;
 
-	Error err = OS::get_singleton()->get_dynamic_library_symbol_handle(library, entry_symbol, entry_funcptr, false);
+	Error error = OS::get_singleton()->get_dynamic_library_symbol_handle(library, entry_symbol, entry_funcptr, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		ERR_PRINT(vformat("GDExtension entry point '%s' not found in library %s.", entry_symbol, library_path));
-		return err;
+		return error;
 	}
 
 	GDExtensionInitializationFunction initialization_function = (GDExtensionInitializationFunction)entry_funcptr;
@@ -282,11 +282,11 @@ Error GDExtensionLibraryLoader::parse_gdextension_file(const String &p_path) {
 	Ref<ConfigFile> config;
 	config.instantiate();
 
-	Error err = config->load(p_path);
+	Error error = config->load(p_path);
 
-	if (err != OK) {
+	if (error != OK) {
 		ERR_PRINT(vformat("Error loading GDExtension configuration file: '%s'.", p_path));
-		return err;
+		return error;
 	}
 
 	PackedStringArray include_tags = config->get_value("configuration", "include_tags", PackedStringArray());

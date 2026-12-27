@@ -92,9 +92,9 @@ bool RemoteDebuggerPeerWebSocket::has_message() {
 
 Array RemoteDebuggerPeerWebSocket::get_message() {
 	ERR_FAIL_COND_V(in_queue.is_empty(), Array());
-	const Array msg = in_queue.front()->get();
+	const Array message = in_queue.front()->get();
 	in_queue.pop_front();
-	return msg;
+	return message;
 }
 
 Error RemoteDebuggerPeerWebSocket::put_message(const Array &p_arr) {
@@ -133,8 +133,8 @@ Ref<RemoteDebuggerPeer> RemoteDebuggerPeerWebSocket::create(const String &p_uri)
 	ERR_FAIL_COND_V(!p_uri.begins_with("ws://") && !p_uri.begins_with("wss://"), nullptr);
 	Ref<RemoteDebuggerPeerWebSocket> peer;
 	peer.instantiate();
-	Error err = peer->connect_to_host(p_uri);
-	if (err != OK) {
+	Error error = peer->connect_to_host(p_uri);
+	if (error != OK) {
 		return nullptr;
 	}
 	return peer;

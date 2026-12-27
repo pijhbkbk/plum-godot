@@ -137,31 +137,31 @@ GDScriptTokenizer::Token GDScriptTokenizerBuffer::_binary_to_token(const uint8_t
 }
 
 Error GDScriptTokenizerBuffer::set_code_buffer(const Vector<uint8_t> &p_buffer) {
-	const uint8_t *buf = p_buffer.ptr();
+	const uint8_t *buffer = p_buffer.ptr();
 	ERR_FAIL_COND_V(p_buffer.size() < 12 || p_buffer[0] != 'G' || p_buffer[1] != 'D' || p_buffer[2] != 'S' || p_buffer[3] != 'C', ERR_INVALID_DATA);
 
-	int version = decode_uint32(&buf[4]);
+	int version = decode_uint32(&buffer[4]);
 	ERR_FAIL_COND_V_MSG(version != TOKENIZER_VERSION, ERR_INVALID_DATA, "Binary GDScript is not compatible with this engine version.");
 
-	int decompressed_size = decode_uint32(&buf[8]);
+	int decompressed_size = decode_uint32(&buffer[8]);
 
 	Vector<uint8_t> contents;
 	if (decompressed_size == 0) {
 		contents = p_buffer.slice(12);
 	} else {
 		contents.resize(decompressed_size);
-		const int64_t result = Compression::decompress(contents.ptrw(), contents.size(), &buf[12], p_buffer.size() - 12, Compression::MODE_ZSTD);
+		const int64_t result = Compression::decompress(contents.ptrw(), contents.size(), &buffer[12], p_buffer.size() - 12, Compression::MODE_ZSTD);
 		ERR_FAIL_COND_V_MSG(result != decompressed_size, ERR_INVALID_DATA, "Error decompressing GDScript tokenizer buffer.");
 	}
 
 	int total_len = contents.size();
-	buf = contents.ptr();
-	uint32_t identifier_count = decode_uint32(&buf[0]);
-	uint32_t constant_count = decode_uint32(&buf[4]);
-	uint32_t token_line_count = decode_uint32(&buf[8]);
-	uint32_t token_count = decode_uint32(&buf[12]);
+	buffer = contents.ptr();
+	uint32_t identifier_count = decode_uint32(&buffer[0]);
+	uint32_t constant_count = decode_uint32(&buffer[4]);
+	uint32_t token_line_count = decode_uint32(&buffer[8]);
+	uint32_t token_count = decode_uint32(&buffer[12]);
 
-	const uint8_t *b = &buf[16];
+	const uint8_t *b = &buffer[16];
 	total_len -= 16;
 
 	identifiers.resize(identifier_count);
@@ -173,11 +173,11 @@ Error GDScriptTokenizerBuffer::set_code_buffer(const Vector<uint8_t> &p_buffer) 
 		Vector<uint32_t> cs;
 		cs.resize(len);
 		for (uint32_t j = 0; j < len; j++) {
-			uint8_t tmp[4];
+			uint8_t encoded_bytes[4];
 			for (uint32_t k = 0; k < 4; k++) {
-				tmp[k] = b[j * 4 + k] ^ 0xb6;
+				encoded_bytes[k] = b[j * 4 + k] ^ 0xb6;
 			}
-			cs.write[j] = decode_uint32(tmp);
+			cs.write[j] = decode_uint32(encoded_bytes);
 		}
 
 		String s = String::utf32(Span(reinterpret_cast<const char32_t *>(cs.ptr()), len));
@@ -306,11 +306,11 @@ Vector<uint8_t> GDScriptTokenizerBuffer::parse_code_string(const String &p_code,
 		buf_pos += 4;
 
 		for (int i = 0; i < len; i++) {
-			uint8_t tmp[4];
-			encode_uint32(s[i], tmp);
+			uint8_t encoded_bytes[4];
+			encode_uint32(s[i], encoded_bytes);
 
 			for (int b = 0; b < 4; b++) {
-				contents.write[buf_pos + b] = tmp[b] ^ 0xb6;
+				contents.write[buf_pos + b] = encoded_bytes[b] ^ 0xb6;
 			}
 
 			buf_pos += 4;
@@ -346,24 +346,24 @@ Vector<uint8_t> GDScriptTokenizerBuffer::parse_code_string(const String &p_code,
 	// Store tokens.
 	contents.append_array(token_buffer);
 
-	Vector<uint8_t> buf;
+	Vector<uint8_t> buffer;
 
 	// Save header.
-	buf.resize(12);
-	buf.write[0] = 'G';
-	buf.write[1] = 'D';
-	buf.write[2] = 'S';
-	buf.write[3] = 'C';
-	encode_uint32(TOKENIZER_VERSION, &buf.write[4]);
+	buffer.resize(12);
+	buffer.write[0] = 'G';
+	buffer.write[1] = 'D';
+	buffer.write[2] = 'S';
+	buffer.write[3] = 'C';
+	encode_uint32(TOKENIZER_VERSION, &buffer.write[4]);
 
 	switch (p_compress_mode) {
 		case COMPRESS_NONE:
-			encode_uint32(0u, &buf.write[8]);
-			buf.append_array(contents);
+			encode_uint32(0u, &buffer.write[8]);
+			buffer.append_array(contents);
 			break;
 
 		case COMPRESS_ZSTD: {
-			encode_uint32(contents.size(), &buf.write[8]);
+			encode_uint32(contents.size(), &buffer.write[8]);
 			Vector<uint8_t> compressed;
 			const int64_t max_size = Compression::get_max_compressed_buffer_size(contents.size(), Compression::MODE_ZSTD);
 			compressed.resize(max_size);
@@ -372,11 +372,11 @@ Vector<uint8_t> GDScriptTokenizerBuffer::parse_code_string(const String &p_code,
 			ERR_FAIL_COND_V_MSG(compressed_size < 0, Vector<uint8_t>(), "Error compressing GDScript tokenizer buffer.");
 			compressed.resize(compressed_size);
 
-			buf.append_array(compressed);
+			buffer.append_array(compressed);
 		} break;
 	}
 
-	return buf;
+	return buffer;
 }
 
 int GDScriptTokenizerBuffer::get_cursor_line() const {

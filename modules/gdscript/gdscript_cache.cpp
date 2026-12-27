@@ -426,20 +426,20 @@ Error GDScriptCache::finish_compiling(const String &p_owner) {
 
 	HashSet<String> depends(singleton->dependencies[p_owner]);
 
-	Error err = OK;
+	Error error = OK;
 	for (const String &E : depends) {
 		Error this_err = OK;
 		// No need to save the script. We assume it's already referenced in the owner.
 		get_full_script(E, this_err);
 
 		if (this_err != OK) {
-			err = this_err;
+			error = this_err;
 		}
 	}
 
 	singleton->dependencies.erase(p_owner);
 
-	return err;
+	return error;
 }
 
 void GDScriptCache::add_static_script(Ref<GDScript> p_script) {

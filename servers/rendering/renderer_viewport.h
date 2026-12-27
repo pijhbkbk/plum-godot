@@ -255,7 +255,7 @@ public:
 	void viewport_set_environment_mode(RID p_viewport, RSE::ViewportEnvironmentMode p_mode);
 	void viewport_set_disable_3d(RID p_viewport, bool p_disable);
 
-	bool viewport_is_environment_disabled(Viewport *viewport);
+	bool viewport_is_environment_disabled(Viewport *p_viewport);
 
 	void viewport_attach_camera(RID p_viewport, RID p_camera);
 	void viewport_set_scenario(RID p_viewport, RID p_scenario);

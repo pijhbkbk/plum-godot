@@ -610,10 +610,10 @@ void OpenXRSpatialMarkerTrackingCapability::do_entity_update(RID p_spatial_conte
 	// Skip OpenXRSpatialQueryResultData and copy the other component types
 	LocalVector<XrSpatialComponentTypeEXT> component_types;
 	component_types.resize(p_component_data.size() - 1);
-	XrSpatialComponentTypeEXT *dst = component_types.ptr();
+	XrSpatialComponentTypeEXT *destination = component_types.ptr();
 	for (unsigned int i = 0; i < component_types.size(); ++i) {
 		Ref<OpenXRSpatialComponentData> ele = p_component_data[i + 1];
-		dst[i] = ele->get_component_type();
+		destination[i] = ele->get_component_type();
 	}
 
 	// We want updates for all anchors

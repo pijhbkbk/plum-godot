@@ -90,10 +90,10 @@ Error HTTPClientTCP::connect_to_host(const String &p_host, int p_port, Ref<TLSOp
 
 	if (server_host.is_valid_ip_address()) {
 		// Host contains valid IP.
-		Error err = tcp_connection->connect_to_host(IPAddress(server_host), server_port);
-		if (err) {
+		Error error = tcp_connection->connect_to_host(IPAddress(server_host), server_port);
+		if (error) {
 			status = STATUS_CANT_CONNECT;
-			return err;
+			return error;
 		}
 
 		status = STATUS_CONNECTING;
@@ -288,16 +288,16 @@ Error HTTPClientTCP::poll() {
 					IP::get_singleton()->erase_resolve_item(resolving);
 					resolving = IP::RESOLVER_INVALID_ID;
 
-					Error err = ERR_BUG; // Should be at least one entry.
+					Error error = ERR_BUG; // Should be at least one entry.
 					while (ip_candidates.size() > 0) {
-						err = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
-						if (err == OK) {
+						error = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
+						if (error == OK) {
 							break;
 						}
 					}
-					if (err) {
+					if (error) {
 						status = STATUS_CANT_CONNECT;
-						return err;
+						return error;
 					}
 
 					status = STATUS_CONNECTING;
@@ -320,18 +320,18 @@ Error HTTPClientTCP::poll() {
 				} break;
 				case StreamPeerTCP::STATUS_CONNECTED: {
 					if (tls_options.is_valid() && proxy_client.is_valid()) {
-						Error err = proxy_client->poll();
-						if (err == ERR_UNCONFIGURED) {
+						Error error = proxy_client->poll();
+						if (error == ERR_UNCONFIGURED) {
 							proxy_client->set_connection(tcp_connection);
 							const Vector<String> headers;
-							err = proxy_client->request(METHOD_CONNECT, vformat("%s:%d", conn_host, conn_port), headers, nullptr, 0);
-							if (err != OK) {
+							error = proxy_client->request(METHOD_CONNECT, vformat("%s:%d", conn_host, conn_port), headers, nullptr, 0);
+							if (error != OK) {
 								status = STATUS_CANT_CONNECT;
-								return err;
+								return error;
 							}
-						} else if (err != OK) {
+						} else if (error != OK) {
 							status = STATUS_CANT_CONNECT;
-							return err;
+							return error;
 						}
 						switch (proxy_client->get_status()) {
 							case STATUS_REQUESTING: {
@@ -365,8 +365,8 @@ Error HTTPClientTCP::poll() {
 						if (!handshaking) {
 							// Connect the StreamPeerTLS and start handshaking.
 							tls_conn = Ref<StreamPeerTLS>(StreamPeerTLS::create());
-							Error err = tls_conn->connect_to_stream(tcp_connection, conn_host, tls_options);
-							if (err != OK) {
+							Error error = tls_conn->connect_to_stream(tcp_connection, conn_host, tls_options);
+							if (error != OK) {
 								close();
 								status = STATUS_TLS_HANDSHAKE_ERROR;
 								return ERR_CANT_CONNECT;
@@ -406,17 +406,17 @@ Error HTTPClientTCP::poll() {
 				} break;
 				case StreamPeerTCP::STATUS_ERROR:
 				case StreamPeerTCP::STATUS_NONE: {
-					Error err = ERR_CANT_CONNECT;
+					Error error = ERR_CANT_CONNECT;
 					while (ip_candidates.size() > 0) {
 						tcp_connection->disconnect_from_host();
-						err = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
-						if (err == OK) {
+						error = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
+						if (error == OK) {
 							return OK;
 						}
 					}
 					close();
 					status = STATUS_CANT_CONNECT;
-					return err;
+					return error;
 				} break;
 			}
 		} break;
@@ -443,14 +443,14 @@ Error HTTPClientTCP::poll() {
 				int pos = request_buffer->get_position();
 				const Vector<uint8_t> data = request_buffer->get_data_array();
 				int wrote = 0;
-				Error err;
+				Error error;
 				if (blocking) {
-					err = connection->put_data(data.ptr() + pos, avail);
+					error = connection->put_data(data.ptr() + pos, avail);
 					wrote += avail;
 				} else {
-					err = connection->put_partial_data(data.ptr() + pos, avail, wrote);
+					error = connection->put_partial_data(data.ptr() + pos, avail, wrote);
 				}
-				if (err != OK) {
+				if (error != OK) {
 					close();
 					status = STATUS_CONNECTION_ERROR;
 					return ERR_CONNECTION_ERROR;
@@ -465,8 +465,8 @@ Error HTTPClientTCP::poll() {
 			while (true) {
 				uint8_t byte;
 				int rec = 0;
-				Error err = _get_http_data(&byte, 1, rec);
-				if (err != OK) {
+				Error error = _get_http_data(&byte, 1, rec);
+				if (error != OK) {
 					close();
 					status = STATUS_CONNECTION_ERROR;
 					return ERR_CONNECTION_ERROR;
@@ -571,7 +571,7 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 	ERR_FAIL_COND_V(status != STATUS_BODY, PackedByteArray());
 
 	PackedByteArray ret;
-	Error err = OK;
+	Error error = OK;
 
 	if (chunked) {
 		while (true) {
@@ -579,7 +579,7 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 				// We need to consume the trailer part too or keep-alive will break.
 				uint8_t b;
 				int rec = 0;
-				err = _get_http_data(&b, 1, rec);
+				error = _get_http_data(&b, 1, rec);
 
 				if (rec == 0) {
 					break;
@@ -603,7 +603,7 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 				// Reading length.
 				uint8_t b;
 				int rec = 0;
-				err = _get_http_data(&b, 1, rec);
+				error = _get_http_data(&b, 1, rec);
 
 				if (rec == 0) {
 					break;
@@ -618,7 +618,7 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 				}
 
 				if (chunk.size() > 2 && chunk[chunk.size() - 2] == '\r' && chunk[chunk.size() - 1] == '\n') {
-					int len = 0;
+					int length = 0;
 					for (int i = 0; i < chunk.size() - 2; i++) {
 						char c = chunk[i];
 						int v = 0;
@@ -633,28 +633,28 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 							status = STATUS_CONNECTION_ERROR;
 							break;
 						}
-						len <<= 4;
-						len |= v;
-						if (len > (1 << 24)) {
+						length <<= 4;
+						length |= v;
+						if (length > (1 << 24)) {
 							ERR_PRINT("HTTP Chunk too big!! >16mb");
 							status = STATUS_CONNECTION_ERROR;
 							break;
 						}
 					}
 
-					if (len == 0) {
+					if (length == 0) {
 						// End reached!
 						chunk_trailer_part = true;
 						chunk.clear();
 						break;
 					}
 
-					chunk_left = len + 2;
+					chunk_left = length + 2;
 					chunk.resize(chunk_left);
 				}
 			} else {
 				int rec = 0;
-				err = _get_http_data(&chunk.write[chunk.size() - chunk_left], chunk_left, rec);
+				error = _get_http_data(&chunk.write[chunk.size() - chunk_left], chunk_left, rec);
 				if (rec == 0) {
 					break;
 				}
@@ -686,7 +686,7 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 			int rec = 0;
 			{
 				uint8_t *w = ret.ptrw();
-				err = _get_http_data(w + _offset, to_read, rec);
+				error = _get_http_data(w + _offset, to_read, rec);
 			}
 			if (rec <= 0) { // Ended up reading less.
 				ret.resize(_offset);
@@ -698,17 +698,17 @@ PackedByteArray HTTPClientTCP::read_response_body_chunk() {
 					body_left -= rec;
 				}
 			}
-			if (err != OK) {
+			if (error != OK) {
 				ret.resize(_offset);
 				break;
 			}
 		}
 	}
 
-	if (err != OK) {
+	if (error != OK) {
 		close();
 
-		if (err == ERR_FILE_EOF) {
+		if (error == ERR_FILE_EOF) {
 			status = STATUS_DISCONNECTED; // Server disconnected.
 		} else {
 			status = STATUS_CONNECTION_ERROR;
@@ -736,23 +736,23 @@ Error HTTPClientTCP::_get_http_data(uint8_t *p_buffer, int p_bytes, int &r_recei
 	if (blocking) {
 		// We can't use StreamPeer.get_data, since when reaching EOF we will get an
 		// error without knowing how many bytes we received.
-		Error err = ERR_FILE_EOF;
+		Error error = ERR_FILE_EOF;
 		int read = 0;
 		int left = p_bytes;
 		r_received = 0;
 		while (left > 0) {
-			err = connection->get_partial_data(p_buffer + r_received, left, read);
-			if (err == OK) {
+			error = connection->get_partial_data(p_buffer + r_received, left, read);
+			if (error == OK) {
 				r_received += read;
-			} else if (err == ERR_FILE_EOF) {
+			} else if (error == ERR_FILE_EOF) {
 				r_received += read;
-				return err;
+				return error;
 			} else {
-				return err;
+				return error;
 			}
 			left -= read;
 		}
-		return err;
+		return error;
 	} else {
 		return connection->get_partial_data(p_buffer, p_bytes, r_received);
 	}

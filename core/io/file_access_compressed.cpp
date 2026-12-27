@@ -81,12 +81,12 @@ Error FileAccessCompressed::open_internal(const String &p_path, int p_mode_flags
 	ERR_FAIL_COND_V(p_mode_flags == READ_WRITE, ERR_UNAVAILABLE);
 	_close();
 
-	Error err;
-	f = FileAccess::open(p_path, p_mode_flags, &err);
-	if (err != OK) {
+	Error error;
+	f = FileAccess::open(p_path, p_mode_flags, &error);
+	if (error != OK) {
 		//not openable
 		f.unref();
-		return err;
+		return error;
 	}
 
 	if (p_mode_flags & WRITE) {
@@ -103,10 +103,10 @@ Error FileAccessCompressed::open_internal(const String &p_path, int p_mode_flags
 		char rmagic[5];
 		f->get_buffer((uint8_t *)rmagic, 4);
 		rmagic[4] = 0;
-		err = ERR_FILE_UNRECOGNIZED;
-		if (magic != rmagic || (err = open_after_magic(f)) != OK) {
+		error = ERR_FILE_UNRECOGNIZED;
+		if (magic != rmagic || (error = open_after_magic(f)) != OK) {
 			f.unref();
-			return err;
+			return error;
 		}
 	}
 

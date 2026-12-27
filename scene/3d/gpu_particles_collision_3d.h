@@ -124,7 +124,7 @@ private:
 		Transform3D local_xform;
 	};
 
-	void _find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &plot_meshes);
+	void _find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &r_plot_meshes);
 
 	struct BVH {
 		enum {
@@ -147,7 +147,7 @@ private:
 		}
 	};
 
-	uint32_t _create_bvh(LocalVector<BVH> &bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness);
+	uint32_t _create_bvh(LocalVector<BVH> &r_bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness);
 
 	struct ComputeSDFParams {
 		float *cells = nullptr;
@@ -160,8 +160,8 @@ private:
 	};
 
 	void _find_closest_distance(const Vector3 &p_pos, const BVH *p_bvh, uint32_t p_bvh_cell, const Face3 *p_triangles, float p_thickness, float &r_closest_distance);
-	void _compute_sdf_z(uint32_t p_z, ComputeSDFParams *params);
-	void _compute_sdf(ComputeSDFParams *params);
+	void _compute_sdf_z(uint32_t p_z, ComputeSDFParams *p_parameters);
+	void _compute_sdf(ComputeSDFParams *p_parameters);
 
 protected:
 	static void _bind_methods();

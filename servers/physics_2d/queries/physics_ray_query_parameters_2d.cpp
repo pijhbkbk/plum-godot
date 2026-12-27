@@ -53,9 +53,9 @@ void PhysicsRayQueryParameters2D::set_exclude(const TypedArray<RID> &p_exclude) 
 TypedArray<RID> PhysicsRayQueryParameters2D::get_exclude() const {
 	TypedArray<RID> ret;
 	ret.resize(parameters.exclude.size());
-	int idx = 0;
+	int index = 0;
 	for (const RID &E : parameters.exclude) {
-		ret[idx++] = E;
+		ret[index++] = E;
 	}
 	return ret;
 }

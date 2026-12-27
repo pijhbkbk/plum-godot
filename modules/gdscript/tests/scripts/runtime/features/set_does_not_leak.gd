@@ -4,8 +4,8 @@ class MyObj:
 	var obj : WeakRef
 
 func test():
-	var obj_1 = MyObj.new()
-	var obj_2 = MyObj.new()
-	Utils.check(obj_2.get_reference_count() == 1)
-	obj_1.set(&"obj", obj_2)
-	Utils.check(obj_2.get_reference_count() == 1)
+	var property_owner = MyObj.new()
+	var assigned_object = MyObj.new()
+	Utils.check(assigned_object.get_reference_count() == 1)
+	property_owner.set(&"obj", assigned_object)
+	Utils.check(assigned_object.get_reference_count() == 1)

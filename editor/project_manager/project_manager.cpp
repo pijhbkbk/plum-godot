@@ -513,8 +513,8 @@ void ProjectManager::_show_quick_settings() {
 }
 
 void ProjectManager::_restart_confirmed() {
-	List<String> args = OS::get_singleton()->get_cmdline_args();
-	Error err = OS::get_singleton()->create_instance(args);
+	List<String> arguments = OS::get_singleton()->get_cmdline_args();
+	Error err = OS::get_singleton()->create_instance(arguments);
 	ERR_FAIL_COND(err);
 
 	_dim_window();
@@ -582,16 +582,16 @@ void ProjectManager::_run_project_confirm() {
 
 		print_line("Running project: " + path);
 
-		List<String> args;
+		List<String> arguments;
 
 		for (const String &a : Main::get_forwardable_cli_arguments(Main::CLI_SCOPE_PROJECT)) {
-			args.push_back(a);
+			arguments.push_back(a);
 		}
 
-		args.push_back("--path");
-		args.push_back(path);
+		arguments.push_back("--path");
+		arguments.push_back(path);
 
-		Error err = OS::get_singleton()->create_instance(args);
+		Error err = OS::get_singleton()->create_instance(arguments);
 		ERR_FAIL_COND(err);
 	}
 }
@@ -613,30 +613,30 @@ void ProjectManager::_open_selected_projects() {
 
 		print_line("Editing project: " + path);
 
-		List<String> args;
+		List<String> arguments;
 
 		for (const String &a : Main::get_forwardable_cli_arguments(Main::CLI_SCOPE_TOOL)) {
-			args.push_back(a);
+			arguments.push_back(a);
 		}
 
-		args.push_back("--path");
-		args.push_back(path);
+		arguments.push_back("--path");
+		arguments.push_back(path);
 
-		args.push_back("--editor");
+		arguments.push_back("--editor");
 
 		if (open_in_recovery_mode) {
-			args.push_back("--recovery-mode");
+			arguments.push_back("--recovery-mode");
 		}
 
 		if (open_in_verbose_mode) {
-			args.push_back("--verbose");
+			arguments.push_back("--verbose");
 		}
 
 		if (ask_upgrade_tool->is_pressed()) {
-			args.push_back("--run-upgrade-tool");
+			arguments.push_back("--run-upgrade-tool");
 		}
 
-		Error err = OS::get_singleton()->create_instance(args);
+		Error err = OS::get_singleton()->create_instance(arguments);
 		if (err != OK) {
 			loading_label->hide();
 			_show_error(vformat(TTR("Can't open project at '%s'.\nFailed to start the editor."), path));
@@ -926,11 +926,11 @@ void ProjectManager::_open_options_popup() {
 	open_options_popup->popup();
 }
 
-void ProjectManager::_open_recovery_mode_ask(bool manual) {
+void ProjectManager::_open_recovery_mode_ask(bool p_manual) {
 	String recovery_mode_details;
 
 	// Only show the initial crash preamble if this popup wasn't manually triggered.
-	if (!manual) {
+	if (!p_manual) {
 		recovery_mode_details +=
 				TTR("It looks like Godot crashed when opening this project the last time. If you're having problems editing this project, you can try to open it in Recovery Mode.") +
 				String::utf8("\n\n");
@@ -985,16 +985,16 @@ void ProjectManager::_on_recovery_mode_popup_open_recovery() {
 	_open_selected_projects_check_warnings();
 }
 
-void ProjectManager::_on_project_created(const String &dir, bool edit) {
-	project_list->add_project(dir, false);
+void ProjectManager::_on_project_created(const String &p_dir, bool p_edit) {
+	project_list->add_project(p_dir, false);
 	project_list->save_config();
 	search_box->clear();
 
-	int i = project_list->refresh_project(dir);
+	int i = project_list->refresh_project(p_dir);
 	project_list->ensure_project_visible(i);
 	_update_list_placeholder();
 
-	if (edit) {
+	if (p_edit) {
 		_open_selected_projects_check_warnings();
 	}
 
@@ -1110,11 +1110,11 @@ void ProjectManager::_apply_project_tags() {
 	} else {
 		tags.sort();
 		cfg->set("application/config/tags", tags);
-		Error err = cfg->save_custom(project_godot);
+		Error error = cfg->save_custom(project_godot);
 		memdelete(cfg);
 
-		if (err != OK) {
-			tag_edit_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, err));
+		if (error != OK) {
+			tag_edit_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, error));
 			tag_edit_error->show();
 			callable_mp((Window *)tag_manage_dialog, &Window::show).call_deferred();
 			return;
@@ -1198,8 +1198,8 @@ void ProjectManager::_minor_project_migrate() {
 			layout_file.instantiate();
 
 			const String layout_path = migrated_project.path.path_join(".godot/editor/editor_layout.cfg");
-			Error err = layout_file->load(layout_path);
-			if (err == OK) {
+			Error error = layout_file->load(layout_path);
+			if (error == OK) {
 				for (int i = 0; i < 4; i++) {
 					const String key = "dock_hsplit_" + itos(i + 1);
 					int old_value = layout_file->get_value("docks", key, 0);
@@ -1242,14 +1242,14 @@ void ProjectManager::_perform_full_project_conversion() {
 	const String &path = selected_list[0].path;
 
 	print_line("Converting project: " + path);
-	List<String> args;
-	args.push_back("--path");
-	args.push_back(path);
-	args.push_back("--convert-3to4");
-	args.push_back("--rendering-driver");
-	args.push_back(OS::get_singleton()->get_current_rendering_driver_name());
+	List<String> arguments;
+	arguments.push_back("--path");
+	arguments.push_back(path);
+	arguments.push_back("--convert-3to4");
+	arguments.push_back("--rendering-driver");
+	arguments.push_back(OS::get_singleton()->get_current_rendering_driver_name());
 
-	Error err = OS::get_singleton()->create_instance(args);
+	Error err = OS::get_singleton()->create_instance(arguments);
 	ERR_FAIL_COND(err);
 
 	project_list->set_project_version(path, GODOT4_CONFIG_VERSION);

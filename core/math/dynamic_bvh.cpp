@@ -71,22 +71,22 @@ void DynamicBVH::_insert_leaf(Node *p_root, Node *p_leaf) {
 						tiebreaker)];
 			} while (!p_root->is_leaf());
 		}
-		Node *prev = p_root->parent;
-		Node *node = _create_node_with_volume(prev, p_leaf->volume.merge(p_root->volume), nullptr);
-		if (prev) {
-			prev->children[p_root->get_index_in_parent()] = node;
+		Node *previous = p_root->parent;
+		Node *node = _create_node_with_volume(previous, p_leaf->volume.merge(p_root->volume), nullptr);
+		if (previous) {
+			previous->children[p_root->get_index_in_parent()] = node;
 			node->children[0] = p_root;
 			p_root->parent = node;
 			node->children[1] = p_leaf;
 			p_leaf->parent = node;
 			do {
-				if (!prev->volume.contains(node->volume)) {
-					prev->volume = prev->children[0]->volume.merge(prev->children[1]->volume);
+				if (!previous->volume.contains(node->volume)) {
+					previous->volume = previous->children[0]->volume.merge(previous->children[1]->volume);
 				} else {
 					break;
 				}
-				node = prev;
-			} while (nullptr != (prev = node->parent));
+				node = previous;
+			} while (nullptr != (previous = node->parent));
 		} else {
 			node->children[0] = p_root;
 			p_root->parent = node;
@@ -103,22 +103,22 @@ DynamicBVH::Node *DynamicBVH::_remove_leaf(Node *r_leaf) {
 		return (nullptr);
 	} else {
 		Node *parent = r_leaf->parent;
-		Node *prev = parent->parent;
+		Node *previous = parent->parent;
 		Node *sibling = parent->children[1 - r_leaf->get_index_in_parent()];
-		if (prev) {
-			prev->children[parent->get_index_in_parent()] = sibling;
-			sibling->parent = prev;
+		if (previous) {
+			previous->children[parent->get_index_in_parent()] = sibling;
+			sibling->parent = previous;
 			_delete_node(parent);
-			while (prev) {
-				const Volume pb = prev->volume;
-				prev->volume = prev->children[0]->volume.merge(prev->children[1]->volume);
-				if (pb.is_not_equal_to(prev->volume)) {
-					prev = prev->parent;
+			while (previous) {
+				const Volume pb = previous->volume;
+				previous->volume = previous->children[0]->volume.merge(previous->children[1]->volume);
+				if (pb.is_not_equal_to(previous->volume)) {
+					previous = previous->parent;
 				} else {
 					break;
 				}
 			}
-			return (prev ? prev : bvh_root);
+			return (previous ? previous : bvh_root);
 		} else {
 			bvh_root = sibling;
 			sibling->parent = nullptr;

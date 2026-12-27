@@ -16,14 +16,14 @@ Export("env_modules")
 
 
 # Header with MODULE_*_ENABLED defines.
-modules_enabled = env.CommandNoCache(
+enabled_modules_header = env.CommandNoCache(
     "modules_enabled.gen.h", env.Value(env.module_list), env.Run(modules_builders.modules_enabled_builder)
 )
 
 
-register_module_types = env.CommandNoCache(
+registration_source = env.CommandNoCache(
     "register_module_types.gen.cpp",
-    [env.Value(env.modules_detected), modules_enabled],
+    [env.Value(env.modules_detected), enabled_modules_header],
     env.Run(modules_builders.register_module_types_builder),
 )
 
@@ -45,9 +45,9 @@ for name, path in env.module_list.items():
         # Lookup potential headers in `tests` subfolder.
         import glob
 
-        module_tests = sorted(glob.glob(os.path.join(base_path, "tests", "*.h")))
-        if module_tests != []:
-            test_headers += module_tests
+        module_test_headers = sorted(glob.glob(os.path.join(base_path, "tests", "*.h")))
+        if module_test_headers != []:
+            test_headers += module_test_headers
 
 
 # Generate header to be included in `tests/test_main.cpp` to run module-specific tests.
@@ -58,6 +58,6 @@ if env["tests"]:
 # Must be last so that all libmodule_<name>.a libraries are on the right side
 # in the linker command.
 env.modules_sources = []
-env_modules.add_source_files(env.modules_sources, register_module_types)
+env_modules.add_source_files(env.modules_sources, registration_source)
 lib = env_modules.add_library("modules", env.modules_sources)
 env.Prepend(LIBS=[lib])

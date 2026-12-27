@@ -13,16 +13,16 @@ if "serve" in COMMAND_LINE_TARGETS or "run" in COMMAND_LINE_TARGETS:
     from serve import serve
 
     port = os.environ.get("GODOT_WEB_TEST_PORT", 8060)
-    run = "run" in COMMAND_LINE_TARGETS
-    https = os.environ.get("GODOT_WEB_TEST_SSL", "").lower() in ["1", "true"]
-    key = os.environ.get("GODOT_WEB_TEST_SSL_KEY", "")
-    cert = os.environ.get("GODOT_WEB_TEST_SSL_CERT", "")
+    should_open_browser = "run" in COMMAND_LINE_TARGETS
+    use_https = os.environ.get("GODOT_WEB_TEST_SSL", "").lower() in ["1", "true"]
+    key_path = os.environ.get("GODOT_WEB_TEST_SSL_KEY", "")
+    cert_path = os.environ.get("GODOT_WEB_TEST_SSL_CERT", "")
     try:
         port = int(port)
     except Exception:
         print_error("GODOT_WEB_TEST_PORT must be a valid integer")
         sys.exit(255)
-    serve(env.Dir(env.GetTemplateZipPath()).abspath, port, https, run, key=key, cert=cert)
+    serve(env.Dir(env.GetTemplateZipPath()).abspath, port, use_https, should_open_browser, key=key_path, cert=cert_path)
     sys.exit(0)
 
 web_files = [

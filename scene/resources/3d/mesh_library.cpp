@@ -274,14 +274,14 @@ void MeshLibrary::clear() {
 }
 
 Vector<int> MeshLibrary::get_item_list() const {
-	Vector<int> ret;
-	ret.resize(item_map.size());
-	int idx = 0;
+	Vector<int> item_list;
+	item_list.resize(item_map.size());
+	int index = 0;
 	for (const KeyValue<int, Item> &E : item_map) {
-		ret.write[idx++] = E.key;
+		item_list.write[index++] = E.key;
 	}
 
-	return ret;
+	return item_list;
 }
 
 int MeshLibrary::find_item_by_name(const String &p_name) const {
@@ -343,13 +343,13 @@ void MeshLibrary::_set_item_shapes(int p_item, const Array &p_shapes) {
 
 Array MeshLibrary::_get_item_shapes(int p_item) const {
 	Vector<ShapeData> shapes = get_item_shapes(p_item);
-	Array ret;
+	Array item_shapes;
 	for (int i = 0; i < shapes.size(); i++) {
-		ret.push_back(shapes[i].shape);
-		ret.push_back(shapes[i].local_transform);
+		item_shapes.push_back(shapes[i].shape);
+		item_shapes.push_back(shapes[i].local_transform);
 	}
 
-	return ret;
+	return item_shapes;
 }
 #endif // PHYSICS_3D_DISABLED
 

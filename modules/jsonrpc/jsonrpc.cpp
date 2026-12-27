@@ -145,13 +145,13 @@ Variant JSONRPC::process_request(const Dictionary &p_request_object) {
 	Variant ret;
 	String method = p_request_object["method"];
 
-	Array args;
+	Array arguments;
 	if (p_request_object.has("params")) {
 		Variant params = p_request_object["params"];
 		if (params.get_type() == Variant::ARRAY) {
-			args = params;
+			arguments = params;
 		} else {
-			args.push_back(params);
+			arguments.push_back(params);
 		}
 	}
 
@@ -169,7 +169,7 @@ Variant JSONRPC::process_request(const Dictionary &p_request_object) {
 	}
 
 	if (methods.has(method)) {
-		Variant call_ret = methods[method].callv(args);
+		Variant call_ret = methods[method].callv(arguments);
 		ret = make_response(call_ret, id);
 	} else {
 		ret = make_response_error(JSONRPC::METHOD_NOT_FOUND, "Method not found: " + method, id);

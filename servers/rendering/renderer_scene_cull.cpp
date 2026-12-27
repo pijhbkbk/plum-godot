@@ -206,10 +206,10 @@ void RendererSceneCull::occluder_set_mesh(RID p_occluder, const PackedVector3Arr
 
 /* SCENARIO API */
 
-void RendererSceneCull::_instance_pair(Instance *p_A, Instance *p_B) {
+void RendererSceneCull::_instance_pair(Instance *p_instance_a, Instance *p_instance_b) {
 	RendererSceneCull *self = (RendererSceneCull *)singleton;
-	Instance *A = p_A;
-	Instance *B = p_B;
+	Instance *A = p_instance_a;
+	Instance *B = p_instance_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
@@ -331,10 +331,10 @@ void RendererSceneCull::_instance_pair(Instance *p_A, Instance *p_B) {
 	}
 }
 
-void RendererSceneCull::_instance_unpair(Instance *p_A, Instance *p_B) {
+void RendererSceneCull::_instance_unpair(Instance *p_instance_a, Instance *p_instance_b) {
 	RendererSceneCull *self = singleton;
-	Instance *A = p_A;
-	Instance *B = p_B;
+	Instance *A = p_instance_a;
+	Instance *B = p_instance_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
@@ -2811,16 +2811,16 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 #endif
 }
 
-void RendererSceneCull::_visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *cull_data) {
+void RendererSceneCull::_visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *p_cull_data) {
 	uint32_t total_threads = WorkerThreadPool::get_singleton()->get_thread_count();
-	uint32_t bin_from = p_thread * cull_data->cull_count / total_threads;
-	uint32_t bin_to = (p_thread + 1 == total_threads) ? cull_data->cull_count : ((p_thread + 1) * cull_data->cull_count / total_threads);
+	uint32_t bin_from = p_thread * p_cull_data->cull_count / total_threads;
+	uint32_t bin_to = (p_thread + 1 == total_threads) ? p_cull_data->cull_count : ((p_thread + 1) * p_cull_data->cull_count / total_threads);
 
-	_visibility_cull(*cull_data, cull_data->cull_offset + bin_from, cull_data->cull_offset + bin_to);
+	_visibility_cull(*p_cull_data, p_cull_data->cull_offset + bin_from, p_cull_data->cull_offset + bin_to);
 }
 
-void RendererSceneCull::_visibility_cull(const VisibilityCullData &cull_data, uint64_t p_from, uint64_t p_to) {
-	Scenario *scenario = cull_data.scenario;
+void RendererSceneCull::_visibility_cull(const VisibilityCullData &p_cull_data, uint64_t p_from, uint64_t p_to) {
+	Scenario *scenario = p_cull_data.scenario;
 	for (unsigned int i = p_from; i < p_to; i++) {
 		InstanceVisibilityData &vd = scenario->instance_visibility[i];
 		InstanceData &idata = scenario->instance_data[vd.array_index];
@@ -2836,7 +2836,7 @@ void RendererSceneCull::_visibility_cull(const VisibilityCullData &cull_data, ui
 			}
 		}
 
-		int range_check = _visibility_range_check<true>(vd, cull_data.camera_position, cull_data.viewport_mask);
+		int range_check = _visibility_range_check<true>(vd, p_cull_data.camera_position, p_cull_data.viewport_mask);
 
 		if (range_check == -1) {
 			idata.flags |= InstanceData::FLAG_VISIBILITY_DEPENDENCY_HIDDEN;
@@ -2907,16 +2907,16 @@ bool RendererSceneCull::_visibility_parent_check(const CullData &p_cull_data, co
 	return ((parent_flags & InstanceData::FLAG_VISIBILITY_DEPENDENCY_NEEDS_CHECK) == InstanceData::FLAG_VISIBILITY_DEPENDENCY_HIDDEN_CLOSE_RANGE) || (parent_flags & InstanceData::FLAG_VISIBILITY_DEPENDENCY_FADE_CHILDREN);
 }
 
-void RendererSceneCull::_scene_cull_threaded(uint32_t p_thread, CullData *cull_data) {
-	uint32_t cull_total = cull_data->scenario->instance_data.size();
+void RendererSceneCull::_scene_cull_threaded(uint32_t p_thread, CullData *p_cull_data) {
+	uint32_t cull_total = p_cull_data->scenario->instance_data.size();
 	uint32_t total_threads = WorkerThreadPool::get_singleton()->get_thread_count();
 	uint32_t cull_from = p_thread * cull_total / total_threads;
 	uint32_t cull_to = (p_thread + 1 == total_threads) ? cull_total : ((p_thread + 1) * cull_total / total_threads);
 
-	_scene_cull(*cull_data, scene_cull_result_threads[p_thread], cull_from, cull_to);
+	_scene_cull(*p_cull_data, scene_cull_result_threads[p_thread], cull_from, cull_to);
 }
 
-void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cull_result, uint64_t p_from, uint64_t p_to) {
+void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &r_cull_result, uint64_t p_from, uint64_t p_to) {
 	uint64_t frame_number = RSG::rasterizer->get_frame_number();
 	float lightmap_probe_update_speed = RSG::light_storage->lightmap_get_probe_capture_update_speed() * RSG::rasterizer->get_frame_delta_time();
 
@@ -2957,8 +2957,8 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 			if ((LAYER_CHECK && IN_FRUSTUM(cull_data.cull->frustum) && VIS_CHECK && !OCCLUSION_CULLED) || (cull_data.scenario->instance_data[i].flags & InstanceData::FLAG_IGNORE_ALL_CULLING)) {
 				uint32_t base_type = idata.flags & InstanceData::FLAG_BASE_TYPE_MASK;
 				if (base_type == RSE::INSTANCE_LIGHT) {
-					cull_result.lights.push_back(idata.instance);
-					cull_result.light_instances.push_back(RID::from_uint64(idata.instance_data_rid));
+					r_cull_result.lights.push_back(idata.instance);
+					r_cull_result.light_instances.push_back(RID::from_uint64(idata.instance_data_rid));
 					if (cull_data.shadow_atlas.is_valid() && RSG::light_storage->light_has_shadow(idata.base_rid)) {
 						RSG::light_storage->light_instance_mark_visible(RID::from_uint64(idata.instance_data_rid)); //mark it visible for shadow allocation later
 					}
@@ -2980,11 +2980,11 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 						}
 
 						if (RSG::light_storage->reflection_probe_instance_has_reflection(RID::from_uint64(idata.instance_data_rid))) {
-							cull_result.reflections.push_back(RID::from_uint64(idata.instance_data_rid));
+							r_cull_result.reflections.push_back(RID::from_uint64(idata.instance_data_rid));
 						}
 					}
 				} else if (base_type == RSE::INSTANCE_DECAL) {
-					cull_result.decals.push_back(RID::from_uint64(idata.instance_data_rid));
+					r_cull_result.decals.push_back(RID::from_uint64(idata.instance_data_rid));
 
 				} else if (base_type == RSE::INSTANCE_VOXEL_GI) {
 					InstanceVoxelGIData *voxel_gi = static_cast<InstanceVoxelGIData *>(idata.instance->base_data);
@@ -2993,12 +2993,12 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 						voxel_gi_update_list.add(&voxel_gi->update_element);
 					}
 					cull_data.cull->lock.unlock();
-					cull_result.voxel_gi_instances.push_back(RID::from_uint64(idata.instance_data_rid));
+					r_cull_result.voxel_gi_instances.push_back(RID::from_uint64(idata.instance_data_rid));
 
 				} else if (base_type == RSE::INSTANCE_LIGHTMAP) {
-					cull_result.lightmaps.push_back(RID::from_uint64(idata.instance_data_rid));
+					r_cull_result.lightmaps.push_back(RID::from_uint64(idata.instance_data_rid));
 				} else if (base_type == RSE::INSTANCE_FOG_VOLUME) {
-					cull_result.fog_volumes.push_back(RID::from_uint64(idata.instance_data_rid));
+					r_cull_result.fog_volumes.push_back(RID::from_uint64(idata.instance_data_rid));
 				} else if (base_type == RSE::INSTANCE_VISIBLITY_NOTIFIER) {
 					InstanceVisibilityNotifierData *vnd = idata.visibility_notifier;
 					if (!vnd->list_element.in_list()) {
@@ -3191,55 +3191,55 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 
 					if (geometry_instance_pair_mask & (1 << RSE::INSTANCE_REFLECTION_PROBE) && (idata.flags & InstanceData::FLAG_GEOM_REFLECTION_DIRTY)) {
 						InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(idata.instance->base_data);
-						uint32_t idx = 0;
+						uint32_t index = 0;
 
 						for (const Instance *E : geom->reflection_probes) {
 							InstanceReflectionProbeData *reflection_probe = static_cast<InstanceReflectionProbeData *>(E->base_data);
 
-							instance_pair_buffer[idx++] = reflection_probe->instance;
-							if (idx == MAX_INSTANCE_PAIRS) {
+							instance_pair_buffer[index++] = reflection_probe->instance;
+							if (index == MAX_INSTANCE_PAIRS) {
 								break;
 							}
 						}
 
 						ERR_FAIL_NULL(geom->geometry_instance);
-						geom->geometry_instance->pair_reflection_probe_instances(instance_pair_buffer, idx);
+						geom->geometry_instance->pair_reflection_probe_instances(instance_pair_buffer, index);
 						idata.flags &= ~InstanceData::FLAG_GEOM_REFLECTION_DIRTY;
 					}
 
 					if (geometry_instance_pair_mask & (1 << RSE::INSTANCE_DECAL) && (idata.flags & InstanceData::FLAG_GEOM_DECAL_DIRTY)) {
 						InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(idata.instance->base_data);
-						uint32_t idx = 0;
+						uint32_t index = 0;
 
 						for (const Instance *E : geom->decals) {
 							InstanceDecalData *decal = static_cast<InstanceDecalData *>(E->base_data);
 
-							instance_pair_buffer[idx++] = decal->instance;
-							if (idx == MAX_INSTANCE_PAIRS) {
+							instance_pair_buffer[index++] = decal->instance;
+							if (index == MAX_INSTANCE_PAIRS) {
 								break;
 							}
 						}
 
 						ERR_FAIL_NULL(geom->geometry_instance);
-						geom->geometry_instance->pair_decal_instances(instance_pair_buffer, idx);
+						geom->geometry_instance->pair_decal_instances(instance_pair_buffer, index);
 
 						idata.flags &= ~InstanceData::FLAG_GEOM_DECAL_DIRTY;
 					}
 
 					if (idata.flags & InstanceData::FLAG_GEOM_VOXEL_GI_DIRTY) {
 						InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(idata.instance->base_data);
-						uint32_t idx = 0;
+						uint32_t index = 0;
 						for (const Instance *E : geom->voxel_gi_instances) {
 							InstanceVoxelGIData *voxel_gi = static_cast<InstanceVoxelGIData *>(E->base_data);
 
-							instance_pair_buffer[idx++] = voxel_gi->probe_instance;
-							if (idx == MAX_INSTANCE_PAIRS) {
+							instance_pair_buffer[index++] = voxel_gi->probe_instance;
+							if (index == MAX_INSTANCE_PAIRS) {
 								break;
 							}
 						}
 
 						ERR_FAIL_NULL(geom->geometry_instance);
-						geom->geometry_instance->pair_voxel_gi_instances(instance_pair_buffer, idx);
+						geom->geometry_instance->pair_voxel_gi_instances(instance_pair_buffer, index);
 
 						idata.flags &= ~InstanceData::FLAG_GEOM_VOXEL_GI_DIRTY;
 					}
@@ -3259,7 +3259,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 					}
 
 					if (keep) {
-						cull_result.geometry_instances.push_back(idata.instance_geometry);
+						r_cull_result.geometry_instances.push_back(idata.instance_geometry);
 					}
 				}
 			}
@@ -3274,7 +3274,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 
 						const bool is_inactive_particle = (base_type == RSE::INSTANCE_PARTICLES) && RSG::particles_storage->particles_is_inactive(idata.base_rid);
 						if (((1 << base_type) & RSE::INSTANCE_GEOMETRY_MASK) && idata.flags & InstanceData::FLAG_CAST_SHADOWS && (LAYER_CHECK & cull_data.cull->shadows[j].caster_mask) && !is_inactive_particle) {
-							cull_result.directional_shadows[j].cascade_geometry_instances[k].push_back(idata.instance_geometry);
+							r_cull_result.directional_shadows[j].cascade_geometry_instances[k].push_back(idata.instance_geometry);
 							mesh_visible = true;
 						}
 					}
@@ -3300,12 +3300,12 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 						if (sdfgi_last_light_index != i || sdfgi_last_light_cascade != cull_data.cull->sdfgi.region_cascade[j]) {
 							sdfgi_last_light_index = i;
 							sdfgi_last_light_cascade = cull_data.cull->sdfgi.region_cascade[j];
-							cull_result.sdfgi_cascade_lights[sdfgi_last_light_cascade].push_back(instance_light->instance);
+							r_cull_result.sdfgi_cascade_lights[sdfgi_last_light_cascade].push_back(instance_light->instance);
 						}
 					}
 				} else if ((1 << base_type) & RSE::INSTANCE_GEOMETRY_MASK) {
 					if ((idata.flags & InstanceData::FLAG_USES_BAKED_LIGHT) && (cull_data.visible_layers & idata.layer_mask)) {
-						cull_result.sdfgi_region_geometry_instances[j].push_back(idata.instance_geometry);
+						r_cull_result.sdfgi_region_geometry_instances[j].push_back(idata.instance_geometry);
 						mesh_visible = true;
 					}
 				}
@@ -3313,7 +3313,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 		}
 
 		if (mesh_visible && cull_data.scenario->instance_data[i].flags & InstanceData::FLAG_USES_MESH_INSTANCE) {
-			cull_result.mesh_instances.push_back(cull_data.scenario->instance_data[i].instance->mesh_instance);
+			r_cull_result.mesh_instances.push_back(cull_data.scenario->instance_data[i].instance->mesh_instance);
 		}
 	}
 }
@@ -3952,7 +3952,7 @@ void RendererSceneCull::render_probes() {
 			const InstanceVoxelGIData::LightCache *caches = probe->light_cache.ptr();
 			const RID *instance_caches = probe->light_instances.ptr();
 
-			int idx = 0; //must count visible lights
+			int index = 0; //must count visible lights
 			for (Instance *E : probe->lights) {
 				Instance *instance = E;
 				InstanceLightData *instance_light = (InstanceLightData *)instance->base_data;
@@ -3961,13 +3961,13 @@ void RendererSceneCull::render_probes() {
 				}
 				if (cache_dirty) {
 					//do nothing, since idx must count all visible lights anyway
-				} else if (idx >= light_cache_size) {
+				} else if (index >= light_cache_size) {
 					cache_dirty = true;
 				} else {
-					const InstanceVoxelGIData::LightCache *cache = &caches[idx];
+					const InstanceVoxelGIData::LightCache *cache = &caches[index];
 
 					if (
-							instance_caches[idx] != instance_light->instance ||
+							instance_caches[index] != instance_light->instance ||
 							cache->has_shadow != RSG::light_storage->light_has_shadow(instance->base) ||
 							cache->type != RSG::light_storage->light_get_type(instance->base) ||
 							cache->transform != instance->transform ||
@@ -3986,7 +3986,7 @@ void RendererSceneCull::render_probes() {
 					}
 				}
 
-				idx++;
+				index++;
 			}
 
 			for (const Instance *instance : probe->owner->scenario->directional_lights) {
@@ -3996,13 +3996,13 @@ void RendererSceneCull::render_probes() {
 				}
 				if (cache_dirty) {
 					//do nothing, since idx must count all visible lights anyway
-				} else if (idx >= light_cache_size) {
+				} else if (index >= light_cache_size) {
 					cache_dirty = true;
 				} else {
-					const InstanceVoxelGIData::LightCache *cache = &caches[idx];
+					const InstanceVoxelGIData::LightCache *cache = &caches[index];
 
 					if (
-							instance_caches[idx] != instance_light->instance ||
+							instance_caches[index] != instance_light->instance ||
 							cache->has_shadow != RSG::light_storage->light_has_shadow(instance->base) ||
 							cache->type != RSG::light_storage->light_get_type(instance->base) ||
 							cache->transform != instance->transform ||
@@ -4019,14 +4019,14 @@ void RendererSceneCull::render_probes() {
 					}
 				}
 
-				idx++;
+				index++;
 			}
 
-			if (idx != light_cache_size) {
+			if (index != light_cache_size) {
 				cache_dirty = true;
 			}
 
-			cache_count = idx;
+			cache_count = index;
 		}
 
 		bool update_lights = scene_render->voxel_gi_needs_update(probe->probe_instance);
@@ -4039,7 +4039,7 @@ void RendererSceneCull::render_probes() {
 				InstanceVoxelGIData::LightCache *caches = probe->light_cache.ptrw();
 				RID *instance_caches = probe->light_instances.ptrw();
 
-				int idx = 0; //must count visible lights
+				int index = 0; //must count visible lights
 				for (Instance *E : probe->lights) {
 					Instance *instance = E;
 					InstanceLightData *instance_light = (InstanceLightData *)instance->base_data;
@@ -4047,9 +4047,9 @@ void RendererSceneCull::render_probes() {
 						continue;
 					}
 
-					InstanceVoxelGIData::LightCache *cache = &caches[idx];
+					InstanceVoxelGIData::LightCache *cache = &caches[index];
 
-					instance_caches[idx] = instance_light->instance;
+					instance_caches[index] = instance_light->instance;
 					cache->has_shadow = RSG::light_storage->light_has_shadow(instance->base);
 					cache->type = RSG::light_storage->light_get_type(instance->base);
 					cache->transform = instance->transform;
@@ -4064,7 +4064,7 @@ void RendererSceneCull::render_probes() {
 					cache->area_size = RSG::light_storage->light_area_get_size(instance->base);
 					cache->area_normalize_energy = RSG::light_storage->light_area_get_normalize_energy(instance->base);
 					cache->area_texture = RSG::light_storage->light_area_get_texture(instance->base);
-					idx++;
+					index++;
 				}
 				for (const Instance *instance : probe->owner->scenario->directional_lights) {
 					InstanceLightData *instance_light = (InstanceLightData *)instance->base_data;
@@ -4072,9 +4072,9 @@ void RendererSceneCull::render_probes() {
 						continue;
 					}
 
-					InstanceVoxelGIData::LightCache *cache = &caches[idx];
+					InstanceVoxelGIData::LightCache *cache = &caches[index];
 
-					instance_caches[idx] = instance_light->instance;
+					instance_caches[index] = instance_light->instance;
 					cache->has_shadow = RSG::light_storage->light_has_shadow(instance->base);
 					cache->type = RSG::light_storage->light_get_type(instance->base);
 					cache->transform = instance->transform;
@@ -4088,7 +4088,7 @@ void RendererSceneCull::render_probes() {
 					cache->spot_attenuation = RSG::light_storage->light_get_param(instance->base, RSE::LIGHT_PARAM_SPOT_ATTENUATION);
 					cache->sky_mode = RSG::light_storage->light_directional_get_sky_mode(instance->base);
 
-					idx++;
+					index++;
 				}
 			}
 
@@ -4107,18 +4107,18 @@ void RendererSceneCull::render_probes() {
 			InstanceGeometryData *geom = (InstanceGeometryData *)ins->base_data;
 
 			if (ins->scenario && ins->array_index >= 0 && (ins->scenario->instance_data[ins->array_index].flags & InstanceData::FLAG_GEOM_VOXEL_GI_DIRTY)) {
-				uint32_t idx = 0;
+				uint32_t index = 0;
 				for (const Instance *F : geom->voxel_gi_instances) {
 					InstanceVoxelGIData *voxel_gi2 = static_cast<InstanceVoxelGIData *>(F->base_data);
 
-					instance_pair_buffer[idx++] = voxel_gi2->probe_instance;
-					if (idx == MAX_INSTANCE_PAIRS) {
+					instance_pair_buffer[index++] = voxel_gi2->probe_instance;
+					if (index == MAX_INSTANCE_PAIRS) {
 						break;
 					}
 				}
 
 				ERR_FAIL_NULL(geom->geometry_instance);
-				geom->geometry_instance->pair_voxel_gi_instances(instance_pair_buffer, idx);
+				geom->geometry_instance->pair_voxel_gi_instances(instance_pair_buffer, index);
 
 				ins->scenario->instance_data[ins->array_index].flags &= ~InstanceData::FLAG_GEOM_VOXEL_GI_DIRTY;
 			}

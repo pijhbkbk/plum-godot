@@ -292,12 +292,12 @@ Variant GDScriptFunctionState::resume(const Variant &p_arg) {
 
 	state.result = p_arg;
 	Callable::CallError err;
-	Variant ret = function->call(nullptr, nullptr, 0, err, &state);
+	Variant call_result = function->call(nullptr, nullptr, 0, err, &state);
 
 	function = nullptr; // Cleaned up.
 	state.result = Variant();
 
-	return ret;
+	return call_result;
 }
 
 void GDScriptFunctionState::_clear_stack() {

@@ -54,7 +54,7 @@ protected:
 	static void _bind_methods();
 
 public:
-	virtual void set_write_mode(WriteMode mode) = 0;
+	virtual void set_write_mode(WriteMode p_mode) = 0;
 	virtual WriteMode get_write_mode() const = 0;
 	virtual bool was_string_packet() const = 0;
 

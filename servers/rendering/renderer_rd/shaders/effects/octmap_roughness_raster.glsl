@@ -56,14 +56,14 @@ void main() {
 		float roughness2 = params.roughness * params.roughness;
 		float roughness4 = roughness2 * roughness2;
 
-		vec3 UpVector = abs(N.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+		vec3 reference_axis = abs(N.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
 		mat3 T;
-		T[0] = normalize(cross(UpVector, N));
+		T[0] = normalize(cross(reference_axis, N));
 		T[1] = cross(N, T[0]);
 		T[2] = N;
 
-		for (uint sampleNum = 0u; sampleNum < params.sample_count; sampleNum++) {
-			vec2 xi = Hammersley(sampleNum, params.sample_count);
+		for (uint sample_index = 0u; sample_index < params.sample_count; sample_index++) {
+			vec2 xi = Hammersley(sample_index, params.sample_count);
 
 			vec3 H = T * ImportanceSampleGGX(xi, roughness4);
 			float NdotH = dot(N, H);
@@ -77,10 +77,10 @@ void main() {
 
 				float solid_angle_sample = 1.0 / (float(params.sample_count) * pdf + 0.0001);
 
-				float mipLevel = params.roughness == 0.0 ? 0.0 : 0.5 * log2(solid_angle_sample / solid_angle_texel);
+				float mip_level = params.roughness == 0.0 ? 0.0 : 0.5 * log2(solid_angle_sample / solid_angle_texel);
 
 				vec2 sample_uv = vec3_to_oct_with_border(L, params.border_size);
-				sum.rgb += textureLod(source_oct, sample_uv, mipLevel).rgb * ndotl;
+				sum.rgb += textureLod(source_oct, sample_uv, mip_level).rgb * ndotl;
 				sum.a += ndotl;
 			}
 		}

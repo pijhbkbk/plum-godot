@@ -281,7 +281,7 @@ private:
 	void _update_selection_changed();
 
 	void _tree_mouse_exited();
-	void _reselect_items_selected_on_drag_begin(bool reset = false);
+	void _reselect_items_selected_on_drag_begin(bool p_reset = false);
 
 	Ref<Texture2D> _get_tree_item_icon(bool p_is_valid, const String &p_file_type, const String &p_icon_path);
 	void _create_tree(TreeItem *p_parent, EditorFileSystemDirectory *p_dir, const Vector<String> &p_uncollapsed_paths, const Vector<String> &p_selected_paths);
@@ -372,14 +372,14 @@ private:
 	void _thumbnail_size_changed(float p_value);
 	void _thumbnail_size_timeout();
 
-	void _search(EditorFileSystemDirectory *p_path, List<FileInfo> *matches, int p_max_items);
+	void _search(EditorFileSystemDirectory *p_path, List<FileInfo> *r_matches, int p_max_items);
 
 	void _set_current_path_line_edit_text(const String &p_path);
 
 	Variant get_drag_data_fw(const Point2 &p_point, Control *p_from);
 	bool can_drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from) const;
 	void drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from);
-	void _get_drag_target_folder(String &target, bool &target_favorites, const Point2 &p_point, Control *p_from) const;
+	void _get_drag_target_folder(String &r_target, bool &r_is_favorite_target, const Point2 &p_point, Control *p_from) const;
 
 	void _preview_invalidated(const String &p_path);
 	void _file_list_thumbnail_done(const String &p_path, const Ref<Texture2D> &p_preview, const Ref<Texture2D> &p_small_preview, int p_index, const String &p_filename);
@@ -388,7 +388,7 @@ private:
 
 	void _update_display_mode(bool p_force = false);
 
-	Vector<String> _tree_get_selected(bool remove_self_inclusion = true, bool p_include_unselected_cursor = false) const;
+	Vector<String> _tree_get_selected(bool p_remove_self_inclusion = true, bool p_include_unselected_cursor = false) const;
 	Vector<String> _file_list_get_selected() const;
 	static Dictionary _get_context_data(const PackedStringArray &p_selected_files);
 	static Dictionary _get_context_data_for_create(const String &p_base_dir, bool p_needs_prefix);
@@ -397,7 +397,7 @@ private:
 
 	void _feature_profile_changed();
 	void _project_settings_changed();
-	static Vector<String> _remove_self_included_paths(Vector<String> selected_strings);
+	static Vector<String> _remove_self_included_paths(Vector<String> p_selected_strings);
 
 	void _on_open_editor_settings_file_exts();
 

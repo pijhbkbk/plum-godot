@@ -285,10 +285,10 @@ class SceneTreeDock : public EditorDock {
 	void _queue_update_script_button();
 	void _cancel_highlight();
 
-	void _fill_path_renames(Vector<StringName> base_path, Vector<StringName> new_base_path, Node *p_node, HashMap<Node *, NodePath> *p_renames);
+	void _fill_path_renames(Vector<StringName> p_base_path, Vector<StringName> p_new_base_path, Node *p_node, HashMap<Node *, NodePath> *p_renames);
 	bool _has_tracks_to_delete(Node *p_node, List<Node *> &p_to_delete) const;
 
-	void _normalize_drop(Node *&to_node, int &to_pos, int p_type);
+	void _normalize_drop(Node *&r_node, int &r_position, int p_type);
 
 	void _nodes_dragged(const Array &p_nodes, Node *p_to_node, int p_type);
 	void _files_dropped(const Vector<String> &p_files, Node *p_to_node, int p_type);
@@ -301,7 +301,7 @@ class SceneTreeDock : public EditorDock {
 
 	void _filter_changed(const String &p_filter);
 	void _filter_gui_input(const Ref<InputEvent> &p_event);
-	void _filter_option_selected(int option);
+	void _filter_option_selected(int p_option);
 	void _append_filter_options_to(PopupMenu *p_menu);
 
 	void _perform_instantiate_scenes(const Vector<String> &p_files, Node *p_parent, int p_pos);
@@ -335,7 +335,7 @@ class SceneTreeDock : public EditorDock {
 	bool _update_node_path(Node *p_root_node, NodePath &r_node_path, HashMap<Node *, NodePath> *p_renames) const;
 	void _check_object_properties_recursive(Node *p_root_node, Object *p_obj, HashMap<Node *, NodePath> *p_renames, bool p_inside_resource = false) const;
 	bool _check_node_path_recursive(Node *p_root_node, Variant &r_variant, HashMap<Node *, NodePath> *p_renames, bool p_inside_resource = false) const;
-	bool _check_node_recursive(Variant &r_variant, Node *p_node, Node *p_by_node, const String type_hint, String &r_warn_message);
+	bool _check_node_recursive(Variant &r_variant, Node *p_node, Node *p_by_node, const String p_type_hint, String &r_warn_message);
 	void _replace_node(Node *p_node, Node *p_by_node, bool p_keep_properties = true);
 
 private:

@@ -60,17 +60,17 @@ class EditorCommandPalette : public ConfirmationDialog {
 	};
 
 	struct CommandEntryComparator {
-		_FORCE_INLINE_ bool operator()(const CommandEntry &A, const CommandEntry &B) const {
-			return A.score > B.score;
+		_FORCE_INLINE_ bool operator()(const CommandEntry &p_left, const CommandEntry &p_right) const {
+			return p_left.score > p_right.score;
 		}
 	};
 
 	struct CommandHistoryComparator {
-		_FORCE_INLINE_ bool operator()(const CommandEntry &A, const CommandEntry &B) const {
-			if (A.last_used == B.last_used) {
-				return A.display_name < B.display_name;
+		_FORCE_INLINE_ bool operator()(const CommandEntry &p_left, const CommandEntry &p_right) const {
+			if (p_left.last_used == p_right.last_used) {
+				return p_left.display_name < p_right.display_name;
 			} else {
-				return A.last_used > B.last_used;
+				return p_left.last_used > p_right.last_used;
 			}
 		}
 	};
@@ -78,7 +78,7 @@ class EditorCommandPalette : public ConfirmationDialog {
 	HashMap<String, Command> commands;
 	HashMap<String, Pair<String, Ref<Shortcut>>> unregistered_shortcuts;
 
-	void _update_command_search(const String &search_text);
+	void _update_command_search(const String &p_search_text);
 	float _score_path(const String &p_search, const String &p_path);
 	void _confirmed();
 	void _add_command(String p_command_name, String p_key_name, Callable p_binded_action, String p_shortcut_text = "None");

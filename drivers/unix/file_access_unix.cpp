@@ -126,11 +126,11 @@ Error FileAccessUnix::open_internal(const String &p_path, int p_mode_flags) {
 				is_link = S_ISLNK(lst.st_mode);
 			}
 			if (is_link) {
-				char buf[PATH_MAX];
-				memset(buf, 0, PATH_MAX);
-				ssize_t len = readlink(cs.get_data(), buf, sizeof(buf));
-				if (len > 0) {
-					link.append_utf8(buf, len);
+				char buffer[PATH_MAX];
+				memset(buffer, 0, PATH_MAX);
+				ssize_t length = readlink(cs.get_data(), buffer, sizeof(buffer));
+				if (length > 0) {
+					link.append_utf8(buffer, length);
 				}
 				if (!link.is_absolute_path()) {
 					link = path.get_base_dir().path_join(link);

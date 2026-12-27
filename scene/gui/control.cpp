@@ -2818,15 +2818,15 @@ Variant Control::get_drag_data(const Point2 &p_point) {
 bool Control::can_drop_data(const Point2 &p_point, const Variant &p_data) const {
 	ERR_READ_THREAD_GUARD_V(false);
 	if (data.forward_can_drop.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Variant p = p_point;
 		const Variant *vp[2] = { &p, &p_data };
 		Callable::CallError ce;
-		data.forward_can_drop.callp((const Variant **)vp, 2, ret, ce);
+		data.forward_can_drop.callp((const Variant **)vp, 2, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_FAIL_V_MSG(Variant(), "Error calling forwarded method from 'can_drop_data': " + Variant::get_callable_error_text(data.forward_can_drop, (const Variant **)vp, 2, ce) + ".");
 		}
-		return ret;
+		return call_result;
 	}
 
 	bool ret = false;
@@ -2837,11 +2837,11 @@ bool Control::can_drop_data(const Point2 &p_point, const Variant &p_data) const 
 void Control::drop_data(const Point2 &p_point, const Variant &p_data) {
 	ERR_READ_THREAD_GUARD;
 	if (data.forward_drop.is_valid()) {
-		Variant ret;
+		Variant call_result;
 		Variant p = p_point;
 		const Variant *vp[2] = { &p, &p_data };
 		Callable::CallError ce;
-		data.forward_drop.callp((const Variant **)vp, 2, ret, ce);
+		data.forward_drop.callp((const Variant **)vp, 2, call_result, ce);
 		if (ce.error != Callable::CallError::CALL_OK) {
 			ERR_FAIL_MSG("Error calling forwarded method from 'drop_data': " + Variant::get_callable_error_text(data.forward_drop, (const Variant **)vp, 2, ce) + ".");
 		}
@@ -3325,12 +3325,12 @@ Control *Control::find_prev_valid_focus() const {
 				}
 
 				for (int i = 1; i < win->get_child_count() + 1; i++) {
-					int prev = Math::wrapi(window_prev - i, 0, win->get_child_count());
-					Control *c = Object::cast_to<Control>(win->get_child(prev));
+					int previous = Math::wrapi(window_prev - i, 0, win->get_child_count());
+					Control *c = Object::cast_to<Control>(win->get_child(previous));
 					if (!c || !c->is_visible_in_tree() || c->is_set_as_top_level()) {
 						continue;
 					}
-					window_prev = prev;
+					window_prev = previous;
 					prev_child = _prev_control(c);
 					break;
 				}

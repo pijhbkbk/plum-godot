@@ -447,7 +447,7 @@ void EditorAudioBus::_volume_changed(float p_normalized) {
 	updating_bus = false;
 }
 
-float EditorAudioBus::_normalized_volume_to_scaled_db(float normalized) {
+float EditorAudioBus::_normalized_volume_to_scaled_db(float p_normalized) {
 	/* There are three different formulas for the conversion from normalized
 	 * values to relative decibal values.
 	 * One formula is an exponential graph which intends to counteract
@@ -457,44 +457,44 @@ float EditorAudioBus::_normalized_volume_to_scaled_db(float normalized) {
 	 * The other two equations are hand-tuned linear tapers that intend to
 	 * try to ease the exponential equation in areas where it makes sense.*/
 
-	if (normalized > 0.6f) {
-		return 22.22f * normalized - 16.2f;
-	} else if (normalized < 0.05f) {
-		return 830.72 * normalized - 80.0f;
+	if (p_normalized > 0.6f) {
+		return 22.22f * p_normalized - 16.2f;
+	} else if (p_normalized < 0.05f) {
+		return 830.72 * p_normalized - 80.0f;
 	} else {
-		return 45.0f * Math::pow(normalized - 1.0, 3);
+		return 45.0f * Math::pow(p_normalized - 1.0, 3);
 	}
 }
 
-float EditorAudioBus::_scaled_db_to_normalized_volume(float db) {
+float EditorAudioBus::_scaled_db_to_normalized_volume(float p_db) {
 	/* Inversion of equations found in _normalized_volume_to_scaled_db.
 	 * IMPORTANT: If one function changes, the other must change to reflect it. */
-	if (db > -2.88) {
-		return (db + 16.2f) / 22.22f;
-	} else if (db < -38.602f) {
-		return (db + 80.00f) / 830.72f;
+	if (p_db > -2.88) {
+		return (p_db + 16.2f) / 22.22f;
+	} else if (p_db < -38.602f) {
+		return (p_db + 80.00f) / 830.72f;
 	} else {
-		if (db < 0.0) {
+		if (p_db < 0.0) {
 			/* To accommodate for NaN on negative numbers for root, we will mirror the
 			 * results of the positive db range in order to get the desired numerical
 			 * value on the negative side. */
-			float positive_x = Math::pow(Math::abs(db) / 45.0f, 1.0f / 3.0f) + 1.0f;
-			Vector2 translation = Vector2(1.0f, 0.0f) - Vector2(positive_x, Math::abs(db));
+			float positive_x = Math::pow(Math::abs(p_db) / 45.0f, 1.0f / 3.0f) + 1.0f;
+			Vector2 translation = Vector2(1.0f, 0.0f) - Vector2(positive_x, Math::abs(p_db));
 			Vector2 reflected_position = Vector2(1.0, 0.0f) + translation;
 			return reflected_position.x;
 		} else {
-			return Math::pow(db / 45.0f, 1.0f / 3.0f) + 1.0f;
+			return Math::pow(p_db / 45.0f, 1.0f / 3.0f) + 1.0f;
 		}
 	}
 }
 
-void EditorAudioBus::_show_value(float slider_value) {
+void EditorAudioBus::_show_value(float p_slider_value) {
 	float db;
 	if (Input::get_singleton()->is_key_pressed(Key::CMD_OR_CTRL)) {
 		// Display the correct (snapped) value when holding Ctrl
-		db = Math::round(_normalized_volume_to_scaled_db(slider_value));
+		db = Math::round(_normalized_volume_to_scaled_db(p_slider_value));
 	} else {
-		db = _normalized_volume_to_scaled_db(slider_value);
+		db = _normalized_volume_to_scaled_db(p_slider_value);
 	}
 
 	String text;
@@ -1112,8 +1112,8 @@ EditorAudioBus::EditorAudioBus(EditorAudioBuses *p_buses, bool p_is_master) {
 	EditorAudioMeterNotches *scale = memnew(EditorAudioMeterNotches);
 
 	for (float db = 6.0f; db >= -80.0f; db -= 6.0f) {
-		bool renderNotch = (db >= -6.0f || db == -24.0f || db == -72.0f);
-		scale->add_notch(_scaled_db_to_normalized_volume(db), db, renderNotch);
+		bool render_notch = (db >= -6.0f || db == -24.0f || db == -72.0f);
+		scale->add_notch(_scaled_db_to_normalized_volume(db), db, render_notch);
 	}
 	scale->set_mouse_filter(MOUSE_FILTER_PASS);
 	hb->add_child(scale);
@@ -1522,8 +1522,8 @@ void EditorAudioBuses::_file_dialog_callback(const String &p_string) {
 			AudioServer::get_singleton()->set_bus_layout(empty_state);
 		}
 
-		Error err = ResourceSaver::save(AudioServer::get_singleton()->generate_bus_layout(), p_string);
-		if (err != OK) {
+		Error error = ResourceSaver::save(AudioServer::get_singleton()->generate_bus_layout(), p_string);
+		if (error != OK) {
 			EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file: %s"), p_string));
 			return;
 		}

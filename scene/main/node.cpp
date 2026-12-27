@@ -1578,19 +1578,19 @@ void Node::_validate_child_name(Node *p_child, bool p_force_human_readable) {
 }
 
 // Return s + 1 as if it were an integer
-String increase_numeric_string(const String &s) {
-	String res = s;
+String increase_numeric_string(const String &p_string) {
+	String res = p_string;
 	bool carry = res.length() > 0;
 
 	for (int i = res.length() - 1; i >= 0; i--) {
 		if (!carry) {
 			break;
 		}
-		char32_t n = s[i];
+		char32_t n = p_string[i];
 		if (n == '9') { // keep carry as true: 9 + 1
 			res[i] = '0';
 		} else {
-			res[i] = s[i] + 1;
+			res[i] = p_string[i] + 1;
 			carry = false;
 		}
 	}
@@ -2981,8 +2981,8 @@ Node *Node::duplicate(int p_flags) const {
 
 #ifdef TOOLS_ENABLED
 Node *Node::duplicate_from_editor(HashMap<const Node *, Node *> &r_duplimap) const {
-	HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> tmp;
-	return duplicate_from_editor(r_duplimap, nullptr, tmp);
+	HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> resource_remap;
+	return duplicate_from_editor(r_duplimap, nullptr, resource_remap);
 }
 
 Node *Node::duplicate_from_editor(HashMap<const Node *, Node *> &r_duplimap, Node *p_scene_root, HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> &p_resource_remap) const {
@@ -3482,7 +3482,7 @@ void Node::print_orphan_nodes() {
 #endif
 }
 TypedArray<int> Node::get_orphan_node_ids() {
-	TypedArray<int> ret;
+	TypedArray<int> orphan_node_ids;
 #ifdef DEBUG_ENABLED
 	// Make sure it's empty.
 	_print_orphan_nodes_map.clear();
@@ -3491,13 +3491,13 @@ TypedArray<int> Node::get_orphan_node_ids() {
 	ObjectDB::debug_objects(_print_orphan_nodes_routine, nullptr);
 
 	for (const KeyValue<ObjectID, List<String>> &E : _print_orphan_nodes_map) {
-		ret.push_back(E.key);
+		orphan_node_ids.push_back(E.key);
 	}
 
 	// Flush it after use.
 	_print_orphan_nodes_map.clear();
 #endif
-	return ret;
+	return orphan_node_ids;
 }
 
 void Node::queue_free() {
@@ -3551,26 +3551,26 @@ void Node::clear_internal_tree_resource_paths() {
 
 PackedStringArray Node::get_accessibility_configuration_warnings() const {
 	ERR_THREAD_GUARD_V(PackedStringArray());
-	PackedStringArray ret;
+	PackedStringArray accessibility_configuration_warnings;
 
 	Vector<String> warnings;
 	if (GDVIRTUAL_CALL(_get_accessibility_configuration_warnings, warnings)) {
-		ret.append_array(warnings);
+		accessibility_configuration_warnings.append_array(warnings);
 	}
 
-	return ret;
+	return accessibility_configuration_warnings;
 }
 
 PackedStringArray Node::get_configuration_warnings() const {
 	ERR_THREAD_GUARD_V(PackedStringArray());
-	PackedStringArray ret;
+	PackedStringArray configuration_warnings;
 
 	Vector<String> warnings;
 	if (GDVIRTUAL_CALL(_get_configuration_warnings, warnings)) {
-		ret.append_array(warnings);
+		configuration_warnings.append_array(warnings);
 	}
 
-	return ret;
+	return configuration_warnings;
 }
 
 void Node::update_configuration_warnings() {
@@ -4272,14 +4272,14 @@ void Node::get_signals_connected_to_this(List<Connection> *p_connections) const 
 Error Node::connect(const StringName &p_signal, const Callable &p_callable, uint32_t p_flags) {
 	ERR_THREAD_GUARD_V(ERR_INVALID_PARAMETER);
 
-	Error retval = Object::connect(p_signal, p_callable, p_flags);
+	Error error = Object::connect(p_signal, p_callable, p_flags);
 #ifdef TOOLS_ENABLED
 	if (p_flags & CONNECT_PERSIST) {
 		_emit_editor_state_changed();
 	}
 #endif
 
-	return retval;
+	return error;
 }
 
 void Node::disconnect(const StringName &p_signal, const Callable &p_callable) {

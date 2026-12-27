@@ -171,13 +171,13 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Vector3> *tw = tt->positions.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Vector3> &tk = tw[i];
-					const real_t *ofs = &r[i * POSITION_TRACK_SIZE];
-					tk.time = ofs[0];
-					tk.transition = ofs[1];
+					const real_t *offset = &r[i * POSITION_TRACK_SIZE];
+					tk.time = offset[0];
+					tk.transition = offset[1];
 
-					tk.value.x = ofs[2];
-					tk.value.y = ofs[3];
-					tk.value.z = ofs[4];
+					tk.value.x = offset[2];
+					tk.value.y = offset[3];
+					tk.value.z = offset[4];
 				}
 			} else if (track_get_type(track) == TYPE_ROTATION_3D) {
 				RotationTrack *rt = static_cast<RotationTrack *>(tracks[track]);
@@ -193,14 +193,14 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Quaternion> *rw = rt->rotations.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Quaternion> &rk = rw[i];
-					const real_t *ofs = &r[i * ROTATION_TRACK_SIZE];
-					rk.time = ofs[0];
-					rk.transition = ofs[1];
+					const real_t *offset = &r[i * ROTATION_TRACK_SIZE];
+					rk.time = offset[0];
+					rk.transition = offset[1];
 
-					rk.value.x = ofs[2];
-					rk.value.y = ofs[3];
-					rk.value.z = ofs[4];
-					rk.value.w = ofs[5];
+					rk.value.x = offset[2];
+					rk.value.y = offset[3];
+					rk.value.z = offset[4];
+					rk.value.w = offset[5];
 				}
 			} else if (track_get_type(track) == TYPE_SCALE_3D) {
 				ScaleTrack *st = static_cast<ScaleTrack *>(tracks[track]);
@@ -216,13 +216,13 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Vector3> *sw = st->scales.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Vector3> &sk = sw[i];
-					const real_t *ofs = &r[i * SCALE_TRACK_SIZE];
-					sk.time = ofs[0];
-					sk.transition = ofs[1];
+					const real_t *offset = &r[i * SCALE_TRACK_SIZE];
+					sk.time = offset[0];
+					sk.transition = offset[1];
 
-					sk.value.x = ofs[2];
-					sk.value.y = ofs[3];
-					sk.value.z = ofs[4];
+					sk.value.x = offset[2];
+					sk.value.y = offset[3];
+					sk.value.z = offset[4];
 				}
 			} else if (track_get_type(track) == TYPE_BLEND_SHAPE) {
 				BlendShapeTrack *st = static_cast<BlendShapeTrack *>(tracks[track]);
@@ -238,10 +238,10 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<float> *sw = st->blend_shapes.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<float> &sk = sw[i];
-					const real_t *ofs = &r[i * BLEND_SHAPE_TRACK_SIZE];
-					sk.time = ofs[0];
-					sk.transition = ofs[1];
-					sk.value = ofs[2];
+					const real_t *offset = &r[i * BLEND_SHAPE_TRACK_SIZE];
+					sk.time = offset[0];
+					sk.transition = offset[1];
+					sk.value = offset[2];
 				}
 
 			} else if (track_get_type(track) == TYPE_VALUE) {
@@ -593,16 +593,16 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Vector3 loc;
 					position_track_get_key(track, i, &loc);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = loc.x;
-					w[idx++] = loc.y;
-					w[idx++] = loc.z;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = loc.x;
+					w[index++] = loc.y;
+					w[index++] = loc.z;
 				}
 
 				r_ret = keys;
@@ -614,17 +614,17 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Quaternion rot;
 					rotation_track_get_key(track, i, &rot);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = rot.x;
-					w[idx++] = rot.y;
-					w[idx++] = rot.z;
-					w[idx++] = rot.w;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = rot.x;
+					w[index++] = rot.y;
+					w[index++] = rot.z;
+					w[index++] = rot.w;
 				}
 
 				r_ret = keys;
@@ -637,16 +637,16 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Vector3 scale;
 					scale_track_get_key(track, i, &scale);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = scale.x;
-					w[idx++] = scale.y;
-					w[idx++] = scale.z;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = scale.x;
+					w[index++] = scale.y;
+					w[index++] = scale.z;
 				}
 
 				r_ret = keys;
@@ -658,14 +658,14 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					float bs;
 					blend_shape_track_get_key(track, i, &bs);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = bs;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = bs;
 				}
 
 				r_ret = keys;
@@ -688,15 +688,15 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				real_t *wti = key_times.ptrw();
 				real_t *wtr = key_transitions.ptrw();
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<Variant> *vls = vt->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
-					wtr[idx] = vls[i].transition;
-					key_values[idx] = vls[i].value;
-					idx++;
+					wti[index] = vls[i].time;
+					wtr[index] = vls[i].transition;
+					key_values[index] = vls[i].value;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -726,12 +726,12 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				real_t *wti = key_times.ptrw();
 				real_t *wtr = key_transitions.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
-					wti[idx] = track_get_key_time(track, i);
-					wtr[idx] = track_get_key_transition(track, i);
-					key_values[idx] = track_get_key_value(track, i);
-					idx++;
+					wti[index] = track_get_key_time(track, i);
+					wtr[index] = track_get_key_transition(track, i);
+					key_values[index] = track_get_key_value(track, i);
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -766,21 +766,21 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				int *whm = handle_modes.ptrw();
 #endif // TOOLS_ENABLED
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<BezierKey> *vls = bt->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
-					wpo[idx * 5 + 0] = vls[i].value.value;
-					wpo[idx * 5 + 1] = vls[i].value.in_handle.x;
-					wpo[idx * 5 + 2] = vls[i].value.in_handle.y;
-					wpo[idx * 5 + 3] = vls[i].value.out_handle.x;
-					wpo[idx * 5 + 4] = vls[i].value.out_handle.y;
+					wti[index] = vls[i].time;
+					wpo[index * 5 + 0] = vls[i].value.value;
+					wpo[index * 5 + 1] = vls[i].value.in_handle.x;
+					wpo[index * 5 + 2] = vls[i].value.in_handle.y;
+					wpo[index * 5 + 3] = vls[i].value.out_handle.x;
+					wpo[index * 5 + 4] = vls[i].value.out_handle.y;
 #ifdef TOOLS_ENABLED
-					whm[idx] = static_cast<int>(vls[i].value.handle_mode);
+					whm[index] = static_cast<int>(vls[i].value.handle_mode);
 #endif // TOOLS_ENABLED
-					idx++;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -806,18 +806,18 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *wti = key_times.ptrw();
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<AudioKey> *vls = ad->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
+					wti[index] = vls[i].time;
 					Dictionary clip;
 					clip["start_offset"] = vls[i].value.start_offset;
 					clip["end_offset"] = vls[i].value.end_offset;
 					clip["stream"] = vls[i].value.stream;
 					clips.push_back(clip);
-					idx++;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -1091,44 +1091,44 @@ bool Animation::track_get_interpolation_loop_wrap(int p_track) const {
 
 template <typename T, typename V>
 int Animation::_insert(double p_time, T &p_keys, const V &p_value) {
-	int idx = p_keys.size();
+	int index = p_keys.size();
 
 	while (true) {
 		// Condition for replacement.
-		if (idx > 0 && Math::is_equal_approx((double)p_keys[idx - 1].time, p_time)) {
-			float transition = p_keys[idx - 1].transition;
-			p_keys[idx - 1] = p_value;
-			p_keys[idx - 1].transition = transition;
-			return idx - 1;
+		if (index > 0 && Math::is_equal_approx((double)p_keys[index - 1].time, p_time)) {
+			float transition = p_keys[index - 1].transition;
+			p_keys[index - 1] = p_value;
+			p_keys[index - 1].transition = transition;
+			return index - 1;
 
 			// Condition for insert.
-		} else if (idx == 0 || p_keys[idx - 1].time < p_time) {
-			p_keys.insert(idx, p_value);
-			return idx;
+		} else if (index == 0 || p_keys[index - 1].time < p_time) {
+			p_keys.insert(index, p_value);
+			return index;
 		}
 
-		idx--;
+		index--;
 	}
 
 	return -1;
 }
 
 int Animation::_marker_insert(double p_time, LocalVector<MarkerKey> &p_keys, const MarkerKey &p_value) {
-	int idx = p_keys.size();
+	int index = p_keys.size();
 
 	while (true) {
 		// Condition for replacement.
-		if (idx > 0 && Math::is_equal_approx((double)p_keys[idx - 1].time, p_time)) {
-			p_keys[idx - 1] = p_value;
-			return idx - 1;
+		if (index > 0 && Math::is_equal_approx((double)p_keys[index - 1].time, p_time)) {
+			p_keys[index - 1] = p_value;
+			return index - 1;
 
 			// Condition for insert.
-		} else if (idx == 0 || p_keys[idx - 1].time < p_time) {
-			p_keys.insert(idx, p_value);
-			return idx;
+		} else if (index == 0 || p_keys[index - 1].time < p_time) {
+			p_keys.insert(index, p_value);
+			return index;
 		}
 
-		idx--;
+		index--;
 	}
 
 	return -1;
@@ -1149,9 +1149,9 @@ int Animation::position_track_insert_key(int p_track, double p_time, const Vecto
 	tkey.time = p_time;
 	tkey.value = p_position;
 
-	int ret = _insert(p_time, tt->positions, tkey);
+	int key_index = _insert(p_time, tt->positions, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::position_track_get_key(int p_track, int p_key, Vector3 *r_position) const {
@@ -1229,9 +1229,9 @@ int Animation::rotation_track_insert_key(int p_track, double p_time, const Quate
 	tkey.time = p_time;
 	tkey.value = p_rotation;
 
-	int ret = _insert(p_time, rt->rotations, tkey);
+	int key_index = _insert(p_time, rt->rotations, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::rotation_track_get_key(int p_track, int p_key, Quaternion *r_rotation) const {
@@ -1309,9 +1309,9 @@ int Animation::scale_track_insert_key(int p_track, double p_time, const Vector3 
 	tkey.time = p_time;
 	tkey.value = p_scale;
 
-	int ret = _insert(p_time, st->scales, tkey);
+	int key_index = _insert(p_time, st->scales, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::scale_track_get_key(int p_track, int p_key, Vector3 *r_scale) const {
@@ -1389,9 +1389,9 @@ int Animation::blend_shape_track_insert_key(int p_track, double p_time, float p_
 	tkey.time = p_time;
 	tkey.value = p_blend_shape;
 
-	int ret = _insert(p_time, st->blend_shapes, tkey);
+	int key_index = _insert(p_time, st->blend_shapes, tkey);
 	emit_changed();
-	return ret;
+	return key_index;
 }
 
 Error Animation::blend_shape_track_get_key(int p_track, int p_key, float *r_blend_shape) const {
@@ -1720,31 +1720,31 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 	ERR_FAIL_UNSIGNED_INDEX_V((uint32_t)p_track, tracks.size(), -1);
 	Track *t = tracks[p_track];
 
-	int ret = -1;
+	int key_index = -1;
 
 	switch (t->type) {
 		case TYPE_POSITION_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::VECTOR3) && (p_key.get_type() != Variant::VECTOR3I), -1);
-			ret = position_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = position_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_ROTATION_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::QUATERNION) && (p_key.get_type() != Variant::BASIS), -1);
-			ret = rotation_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = rotation_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_SCALE_3D: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::VECTOR3) && (p_key.get_type() != Variant::VECTOR3I), -1);
-			ret = scale_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = scale_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_BLEND_SHAPE: {
 			ERR_FAIL_COND_V((p_key.get_type() != Variant::FLOAT) && (p_key.get_type() != Variant::INT), -1);
-			ret = blend_shape_track_insert_key(p_track, p_time, p_key);
-			track_set_key_transition(p_track, ret, p_transition);
+			key_index = blend_shape_track_insert_key(p_track, p_time, p_key);
+			track_set_key_transition(p_track, key_index, p_transition);
 
 		} break;
 		case TYPE_VALUE: {
@@ -1754,7 +1754,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.time = p_time;
 			k.transition = p_transition;
 			k.value = p_key;
-			ret = _insert(p_time, vt->values, k);
+			key_index = _insert(p_time, vt->values, k);
 
 		} break;
 		case TYPE_METHOD: {
@@ -1773,7 +1773,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.method = d["method"];
 			k.params = d["args"];
 
-			ret = _insert(p_time, mt->methods, k);
+			key_index = _insert(p_time, mt->methods, k);
 
 		} break;
 		case TYPE_BEZIER: {
@@ -1789,15 +1789,15 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			k.value.in_handle.y = arr[2];
 			k.value.out_handle.x = arr[3];
 			k.value.out_handle.y = arr[4];
-			ret = _insert(p_time, bt->values, k);
+			key_index = _insert(p_time, bt->values, k);
 
 			Vector<int> key_neighborhood;
-			key_neighborhood.push_back(ret);
-			if (ret > 0) {
-				key_neighborhood.push_back(ret - 1);
+			key_neighborhood.push_back(key_index);
+			if (key_index > 0) {
+				key_neighborhood.push_back(key_index - 1);
 			}
-			if (ret < track_get_key_count(p_track) - 1) {
-				key_neighborhood.push_back(ret + 1);
+			if (key_index < track_get_key_count(p_track) - 1) {
+				key_neighborhood.push_back(key_index + 1);
 			}
 		} break;
 		case TYPE_AUDIO: {
@@ -1813,7 +1813,7 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			ak.value.start_offset = k["start_offset"];
 			ak.value.end_offset = k["end_offset"];
 			ak.value.stream = k["stream"];
-			ret = _insert(p_time, at->values, ak);
+			key_index = _insert(p_time, at->values, ak);
 
 		} break;
 		case TYPE_ANIMATION: {
@@ -1823,14 +1823,14 @@ int Animation::track_insert_key(int p_track, double p_time, const Variant &p_key
 			ak.time = p_time;
 			ak.value = p_key;
 
-			ret = _insert(p_time, at->values, ak);
+			key_index = _insert(p_time, at->values, ak);
 
 		} break;
 	}
 
 	emit_changed();
 
-	return ret;
+	return key_index;
 }
 
 int Animation::track_get_key_count(int p_track) const {
@@ -2812,23 +2812,23 @@ T Animation::_interpolate(const LocalVector<TKey<T>> &p_keys, double p_time, Int
 	// Backward only affects which key is picked by INTERPOLATION_NEAREST or UPDATE_DISCRETE. The other interpolations should be the same in both directions.
 	bool backward = p_backward && p_interp == INTERPOLATION_NEAREST;
 	FetchedKeys keys = _fetch_keys(p_keys, len, p_time, p_loop_wrap, margin, backward);
-	int idx = keys[margin].first;
+	int index = keys[margin].first;
 
 	if (p_ok) {
 		*p_ok = true;
 	}
 
-	real_t tr = p_keys[idx].transition;
+	real_t tr = p_keys[index].transition;
 	if (tr == 0) {
 		// Don't interpolate if not needed.
-		return p_keys[idx].value;
+		return p_keys[index].value;
 	}
 
 	double weighted_time = _get_interpolation_weighted_time(p_keys, keys[margin], keys[margin + 1], p_time);
 
 	switch (p_interp) {
 		case INTERPOLATION_NEAREST: {
-			return p_keys[idx].value;
+			return p_keys[index].value;
 		} break;
 		case INTERPOLATION_LINEAR: {
 			return _interpolate_linear(p_keys, keys[0], keys[1], weighted_time);
@@ -2849,7 +2849,7 @@ T Animation::_interpolate(const LocalVector<TKey<T>> &p_keys, double p_time, Int
 			return _interpolate_makima_angle(p_keys, keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], weighted_time);
 		} break;
 		default:
-			return p_keys[idx].value;
+			return p_keys[index].value;
 	}
 
 	// do a barrel roll
@@ -2895,36 +2895,36 @@ Animation::UpdateMode Animation::value_track_get_update_mode(int p_track) const 
 }
 
 template <typename T>
-void Animation::_track_get_key_indices_in_range(const LocalVector<T> &p_array, double from_time, double to_time, LocalVector<int> *r_indices, bool p_is_backward) const {
-	int len = p_array.size();
-	if (len == 0) {
+void Animation::_track_get_key_indices_in_range(const LocalVector<T> &p_array, double p_from_time, double p_to_time, LocalVector<int> *r_indices, bool p_is_backward) const {
+	int length = p_array.size();
+	if (length == 0) {
 		return;
 	}
 
 	int from = 0;
-	int to = len - 1;
+	int to = length - 1;
 
 	if (!p_is_backward) {
-		while (p_array[from].time < from_time || Math::is_equal_approx(p_array[from].time, from_time)) {
+		while (p_array[from].time < p_from_time || Math::is_equal_approx(p_array[from].time, p_from_time)) {
 			from++;
 			if (to < from) {
 				return;
 			}
 		}
-		while (p_array[to].time > to_time && !Math::is_equal_approx(p_array[to].time, to_time)) {
+		while (p_array[to].time > p_to_time && !Math::is_equal_approx(p_array[to].time, p_to_time)) {
 			to--;
 			if (to < from) {
 				return;
 			}
 		}
 	} else {
-		while (p_array[from].time < from_time && !Math::is_equal_approx(p_array[from].time, from_time)) {
+		while (p_array[from].time < p_from_time && !Math::is_equal_approx(p_array[from].time, p_from_time)) {
 			from++;
 			if (to < from) {
 				return;
 			}
 		}
-		while (p_array[to].time > to_time || Math::is_equal_approx(p_array[to].time, to_time)) {
+		while (p_array[to].time > p_to_time || Math::is_equal_approx(p_array[to].time, p_to_time)) {
 			to--;
 			if (to < from) {
 				return;
@@ -3349,12 +3349,12 @@ void Animation::track_get_key_indices_in_range(int p_track, double p_time, doubl
 }
 
 void Animation::add_marker(const StringName &p_name, double p_time) {
-	int idx = _find(marker_names, p_time);
+	int index = _find(marker_names, p_time);
 
-	if ((uint32_t)idx < marker_names.size() && Math::is_equal_approx(p_time, marker_names[idx].time)) {
-		marker_times.erase(marker_names[idx].name);
-		marker_colors.erase(marker_names[idx].name);
-		marker_names[idx].name = p_name;
+	if ((uint32_t)index < marker_names.size() && Math::is_equal_approx(p_time, marker_names[index].time)) {
+		marker_times.erase(marker_names[index].name);
+		marker_colors.erase(marker_names[index].name);
+		marker_names[index].name = p_name;
 		marker_times.insert(p_name, p_time);
 		marker_colors.insert(p_name, Color(1, 1, 1));
 	} else {
@@ -3367,10 +3367,10 @@ void Animation::add_marker(const StringName &p_name, double p_time) {
 void Animation::remove_marker(const StringName &p_name) {
 	HashMap<StringName, double>::Iterator E = marker_times.find(p_name);
 	ERR_FAIL_COND(!E);
-	int idx = _find(marker_names, E->value);
-	bool success = (uint32_t)idx < marker_names.size() && Math::is_equal_approx(marker_names[idx].time, E->value);
+	int index = _find(marker_names, E->value);
+	bool success = (uint32_t)index < marker_names.size() && Math::is_equal_approx(marker_names[index].time, E->value);
 	ERR_FAIL_COND(!success);
-	marker_names.remove_at(idx);
+	marker_names.remove_at(index);
 	marker_times.remove(E);
 	marker_colors.erase(p_name);
 }
@@ -3380,31 +3380,31 @@ bool Animation::has_marker(const StringName &p_name) const {
 }
 
 StringName Animation::get_marker_at_time(double p_time) const {
-	int idx = _find(marker_names, p_time);
+	int index = _find(marker_names, p_time);
 
-	if ((uint32_t)idx < marker_names.size() && Math::is_equal_approx(marker_names[idx].time, p_time)) {
-		return marker_names[idx].name;
+	if ((uint32_t)index < marker_names.size() && Math::is_equal_approx(marker_names[index].time, p_time)) {
+		return marker_names[index].name;
 	}
 
 	return StringName();
 }
 
 StringName Animation::get_next_marker(double p_time) const {
-	int idx = _find(marker_names, p_time);
+	int index = _find(marker_names, p_time);
 
-	if (idx >= -1 && idx < (int)marker_names.size() - 1) {
+	if (index >= -1 && index < (int)marker_names.size() - 1) {
 		// _find ensures that the time at idx is always the closest time to p_time that is also smaller to it.
 		// So we add 1 to get the next marker.
-		return marker_names[idx + 1].name;
+		return marker_names[index + 1].name;
 	}
 	return StringName();
 }
 
 StringName Animation::get_prev_marker(double p_time) const {
-	int idx = _find(marker_names, p_time);
+	int index = _find(marker_names, p_time);
 
-	if ((uint32_t)idx < marker_names.size()) {
-		return marker_names[idx].name;
+	if ((uint32_t)index < marker_names.size()) {
+		return marker_names[index].name;
 	}
 	return StringName();
 }
@@ -4259,20 +4259,20 @@ void Animation::clear() {
 	emit_changed();
 }
 
-bool Animation::_float_track_optimize_key(const TKey<float> t0, const TKey<float> t1, const TKey<float> t2, real_t p_allowed_velocity_err, real_t p_allowed_precision_error, bool p_is_nearest) {
+bool Animation::_float_track_optimize_key(const TKey<float> p_previous_key, const TKey<float> p_current_key, const TKey<float> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_precision_error, bool p_is_nearest) {
 	// Remove overlapping keys.
-	if (Math::is_equal_approx(t0.time, t1.time) || Math::is_equal_approx(t1.time, t2.time)) {
+	if (Math::is_equal_approx(p_previous_key.time, p_current_key.time) || Math::is_equal_approx(p_current_key.time, p_next_key.time)) {
 		return true;
 	}
-	if (std::abs(t0.value - t1.value) < p_allowed_precision_error && std::abs(t1.value - t2.value) < p_allowed_precision_error) {
+	if (std::abs(p_previous_key.value - p_current_key.value) < p_allowed_precision_error && std::abs(p_current_key.value - p_next_key.value) < p_allowed_precision_error) {
 		return true;
 	}
 	if (p_is_nearest) {
 		return false;
 	}
 	// Calc velocities.
-	double v0 = (t1.value - t0.value) / (t1.time - t0.time);
-	double v1 = (t2.value - t1.value) / (t2.time - t1.time);
+	double v0 = (p_current_key.value - p_previous_key.value) / (p_current_key.time - p_previous_key.time);
+	double v1 = (p_next_key.value - p_current_key.value) / (p_next_key.time - p_current_key.time);
 	// Avoid zero div but check equality.
 	if (std::abs(v0 - v1) < p_allowed_precision_error) {
 		return true;
@@ -4290,20 +4290,20 @@ bool Animation::_float_track_optimize_key(const TKey<float> t0, const TKey<float
 	return false;
 }
 
-bool Animation::_vector2_track_optimize_key(const TKey<Vector2> t0, const TKey<Vector2> t1, const TKey<Vector2> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
+bool Animation::_vector2_track_optimize_key(const TKey<Vector2> p_previous_key, const TKey<Vector2> p_current_key, const TKey<Vector2> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
 	// Remove overlapping keys.
-	if (Math::is_equal_approx(t0.time, t1.time) || Math::is_equal_approx(t1.time, t2.time)) {
+	if (Math::is_equal_approx(p_previous_key.time, p_current_key.time) || Math::is_equal_approx(p_current_key.time, p_next_key.time)) {
 		return true;
 	}
-	if ((t0.value - t1.value).length() < p_allowed_precision_error && (t1.value - t2.value).length() < p_allowed_precision_error) {
+	if ((p_previous_key.value - p_current_key.value).length() < p_allowed_precision_error && (p_current_key.value - p_next_key.value).length() < p_allowed_precision_error) {
 		return true;
 	}
 	if (p_is_nearest) {
 		return false;
 	}
 	// Calc velocities.
-	Vector2 vc0 = (t1.value - t0.value) / (t1.time - t0.time);
-	Vector2 vc1 = (t2.value - t1.value) / (t2.time - t1.time);
+	Vector2 vc0 = (p_current_key.value - p_previous_key.value) / (p_current_key.time - p_previous_key.time);
+	Vector2 vc1 = (p_next_key.value - p_current_key.value) / (p_next_key.time - p_current_key.time);
 	double v0 = vc0.length();
 	double v1 = vc1.length();
 	// Avoid zero div but check equality.
@@ -4324,12 +4324,12 @@ bool Animation::_vector2_track_optimize_key(const TKey<Vector2> t0, const TKey<V
 	return false;
 }
 
-bool Animation::_vector3_track_optimize_key(const TKey<Vector3> t0, const TKey<Vector3> t1, const TKey<Vector3> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
+bool Animation::_vector3_track_optimize_key(const TKey<Vector3> p_previous_key, const TKey<Vector3> p_current_key, const TKey<Vector3> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
 	// Remove overlapping keys.
-	if (Math::is_equal_approx(t0.time, t1.time) || Math::is_equal_approx(t1.time, t2.time)) {
+	if (Math::is_equal_approx(p_previous_key.time, p_current_key.time) || Math::is_equal_approx(p_current_key.time, p_next_key.time)) {
 		return true;
 	}
-	if ((t0.value - t1.value).length() < p_allowed_precision_error && (t1.value - t2.value).length() < p_allowed_precision_error) {
+	if ((p_previous_key.value - p_current_key.value).length() < p_allowed_precision_error && (p_current_key.value - p_next_key.value).length() < p_allowed_precision_error) {
 		return true;
 	}
 	if (p_is_nearest) {
@@ -4337,8 +4337,8 @@ bool Animation::_vector3_track_optimize_key(const TKey<Vector3> t0, const TKey<V
 	}
 
 	// Calc velocities.
-	Vector3 vc0 = (t1.value - t0.value) / (t1.time - t0.time);
-	Vector3 vc1 = (t2.value - t1.value) / (t2.time - t1.time);
+	Vector3 vc0 = (p_current_key.value - p_previous_key.value) / (p_current_key.time - p_previous_key.time);
+	Vector3 vc1 = (p_next_key.value - p_current_key.value) / (p_next_key.time - p_current_key.time);
 	double v0 = vc0.length();
 	double v1 = vc1.length();
 	// Avoid zero div but check equality.
@@ -4359,29 +4359,29 @@ bool Animation::_vector3_track_optimize_key(const TKey<Vector3> t0, const TKey<V
 	return false;
 }
 
-bool Animation::_quaternion_track_optimize_key(const TKey<Quaternion> t0, const TKey<Quaternion> t1, const TKey<Quaternion> t2, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
+bool Animation::_quaternion_track_optimize_key(const TKey<Quaternion> p_previous_key, const TKey<Quaternion> p_current_key, const TKey<Quaternion> p_next_key, real_t p_allowed_velocity_err, real_t p_allowed_angular_error, real_t p_allowed_precision_error, bool p_is_nearest) {
 	// Remove overlapping keys.
-	if (Math::is_equal_approx(t0.time, t1.time) || Math::is_equal_approx(t1.time, t2.time)) {
+	if (Math::is_equal_approx(p_previous_key.time, p_current_key.time) || Math::is_equal_approx(p_current_key.time, p_next_key.time)) {
 		return true;
 	}
-	if ((t0.value - t1.value).length() < p_allowed_precision_error && (t1.value - t2.value).length() < p_allowed_precision_error) {
+	if ((p_previous_key.value - p_current_key.value).length() < p_allowed_precision_error && (p_current_key.value - p_next_key.value).length() < p_allowed_precision_error) {
 		return true;
 	}
 	if (p_is_nearest) {
 		return false;
 	}
 	// Check axis.
-	Quaternion q0 = t0.value * t1.value * t0.value.inverse();
-	Quaternion q1 = t1.value * t2.value * t1.value.inverse();
+	Quaternion q0 = p_previous_key.value * p_current_key.value * p_previous_key.value.inverse();
+	Quaternion q1 = p_current_key.value * p_next_key.value * p_current_key.value.inverse();
 	if (q0.get_axis().dot(q1.get_axis()) >= 1.0 - p_allowed_angular_error * 2.0) {
-		double a0 = Math::acos(t0.value.dot(t1.value));
-		double a1 = Math::acos(t1.value.dot(t2.value));
+		double a0 = Math::acos(p_previous_key.value.dot(p_current_key.value));
+		double a1 = Math::acos(p_current_key.value.dot(p_next_key.value));
 		if (a0 + a1 >= Math::PI / 2) {
 			return false; // Rotation is more than 180 deg, keep key.
 		}
 		// Calc velocities.
-		double v0 = a0 / (t1.time - t0.time);
-		double v1 = a1 / (t2.time - t1.time);
+		double v0 = a0 / (p_current_key.time - p_previous_key.time);
+		double v1 = a1 / (p_next_key.time - p_current_key.time);
 		// Avoid zero div but check equality.
 		if (std::abs(v0 - v1) < p_allowed_precision_error) {
 			return true;
@@ -4707,15 +4707,15 @@ struct AnimationCompressionDataState {
 		return Math::nearest_shift((uint32_t)p_delta);
 	}
 
-	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *max_shifts, uint32_t &max_frame_delta_shift) const {
+	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *max_shifts, uint32_t &r_max_frame_delta_shift) const {
 		for (uint32_t j = 0; j < components; j++) {
 			max_shifts[j] = 0;
 		}
-		max_frame_delta_shift = 0;
+		r_max_frame_delta_shift = 0;
 
 		for (uint32_t i = p_from + 1; i <= p_to; i++) {
 			int32_t frame_delta = temp_packets[i].frame - temp_packets[i - 1].frame;
-			max_frame_delta_shift = MAX(max_frame_delta_shift, Math::nearest_shift((uint32_t)frame_delta));
+			r_max_frame_delta_shift = MAX(r_max_frame_delta_shift, Math::nearest_shift((uint32_t)frame_delta));
 			for (uint32_t j = 0; j < components; j++) {
 				int32_t diff = _compute_delta16_signed(temp_packets[i - 1].data[j], temp_packets[i].data[j]);
 				uint32_t shift = _compute_shift_bits_signed(diff);
@@ -5474,12 +5474,12 @@ bool Animation::_blend_shape_interpolate_compressed(uint32_t p_compressed_track,
 }
 
 template <uint32_t COMPONENTS>
-bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Vector3i &r_current_value, double &r_current_time, Vector3i &r_next_value, double &r_next_time, uint32_t *key_index) const {
+bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Vector3i &r_current_value, double &r_current_time, Vector3i &r_next_value, double &r_next_time, uint32_t *r_key_index) const {
 	ERR_FAIL_COND_V(!compression.enabled, false);
 	ERR_FAIL_UNSIGNED_INDEX_V(p_compressed_track, compression.bounds.size(), false);
 	p_time = CLAMP(p_time, 0, length);
-	if (key_index) {
-		*key_index = 0;
+	if (r_key_index) {
+		*r_key_index = 0;
 	}
 
 	double frame_to_sec = 1.0 / double(compression.fps);
@@ -5513,8 +5513,8 @@ bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Ve
 			break;
 		}
 
-		if (key_index) {
-			(*key_index) += (time_keys[(i - 1) * 2 + 1] >> 12) + 1;
+		if (r_key_index) {
+			(*r_key_index) += (time_keys[(i - 1) * 2 + 1] >> 12) + 1;
 		}
 
 		packet_idx = i;
@@ -5583,8 +5583,8 @@ bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Ve
 					decode[j] = decode_next[j];
 				}
 
-				if (key_index) {
-					(*key_index)++;
+				if (r_key_index) {
+					(*r_key_index)++;
 				}
 			}
 		}
@@ -5982,48 +5982,48 @@ Variant Animation::array_to_string(const Variant p_value) {
 	return str;
 }
 
-Variant Animation::add_variant(const Variant &a, const Variant &b) {
-	if (a.get_type() != b.get_type()) {
-		if (a.is_num() && b.is_num()) {
-			return add_variant(cast_to_blendwise(a), cast_to_blendwise(b));
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::add_variant(const Variant &p_a, const Variant &p_b) {
+	if (p_a.get_type() != p_b.get_type()) {
+		if (p_a.is_num() && p_b.is_num()) {
+			return add_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b));
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return (a.operator double()) + (b.operator double());
+			return (p_a.operator double()) + (p_b.operator double());
 		} break;
 		case Variant::RECT2: {
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
 			return Rect2(ra.position + rb.position, ra.size + rb.size);
 		} break;
 		case Variant::PLANE: {
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
 			return Plane(pa.normal + pb.normal, pa.d + pb.d);
 		} break;
 		case Variant::AABB: {
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
 			return ::AABB(aa.position + ab.position, aa.size + ab.size);
 		} break;
 		case Variant::BASIS: {
-			return (a.operator Basis()) * (b.operator Basis());
+			return (p_a.operator Basis()) * (p_b.operator Basis());
 		} break;
 		case Variant::QUATERNION: {
-			return (a.operator Quaternion()) * (b.operator Quaternion());
+			return (p_a.operator Quaternion()) * (p_b.operator Quaternion());
 		} break;
 		case Variant::TRANSFORM2D: {
-			return (a.operator Transform2D()) * (b.operator Transform2D());
+			return (p_a.operator Transform2D()) * (p_b.operator Transform2D());
 		} break;
 		case Variant::TRANSFORM3D: {
-			return (a.operator Transform3D()) * (b.operator Transform3D());
+			return (p_a.operator Transform3D()) * (p_b.operator Transform3D());
 		} break;
 		case Variant::INT:
 		case Variant::RECT2I:
@@ -6033,21 +6033,21 @@ Variant Animation::add_variant(const Variant &a, const Variant &b) {
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(add_variant(cast_to_blendwise(a), cast_to_blendwise(b)), a.get_type());
+			return cast_from_blendwise(add_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b)), p_a.get_type());
 		} break;
 		case Variant::BOOL:
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
 			// Specialized for Tween.
-			return b;
+			return p_b;
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6093,51 +6093,51 @@ Variant Animation::add_variant(const Variant &a, const Variant &b) {
 			}
 		} break;
 	}
-	return Variant::evaluate(Variant::OP_ADD, a, b);
+	return Variant::evaluate(Variant::OP_ADD, p_a, p_b);
 }
 
-Variant Animation::subtract_variant(const Variant &a, const Variant &b) {
-	if (a.get_type() != b.get_type()) {
-		if (a.is_num() && b.is_num()) {
-			return subtract_variant(cast_to_blendwise(a), cast_to_blendwise(b));
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::subtract_variant(const Variant &p_a, const Variant &p_b) {
+	if (p_a.get_type() != p_b.get_type()) {
+		if (p_a.is_num() && p_b.is_num()) {
+			return subtract_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b));
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return (a.operator double()) - (b.operator double());
+			return (p_a.operator double()) - (p_b.operator double());
 		} break;
 		case Variant::RECT2: {
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
 			return Rect2(ra.position - rb.position, ra.size - rb.size);
 		} break;
 		case Variant::PLANE: {
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
 			return Plane(pa.normal - pb.normal, pa.d - pb.d);
 		} break;
 		case Variant::AABB: {
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
 			return ::AABB(aa.position - ab.position, aa.size - ab.size);
 		} break;
 		case Variant::BASIS: {
-			return (b.operator Basis()).inverse() * (a.operator Basis());
+			return (p_b.operator Basis()).inverse() * (p_a.operator Basis());
 		} break;
 		case Variant::QUATERNION: {
-			return (b.operator Quaternion()).inverse() * (a.operator Quaternion());
+			return (p_b.operator Quaternion()).inverse() * (p_a.operator Quaternion());
 		} break;
 		case Variant::TRANSFORM2D: {
-			return (b.operator Transform2D()).affine_inverse() * (a.operator Transform2D());
+			return (p_b.operator Transform2D()).affine_inverse() * (p_a.operator Transform2D());
 		} break;
 		case Variant::TRANSFORM3D: {
-			return (b.operator Transform3D()).affine_inverse() * (a.operator Transform3D());
+			return (p_b.operator Transform3D()).affine_inverse() * (p_a.operator Transform3D());
 		} break;
 		case Variant::INT:
 		case Variant::RECT2I:
@@ -6147,21 +6147,21 @@ Variant Animation::subtract_variant(const Variant &a, const Variant &b) {
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(subtract_variant(cast_to_blendwise(a), cast_to_blendwise(b)), a.get_type());
+			return cast_from_blendwise(subtract_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b)), p_a.get_type());
 		} break;
 		case Variant::BOOL:
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
 			// Specialized for Tween.
-			return a;
+			return p_a;
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6207,7 +6207,7 @@ Variant Animation::subtract_variant(const Variant &a, const Variant &b) {
 			}
 		} break;
 	}
-	return Variant::evaluate(Variant::OP_SUBTRACT, a, b);
+	return Variant::evaluate(Variant::OP_SUBTRACT, p_a, p_b);
 }
 
 Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
@@ -6490,104 +6490,104 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 	return c < 0.5 ? a : b;
 }
 
-Variant Animation::cubic_interpolate_in_time_variant(const Variant &pre_a, const Variant &a, const Variant &b, const Variant &post_b, float c, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, bool p_snap_array_element) {
-	if (pre_a.get_type() != a.get_type() || pre_a.get_type() != b.get_type() || pre_a.get_type() != post_b.get_type()) {
-		if (pre_a.is_num() && a.is_num() && b.is_num() && post_b.is_num()) {
-			return cubic_interpolate_in_time_variant(cast_to_blendwise(pre_a), cast_to_blendwise(a), cast_to_blendwise(b), cast_to_blendwise(post_b), c, p_pre_a_t, p_b_t, p_post_b_t, p_snap_array_element);
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::cubic_interpolate_in_time_variant(const Variant &p_pre_a, const Variant &p_a, const Variant &p_b, const Variant &p_post_b, float p_c, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, bool p_snap_array_element) {
+	if (p_pre_a.get_type() != p_a.get_type() || p_pre_a.get_type() != p_b.get_type() || p_pre_a.get_type() != p_post_b.get_type()) {
+		if (p_pre_a.is_num() && p_a.is_num() && p_b.is_num() && p_post_b.is_num()) {
+			return cubic_interpolate_in_time_variant(cast_to_blendwise(p_pre_a), cast_to_blendwise(p_a), cast_to_blendwise(p_b), cast_to_blendwise(p_post_b), p_c, p_pre_a_t, p_b_t, p_post_b_t, p_snap_array_element);
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return Math::cubic_interpolate_in_time(a.operator double(), b.operator double(), pre_a.operator double(), post_b.operator double(), (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t);
+			return Math::cubic_interpolate_in_time(p_a.operator double(), p_b.operator double(), p_pre_a.operator double(), p_post_b.operator double(), (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t);
 		} break;
 		case Variant::VECTOR2: {
-			return (a.operator Vector2()).cubic_interpolate_in_time(b.operator Vector2(), pre_a.operator Vector2(), post_b.operator Vector2(), c, p_b_t, p_pre_a_t, p_post_b_t);
+			return (p_a.operator Vector2()).cubic_interpolate_in_time(p_b.operator Vector2(), p_pre_a.operator Vector2(), p_post_b.operator Vector2(), p_c, p_b_t, p_pre_a_t, p_post_b_t);
 		} break;
 		case Variant::RECT2: {
-			const Rect2 rpa = pre_a.operator Rect2();
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
-			const Rect2 rpb = post_b.operator Rect2();
+			const Rect2 rpa = p_pre_a.operator Rect2();
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
+			const Rect2 rpb = p_post_b.operator Rect2();
 			return Rect2(
-					ra.position.cubic_interpolate_in_time(rb.position, rpa.position, rpb.position, c, p_b_t, p_pre_a_t, p_post_b_t),
-					ra.size.cubic_interpolate_in_time(rb.size, rpa.size, rpb.size, c, p_b_t, p_pre_a_t, p_post_b_t));
+					ra.position.cubic_interpolate_in_time(rb.position, rpa.position, rpb.position, p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ra.size.cubic_interpolate_in_time(rb.size, rpa.size, rpb.size, p_c, p_b_t, p_pre_a_t, p_post_b_t));
 		} break;
 		case Variant::VECTOR3: {
-			return (a.operator Vector3()).cubic_interpolate_in_time(b.operator Vector3(), pre_a.operator Vector3(), post_b.operator Vector3(), c, p_b_t, p_pre_a_t, p_post_b_t);
+			return (p_a.operator Vector3()).cubic_interpolate_in_time(p_b.operator Vector3(), p_pre_a.operator Vector3(), p_post_b.operator Vector3(), p_c, p_b_t, p_pre_a_t, p_post_b_t);
 		} break;
 		case Variant::VECTOR4: {
-			return (a.operator Vector4()).cubic_interpolate_in_time(b.operator Vector4(), pre_a.operator Vector4(), post_b.operator Vector4(), c, p_b_t, p_pre_a_t, p_post_b_t);
+			return (p_a.operator Vector4()).cubic_interpolate_in_time(p_b.operator Vector4(), p_pre_a.operator Vector4(), p_post_b.operator Vector4(), p_c, p_b_t, p_pre_a_t, p_post_b_t);
 		} break;
 		case Variant::PLANE: {
-			const Plane ppa = pre_a.operator Plane();
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
-			const Plane ppb = post_b.operator Plane();
+			const Plane ppa = p_pre_a.operator Plane();
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
+			const Plane ppb = p_post_b.operator Plane();
 			return Plane(
-					pa.normal.cubic_interpolate_in_time(pb.normal, ppa.normal, ppb.normal, c, p_b_t, p_pre_a_t, p_post_b_t),
-					Math::cubic_interpolate_in_time((double)pa.d, (double)pb.d, (double)ppa.d, (double)ppb.d, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t));
+					pa.normal.cubic_interpolate_in_time(pb.normal, ppa.normal, ppb.normal, p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					Math::cubic_interpolate_in_time((double)pa.d, (double)pb.d, (double)ppa.d, (double)ppb.d, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t));
 		} break;
 		case Variant::COLOR: {
-			const Color cpa = pre_a.operator Color();
-			const Color ca = a.operator Color();
-			const Color cb = b.operator Color();
-			const Color cpb = post_b.operator Color();
+			const Color cpa = p_pre_a.operator Color();
+			const Color ca = p_a.operator Color();
+			const Color cb = p_b.operator Color();
+			const Color cpb = p_post_b.operator Color();
 			return Color(
-					Math::cubic_interpolate_in_time((double)ca.r, (double)cb.r, (double)cpa.r, (double)cpb.r, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
-					Math::cubic_interpolate_in_time((double)ca.g, (double)cb.g, (double)cpa.g, (double)cpb.g, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
-					Math::cubic_interpolate_in_time((double)ca.b, (double)cb.b, (double)cpa.b, (double)cpb.b, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
-					Math::cubic_interpolate_in_time((double)ca.a, (double)cb.a, (double)cpa.a, (double)cpb.a, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t));
+					Math::cubic_interpolate_in_time((double)ca.r, (double)cb.r, (double)cpa.r, (double)cpb.r, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
+					Math::cubic_interpolate_in_time((double)ca.g, (double)cb.g, (double)cpa.g, (double)cpb.g, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
+					Math::cubic_interpolate_in_time((double)ca.b, (double)cb.b, (double)cpa.b, (double)cpb.b, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t),
+					Math::cubic_interpolate_in_time((double)ca.a, (double)cb.a, (double)cpa.a, (double)cpb.a, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t));
 		} break;
 		case Variant::AABB: {
-			const ::AABB apa = pre_a.operator ::AABB();
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
-			const ::AABB apb = post_b.operator ::AABB();
+			const ::AABB apa = p_pre_a.operator ::AABB();
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
+			const ::AABB apb = p_post_b.operator ::AABB();
 			return AABB(
-					aa.position.cubic_interpolate_in_time(ab.position, apa.position, apb.position, c, p_b_t, p_pre_a_t, p_post_b_t),
-					aa.size.cubic_interpolate_in_time(ab.size, apa.size, apb.size, c, p_b_t, p_pre_a_t, p_post_b_t));
+					aa.position.cubic_interpolate_in_time(ab.position, apa.position, apb.position, p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					aa.size.cubic_interpolate_in_time(ab.size, apa.size, apb.size, p_c, p_b_t, p_pre_a_t, p_post_b_t));
 		} break;
 		case Variant::BASIS: {
-			const Basis bpa = pre_a.operator Basis();
-			const Basis ba = a.operator Basis();
-			const Basis bb = b.operator Basis();
-			const Basis bpb = post_b.operator Basis();
+			const Basis bpa = p_pre_a.operator Basis();
+			const Basis ba = p_a.operator Basis();
+			const Basis bb = p_b.operator Basis();
+			const Basis bpb = p_post_b.operator Basis();
 			return Basis(
-					ba.rows[0].cubic_interpolate_in_time(bb.rows[0], bpa.rows[0], bpb.rows[0], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ba.rows[1].cubic_interpolate_in_time(bb.rows[1], bpa.rows[1], bpb.rows[1], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ba.rows[2].cubic_interpolate_in_time(bb.rows[2], bpa.rows[2], bpb.rows[2], c, p_b_t, p_pre_a_t, p_post_b_t));
+					ba.rows[0].cubic_interpolate_in_time(bb.rows[0], bpa.rows[0], bpb.rows[0], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ba.rows[1].cubic_interpolate_in_time(bb.rows[1], bpa.rows[1], bpb.rows[1], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ba.rows[2].cubic_interpolate_in_time(bb.rows[2], bpa.rows[2], bpb.rows[2], p_c, p_b_t, p_pre_a_t, p_post_b_t));
 		} break;
 		case Variant::QUATERNION: {
-			return (a.operator Quaternion()).spherical_cubic_interpolate_in_time(b.operator Quaternion(), pre_a.operator Quaternion(), post_b.operator Quaternion(), c, p_b_t, p_pre_a_t, p_post_b_t);
+			return (p_a.operator Quaternion()).spherical_cubic_interpolate_in_time(p_b.operator Quaternion(), p_pre_a.operator Quaternion(), p_post_b.operator Quaternion(), p_c, p_b_t, p_pre_a_t, p_post_b_t);
 		} break;
 		case Variant::TRANSFORM2D: {
-			const Transform2D tpa = pre_a.operator Transform2D();
-			const Transform2D ta = a.operator Transform2D();
-			const Transform2D tb = b.operator Transform2D();
-			const Transform2D tpb = post_b.operator Transform2D();
+			const Transform2D tpa = p_pre_a.operator Transform2D();
+			const Transform2D ta = p_a.operator Transform2D();
+			const Transform2D tb = p_b.operator Transform2D();
+			const Transform2D tpb = p_post_b.operator Transform2D();
 			// TODO: May cause unintended skew, we needs spherical_cubic_interpolate_in_time() for angle and Transform2D::cubic_interpolate_with().
 			return Transform2D(
-					ta[0].cubic_interpolate_in_time(tb[0], tpa[0], tpb[0], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ta[1].cubic_interpolate_in_time(tb[1], tpa[1], tpb[1], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ta[2].cubic_interpolate_in_time(tb[2], tpa[2], tpb[2], c, p_b_t, p_pre_a_t, p_post_b_t));
+					ta[0].cubic_interpolate_in_time(tb[0], tpa[0], tpb[0], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ta[1].cubic_interpolate_in_time(tb[1], tpa[1], tpb[1], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ta[2].cubic_interpolate_in_time(tb[2], tpa[2], tpb[2], p_c, p_b_t, p_pre_a_t, p_post_b_t));
 		} break;
 		case Variant::TRANSFORM3D: {
-			const Transform3D tpa = pre_a.operator Transform3D();
-			const Transform3D ta = a.operator Transform3D();
-			const Transform3D tb = b.operator Transform3D();
-			const Transform3D tpb = post_b.operator Transform3D();
+			const Transform3D tpa = p_pre_a.operator Transform3D();
+			const Transform3D ta = p_a.operator Transform3D();
+			const Transform3D tb = p_b.operator Transform3D();
+			const Transform3D tpb = p_post_b.operator Transform3D();
 			// TODO: May cause unintended skew, we needs Transform3D::cubic_interpolate_with().
 			return Transform3D(
-					ta.basis.rows[0].cubic_interpolate_in_time(tb.basis.rows[0], tpa.basis.rows[0], tpb.basis.rows[0], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ta.basis.rows[1].cubic_interpolate_in_time(tb.basis.rows[1], tpa.basis.rows[1], tpb.basis.rows[1], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ta.basis.rows[2].cubic_interpolate_in_time(tb.basis.rows[2], tpa.basis.rows[2], tpb.basis.rows[2], c, p_b_t, p_pre_a_t, p_post_b_t),
-					ta.origin.cubic_interpolate_in_time(tb.origin, tpa.origin, tpb.origin, c, p_b_t, p_pre_a_t, p_post_b_t));
+					ta.basis.rows[0].cubic_interpolate_in_time(tb.basis.rows[0], tpa.basis.rows[0], tpb.basis.rows[0], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ta.basis.rows[1].cubic_interpolate_in_time(tb.basis.rows[1], tpa.basis.rows[1], tpb.basis.rows[1], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ta.basis.rows[2].cubic_interpolate_in_time(tb.basis.rows[2], tpa.basis.rows[2], tpb.basis.rows[2], p_c, p_b_t, p_pre_a_t, p_post_b_t),
+					ta.origin.cubic_interpolate_in_time(tb.origin, tpa.origin, tpb.origin, p_c, p_b_t, p_pre_a_t, p_post_b_t));
 		} break;
 		case Variant::BOOL:
 		case Variant::INT:
@@ -6598,24 +6598,24 @@ Variant Animation::cubic_interpolate_in_time_variant(const Variant &pre_a, const
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(cubic_interpolate_in_time_variant(cast_to_blendwise(pre_a), cast_to_blendwise(a), cast_to_blendwise(b), cast_to_blendwise(post_b), c, p_pre_a_t, p_b_t, p_post_b_t, p_snap_array_element), a.get_type());
+			return cast_from_blendwise(cubic_interpolate_in_time_variant(cast_to_blendwise(p_pre_a), cast_to_blendwise(p_a), cast_to_blendwise(p_b), cast_to_blendwise(p_post_b), p_c, p_pre_a_t, p_b_t, p_post_b_t, p_snap_array_element), p_a.get_type());
 		} break;
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
 			// TODO:
 			// String interpolation works on both the character array size and the character code, to apply cubic interpolation neatly,
 			// we need to figure out how to interpolate well in cases where there are fewer than 4 keys. So, for now, fallback to linear interpolation.
-			return interpolate_variant(a, b, c);
+			return interpolate_variant(p_a, p_b, p_c);
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_pa = pre_a.operator Array();
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
-				const Array arr_pb = post_b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_pa = p_pre_a.operator Array();
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
+				const Array arr_pb = p_post_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6641,33 +6641,33 @@ Variant Animation::cubic_interpolate_in_time_variant(const Variant &pre_a, const
 
 				int i = 0;
 				for (; i < min_size; i++) {
-					result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], c, p_pre_a_t, p_b_t, p_post_b_t);
+					result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], p_c, p_pre_a_t, p_b_t, p_post_b_t);
 				}
 				if (min_size != max_size) {
 					// Process with last element of the lesser array.
 					// This is pretty funny and bizarre, but artists like to use it for polygon animation.
 					Variant lesser_last = vz;
-					if (is_a_larger && !Math::is_equal_approx(c, 1.0f)) {
+					if (is_a_larger && !Math::is_equal_approx(p_c, 1.0f)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 0;
+							p_c = 0;
 						}
 						if (i > 0) {
 							lesser_last = arr_b[i - 1];
 						}
 						for (; i < max_size; i++) {
-							result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], lesser_last, i >= arr_pb.size() ? post_last : arr_pb[i], c, p_pre_a_t, p_b_t, p_post_b_t);
+							result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], lesser_last, i >= arr_pb.size() ? post_last : arr_pb[i], p_c, p_pre_a_t, p_b_t, p_post_b_t);
 						}
-					} else if (!is_a_larger && !Math::is_zero_approx(c)) {
+					} else if (!is_a_larger && !Math::is_zero_approx(p_c)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 1;
+							p_c = 1;
 						}
 						if (i > 0) {
 							lesser_last = arr_a[i - 1];
 						}
 						for (; i < max_size; i++) {
-							result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], lesser_last, arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], c, p_pre_a_t, p_b_t, p_post_b_t);
+							result[i] = cubic_interpolate_in_time_variant(i >= arr_pa.size() ? pre_last : arr_pa[i], lesser_last, arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], p_c, p_pre_a_t, p_b_t, p_post_b_t);
 						}
 					}
 				}
@@ -6675,121 +6675,121 @@ Variant Animation::cubic_interpolate_in_time_variant(const Variant &pre_a, const
 			}
 		} break;
 	}
-	return c < 0.5 ? a : b;
+	return p_c < 0.5 ? p_a : p_b;
 }
 
-Variant Animation::makima_interpolate_in_time_variant(const Variant &pre_pre_a, const Variant &pre_a, const Variant &a, const Variant &b, const Variant &post_b, const Variant &post_post_b, float c, real_t p_pre_pre_a_t, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, real_t p_post_post_b_t, bool p_snap_array_element) {
-	if (pre_pre_a.get_type() != a.get_type() || pre_a.get_type() != a.get_type() || b.get_type() != a.get_type() || post_b.get_type() != a.get_type() || post_post_b.get_type() != a.get_type()) {
-		if (pre_pre_a.is_num() && pre_a.is_num() && a.is_num() && b.is_num() && post_b.is_num() && post_post_b.is_num()) {
-			return makima_interpolate_in_time_variant(cast_to_blendwise(pre_pre_a), cast_to_blendwise(pre_a), cast_to_blendwise(a), cast_to_blendwise(b), cast_to_blendwise(post_b), cast_to_blendwise(post_post_b), c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t, p_snap_array_element);
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::makima_interpolate_in_time_variant(const Variant &p_pre_pre_a, const Variant &p_pre_a, const Variant &p_a, const Variant &p_b, const Variant &p_post_b, const Variant &p_post_post_b, float p_c, real_t p_pre_pre_a_t, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, real_t p_post_post_b_t, bool p_snap_array_element) {
+	if (p_pre_pre_a.get_type() != p_a.get_type() || p_pre_a.get_type() != p_a.get_type() || p_b.get_type() != p_a.get_type() || p_post_b.get_type() != p_a.get_type() || p_post_post_b.get_type() != p_a.get_type()) {
+		if (p_pre_pre_a.is_num() && p_pre_a.is_num() && p_a.is_num() && p_b.is_num() && p_post_b.is_num() && p_post_post_b.is_num()) {
+			return makima_interpolate_in_time_variant(cast_to_blendwise(p_pre_pre_a), cast_to_blendwise(p_pre_a), cast_to_blendwise(p_a), cast_to_blendwise(p_b), cast_to_blendwise(p_post_b), cast_to_blendwise(p_post_post_b), p_c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t, p_snap_array_element);
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return makima_interpolate_in_time(a.operator double(), b.operator double(), pre_a.operator double(), post_b.operator double(), pre_pre_a.operator double(), post_post_b.operator double(), (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t);
+			return makima_interpolate_in_time(p_a.operator double(), p_b.operator double(), p_pre_a.operator double(), p_post_b.operator double(), p_pre_pre_a.operator double(), p_post_post_b.operator double(), (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t);
 		} break;
 		case Variant::VECTOR2: {
-			return makima_interpolate_in_time((a.operator Vector2()), b.operator Vector2(), pre_a.operator Vector2(), post_b.operator Vector2(), pre_pre_a.operator Vector2(), post_post_b.operator Vector2(), c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
+			return makima_interpolate_in_time((p_a.operator Vector2()), p_b.operator Vector2(), p_pre_a.operator Vector2(), p_post_b.operator Vector2(), p_pre_pre_a.operator Vector2(), p_post_post_b.operator Vector2(), p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
 		} break;
 		case Variant::RECT2: {
-			const Rect2 rppa = pre_pre_a.operator Rect2();
-			const Rect2 rpa = pre_a.operator Rect2();
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
-			const Rect2 rpb = post_b.operator Rect2();
-			const Rect2 rppb = post_post_b.operator Rect2();
+			const Rect2 rppa = p_pre_pre_a.operator Rect2();
+			const Rect2 rpa = p_pre_a.operator Rect2();
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
+			const Rect2 rpb = p_post_b.operator Rect2();
+			const Rect2 rppb = p_post_post_b.operator Rect2();
 			return Rect2(
-					makima_interpolate_in_time(ra.position, rb.position, rpa.position, rpb.position, rppa.position, rppb.position, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ra.size, rb.size, rpa.size, rpb.size, rppa.size, rppb.size, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
+					makima_interpolate_in_time(ra.position, rb.position, rpa.position, rpb.position, rppa.position, rppb.position, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ra.size, rb.size, rpa.size, rpb.size, rppa.size, rppb.size, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
 		} break;
 		case Variant::VECTOR3: {
-			return makima_interpolate_in_time((a.operator Vector3()), b.operator Vector3(), pre_a.operator Vector3(), post_b.operator Vector3(), pre_pre_a.operator Vector3(), post_post_b.operator Vector3(), c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
+			return makima_interpolate_in_time((p_a.operator Vector3()), p_b.operator Vector3(), p_pre_a.operator Vector3(), p_post_b.operator Vector3(), p_pre_pre_a.operator Vector3(), p_post_post_b.operator Vector3(), p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
 		} break;
 		case Variant::VECTOR4: {
-			return makima_interpolate_in_time((a.operator Vector4()), b.operator Vector4(), pre_a.operator Vector4(), post_b.operator Vector4(), pre_pre_a.operator Vector4(), post_post_b.operator Vector4(), c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
+			return makima_interpolate_in_time((p_a.operator Vector4()), p_b.operator Vector4(), p_pre_a.operator Vector4(), p_post_b.operator Vector4(), p_pre_pre_a.operator Vector4(), p_post_post_b.operator Vector4(), p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
 		} break;
 		case Variant::PLANE: {
-			const Plane pppa = pre_pre_a.operator Plane();
-			const Plane ppa = pre_a.operator Plane();
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
-			const Plane ppb = post_b.operator Plane();
-			const Plane pppb = post_post_b.operator Plane();
+			const Plane pppa = p_pre_pre_a.operator Plane();
+			const Plane ppa = p_pre_a.operator Plane();
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
+			const Plane ppb = p_post_b.operator Plane();
+			const Plane pppb = p_post_post_b.operator Plane();
 			return Plane(
-					makima_interpolate_in_time(pa.normal, pb.normal, ppa.normal, ppb.normal, pppa.normal, pppb.normal, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time((double)pa.d, (double)pb.d, (double)ppa.d, (double)ppb.d, (double)pppa.d, (double)pppb.d, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t));
+					makima_interpolate_in_time(pa.normal, pb.normal, ppa.normal, ppb.normal, pppa.normal, pppb.normal, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time((double)pa.d, (double)pb.d, (double)ppa.d, (double)ppb.d, (double)pppa.d, (double)pppb.d, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t));
 		} break;
 		case Variant::COLOR: {
-			const Color cppa = pre_pre_a.operator Color();
-			const Color cpa = pre_a.operator Color();
-			const Color ca = a.operator Color();
-			const Color cb = b.operator Color();
-			const Color cpb = post_b.operator Color();
-			const Color cppb = post_post_b.operator Color();
+			const Color cppa = p_pre_pre_a.operator Color();
+			const Color cpa = p_pre_a.operator Color();
+			const Color ca = p_a.operator Color();
+			const Color cb = p_b.operator Color();
+			const Color cpb = p_post_b.operator Color();
+			const Color cppb = p_post_post_b.operator Color();
 			return Color(
-					makima_interpolate_in_time((double)ca.r, (double)cb.r, (double)cpa.r, (double)cpb.r, (double)cppa.r, (double)cppb.r, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
-					makima_interpolate_in_time((double)ca.g, (double)cb.g, (double)cpa.g, (double)cpb.g, (double)cppa.g, (double)cppb.g, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
-					makima_interpolate_in_time((double)ca.b, (double)cb.b, (double)cpa.b, (double)cpb.b, (double)cppa.b, (double)cppb.b, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
-					makima_interpolate_in_time((double)ca.a, (double)cb.a, (double)cpa.a, (double)cpb.a, (double)cppa.a, (double)cppb.a, (double)c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t));
+					makima_interpolate_in_time((double)ca.r, (double)cb.r, (double)cpa.r, (double)cpb.r, (double)cppa.r, (double)cppb.r, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
+					makima_interpolate_in_time((double)ca.g, (double)cb.g, (double)cpa.g, (double)cpb.g, (double)cppa.g, (double)cppb.g, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
+					makima_interpolate_in_time((double)ca.b, (double)cb.b, (double)cpa.b, (double)cpb.b, (double)cppa.b, (double)cppb.b, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t),
+					makima_interpolate_in_time((double)ca.a, (double)cb.a, (double)cpa.a, (double)cpb.a, (double)cppa.a, (double)cppb.a, (double)p_c, (double)p_b_t, (double)p_pre_a_t, (double)p_post_b_t, (double)p_pre_pre_a_t, (double)p_post_post_b_t));
 		} break;
 		case Variant::AABB: {
-			const ::AABB appa = pre_pre_a.operator ::AABB();
-			const ::AABB apa = pre_a.operator ::AABB();
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
-			const ::AABB apb = post_b.operator ::AABB();
-			const ::AABB appb = post_post_b.operator ::AABB();
+			const ::AABB appa = p_pre_pre_a.operator ::AABB();
+			const ::AABB apa = p_pre_a.operator ::AABB();
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
+			const ::AABB apb = p_post_b.operator ::AABB();
+			const ::AABB appb = p_post_post_b.operator ::AABB();
 			return AABB(
-					makima_interpolate_in_time(aa.position, ab.position, apa.position, apb.position, appa.position, appb.position, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(aa.size, ab.size, apa.size, apb.size, appa.size, appb.size, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
+					makima_interpolate_in_time(aa.position, ab.position, apa.position, apb.position, appa.position, appb.position, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(aa.size, ab.size, apa.size, apb.size, appa.size, appb.size, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
 		} break;
 		case Variant::BASIS: {
-			const Basis bppa = pre_pre_a.operator Basis();
-			const Basis bpa = pre_a.operator Basis();
-			const Basis ba = a.operator Basis();
-			const Basis bb = b.operator Basis();
-			const Basis bpb = post_b.operator Basis();
-			const Basis bppb = post_post_b.operator Basis();
+			const Basis bppa = p_pre_pre_a.operator Basis();
+			const Basis bpa = p_pre_a.operator Basis();
+			const Basis ba = p_a.operator Basis();
+			const Basis bb = p_b.operator Basis();
+			const Basis bpb = p_post_b.operator Basis();
+			const Basis bppb = p_post_post_b.operator Basis();
 			return Basis(
-					makima_interpolate_in_time(ba.rows[0], bb.rows[0], bpa.rows[0], bpb.rows[0], bppa.rows[0], bppb.rows[0], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ba.rows[1], bb.rows[1], bpa.rows[1], bpb.rows[1], bppa.rows[1], bppb.rows[1], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ba.rows[2], bb.rows[2], bpa.rows[2], bpb.rows[2], bppa.rows[2], bppb.rows[2], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
+					makima_interpolate_in_time(ba.rows[0], bb.rows[0], bpa.rows[0], bpb.rows[0], bppa.rows[0], bppb.rows[0], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ba.rows[1], bb.rows[1], bpa.rows[1], bpb.rows[1], bppa.rows[1], bppb.rows[1], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ba.rows[2], bb.rows[2], bpa.rows[2], bpb.rows[2], bppa.rows[2], bppb.rows[2], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
 		} break;
 		case Variant::QUATERNION: {
-			return spherical_makima_interpolate_in_time((a.operator Quaternion()), b.operator Quaternion(), pre_a.operator Quaternion(), post_b.operator Quaternion(), pre_pre_a.operator Quaternion(), post_post_b.operator Quaternion(), c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
+			return spherical_makima_interpolate_in_time((p_a.operator Quaternion()), p_b.operator Quaternion(), p_pre_a.operator Quaternion(), p_post_b.operator Quaternion(), p_pre_pre_a.operator Quaternion(), p_post_post_b.operator Quaternion(), p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t);
 		} break;
 		case Variant::TRANSFORM2D: {
-			const Transform2D tppa = pre_pre_a.operator Transform2D();
-			const Transform2D tpa = pre_a.operator Transform2D();
-			const Transform2D ta = a.operator Transform2D();
-			const Transform2D tb = b.operator Transform2D();
-			const Transform2D tpb = post_b.operator Transform2D();
-			const Transform2D tppb = post_post_b.operator Transform2D();
+			const Transform2D tppa = p_pre_pre_a.operator Transform2D();
+			const Transform2D tpa = p_pre_a.operator Transform2D();
+			const Transform2D ta = p_a.operator Transform2D();
+			const Transform2D tb = p_b.operator Transform2D();
+			const Transform2D tpb = p_post_b.operator Transform2D();
+			const Transform2D tppb = p_post_post_b.operator Transform2D();
 			// TODO: May cause unintended skew, we needs spherical_makima_interpolate_in_time() for angle and Transform2D::makima_interpolate_with().
 			return Transform2D(
-					makima_interpolate_in_time(ta[0], tb[0], tpa[0], tpb[0], tppa[0], tppb[0], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ta[1], tb[1], tpa[1], tpb[1], tppa[1], tppb[1], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ta[2], tb[2], tpa[2], tpb[2], tppa[2], tppb[2], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
+					makima_interpolate_in_time(ta[0], tb[0], tpa[0], tpb[0], tppa[0], tppb[0], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ta[1], tb[1], tpa[1], tpb[1], tppa[1], tppb[1], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ta[2], tb[2], tpa[2], tpb[2], tppa[2], tppb[2], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
 		} break;
 		case Variant::TRANSFORM3D: {
-			const Transform3D tppa = pre_pre_a.operator Transform3D();
-			const Transform3D tpa = pre_a.operator Transform3D();
-			const Transform3D ta = a.operator Transform3D();
-			const Transform3D tb = b.operator Transform3D();
-			const Transform3D tpb = post_b.operator Transform3D();
-			const Transform3D tppb = post_post_b.operator Transform3D();
+			const Transform3D tppa = p_pre_pre_a.operator Transform3D();
+			const Transform3D tpa = p_pre_a.operator Transform3D();
+			const Transform3D ta = p_a.operator Transform3D();
+			const Transform3D tb = p_b.operator Transform3D();
+			const Transform3D tpb = p_post_b.operator Transform3D();
+			const Transform3D tppb = p_post_post_b.operator Transform3D();
 			// TODO: May cause unintended skew, we needs Transform3D::makima_interpolate_with().
 			return Transform3D(
-					makima_interpolate_in_time(ta.basis.rows[0], tb.basis.rows[0], tpa.basis.rows[0], tpb.basis.rows[0], tppa.basis.rows[0], tppb.basis.rows[0], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ta.basis.rows[1], tb.basis.rows[1], tpa.basis.rows[1], tpb.basis.rows[1], tppa.basis.rows[1], tppb.basis.rows[1], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ta.basis.rows[2], tb.basis.rows[2], tpa.basis.rows[2], tpb.basis.rows[2], tppa.basis.rows[2], tppb.basis.rows[2], c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
-					makima_interpolate_in_time(ta.origin, tb.origin, tpa.origin, tpb.origin, tppa.origin, tppb.origin, c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
+					makima_interpolate_in_time(ta.basis.rows[0], tb.basis.rows[0], tpa.basis.rows[0], tpb.basis.rows[0], tppa.basis.rows[0], tppb.basis.rows[0], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ta.basis.rows[1], tb.basis.rows[1], tpa.basis.rows[1], tpb.basis.rows[1], tppa.basis.rows[1], tppb.basis.rows[1], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ta.basis.rows[2], tb.basis.rows[2], tpa.basis.rows[2], tpb.basis.rows[2], tppa.basis.rows[2], tppb.basis.rows[2], p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t),
+					makima_interpolate_in_time(ta.origin, tb.origin, tpa.origin, tpb.origin, tppa.origin, tppb.origin, p_c, p_b_t, p_pre_a_t, p_post_b_t, p_pre_pre_a_t, p_post_post_b_t));
 		} break;
 		case Variant::BOOL:
 		case Variant::INT:
@@ -6800,26 +6800,26 @@ Variant Animation::makima_interpolate_in_time_variant(const Variant &pre_pre_a, 
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(makima_interpolate_in_time_variant(cast_to_blendwise(pre_pre_a), cast_to_blendwise(pre_a), cast_to_blendwise(a), cast_to_blendwise(b), cast_to_blendwise(post_b), cast_to_blendwise(post_post_b), c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t, p_snap_array_element), a.get_type());
+			return cast_from_blendwise(makima_interpolate_in_time_variant(cast_to_blendwise(p_pre_pre_a), cast_to_blendwise(p_pre_a), cast_to_blendwise(p_a), cast_to_blendwise(p_b), cast_to_blendwise(p_post_b), cast_to_blendwise(p_post_post_b), p_c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t, p_snap_array_element), p_a.get_type());
 		} break;
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
 			// TODO:
 			// String interpolation works on both the character array size and the character code, to apply makima interpolation neatly,
 			// we need to figure out how to interpolate well in cases where there are fewer than 6 keys. So, for now, fallback to linear interpolation.
-			return interpolate_variant(a, b, c);
+			return interpolate_variant(p_a, p_b, p_c);
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_ppa = pre_pre_a.operator Array();
-				const Array arr_pa = pre_a.operator Array();
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
-				const Array arr_pb = post_b.operator Array();
-				const Array arr_ppb = post_post_b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_ppa = p_pre_pre_a.operator Array();
+				const Array arr_pa = p_pre_a.operator Array();
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
+				const Array arr_pb = p_post_b.operator Array();
+				const Array arr_ppb = p_post_post_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6847,33 +6847,33 @@ Variant Animation::makima_interpolate_in_time_variant(const Variant &pre_pre_a, 
 
 				int i = 0;
 				for (; i < min_size; i++) {
-					result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
+					result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], p_c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
 				}
 				if (min_size != max_size) {
 					// Process with last element of the lesser array.
 					// This is pretty funny and bizarre, but artists like to use it for polygon animation.
 					Variant lesser_last = vz;
-					if (is_a_larger && !Math::is_equal_approx(c, 1.0f)) {
+					if (is_a_larger && !Math::is_equal_approx(p_c, 1.0f)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 0;
+							p_c = 0;
 						}
 						if (i > 0) {
 							lesser_last = arr_b[i - 1];
 						}
 						for (; i < max_size; i++) {
-							result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], lesser_last, i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
+							result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], arr_a[i], lesser_last, i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], p_c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
 						}
-					} else if (!is_a_larger && !Math::is_zero_approx(c)) {
+					} else if (!is_a_larger && !Math::is_zero_approx(p_c)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 1;
+							p_c = 1;
 						}
 						if (i > 0) {
 							lesser_last = arr_a[i - 1];
 						}
 						for (; i < max_size; i++) {
-							result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], lesser_last, arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
+							result[i] = makima_interpolate_in_time_variant(i >= arr_ppa.size() ? pre_pre_last : arr_ppa[i], i >= arr_pa.size() ? pre_last : arr_pa[i], lesser_last, arr_b[i], i >= arr_pb.size() ? post_last : arr_pb[i], i >= arr_ppb.size() ? post_post_last : arr_ppb[i], p_c, p_pre_pre_a_t, p_pre_a_t, p_b_t, p_post_b_t, p_post_post_b_t);
 						}
 					}
 				}
@@ -6881,7 +6881,7 @@ Variant Animation::makima_interpolate_in_time_variant(const Variant &pre_pre_a, 
 			}
 		} break;
 	}
-	return c < 0.5 ? a : b;
+	return p_c < 0.5 ? p_a : p_b;
 }
 
 bool Animation::inform_variant_array(int &r_min, int &r_max) {

@@ -80,12 +80,12 @@ void OpenXRUserPresenceExtension::on_state_stopping() {
 	user_present = false;
 }
 
-bool OpenXRUserPresenceExtension::on_event_polled(const XrEventDataBuffer &event) {
-	if (!is_active() || event.type != XR_TYPE_EVENT_DATA_USER_PRESENCE_CHANGED_EXT) {
+bool OpenXRUserPresenceExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	if (!is_active() || p_event.type != XR_TYPE_EVENT_DATA_USER_PRESENCE_CHANGED_EXT) {
 		return false;
 	}
 
-	const XrEventDataUserPresenceChangedEXT *user_presence_changed_event = (XrEventDataUserPresenceChangedEXT *)&event;
+	const XrEventDataUserPresenceChangedEXT *user_presence_changed_event = (XrEventDataUserPresenceChangedEXT *)&p_event;
 	if (user_present != (bool)user_presence_changed_event->isUserPresent) {
 		user_present = user_presence_changed_event->isUserPresent;
 		OpenXRInterface *xr_interface = OpenXRAPI::get_singleton()->get_xr_interface();

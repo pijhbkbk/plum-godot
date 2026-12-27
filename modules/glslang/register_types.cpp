@@ -61,11 +61,11 @@ Vector<uint8_t> compile_glslang_shader(RenderingDeviceCommons::ShaderStage p_sta
 		EShLangIntersect,
 	};
 
-	int ClientInputSemanticsVersion = 100; // maps to, say, #define VULKAN 100
+	int client_input_semantics_version = 100; // maps to, say, #define VULKAN 100
 
 	// The enum values can be converted directly.
-	glslang::EShTargetClientVersion ClientVersion = (glslang::EShTargetClientVersion)p_language_version;
-	glslang::EShTargetLanguageVersion TargetVersion = (glslang::EShTargetLanguageVersion)p_spirv_version;
+	glslang::EShTargetClientVersion client_version = (glslang::EShTargetClientVersion)p_language_version;
+	glslang::EShTargetLanguageVersion target_version = (glslang::EShTargetLanguageVersion)p_spirv_version;
 
 	glslang::TShader shader(stages[p_stage]);
 	CharString cs = p_source_code.utf8();
@@ -73,9 +73,9 @@ Vector<uint8_t> compile_glslang_shader(RenderingDeviceCommons::ShaderStage p_sta
 	std::string preamble = "";
 
 	shader.setStrings(&cs_strings, 1);
-	shader.setEnvInput(glslang::EShSourceGlsl, stages[p_stage], glslang::EShClientVulkan, ClientInputSemanticsVersion);
-	shader.setEnvClient(glslang::EShClientVulkan, ClientVersion);
-	shader.setEnvTarget(glslang::EShTargetSpv, TargetVersion);
+	shader.setEnvInput(glslang::EShSourceGlsl, stages[p_stage], glslang::EShClientVulkan, client_input_semantics_version);
+	shader.setEnvClient(glslang::EShClientVulkan, client_version);
+	shader.setEnvTarget(glslang::EShTargetSpv, target_version);
 
 	if (!preamble.empty()) {
 		shader.setPreamble(preamble.c_str());
@@ -93,10 +93,10 @@ Vector<uint8_t> compile_glslang_shader(RenderingDeviceCommons::ShaderStage p_sta
 	if (generate_spirv_debug_info) {
 		messages = (EShMessages)(messages | EShMsgDebugInfo);
 	}
-	const int DefaultVersion = 100;
+	const int DEFAULT_VERSION = 100;
 
 	//parse
-	if (!shader.parse(GetDefaultResources(), DefaultVersion, false, messages)) {
+	if (!shader.parse(GetDefaultResources(), DEFAULT_VERSION, false, messages)) {
 		if (r_error) {
 			(*r_error) = "Failed parse:\n";
 			(*r_error) += shader.getInfoLog();
@@ -121,22 +121,22 @@ Vector<uint8_t> compile_glslang_shader(RenderingDeviceCommons::ShaderStage p_sta
 		return ret;
 	}
 
-	std::vector<uint32_t> SpirV;
+	std::vector<uint32_t> spir_v;
 	spv::SpvBuildLogger logger;
-	glslang::SpvOptions spvOptions;
+	glslang::SpvOptions spv_options;
 
 	if (generate_spirv_debug_info) {
-		spvOptions.generateDebugInfo = true;
-		spvOptions.emitNonSemanticShaderDebugInfo = true;
-		spvOptions.emitNonSemanticShaderDebugSource = true;
+		spv_options.generateDebugInfo = true;
+		spv_options.emitNonSemanticShaderDebugInfo = true;
+		spv_options.emitNonSemanticShaderDebugSource = true;
 	}
 
-	glslang::GlslangToSpv(*program.getIntermediate(stages[p_stage]), SpirV, &logger, &spvOptions);
+	glslang::GlslangToSpv(*program.getIntermediate(stages[p_stage]), spir_v, &logger, &spv_options);
 
-	ret.resize(SpirV.size() * sizeof(uint32_t));
+	ret.resize(spir_v.size() * sizeof(uint32_t));
 	{
 		uint8_t *w = ret.ptrw();
-		memcpy(w, &SpirV[0], SpirV.size() * sizeof(uint32_t));
+		memcpy(w, &spir_v[0], spir_v.size() * sizeof(uint32_t));
 	}
 
 	return ret;

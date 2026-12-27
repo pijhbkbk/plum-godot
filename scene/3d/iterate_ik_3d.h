@@ -183,7 +183,7 @@ public:
 				}
 				Vector3 from = solver_info->forward_vector;
 				Vector3 to = solver_info->current_grest.xform_inv(solver_info->current_vector).normalized();
-				Quaternion prev = solver_info->current_lpose;
+				Quaternion previous = solver_info->current_lpose;
 				if (joint_settings[HEAD]->rotation_axis == ROTATION_AXIS_ALL) {
 					solver_info->current_lpose = solver_info->current_lrest * get_swing(Quaternion(from, to), from);
 				} else if (joint_settings[HEAD]->use_rest_for_limitation) {
@@ -205,9 +205,9 @@ public:
 					// To stabilize rotation path especially nearely 180deg.
 					solver_info->current_lpose = solver_info->current_lrest * get_from_to_rotation_by_axis(from, to, joint_settings[HEAD]->get_rotation_axis_vector().normalized());
 				}
-				double diff = prev.angle_to(solver_info->current_lpose);
+				double diff = previous.angle_to(solver_info->current_lpose);
 				if (!Math::is_zero_approx(diff)) {
-					solver_info->current_lpose = prev.slerp(solver_info->current_lpose, MIN(1.0, p_angular_delta_limit / diff));
+					solver_info->current_lpose = previous.slerp(solver_info->current_lpose, MIN(1.0, p_angular_delta_limit / diff));
 				}
 				solver_info->current_gpose = parent_gpose * solver_info->current_lpose;
 				solver_info->current_gpose.normalize();

@@ -63,21 +63,21 @@ void AnimationTrackEditBool::draw_key(int p_index, float p_pixels_sec, int p_x, 
 	bool checked = get_animation()->track_get_key_value(get_track(), p_index);
 	Ref<Texture2D> icon = get_theme_icon(checked ? "checked" : "unchecked", "CheckBox");
 
-	Vector2 ofs(p_x - icon->get_width() / 2, int(get_size().height - icon->get_height()) / 2);
+	Vector2 offset(p_x - icon->get_width() / 2, int(get_size().height - icon->get_height()) / 2);
 
-	if (ofs.x + icon->get_width() / 2 < p_clip_left) {
+	if (offset.x + icon->get_width() / 2 < p_clip_left) {
 		return;
 	}
 
-	if (ofs.x + icon->get_width() / 2 > p_clip_right) {
+	if (offset.x + icon->get_width() / 2 > p_clip_right) {
 		return;
 	}
 
-	draw_texture(icon, ofs);
+	draw_texture(icon, offset);
 
 	if (p_selected) {
 		Color color = get_theme_color(SNAME("accent_color"), EditorStringName(Editor));
-		draw_rect_clipped(Rect2(ofs, icon->get_size()), color, false);
+		draw_rect_clipped(Rect2(offset, icon->get_size()), color, false);
 	}
 }
 
@@ -232,18 +232,18 @@ Rect2 AnimationTrackEditAudio::get_key_rect(int p_index, float p_pixels_sec) {
 
 	bool play = get_animation()->track_get_key_value(get_track(), p_index);
 	if (play) {
-		float len = stream->get_length();
+		float length = stream->get_length();
 
-		if (len == 0) {
+		if (length == 0) {
 			Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
-			len = preview->get_length();
+			length = preview->get_length();
 		}
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		}
 
-		return Rect2(0, 0, len * p_pixels_sec, get_size().height);
+		return Rect2(0, 0, length * p_pixels_sec, get_size().height);
 	} else {
 		Ref<Font> font = get_theme_font(SceneStringName(font), SNAME("Label"));
 		int font_size = get_theme_font_size(SceneStringName(font_size), SNAME("Label"));
@@ -273,17 +273,17 @@ void AnimationTrackEditAudio::draw_key(int p_index, float p_pixels_sec, int p_x,
 
 	bool play = get_animation()->track_get_key_value(get_track(), p_index);
 	if (play) {
-		float len = stream->get_length();
+		float length = stream->get_length();
 
 		Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
 
 		float preview_len = preview->get_length();
 
-		if (len == 0) {
-			len = preview_len;
+		if (length == 0) {
+			length = preview_len;
 		}
 
-		int pixel_len = len * p_pixels_sec;
+		int pixel_len = length * p_pixels_sec;
 
 		int pixel_begin = p_x;
 		int pixel_end = p_x + pixel_len;
@@ -300,7 +300,7 @@ void AnimationTrackEditAudio::draw_key(int p_index, float p_pixels_sec, int p_x,
 		int to_x = MIN(pixel_end, p_clip_right);
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			float limit = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			float limit = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 			int limit_x = pixel_begin + limit * p_pixels_sec;
 			to_x = MIN(limit_x, to_x);
 		}
@@ -320,14 +320,14 @@ void AnimationTrackEditAudio::draw_key(int p_index, float p_pixels_sec, int p_x,
 		preview_len = preview->get_length();
 
 		for (int i = from_x; i < to_x; i++) {
-			float ofs = (i - pixel_begin) * preview_len / pixel_len;
+			float offset = (i - pixel_begin) * preview_len / pixel_len;
 			float ofs_n = ((i + 1) - pixel_begin) * preview_len / pixel_len;
-			float max = preview->get_max(ofs, ofs_n) * 0.5 + 0.5;
-			float min = preview->get_min(ofs, ofs_n) * 0.5 + 0.5;
+			float max = preview->get_max(offset, ofs_n) * 0.5 + 0.5;
+			float min = preview->get_min(offset, ofs_n) * 0.5 + 0.5;
 
-			int idx = i - from_x;
-			points.write[idx * 2 + 0] = Vector2(i, rect.position.y + min * rect.size.y);
-			points.write[idx * 2 + 1] = Vector2(i, rect.position.y + max * rect.size.y);
+			int index = i - from_x;
+			points.write[index * 2 + 0] = Vector2(i, rect.position.y + min * rect.size.y);
+			points.write[index * 2 + 1] = Vector2(i, rect.position.y + max * rect.size.y);
 		}
 
 		Vector<Color> colors = { Color(0.75, 0.75, 0.75) };
@@ -609,13 +609,13 @@ Rect2 AnimationTrackEditSubAnim::get_key_rect(int p_index, float p_pixels_sec) {
 	String anim = get_animation()->track_get_key_value(get_track(), p_index);
 
 	if (anim != "[stop]" && ap->has_animation(anim)) {
-		float len = ap->get_animation(anim)->get_length();
+		float length = ap->get_animation(anim)->get_length();
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		}
 
-		return Rect2(0, 0, len * p_pixels_sec, get_size().height);
+		return Rect2(0, 0, length * p_pixels_sec, get_size().height);
 	} else {
 		Ref<Font> font = get_theme_font(SceneStringName(font), SNAME("Label"));
 		int font_size = get_theme_font_size(SceneStringName(font_size), SNAME("Label"));
@@ -646,13 +646,13 @@ void AnimationTrackEditSubAnim::draw_key(int p_index, float p_pixels_sec, int p_
 	String anim = get_animation()->track_get_key_value(get_track(), p_index);
 
 	if (anim != "[stop]" && ap->has_animation(anim)) {
-		float len = ap->get_animation(anim)->get_length();
+		float length = ap->get_animation(anim)->get_length();
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		}
 
-		int pixel_len = len * p_pixels_sec;
+		int pixel_len = length * p_pixels_sec;
 
 		int pixel_begin = p_x;
 		int pixel_end = p_x + pixel_len;
@@ -696,8 +696,8 @@ void AnimationTrackEditSubAnim::draw_key(int p_index, float p_pixels_sec, int p_
 				int y = 2 + h * i + h / 2;
 
 				for (int j = 0; j < ap_anim->track_get_key_count(i); j++) {
-					float ofs = ap_anim->track_get_key_time(i, j);
-					int x = p_x + ofs * p_pixels_sec + 2;
+					float offset = ap_anim->track_get_key_time(i, j);
+					int x = p_x + offset * p_pixels_sec + 2;
 
 					if (x < from_x || x >= (to_x - 4)) {
 						continue;
@@ -837,24 +837,24 @@ Rect2 AnimationTrackEditTypeAudio::get_key_rect(int p_index, float p_pixels_sec)
 	float start_ofs = get_animation()->audio_track_get_key_start_offset(get_track(), p_index);
 	float end_ofs = get_animation()->audio_track_get_key_end_offset(get_track(), p_index);
 
-	float len = stream->get_length();
+	float length = stream->get_length();
 
-	if (len == 0) {
+	if (length == 0) {
 		Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
-		len = preview->get_length();
+		length = preview->get_length();
 	}
 
-	len -= end_ofs;
-	len -= start_ofs;
-	if (len <= 0.0001) {
-		len = 0.0001;
+	length -= end_ofs;
+	length -= start_ofs;
+	if (length <= 0.0001) {
+		length = 0.0001;
 	}
 
 	if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-		len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+		length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 	}
 
-	return Rect2(0, 0, len * p_pixels_sec, get_size().height);
+	return Rect2(0, 0, length * p_pixels_sec, get_size().height);
 }
 
 bool AnimationTrackEditTypeAudio::is_key_selectable_by_distance() const {
@@ -868,8 +868,8 @@ void AnimationTrackEditTypeAudio::draw_key(int p_index, float p_pixels_sec, int 
 		return;
 	}
 
-	float len = stream->get_length();
-	if (len == 0) {
+	float length = stream->get_length();
+	if (length == 0) {
 		AnimationTrackEdit::draw_key(p_index, p_pixels_sec, p_x, p_selected, p_clip_left, p_clip_right); // Draw diamond.
 		return;
 	}
@@ -894,16 +894,16 @@ void AnimationTrackEditTypeAudio::draw_key(int p_index, float p_pixels_sec, int 
 
 	Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
 
-	int pixel_total_len = len * p_pixels_sec;
+	int pixel_total_len = length * p_pixels_sec;
 
-	len -= end_ofs;
-	len -= start_ofs;
+	length -= end_ofs;
+	length -= start_ofs;
 
-	if (len <= 0.0001) {
-		len = 0.0001;
+	if (length <= 0.0001) {
+		length = 0.0001;
 	}
 
-	int pixel_len = len * p_pixels_sec;
+	int pixel_len = length * p_pixels_sec;
 
 	int pixel_begin = px_offset + p_x;
 	int pixel_end = px_offset + p_x + pixel_len;
@@ -920,7 +920,7 @@ void AnimationTrackEditTypeAudio::draw_key(int p_index, float p_pixels_sec, int 
 	int to_x = MIN(pixel_end, p_clip_right);
 
 	if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-		float limit = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+		float limit = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		int limit_x = pixel_begin + limit * p_pixels_sec;
 		to_x = MIN(limit_x, to_x);
 	}
@@ -938,17 +938,17 @@ void AnimationTrackEditTypeAudio::draw_key(int p_index, float p_pixels_sec, int 
 	float preview_len = preview->get_length();
 
 	for (int i = from_x; i < to_x; i++) {
-		float ofs = (i - pixel_begin) * preview_len / pixel_total_len;
+		float offset = (i - pixel_begin) * preview_len / pixel_total_len;
 		float ofs_n = ((i + 1) - pixel_begin) * preview_len / pixel_total_len;
-		ofs += start_ofs;
+		offset += start_ofs;
 		ofs_n += start_ofs;
 
-		float max = preview->get_max(ofs, ofs_n) * 0.5 + 0.5;
-		float min = preview->get_min(ofs, ofs_n) * 0.5 + 0.5;
+		float max = preview->get_max(offset, ofs_n) * 0.5 + 0.5;
+		float min = preview->get_min(offset, ofs_n) * 0.5 + 0.5;
 
-		int idx = i - from_x;
-		points.write[idx * 2 + 0] = Vector2(i, rect.position.y + min * rect.size.y);
-		points.write[idx * 2 + 1] = Vector2(i, rect.position.y + max * rect.size.y);
+		int index = i - from_x;
+		points.write[index * 2 + 0] = Vector2(i, rect.position.y + min * rect.size.y);
+		points.write[index * 2 + 1] = Vector2(i, rect.position.y + max * rect.size.y);
 	}
 
 	Vector<Color> colors = { Color(0.75, 0.75, 0.75) };
@@ -1015,19 +1015,19 @@ void AnimationTrackEditTypeAudio::drop_data(const Point2 &p_point, const Variant
 
 		if (stream.is_valid()) {
 			int x = p_point.x - get_timeline()->get_name_limit();
-			float ofs = x / get_timeline()->get_zoom_scale();
-			ofs += get_timeline()->get_value();
+			float offset = x / get_timeline()->get_zoom_scale();
+			offset += get_timeline()->get_value();
 
-			ofs = get_editor()->snap_time(ofs);
+			offset = get_editor()->snap_time(offset);
 
-			while (get_animation()->track_find_key(get_track(), ofs, Animation::FIND_MODE_APPROX) != -1) { //make sure insertion point is valid
-				ofs += 0.0001;
+			while (get_animation()->track_find_key(get_track(), offset, Animation::FIND_MODE_APPROX) != -1) { //make sure insertion point is valid
+				offset += 0.0001;
 			}
 
 			EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 			undo_redo->create_action(TTR("Add Audio Track Clip"));
-			undo_redo->add_do_method(get_animation().ptr(), "audio_track_insert_key", get_track(), ofs, stream);
-			undo_redo->add_undo_method(get_animation().ptr(), "track_remove_key_at_time", get_track(), ofs);
+			undo_redo->add_do_method(get_animation().ptr(), "audio_track_insert_key", get_track(), offset, stream);
+			undo_redo->add_undo_method(get_animation().ptr(), "track_remove_key_at_time", get_track(), offset);
 			undo_redo->commit_action();
 
 			queue_redraw();
@@ -1051,27 +1051,27 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 				continue;
 			}
 
-			float len = stream->get_length();
-			if (len == 0) {
+			float length = stream->get_length();
+			if (length == 0) {
 				continue;
 			}
 
 			float start_ofs = get_animation()->audio_track_get_key_start_offset(get_track(), i);
 			float end_ofs = get_animation()->audio_track_get_key_end_offset(get_track(), i);
-			len -= end_ofs;
-			len -= start_ofs;
+			length -= end_ofs;
+			length -= start_ofs;
 
 			if (get_animation()->track_get_key_count(get_track()) > i + 1) {
-				len = MIN(len, get_animation()->track_get_key_time(get_track(), i + 1) - get_animation()->track_get_key_time(get_track(), i));
+				length = MIN(length, get_animation()->track_get_key_time(get_track(), i + 1) - get_animation()->track_get_key_time(get_track(), i));
 			}
 
-			float ofs = get_animation()->track_get_key_time(get_track(), i);
+			float offset = get_animation()->track_get_key_time(get_track(), i);
 
-			ofs -= get_timeline()->get_value();
-			ofs *= get_timeline()->get_zoom_scale();
-			ofs += get_timeline()->get_name_limit();
+			offset -= get_timeline()->get_value();
+			offset *= get_timeline()->get_zoom_scale();
+			offset += get_timeline()->get_name_limit();
 
-			int end = ofs + len * get_timeline()->get_zoom_scale();
+			int end = offset + length * get_timeline()->get_zoom_scale();
 
 			if (end >= get_timeline()->get_name_limit() && end <= get_size().width - get_timeline()->get_buttons_width() && Math::abs(mm->get_position().x - end) < 5 * EDSCALE) {
 				len_resizing_start = false;
@@ -1079,7 +1079,7 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 				len_resizing_index = i;
 			}
 
-			if (ofs >= get_timeline()->get_name_limit() && ofs <= get_size().width - get_timeline()->get_buttons_width() && Math::abs(mm->get_position().x - ofs) < 5 * EDSCALE) {
+			if (offset >= get_timeline()->get_name_limit() && offset <= get_size().width - get_timeline()->get_buttons_width() && Math::abs(mm->get_position().x - offset) < 5 * EDSCALE) {
 				len_resizing_start = true;
 				use_hsize_cursor = true;
 				len_resizing_index = i;
@@ -1095,17 +1095,17 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 		float prev_ofs_start = get_animation()->audio_track_get_key_start_offset(get_track(), len_resizing_index);
 		float prev_ofs_end = get_animation()->audio_track_get_key_end_offset(get_track(), len_resizing_index);
 		Ref<AudioStream> stream = get_animation()->audio_track_get_key_stream(get_track(), len_resizing_index);
-		float len = stream->get_length();
-		if (len == 0) {
+		float length = stream->get_length();
+		if (length == 0) {
 			Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
 			float preview_len = preview->get_length();
-			len = preview_len;
+			length = preview_len;
 		}
 
 		if (len_resizing_start) {
-			len_resizing_rel = CLAMP(ofs_local, -prev_ofs_start, len - prev_ofs_end - prev_ofs_start) * get_timeline()->get_zoom_scale();
+			len_resizing_rel = CLAMP(ofs_local, -prev_ofs_start, length - prev_ofs_end - prev_ofs_start) * get_timeline()->get_zoom_scale();
 		} else {
-			len_resizing_rel = CLAMP(ofs_local, -(len - prev_ofs_end - prev_ofs_start), prev_ofs_end) * get_timeline()->get_zoom_scale();
+			len_resizing_rel = CLAMP(ofs_local, -(length - prev_ofs_end - prev_ofs_start), prev_ofs_end) * get_timeline()->get_zoom_scale();
 		}
 
 		queue_redraw();
@@ -1211,13 +1211,13 @@ Rect2 AnimationTrackEditTypeAnimation::get_key_rect(int p_index, float p_pixels_
 	String anim = get_animation()->animation_track_get_key_animation(get_track(), p_index);
 
 	if (anim != "[stop]" && ap->has_animation(anim)) {
-		float len = ap->get_animation(anim)->get_length();
+		float length = ap->get_animation(anim)->get_length();
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		}
 
-		return Rect2(0, 0, len * p_pixels_sec, get_size().height);
+		return Rect2(0, 0, length * p_pixels_sec, get_size().height);
 	} else {
 		Ref<Font> font = get_theme_font(SceneStringName(font), SNAME("Label"));
 		int font_size = get_theme_font_size(SceneStringName(font_size), SNAME("Label"));
@@ -1248,13 +1248,13 @@ void AnimationTrackEditTypeAnimation::draw_key(int p_index, float p_pixels_sec, 
 	String anim = get_animation()->animation_track_get_key_animation(get_track(), p_index);
 
 	if (anim != "[stop]" && ap->has_animation(anim)) {
-		float len = ap->get_animation(anim)->get_length();
+		float length = ap->get_animation(anim)->get_length();
 
 		if (get_animation()->track_get_key_count(get_track()) > p_index + 1) {
-			len = MIN(len, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
+			length = MIN(length, get_animation()->track_get_key_time(get_track(), p_index + 1) - get_animation()->track_get_key_time(get_track(), p_index));
 		}
 
-		int pixel_len = len * p_pixels_sec;
+		int pixel_len = length * p_pixels_sec;
 
 		int pixel_begin = p_x;
 		int pixel_end = p_x + pixel_len;
@@ -1298,8 +1298,8 @@ void AnimationTrackEditTypeAnimation::draw_key(int p_index, float p_pixels_sec, 
 				int y = 2 + h * i + h / 2;
 
 				for (int j = 0; j < ap_anim->track_get_key_count(i); j++) {
-					float ofs = ap_anim->track_get_key_time(i, j);
-					int x = p_x + ofs * p_pixels_sec + 2;
+					float offset = ap_anim->track_get_key_time(i, j);
+					int x = p_x + offset * p_pixels_sec + 2;
 
 					if (x < from_x || x >= (to_x - 4)) {
 						continue;

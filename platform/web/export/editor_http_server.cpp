@@ -34,8 +34,8 @@
 #include "core/os/os.h"
 #include "editor/file_system/editor_paths.h"
 
-void EditorHTTPServer::_server_thread_poll(void *data) {
-	EditorHTTPServer *web_server = static_cast<EditorHTTPServer *>(data);
+void EditorHTTPServer::_server_thread_poll(void *p_data) {
+	EditorHTTPServer *web_server = static_cast<EditorHTTPServer *>(p_data);
 	while (!web_server->server_quit.is_set()) {
 		OS::get_singleton()->delay_usec(6900);
 		{
@@ -114,8 +114,8 @@ void EditorHTTPServer::_send_response() {
 	s += "Cache-Control: no-store, max-age=0\r\n";
 	s += "\r\n";
 	CharString cs = s.utf8();
-	Error err = peer->put_data((const uint8_t *)cs.get_data(), cs.size() - 1);
-	if (err != OK) {
+	Error error = peer->put_data((const uint8_t *)cs.get_data(), cs.size() - 1);
+	if (error != OK) {
 		ERR_FAIL();
 	}
 
@@ -125,8 +125,8 @@ void EditorHTTPServer::_send_response() {
 		if (read == 0) {
 			break;
 		}
-		err = peer->put_data(bytes, read);
-		if (err != OK) {
+		error = peer->put_data(bytes, read);
+		if (error != OK) {
 			ERR_FAIL();
 		}
 	}
@@ -183,8 +183,8 @@ void EditorHTTPServer::_poll() {
 
 		int read = 0;
 		ERR_FAIL_COND(req_pos >= 4096);
-		Error err = peer->get_partial_data(&req_buf[req_pos], 1, read);
-		if (err != OK) {
+		Error error = peer->get_partial_data(&req_buf[req_pos], 1, read);
+		if (error != OK) {
 			// Got an error
 			_clear_client();
 			return;

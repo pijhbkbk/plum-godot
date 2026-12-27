@@ -9,8 +9,8 @@ var _test_assert_failures := 0
 
 func __exec_test(test_func: Callable):
 	_test_started += 1
-	var ret = await test_func.call()
-	if ret == true:
+	var test_result = await test_func.call()
+	if test_result == true:
 		_test_completed += 1
 
 func __reset_tests():
@@ -20,9 +20,9 @@ func __reset_tests():
 	_test_assert_failures = 0
 
 func __get_stack_frame():
-	for s in get_stack():
-		if not s.function.begins_with('__') and s.function != "assert_equal":
-			return s
+	for stack_frame in get_stack():
+		if not stack_frame.function.begins_with('__') and stack_frame.function != "assert_equal":
+			return stack_frame
 	return null
 
 func __assert_pass():
@@ -31,9 +31,9 @@ func __assert_pass():
 
 func __assert_fail():
 	_test_assert_failures += 1
-	var s = __get_stack_frame()
-	if s != null:
-		print_rich ("[color=red] == FAILURE: In function %s() from '%s' on line %s[/color]" % [s.function, s.source, s.line])
+	var stack_frame = __get_stack_frame()
+	if stack_frame != null:
+		print_rich ("[color=red] == FAILURE: In function %s() from '%s' on line %s[/color]" % [stack_frame.function, stack_frame.source, stack_frame.line])
 	else:
 		print_rich ("[color=red] == FAILURE (run with --debug to get more information!) ==[/color]")
 

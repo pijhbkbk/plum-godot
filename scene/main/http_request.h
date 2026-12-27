@@ -116,7 +116,7 @@ private:
 	Error _request();
 
 	bool has_header(const PackedStringArray &p_headers, const String &p_header_name);
-	String get_header_value(const PackedStringArray &p_headers, const String &header_name);
+	String get_header_value(const PackedStringArray &p_headers, const String &p_header_name);
 
 	SafeFlag thread_done;
 	SafeFlag thread_request_quit;

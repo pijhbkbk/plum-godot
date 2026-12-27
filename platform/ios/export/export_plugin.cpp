@@ -153,11 +153,11 @@ Error EditorExportPlatformIOS::_export_loading_screen_file(const Ref<EditorExpor
 
 	if (custom_launch_image_2x.length() > 0 && custom_launch_image_3x.length() > 0) {
 		String image_path = p_dest_dir.path_join("splash@2x.png");
-		Error err = OK;
-		Ref<Image> image = _load_icon_or_splash_image(custom_launch_image_2x, &err);
+		Error error = OK;
+		Ref<Image> image = _load_icon_or_splash_image(custom_launch_image_2x, &error);
 
-		if (err != OK || image.is_null() || image->is_empty()) {
-			return err;
+		if (error != OK || image.is_null() || image->is_empty()) {
+			return error;
 		}
 
 		if (image->save_png(image_path) != OK) {
@@ -165,26 +165,26 @@ Error EditorExportPlatformIOS::_export_loading_screen_file(const Ref<EditorExpor
 		}
 
 		image_path = p_dest_dir.path_join("splash@3x.png");
-		image = _load_icon_or_splash_image(custom_launch_image_3x, &err);
+		image = _load_icon_or_splash_image(custom_launch_image_3x, &error);
 
-		if (err != OK || image.is_null() || image->is_empty()) {
-			return err;
+		if (error != OK || image.is_null() || image->is_empty()) {
+			return error;
 		}
 
 		if (image->save_png(image_path) != OK) {
 			return ERR_FILE_CANT_WRITE;
 		}
 	} else {
-		Error err = OK;
+		Error error = OK;
 		Ref<Image> splash;
 
 		const String splash_path = get_project_setting(p_preset, "application/boot_splash/image");
 
 		if (!splash_path.is_empty()) {
-			splash = _load_icon_or_splash_image(splash_path, &err);
+			splash = _load_icon_or_splash_image(splash_path, &error);
 		}
 
-		if (err != OK || splash.is_null() || splash->is_empty()) {
+		if (error != OK || splash.is_null() || splash->is_empty()) {
 			splash.instantiate(boot_splash_png, sizeof(boot_splash_png));
 		}
 

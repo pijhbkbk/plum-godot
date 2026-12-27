@@ -100,7 +100,7 @@ RemoteDebuggerPeerTCP::~RemoteDebuggerPeerTCP() {
 
 void RemoteDebuggerPeerTCP::_write_out() {
 	while (tcp_client->get_status() == StreamPeerTCP::STATUS_CONNECTED && tcp_client->wait(NetSocket::POLL_TYPE_OUT) == OK) {
-		uint8_t *buf = out_buf.ptrw();
+		uint8_t *buffer = out_buf.ptrw();
 		if (out_left <= 0) {
 			mutex.lock();
 			List<Array>::Element *E = out_queue.front();
@@ -114,13 +114,13 @@ void RemoteDebuggerPeerTCP::_write_out() {
 			int size = 0;
 			Error err = encode_variant(var, nullptr, size);
 			ERR_CONTINUE(err != OK || size > out_buf.size() - 4); // 4 bytes separator.
-			encode_uint32(size, buf);
-			encode_variant(var, buf + 4, size);
+			encode_uint32(size, buffer);
+			encode_variant(var, buffer + 4, size);
 			out_left = size + 4;
 			out_pos = 0;
 		}
 		int sent = 0;
-		tcp_client->put_partial_data(buf + out_pos, out_left, sent);
+		tcp_client->put_partial_data(buffer + out_pos, out_left, sent);
 		out_left -= sent;
 		out_pos += sent;
 	}
@@ -128,7 +128,7 @@ void RemoteDebuggerPeerTCP::_write_out() {
 
 void RemoteDebuggerPeerTCP::_read_in() {
 	while (tcp_client->get_status() == StreamPeerTCP::STATUS_CONNECTED && tcp_client->wait(NetSocket::POLL_TYPE_IN) == OK) {
-		uint8_t *buf = in_buf.ptrw();
+		uint8_t *buffer = in_buf.ptrw();
 		Error err = OK;
 		if (in_left <= 0) {
 			if (in_queue.size() > max_queued_messages) {
@@ -152,7 +152,7 @@ void RemoteDebuggerPeerTCP::_read_in() {
 			in_pos = 0;
 		}
 		int read = 0;
-		err = tcp_client->get_partial_data(buf + in_pos, in_left, read);
+		err = tcp_client->get_partial_data(buffer + in_pos, in_left, read);
 		if (err != OK || read == 0) {
 			_disconnect_with_error("Remote debugger: Connection lost while reading packet payload.");
 			return;
@@ -161,7 +161,7 @@ void RemoteDebuggerPeerTCP::_read_in() {
 		in_pos += read;
 		if (in_left == 0) {
 			Variant var;
-			err = decode_variant(var, buf, in_pos, &read);
+			err = decode_variant(var, buffer, in_pos, &read);
 			ERR_CONTINUE(read != in_pos || err != OK);
 			ERR_CONTINUE_MSG(var.get_type() != Variant::ARRAY, "Malformed packet received, not an Array.");
 			MutexLock lock(mutex);

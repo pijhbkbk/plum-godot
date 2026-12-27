@@ -488,7 +488,7 @@ void ScrollContainer::_reposition_children() {
 	Rect2 margins = _get_margins();
 	Size2 size = get_size();
 	size -= margins.position + margins.size;
-	Point2 ofs = margins.position;
+	Point2 offset = margins.position;
 
 	if (_is_h_scroll_visible() || horizontal_scroll_mode == SCROLL_MODE_RESERVE) {
 		int height = h_scroll->get_minimum_size().y + theme_cache.scrollbar_v_separation;
@@ -513,7 +513,7 @@ void ScrollContainer::_reposition_children() {
 
 		size.width -= width;
 		if (is_layout_rtl()) {
-			ofs.x += width;
+			offset.x += width;
 		}
 	}
 
@@ -540,7 +540,7 @@ void ScrollContainer::_reposition_children() {
 			}
 		}
 
-		r.position += ofs;
+		r.position += offset;
 		r.position = r.position.floor();
 		fit_child_in_rect(c, r);
 	}

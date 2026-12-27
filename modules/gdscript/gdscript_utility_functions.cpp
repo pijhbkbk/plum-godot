@@ -215,14 +215,14 @@ struct GDScriptUtilityFunctionsDefinitions {
 				GDFUNC_FAIL_COND_MSG(err != OK, "Cannot resize array.");
 
 				if (incr > 0) {
-					int64_t idx = 0;
+					int64_t index = 0;
 					for (int64_t i = from; i < to; i += incr) {
-						arr[idx++] = i;
+						arr[index++] = i;
 					}
 				} else {
-					int64_t idx = 0;
+					int64_t index = 0;
 					for (int64_t i = from; i > to; i += incr) {
-						arr[idx++] = i;
+						arr[index++] = i;
 					}
 				}
 
@@ -376,15 +376,15 @@ struct GDScriptUtilityFunctionsDefinitions {
 		DEBUG_VALIDATE_ARG_COUNT(0, 0);
 
 		ScriptLanguage *script = GDScriptLanguage::get_singleton();
-		TypedArray<Dictionary> ret;
+		TypedArray<Dictionary> stack_frames;
 		for (int i = 0; i < script->debug_get_stack_level_count(); i++) {
 			Dictionary frame;
 			frame["source"] = script->debug_get_stack_level_source(i);
 			frame["function"] = script->debug_get_stack_level_function(i);
 			frame["line"] = script->debug_get_stack_level_line(i);
-			ret.push_back(frame);
+			stack_frames.push_back(frame);
 		};
-		*r_ret = ret;
+		*r_ret = stack_frames;
 	}
 
 	static inline void len(Variant *r_ret, const Variant **p_args, int p_arg_count, Callable::CallError &r_error) {

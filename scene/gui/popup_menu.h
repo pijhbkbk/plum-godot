@@ -377,7 +377,7 @@ public:
 	Control::TextDirection get_item_text_direction(int p_idx) const;
 	String get_item_language(int p_idx) const;
 	AutoTranslateMode get_item_auto_translate_mode(int p_idx) const;
-	int get_item_idx_from_text(const String &text) const;
+	int get_item_idx_from_text(const String &p_text) const;
 	Ref<Texture2D> get_item_icon(int p_idx) const;
 	int get_item_icon_max_width(int p_idx) const;
 	Color get_item_icon_modulate(int p_idx) const;

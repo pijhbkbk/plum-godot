@@ -1263,16 +1263,16 @@ void GodotPhysicsServer3D::joint_clear(RID p_joint) {
 	}
 }
 
-void GodotPhysicsServer3D::joint_make_pin(RID p_joint, RID p_body_A, const Vector3 &p_local_A, RID p_body_B, const Vector3 &p_local_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_pin(RID p_joint, RID p_body_a, const Vector3 &p_local_A, RID p_body_b, const Vector3 &p_local_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1303,12 +1303,12 @@ real_t GodotPhysicsServer3D::pin_joint_get_param(RID p_joint, PS3DE::PinJointPar
 	return pin_joint->get_param(p_param);
 }
 
-void GodotPhysicsServer3D::pin_joint_set_local_a(RID p_joint, const Vector3 &p_A) {
+void GodotPhysicsServer3D::pin_joint_set_local_a(RID p_joint, const Vector3 &p_a) {
 	GodotJoint3D *joint = joint_owner.get_or_null(p_joint);
 	ERR_FAIL_NULL(joint);
 	ERR_FAIL_COND(joint->get_type() != PS3DE::JOINT_TYPE_PIN);
 	GodotPinJoint3D *pin_joint = static_cast<GodotPinJoint3D *>(joint);
-	pin_joint->set_pos_a(p_A);
+	pin_joint->set_pos_a(p_a);
 }
 
 Vector3 GodotPhysicsServer3D::pin_joint_get_local_a(RID p_joint) const {
@@ -1319,12 +1319,12 @@ Vector3 GodotPhysicsServer3D::pin_joint_get_local_a(RID p_joint) const {
 	return pin_joint->get_position_a();
 }
 
-void GodotPhysicsServer3D::pin_joint_set_local_b(RID p_joint, const Vector3 &p_B) {
+void GodotPhysicsServer3D::pin_joint_set_local_b(RID p_joint, const Vector3 &p_b) {
 	GodotJoint3D *joint = joint_owner.get_or_null(p_joint);
 	ERR_FAIL_NULL(joint);
 	ERR_FAIL_COND(joint->get_type() != PS3DE::JOINT_TYPE_PIN);
 	GodotPinJoint3D *pin_joint = static_cast<GodotPinJoint3D *>(joint);
-	pin_joint->set_pos_b(p_B);
+	pin_joint->set_pos_b(p_b);
 }
 
 Vector3 GodotPhysicsServer3D::pin_joint_get_local_b(RID p_joint) const {
@@ -1335,16 +1335,16 @@ Vector3 GodotPhysicsServer3D::pin_joint_get_local_b(RID p_joint) const {
 	return pin_joint->get_position_b();
 }
 
-void GodotPhysicsServer3D::joint_make_hinge(RID p_joint, RID p_body_A, const Transform3D &p_frame_A, RID p_body_B, const Transform3D &p_frame_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_hinge(RID p_joint, RID p_body_a, const Transform3D &p_frame_A, RID p_body_b, const Transform3D &p_frame_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1359,16 +1359,16 @@ void GodotPhysicsServer3D::joint_make_hinge(RID p_joint, RID p_body_A, const Tra
 	memdelete(prev_joint);
 }
 
-void GodotPhysicsServer3D::joint_make_hinge_simple(RID p_joint, RID p_body_A, const Vector3 &p_pivot_A, const Vector3 &p_axis_A, RID p_body_B, const Vector3 &p_pivot_B, const Vector3 &p_axis_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_hinge_simple(RID p_joint, RID p_body_a, const Vector3 &p_pivot_A, const Vector3 &p_axis_A, RID p_body_b, const Vector3 &p_pivot_B, const Vector3 &p_axis_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1460,16 +1460,16 @@ PS3DE::JointType GodotPhysicsServer3D::joint_get_type(RID p_joint) const {
 	return joint->get_type();
 }
 
-void GodotPhysicsServer3D::joint_make_slider(RID p_joint, RID p_body_A, const Transform3D &p_local_frame_A, RID p_body_B, const Transform3D &p_local_frame_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_slider(RID p_joint, RID p_body_a, const Transform3D &p_local_frame_A, RID p_body_b, const Transform3D &p_local_frame_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1500,16 +1500,16 @@ real_t GodotPhysicsServer3D::slider_joint_get_param(RID p_joint, PS3DE::SliderJo
 	return slider_joint->get_param(p_param);
 }
 
-void GodotPhysicsServer3D::joint_make_cone_twist(RID p_joint, RID p_body_A, const Transform3D &p_local_frame_A, RID p_body_B, const Transform3D &p_local_frame_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_cone_twist(RID p_joint, RID p_body_a, const Transform3D &p_local_frame_A, RID p_body_b, const Transform3D &p_local_frame_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1540,16 +1540,16 @@ real_t GodotPhysicsServer3D::cone_twist_joint_get_param(RID p_joint, PS3DE::Cone
 	return cone_twist_joint->get_param(p_param);
 }
 
-void GodotPhysicsServer3D::joint_make_generic_6dof(RID p_joint, RID p_body_A, const Transform3D &p_local_frame_A, RID p_body_B, const Transform3D &p_local_frame_B) {
-	GodotBody3D *body_A = body_owner.get_or_null(p_body_A);
+void GodotPhysicsServer3D::joint_make_generic_6dof(RID p_joint, RID p_body_a, const Transform3D &p_local_frame_A, RID p_body_b, const Transform3D &p_local_frame_B) {
+	GodotBody3D *body_A = body_owner.get_or_null(p_body_a);
 	ERR_FAIL_NULL(body_A);
 
-	if (!p_body_B.is_valid()) {
+	if (!p_body_b.is_valid()) {
 		ERR_FAIL_NULL(body_A->get_space());
-		p_body_B = body_A->get_space()->get_static_global_body();
+		p_body_b = body_A->get_space()->get_static_global_body();
 	}
 
-	GodotBody3D *body_B = body_owner.get_or_null(p_body_B);
+	GodotBody3D *body_B = body_owner.get_or_null(p_body_b);
 	ERR_FAIL_NULL(body_B);
 
 	ERR_FAIL_COND(body_A == body_B);
@@ -1793,7 +1793,7 @@ void GodotPhysicsServer3D::_update_shapes() {
 	}
 }
 
-void GodotPhysicsServer3D::_shape_col_cbk(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+void GodotPhysicsServer3D::_shape_col_cbk(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 	CollCbkData *cbk = static_cast<CollCbkData *>(p_userdata);
 
 	if (cbk->max == 0) {
@@ -1812,16 +1812,16 @@ void GodotPhysicsServer3D::_shape_col_cbk(const Vector3 &p_point_A, int p_index_
 			}
 		}
 
-		real_t d = p_point_A.distance_squared_to(p_point_B);
+		real_t d = p_point_a.distance_squared_to(p_point_b);
 		if (d < min_depth) {
 			return;
 		}
-		cbk->ptr[min_depth_idx * 2 + 0] = p_point_A;
-		cbk->ptr[min_depth_idx * 2 + 1] = p_point_B;
+		cbk->ptr[min_depth_idx * 2 + 0] = p_point_a;
+		cbk->ptr[min_depth_idx * 2 + 1] = p_point_b;
 
 	} else {
-		cbk->ptr[cbk->amount * 2 + 0] = p_point_A;
-		cbk->ptr[cbk->amount * 2 + 1] = p_point_B;
+		cbk->ptr[cbk->amount * 2 + 0] = p_point_a;
+		cbk->ptr[cbk->amount * 2 + 1] = p_point_b;
 		cbk->amount++;
 	}
 }

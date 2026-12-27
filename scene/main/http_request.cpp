@@ -154,8 +154,8 @@ Error HTTPRequest::request_raw(const String &p_url, const Vector<String> &p_cust
 		thread.start(_thread_func, this);
 	} else {
 		client->set_blocking_mode(false);
-		Error err = _request();
-		if (err != OK) {
+		Error error = _request();
+		if (error != OK) {
 			_defer_done(RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray());
 			return ERR_CANT_CONNECT;
 		}
@@ -169,9 +169,9 @@ Error HTTPRequest::request_raw(const String &p_url, const Vector<String> &p_cust
 void HTTPRequest::_thread_func(void *p_userdata) {
 	HTTPRequest *hr = static_cast<HTTPRequest *>(p_userdata);
 
-	Error err = hr->_request();
+	Error error = hr->_request();
 
-	if (err != OK) {
+	if (error != OK) {
 		hr->_defer_done(RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray());
 	} else {
 		while (!hr->thread_request_quit.is_set()) {
@@ -297,7 +297,7 @@ bool HTTPRequest::_handle_response(bool *ret_value) {
 			// Process redirect.
 			client->close();
 			int new_redirs = redirections + 1; // Because _request() will clear it.
-			Error err;
+			Error error;
 			if (new_request.begins_with("http")) {
 				// New url, new request.
 				_parse_url(new_request);
@@ -305,8 +305,8 @@ bool HTTPRequest::_handle_response(bool *ret_value) {
 				request_string = new_request;
 			}
 
-			err = _request();
-			if (err == OK) {
+			error = _request();
+			if (error == OK) {
 				request_sent = false;
 				got_response = false;
 				body_len = -1;
@@ -400,8 +400,8 @@ bool HTTPRequest::_update_connection() {
 				// Did not request yet, do request.
 
 				int size = request_data.size();
-				Error err = client->request(method, request_string, headers, size > 0 ? request_data.ptr() : nullptr, size);
-				if (err != OK) {
+				Error error = client->request(method, request_string, headers, size > 0 ? request_data.ptr() : nullptr, size);
+				if (error != OK) {
 					_defer_done(RESULT_CONNECTION_ERROR, 0, PackedStringArray(), PackedByteArray());
 					return true;
 				}
@@ -473,14 +473,14 @@ bool HTTPRequest::_update_connection() {
 				int left = compressed.size();
 				while (left) {
 					int w = 0;
-					Error err = decompressor->put_partial_data(compressed.ptr() + pos, left, w);
-					if (err == OK) {
+					Error error = decompressor->put_partial_data(compressed.ptr() + pos, left, w);
+					if (error == OK) {
 						PackedByteArray dc;
 						dc.resize(decompressor->get_available_bytes());
-						err = decompressor->get_data(dc.ptrw(), dc.size());
+						error = decompressor->get_data(dc.ptrw(), dc.size());
 						chunk.append_array(dc);
 					}
-					if (err != OK) {
+					if (error != OK) {
 						_defer_done(RESULT_BODY_DECOMPRESS_FAILED, response_code, response_headers, PackedByteArray());
 						return true;
 					}

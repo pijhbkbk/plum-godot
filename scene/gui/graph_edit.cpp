@@ -1432,7 +1432,7 @@ void GraphEdit::_top_connection_layer_input(const Ref<InputEvent> &p_ev) {
 	}
 }
 
-bool GraphEdit::_check_clickable_control(Control *p_control, const Vector2 &mpos, const Vector2 &p_offset) {
+bool GraphEdit::_check_clickable_control(Control *p_control, const Vector2 &p_mpos, const Vector2 &p_offset) {
 	if (p_control->is_set_as_top_level() || !p_control->is_visible() || !p_control->is_inside_tree()) {
 		return false;
 	}
@@ -1442,14 +1442,14 @@ bool GraphEdit::_check_clickable_control(Control *p_control, const Vector2 &mpos
 	control_rect.size *= zoom;
 	control_rect.position += p_offset;
 
-	if (!control_rect.has_point(mpos) || p_control->get_mouse_filter_with_override() == MOUSE_FILTER_IGNORE) {
+	if (!control_rect.has_point(p_mpos) || p_control->get_mouse_filter_with_override() == MOUSE_FILTER_IGNORE) {
 		// Test children.
 		for (int i = 0; i < p_control->get_child_count(); i++) {
 			Control *child_rect = Object::cast_to<Control>(p_control->get_child(i));
 			if (!child_rect) {
 				continue;
 			}
-			if (_check_clickable_control(child_rect, mpos, control_rect.position)) {
+			if (_check_clickable_control(child_rect, p_mpos, control_rect.position)) {
 				return true;
 			}
 		}
@@ -1903,11 +1903,11 @@ void GraphEdit::_draw_grid() {
 
 	float snapping_scaled = snapping_distance * snapping_distance_scale;
 	Point2i from_pos = (offset / snapping_scaled).floor();
-	Point2i len = (size / snapping_scaled).floor() + Vector2(1, 1);
+	Point2i length = (size / snapping_scaled).floor() + Vector2(1, 1);
 
 	switch (grid_pattern) {
 		case GRID_PATTERN_LINES: {
-			for (int i = from_pos.x; i < from_pos.x + len.x; i++) {
+			for (int i = from_pos.x; i < from_pos.x + length.x; i++) {
 				Color color;
 
 				if (Math::abs(i) % GRID_MINOR_STEPS_PER_MAJOR_LINE == 0) {
@@ -1920,7 +1920,7 @@ void GraphEdit::_draw_grid() {
 				draw_line(Vector2(base_offset, 0), Vector2(base_offset, get_size().height), color);
 			}
 
-			for (int i = from_pos.y; i < from_pos.y + len.y; i++) {
+			for (int i = from_pos.y; i < from_pos.y + length.y; i++) {
 				Color color;
 
 				if (Math::abs(i) % GRID_MINOR_STEPS_PER_MAJOR_LINE == 0) {
@@ -1939,8 +1939,8 @@ void GraphEdit::_draw_grid() {
 
 			// Minor dots.
 			if (transparent_grid_minor.a != 0) {
-				for (int i = from_pos.x; i < from_pos.x + len.x; i++) {
-					for (int j = from_pos.y; j < from_pos.y + len.y; j++) {
+				for (int i = from_pos.x; i < from_pos.x + length.x; i++) {
+					for (int j = from_pos.y; j < from_pos.y + length.y; j++) {
 						if (Math::abs(i) % GRID_MINOR_STEPS_PER_MAJOR_DOT == 0 && Math::abs(j) % GRID_MINOR_STEPS_PER_MAJOR_DOT == 0) {
 							continue;
 						}
@@ -1955,8 +1955,8 @@ void GraphEdit::_draw_grid() {
 
 			// Major dots.
 			if (theme_cache.grid_major.a != 0) {
-				for (int i = from_pos.x - from_pos.x % GRID_MINOR_STEPS_PER_MAJOR_DOT; i < from_pos.x + len.x; i += GRID_MINOR_STEPS_PER_MAJOR_DOT) {
-					for (int j = from_pos.y - from_pos.y % GRID_MINOR_STEPS_PER_MAJOR_DOT; j < from_pos.y + len.y; j += GRID_MINOR_STEPS_PER_MAJOR_DOT) {
+				for (int i = from_pos.x - from_pos.x % GRID_MINOR_STEPS_PER_MAJOR_DOT; i < from_pos.x + length.x; i += GRID_MINOR_STEPS_PER_MAJOR_DOT) {
+					for (int j = from_pos.y - from_pos.y % GRID_MINOR_STEPS_PER_MAJOR_DOT; j < from_pos.y + length.y; j += GRID_MINOR_STEPS_PER_MAJOR_DOT) {
 						float base_offset_x = i * snapping_scaled * zoom - offset.x * zoom;
 						float base_offset_y = j * snapping_scaled * zoom - offset.y * zoom;
 
@@ -2565,16 +2565,16 @@ TypedArray<Dictionary> GraphEdit::_get_connection_list() const {
 }
 
 Dictionary GraphEdit::_get_closest_connection_at_point(const Vector2 &p_point, float p_max_distance) const {
-	Dictionary ret;
+	Dictionary closest_connection_at_point;
 	Ref<Connection> c = get_closest_connection_at_point(p_point, p_max_distance);
 	if (c.is_valid()) {
-		ret["from_node"] = c->from_node;
-		ret["from_port"] = c->from_port;
-		ret["to_node"] = c->to_node;
-		ret["to_port"] = c->to_port;
-		ret["keep_alive"] = c->keep_alive;
+		closest_connection_at_point["from_node"] = c->from_node;
+		closest_connection_at_point["from_port"] = c->from_port;
+		closest_connection_at_point["to_node"] = c->to_node;
+		closest_connection_at_point["to_port"] = c->to_port;
+		closest_connection_at_point["keep_alive"] = c->keep_alive;
 	}
-	return ret;
+	return closest_connection_at_point;
 }
 
 TypedArray<Dictionary> GraphEdit::_get_connections_intersecting_with_rect(const Rect2 &p_rect) const {

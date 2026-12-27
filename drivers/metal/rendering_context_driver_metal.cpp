@@ -174,10 +174,10 @@ public:
 			return ERR_SKIP;
 		}
 
-		CGSize drawableSize = CGSizeMake(width, height);
+		CGSize requested_drawable_size_pixels = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
-		if (!CGSizeEqualToSize(current, drawableSize)) {
-			layer->setDrawableSize(drawableSize);
+		if (!CGSizeEqualToSize(current, requested_drawable_size_pixels)) {
+			layer->setDrawableSize(requested_drawable_size_pixels);
 		}
 
 		// Metal supports a maximum of 3 drawables.
@@ -330,10 +330,10 @@ public:
 			return ERR_SKIP;
 		}
 
-		CGSize drawableSize = CGSizeMake(width, height);
+		CGSize requested_drawable_size_pixels = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
-		if (!CGSizeEqualToSize(current, drawableSize)) {
-			layer->setDrawableSize(drawableSize);
+		if (!CGSizeEqualToSize(current, requested_drawable_size_pixels)) {
+			layer->setDrawableSize(requested_drawable_size_pixels);
 		}
 
 		if (hdr_output) {

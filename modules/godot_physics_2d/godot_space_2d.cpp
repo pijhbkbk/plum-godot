@@ -395,10 +395,10 @@ struct _RestCallbackData2D {
 	real_t min_allowed_depth = 0.0;
 };
 
-static void _rest_cbk_result(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_userdata) {
+static void _rest_cbk_result(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_userdata) {
 	_RestCallbackData2D *rd = static_cast<_RestCallbackData2D *>(p_userdata);
 
-	Vector2 contact_rel = p_point_B - p_point_A;
+	Vector2 contact_rel = p_point_b - p_point_a;
 	real_t len = contact_rel.length();
 
 	if (len < rd->min_allowed_depth) {
@@ -422,7 +422,7 @@ static void _rest_cbk_result(const Vector2 &p_point_A, const Vector2 &p_point_B,
 	}
 
 	rd->best_len = len;
-	rd->best_contact = p_point_B;
+	rd->best_contact = p_point_b;
 	rd->best_normal = normal;
 	rd->best_object = rd->object;
 	rd->best_shape = rd->shape;
@@ -1031,7 +1031,7 @@ void *GodotSpace2D::_broadphase_pair(GodotCollisionObject2D *A, int p_subindex_A
 	}
 }
 
-void GodotSpace2D::_broadphase_unpair(GodotCollisionObject2D *A, int p_subindex_A, GodotCollisionObject2D *B, int p_subindex_B, void *p_data, void *p_self) {
+void GodotSpace2D::_broadphase_unpair(GodotCollisionObject2D *p_collision_object_a, int p_subindex_a, GodotCollisionObject2D *p_collision_object_b, int p_subindex_b, void *p_data, void *p_self) {
 	if (!p_data) {
 		return;
 	}

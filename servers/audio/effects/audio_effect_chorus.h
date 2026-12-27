@@ -119,10 +119,10 @@ public:
 	void set_voice_pan(int p_voice, float p_pan);
 	float get_voice_pan(int p_voice) const;
 
-	void set_wet(float amount);
+	void set_wet(float p_amount);
 	float get_wet() const;
 
-	void set_dry(float amount);
+	void set_dry(float p_amount);
 	float get_dry() const;
 
 	Ref<AudioEffectInstance> instantiate() override;

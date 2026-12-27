@@ -201,8 +201,8 @@ private:
 	uint32_t seg_align(uint64_t p_vmaddr, uint32_t p_min, uint32_t p_max);
 	bool alloc_signature(uint64_t p_size);
 
-	static inline size_t PAD(size_t s, size_t a) {
-		return (a - s % a);
+	static inline size_t PAD(size_t p_size, size_t p_alignment) {
+		return (p_alignment - p_size % p_alignment);
 	}
 
 public:

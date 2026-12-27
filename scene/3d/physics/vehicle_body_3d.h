@@ -78,57 +78,57 @@ class VehicleWheel3D : public Node3D {
 		void update_world_xform(Transform3D &r_xform, real_t p_interpolation_fraction);
 	} fti_data;
 
-	Transform3D m_worldTransform;
+	Transform3D wheel_transform_world;
 	Transform3D local_xform;
 	bool engine_traction = false;
 	bool steers = false;
 
-	Vector3 m_chassisConnectionPointCS; //const
-	Vector3 m_wheelDirectionCS; //const
-	Vector3 m_wheelAxleCS; // const or modified by steering
+	Vector3 connection_point_in_chassis; //const
+	Vector3 wheel_direction_in_chassis; //const
+	Vector3 wheel_axle_in_chassis; // const or modified by steering
 
-	real_t m_suspensionRestLength = 0.15;
-	real_t m_maxSuspensionTravel = 0.2;
-	real_t m_wheelRadius = 0.5;
+	real_t suspension_rest_length = 0.15;
+	real_t max_suspension_travel = 0.2;
+	real_t wheel_radius = 0.5;
 
-	real_t m_suspensionStiffness = 5.88;
-	real_t m_wheelsDampingCompression = 0.83;
-	real_t m_wheelsDampingRelaxation = 0.88;
-	real_t m_frictionSlip = 10.5;
-	real_t m_maxSuspensionForce = 6000.0;
-	bool m_bIsFrontWheel = false;
+	real_t suspension_stiffness = 5.88;
+	real_t damping_compression = 0.83;
+	real_t damping_relaxation = 0.88;
+	real_t friction_slip = 10.5;
+	real_t max_suspension_force = 6000.0;
+	bool is_front_wheel = false;
 
 	VehicleBody3D *body = nullptr;
 
-	//btVector3	m_wheelAxleCS; // const or modified by steering ?
+	//btVector3	wheel_axle_in_chassis; // const or modified by steering ?
 
-	real_t m_steering = 0.0;
-	real_t m_rotation = 0.0;
-	real_t m_deltaRotation = 0.0;
-	real_t m_rpm = 0.0;
-	real_t m_rollInfluence = 0.1;
-	real_t m_engineForce = 0.0;
-	real_t m_brake = 0.0;
+	real_t steering_angle = 0.0;
+	real_t wheel_rotation = 0.0;
+	real_t rotation_delta = 0.0;
+	real_t wheel_rpm = 0.0;
+	real_t roll_influence = 0.1;
+	real_t engine_force = 0.0;
+	real_t brake = 0.0;
 
-	real_t m_clippedInvContactDotSuspension = 1.0;
-	real_t m_suspensionRelativeVelocity = 0.0;
+	real_t clamped_inverse_contact_dot = 1.0;
+	real_t suspension_relative_velocity = 0.0;
 	//calculated by suspension
-	real_t m_wheelsSuspensionForce = 0.0;
-	real_t m_skidInfo = 0.0;
+	real_t wheel_suspension_force = 0.0;
+	real_t skid_factor = 0.0;
 
 	struct RaycastInfo {
 		//set by raycaster
-		Vector3 m_contactNormalWS; //contactnormal
-		Vector3 m_contactPointWS; //raycast hitpoint
-		real_t m_suspensionLength = 0.0;
-		Vector3 m_hardPointWS; //raycast starting point
-		Vector3 m_wheelDirectionWS; //direction in worldspace
-		Vector3 m_wheelAxleWS; // axle in worldspace
-		bool m_isInContact = false;
-		PhysicsBody3D *m_groundObject = nullptr; //could be general void* ptr
-	} m_raycastInfo;
+		Vector3 contact_normal_world; //contactnormal
+		Vector3 contact_point_world; //raycast hitpoint
+		real_t suspension_length = 0.0;
+		Vector3 ray_start_world; //raycast starting point
+		Vector3 wheel_direction_world; //direction in worldspace
+		Vector3 wheel_axle_world; // axle in worldspace
+		bool in_contact = false;
+		PhysicsBody3D *ground_body = nullptr; //could be general void* ptr
+	} raycast_info;
 
-	void _update(PhysicsDirectBodyState3D *s);
+	void _update(PhysicsDirectBodyState3D *p_body_state);
 
 protected:
 	void _notification(int p_what);
@@ -200,36 +200,36 @@ class VehicleBody3D : public RigidBody3D {
 	real_t engine_force = 0.0;
 	real_t brake = 0.0;
 
-	real_t m_pitchControl = 0.0;
-	real_t m_steeringValue = 0.0;
-	real_t m_currentVehicleSpeedKmHour = 0.0;
+	real_t pitch_control = 0.0;
+	real_t steering_angle = 0.0;
+	real_t vehicle_speed_kmh = 0.0;
 
 	HashSet<RID> exclude;
 
-	Vector<Vector3> m_forwardWS;
-	Vector<Vector3> m_axle;
-	Vector<real_t> m_forwardImpulse;
-	Vector<real_t> m_sideImpulse;
+	Vector<Vector3> forward_directions_world;
+	Vector<Vector3> wheel_axles_world;
+	Vector<real_t> forward_impulses;
+	Vector<real_t> side_impulses;
 
 	struct btVehicleWheelContactPoint {
-		PhysicsDirectBodyState3D *m_s = nullptr;
-		PhysicsBody3D *m_body1 = nullptr;
-		Vector3 m_frictionPositionWorld;
-		Vector3 m_frictionDirectionWorld;
-		real_t m_jacDiagABInv = 0.0;
-		real_t m_maxImpulse = 0.0;
+		PhysicsDirectBodyState3D *chassis_state = nullptr;
+		PhysicsBody3D *ground_body = nullptr;
+		Vector3 friction_position_world;
+		Vector3 friction_direction_world;
+		real_t friction_impulse_factor = 0.0;
+		real_t max_impulse = 0.0;
 
-		btVehicleWheelContactPoint(PhysicsDirectBodyState3D *s, PhysicsBody3D *body1, const Vector3 &frictionPosWorld, const Vector3 &frictionDirectionWorld, real_t maxImpulse);
+		btVehicleWheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse);
 	};
 
-	void _resolve_single_bilateral(PhysicsDirectBodyState3D *s, const Vector3 &pos1, PhysicsBody3D *body2, const Vector3 &pos2, const Vector3 &normal, real_t &impulse, const real_t p_rollInfluence);
+	void _resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_state, const Vector3 &p_pos1, PhysicsBody3D *p_body2, const Vector3 &p_pos2, const Vector3 &p_normal, real_t &impulse, const real_t p_roll_influence);
 	real_t _calc_rolling_friction(btVehicleWheelContactPoint &contactPoint);
 
-	void _update_friction(PhysicsDirectBodyState3D *s);
-	void _update_suspension(PhysicsDirectBodyState3D *s);
-	real_t _ray_cast(int p_idx, PhysicsDirectBodyState3D *s);
-	void _update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *s);
-	void _update_wheel(int p_idx, PhysicsDirectBodyState3D *s);
+	void _update_friction(PhysicsDirectBodyState3D *p_body_state);
+	void _update_suspension(PhysicsDirectBodyState3D *p_body_state);
+	real_t _ray_cast(int p_idx, PhysicsDirectBodyState3D *p_body_state);
+	void _update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *p_body_state);
+	void _update_wheel(int p_idx, PhysicsDirectBodyState3D *p_body_state);
 
 	void _update_process_mode();
 

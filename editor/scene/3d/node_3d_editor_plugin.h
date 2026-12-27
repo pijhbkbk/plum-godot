@@ -259,7 +259,7 @@ private:
 	void _update_vertex_snap_tooltips();
 	void _xform_dialog_action();
 	void _menu_item_pressed(int p_option);
-	void _menu_item_toggled(bool pressed, int p_option);
+	void _menu_item_toggled(bool p_pressed, int p_option);
 	void _menu_gizmo_toggled(int p_option);
 	// Used for secondary menu items which are displayed depending on the currently selected node
 	// (such as MeshInstance's "Mesh" menu).
@@ -456,7 +456,7 @@ public:
 
 	ToolMode get_tool_mode() const { return tool_mode; }
 	bool are_local_coords_enabled() const;
-	void set_local_coords_enabled(bool on) const;
+	void set_local_coords_enabled(bool p_on) const;
 	bool is_preserve_children_transform_enabled() const;
 	bool can_preserve_owned_children_transform(Node *p_node) const;
 	bool is_snap_enabled() const;
@@ -468,12 +468,12 @@ public:
 
 	bool is_trackball_enabled() const { return trackball_enabled; }
 
-	Ref<ArrayMesh> get_move_gizmo(int idx) const { return move_gizmo[idx]; }
-	Ref<ArrayMesh> get_axis_gizmo(int idx) const { return axis_gizmo[idx]; }
-	Ref<ArrayMesh> get_move_plane_gizmo(int idx) const { return move_plane_gizmo[idx]; }
-	Ref<ArrayMesh> get_rotate_gizmo(int idx) const { return rotate_gizmo[idx]; }
-	Ref<ArrayMesh> get_scale_gizmo(int idx) const { return scale_gizmo[idx]; }
-	Ref<ArrayMesh> get_scale_plane_gizmo(int idx) const { return scale_plane_gizmo[idx]; }
+	Ref<ArrayMesh> get_move_gizmo(int p_index) const { return move_gizmo[p_index]; }
+	Ref<ArrayMesh> get_axis_gizmo(int p_index) const { return axis_gizmo[p_index]; }
+	Ref<ArrayMesh> get_move_plane_gizmo(int p_index) const { return move_plane_gizmo[p_index]; }
+	Ref<ArrayMesh> get_rotate_gizmo(int p_index) const { return rotate_gizmo[p_index]; }
+	Ref<ArrayMesh> get_scale_gizmo(int p_index) const { return scale_gizmo[p_index]; }
+	Ref<ArrayMesh> get_scale_plane_gizmo(int p_index) const { return scale_plane_gizmo[p_index]; }
 	Ref<ArrayMesh> get_trackball_sphere_gizmo() const { return trackball_sphere_gizmo; }
 
 	void update_grid();

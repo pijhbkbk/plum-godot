@@ -269,10 +269,10 @@ Variant Variant::get_named(const StringName &p_member, bool &r_valid) const {
 	if (s) {
 		for (uint32_t i = 0; i < s; i++) {
 			if (variant_setters_getters_names[type][i] == p_member) {
-				Variant ret;
-				variant_setters_getters[type][i].getter(this, &ret);
+				Variant named;
+				variant_setters_getters[type][i].getter(this, &named);
 				r_valid = true;
-				return ret;
+				return named;
 			}
 		}
 	}
@@ -984,10 +984,10 @@ void Variant::set_indexed(int64_t p_index, const Variant &p_value, bool &r_valid
 }
 Variant Variant::get_indexed(int64_t p_index, bool &r_valid, bool &r_oob) const {
 	if (likely(variant_indexed_setters_getters[type].valid)) {
-		Variant ret;
-		variant_indexed_setters_getters[type].getter(this, p_index, &ret, &r_oob);
+		Variant indexed_value;
+		variant_indexed_setters_getters[type].getter(this, p_index, &indexed_value, &r_oob);
 		r_valid = !r_oob;
-		return ret;
+		return indexed_value;
 	} else {
 		r_valid = false;
 		r_oob = false;
@@ -1165,9 +1165,9 @@ void Variant::set_keyed(const Variant &p_key, const Variant &p_value, bool &r_va
 }
 Variant Variant::get_keyed(const Variant &p_key, bool &r_valid) const {
 	if (likely(variant_keyed_setters_getters[type].valid)) {
-		Variant ret;
-		variant_keyed_setters_getters[type].validated_getter(this, &p_key, &ret, &r_valid);
-		return ret;
+		Variant keyed;
+		variant_keyed_setters_getters[type].validated_getter(this, &p_key, &keyed, &r_valid);
+		return keyed;
 	} else {
 		r_valid = false;
 		return Variant();
@@ -1236,10 +1236,10 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 	if (r_err_code) {
 		*r_err_code = VariantGetError::GET_OK;
 	}
-	Variant ret;
+	Variant property_value;
 	if (type == DICTIONARY || type == OBJECT) {
 		bool valid;
-		ret = get_keyed(p_index, valid);
+		property_value = get_keyed(p_index, valid);
 		if (r_valid) {
 			*r_valid = valid;
 			if (!valid && r_err_code) {
@@ -1249,13 +1249,13 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 	} else {
 		bool valid = false;
 		if (p_index.get_type() == STRING_NAME) {
-			ret = get_named(VariantInternalAccessor<StringName>::get(&p_index), valid);
+			property_value = get_named(VariantInternalAccessor<StringName>::get(&p_index), valid);
 			if (!valid && r_err_code) {
 				*r_err_code = VariantGetError::GET_NAMED_ERR;
 			}
 		} else if (p_index.get_type() == INT) {
 			bool obb;
-			ret = get_indexed(VariantInternalAccessor<int64_t>::get(&p_index), valid, obb);
+			property_value = get_indexed(VariantInternalAccessor<int64_t>::get(&p_index), valid, obb);
 			if (obb) {
 				valid = false;
 				if (r_err_code) {
@@ -1263,13 +1263,13 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 				}
 			}
 		} else if (p_index.get_type() == STRING) { // less efficient version of named
-			ret = get_named(VariantInternalAccessor<String>::get(&p_index), valid);
+			property_value = get_named(VariantInternalAccessor<String>::get(&p_index), valid);
 			if (!valid && r_err_code) {
 				*r_err_code = VariantGetError::GET_NAMED_ERR;
 			}
 		} else if (p_index.get_type() == FLOAT) { // less efficient version of indexed
 			bool obb;
-			ret = get_indexed(VariantInternalAccessor<double>::get(&p_index), valid, obb);
+			property_value = get_indexed(VariantInternalAccessor<double>::get(&p_index), valid, obb);
 			if (obb) {
 				valid = false;
 				if (r_err_code) {
@@ -1282,7 +1282,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 		}
 	}
 
-	return ret;
+	return property_value;
 }
 
 void Variant::get_property_list(List<PropertyInfo> *p_list) const {
@@ -1520,83 +1520,83 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 	r_valid = true;
 	switch (type) {
 		case INT: {
-			int64_t idx = r_iter;
-			idx++;
-			if (idx >= _data._int) {
+			int64_t index = r_iter;
+			index++;
+			if (index >= _data._int) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case FLOAT: {
-			double idx = r_iter;
-			idx++;
-			if (idx >= _data._float) {
+			double index = r_iter;
+			index++;
+			if (index >= _data._float) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR2: {
 			double to = reinterpret_cast<const Vector2 *>(_data._mem)->y;
 
-			double idx = r_iter;
-			idx++;
+			double index = r_iter;
+			index++;
 
-			if (idx >= to) {
+			if (index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR2I: {
 			int64_t to = reinterpret_cast<const Vector2i *>(_data._mem)->y;
 
-			int64_t idx = r_iter;
-			idx++;
+			int64_t index = r_iter;
+			index++;
 
-			if (idx >= to) {
+			if (index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR3: {
 			double to = reinterpret_cast<const Vector3 *>(_data._mem)->y;
 			double step = reinterpret_cast<const Vector3 *>(_data._mem)->z;
 
-			double idx = r_iter;
-			idx += step;
+			double index = r_iter;
+			index += step;
 
-			if (step < 0 && idx <= to) {
+			if (step < 0 && index <= to) {
 				return false;
 			}
 
-			if (step > 0 && idx >= to) {
+			if (step > 0 && index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR3I: {
 			int64_t to = reinterpret_cast<const Vector3i *>(_data._mem)->y;
 			int64_t step = reinterpret_cast<const Vector3i *>(_data._mem)->z;
 
-			int64_t idx = r_iter;
-			idx += step;
+			int64_t index = r_iter;
+			index += step;
 
-			if (step < 0 && idx <= to) {
+			if (step < 0 && index <= to) {
 				return false;
 			}
 
-			if (step > 0 && idx >= to) {
+			if (step > 0 && index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case OBJECT: {
@@ -1632,12 +1632,12 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 
 		case STRING: {
 			const String *str = reinterpret_cast<const String *>(_data._mem);
-			int idx = r_iter;
-			idx++;
-			if (idx >= str->length()) {
+			int index = r_iter;
+			index++;
+			if (index >= str->length()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case DICTIONARY: {
@@ -1653,117 +1653,117 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 		} break;
 		case ARRAY: {
 			const Array *arr = reinterpret_cast<const Array *>(_data._mem);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_BYTE_ARRAY: {
 			const Vector<uint8_t> *arr = &PackedArrayRef<uint8_t>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_INT32_ARRAY: {
 			const Vector<int32_t> *arr = &PackedArrayRef<int32_t>::get_array(_data.packed_array);
-			int32_t idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int32_t index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_INT64_ARRAY: {
 			const Vector<int64_t> *arr = &PackedArrayRef<int64_t>::get_array(_data.packed_array);
-			int64_t idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int64_t index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_FLOAT32_ARRAY: {
 			const Vector<float> *arr = &PackedArrayRef<float>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_FLOAT64_ARRAY: {
 			const Vector<double> *arr = &PackedArrayRef<double>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_STRING_ARRAY: {
 			const Vector<String> *arr = &PackedArrayRef<String>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR2_ARRAY: {
 			const Vector<Vector2> *arr = &PackedArrayRef<Vector2>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR3_ARRAY: {
 			const Vector<Vector3> *arr = &PackedArrayRef<Vector3>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_COLOR_ARRAY: {
 			const Vector<Color> *arr = &PackedArrayRef<Color>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR4_ARRAY: {
 			const Vector<Vector4> *arr = &PackedArrayRef<Vector4>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		default: {
@@ -1810,7 +1810,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 			Callable::CallError ce;
 			ce.error = Callable::CallError::CALL_OK;
 			const Variant *refp[] = { &r_iter };
-			Variant ret = _get_obj().obj->callp(CoreStringName(_iter_get), refp, 1, ce);
+			Variant call_result = _get_obj().obj->callp(CoreStringName(_iter_get), refp, 1, ce);
 
 			if (ce.error != Callable::CallError::CALL_OK) {
 				r_valid = false;
@@ -1819,7 +1819,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 
 			//r_iter=ref[0];
 
-			return ret;
+			return call_result;
 		} break;
 
 		case STRING: {

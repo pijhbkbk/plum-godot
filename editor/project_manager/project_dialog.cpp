@@ -604,15 +604,15 @@ void ProjectDialog::ok_pressed() {
 			initial_settings[extra_setting.key] = extra_setting.value;
 		}
 
-		Error err = ProjectSettings::get_singleton()->save_custom(path.path_join("project.godot"), initial_settings, Vector<String>(), false);
-		if (err != OK) {
+		Error error = ProjectSettings::get_singleton()->save_custom(path.path_join("project.godot"), initial_settings, Vector<String>(), false);
+		if (error != OK) {
 			_set_message(TTRC("Couldn't create project.godot in project path."), MESSAGE_ERROR);
 			return;
 		}
 
 		// Store default project icon in SVG format.
-		Ref<FileAccess> fa_icon = FileAccess::open(path.path_join("icon.svg"), FileAccess::WRITE, &err);
-		if (err != OK) {
+		Ref<FileAccess> fa_icon = FileAccess::open(path.path_join("icon.svg"), FileAccess::WRITE, &error);
+		if (error != OK) {
 			_set_message(TTRC("Couldn't create icon.svg in project path."), MESSAGE_ERROR);
 			return;
 		}
@@ -764,12 +764,12 @@ void ProjectDialog::ok_pressed() {
 
 	if (mode == MODE_DUPLICATE) {
 		Ref<DirAccess> dir = DirAccess::open(original_project_path);
-		Error err = FAILED;
+		Error error = FAILED;
 		if (dir.is_valid()) {
-			err = dir->copy_dir(".", path, -1, true);
+			error = dir->copy_dir(".", path, -1, true);
 		}
-		if (err != OK) {
-			dialog_error->set_text(vformat(TTR("Couldn't duplicate project (error %d)."), err));
+		if (error != OK) {
+			dialog_error->set_text(vformat(TTR("Couldn't duplicate project (error %d)."), error));
 			dialog_error->popup_centered();
 			return;
 		}
@@ -779,16 +779,16 @@ void ProjectDialog::ok_pressed() {
 		// Load project.godot as ConfigFile to set the new name.
 		ConfigFile cfg;
 		String project_godot = path.path_join("project.godot");
-		Error err = cfg.load(project_godot);
-		if (err != OK) {
-			dialog_error->set_text(vformat(TTR("Couldn't load project at '%s' (error %d). It may be missing or corrupted."), project_godot, err));
+		Error error = cfg.load(project_godot);
+		if (error != OK) {
+			dialog_error->set_text(vformat(TTR("Couldn't load project at '%s' (error %d). It may be missing or corrupted."), project_godot, error));
 			dialog_error->popup_centered();
 			return;
 		}
 		cfg.set_value("application", "config/name", project_name->get_text().strip_edges());
-		err = cfg.save(project_godot);
-		if (err != OK) {
-			dialog_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, err));
+		error = cfg.save(project_godot);
+		if (error != OK) {
+			dialog_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, error));
 			dialog_error->popup_centered();
 			return;
 		}

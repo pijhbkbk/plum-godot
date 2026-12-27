@@ -56,19 +56,19 @@ void add_print_handler(PrintHandlerList *p_handler) {
 void remove_print_handler(const PrintHandlerList *p_handler) {
 	_global_lock();
 
-	PrintHandlerList *prev = nullptr;
+	PrintHandlerList *previous = nullptr;
 	PrintHandlerList *l = print_handler_list;
 
 	while (l) {
 		if (l == p_handler) {
-			if (prev) {
-				prev->next = l->next;
+			if (previous) {
+				previous->next = l->next;
 			} else {
 				print_handler_list = l->next;
 			}
 			break;
 		}
-		prev = l;
+		previous = l;
 		l = l->next;
 	}
 	//OS::get_singleton()->print("print handler list is %p\n",print_handler_list);

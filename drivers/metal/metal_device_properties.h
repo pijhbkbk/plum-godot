@@ -61,29 +61,29 @@ const static uint32_t VERT_CONTENT_BUFFER_INDEX = 0;
 const static uint32_t MAX_COLOR_ATTACHMENT_COUNT = 8;
 
 enum SampleCount : NS::UInteger {
-	SampleCount1 = (1UL << 0),
-	SampleCount2 = (1UL << 1),
-	SampleCount4 = (1UL << 2),
-	SampleCount8 = (1UL << 3),
-	SampleCount16 = (1UL << 4),
-	SampleCount32 = (1UL << 5),
-	SampleCount64 = (1UL << 6),
+	SAMPLE_COUNT1 = (1UL << 0),
+	SAMPLE_COUNT2 = (1UL << 1),
+	SAMPLE_COUNT4 = (1UL << 2),
+	SAMPLE_COUNT8 = (1UL << 3),
+	SAMPLE_COUNT16 = (1UL << 4),
+	SAMPLE_COUNT32 = (1UL << 5),
+	SAMPLE_COUNT64 = (1UL << 6),
 };
 
-_FORCE_INLINE_ SampleCount operator|(SampleCount a, SampleCount b) {
-	return static_cast<SampleCount>(static_cast<NS::UInteger>(a) | static_cast<NS::UInteger>(b));
+_FORCE_INLINE_ SampleCount operator|(SampleCount p_left, SampleCount p_right) {
+	return static_cast<SampleCount>(static_cast<NS::UInteger>(p_left) | static_cast<NS::UInteger>(p_right));
 }
 
-_FORCE_INLINE_ SampleCount &operator|=(SampleCount &a, SampleCount b) {
-	return a = a | b;
+_FORCE_INLINE_ SampleCount &operator|=(SampleCount &r_left, SampleCount p_right) {
+	return r_left = r_left | p_right;
 }
 
-_FORCE_INLINE_ SampleCount operator<<(SampleCount a, int shift) {
-	return static_cast<SampleCount>(static_cast<NS::UInteger>(a) << shift);
+_FORCE_INLINE_ SampleCount operator<<(SampleCount p_left, int p_shift) {
+	return static_cast<SampleCount>(static_cast<NS::UInteger>(p_left) << p_shift);
 }
 
-_FORCE_INLINE_ SampleCount &operator<<=(SampleCount &a, int shift) {
-	return a = a << shift;
+_FORCE_INLINE_ SampleCount &operator<<=(SampleCount &r_left, int p_shift) {
+	return r_left = r_left << p_shift;
 }
 
 struct API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) MetalFeatures {
@@ -96,20 +96,20 @@ struct API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) MetalFeatures {
 	 */
 	uint32_t msl_target_version = 0;
 	MTL::GPUFamily highestFamily = MTL::GPUFamilyApple4;
-	bool supportsBCTextureCompression = false;
+	bool supports_bc_texture_compression = false;
 	bool supportsDepth24Stencil8 = false;
-	bool supports32BitFloatFiltering = false;
-	bool supports32BitMSAA = false;
+	bool supports_32_bit_float_filtering = false;
+	bool supports_32_bit_msaa = false;
 	bool supportsMac = TARGET_OS_OSX;
-	SampleCount supportedSampleCounts = SampleCount1;
-	long hostMemoryPageSize = 0;
-	bool layeredRendering = false;
-	bool multisampleLayeredRendering = false;
-	bool quadPermute = false; /**< If true, quadgroup permutation functions (vote, ballot, shuffle) are supported in shaders. */
-	bool simdPermute = false; /**< If true, SIMD-group permutation functions (vote, ballot, shuffle) are supported in shaders. */
-	bool simdReduction = false; /**< If true, SIMD-group reduction functions (arithmetic) are supported in shaders. */
-	bool tessellationShader = false; /**< If true, tessellation shaders are supported. */
-	bool imageCubeArray = false; /**< If true, image cube arrays are supported. */
+	SampleCount supported_sample_counts = SAMPLE_COUNT1;
+	long host_memory_page_size_bytes = 0;
+	bool supports_layered_rendering = false;
+	bool supports_multisample_layered_rendering = false;
+	bool supports_quad_permute = false; /**< If true, quadgroup permutation functions (vote, ballot, shuffle) are supported in shaders. */
+	bool supports_simd_permute = false; /**< If true, SIMD-group permutation functions (vote, ballot, shuffle) are supported in shaders. */
+	bool supports_simd_reduction = false; /**< If true, SIMD-group reduction functions (arithmetic) are supported in shaders. */
+	bool supports_tessellation_shader = false; /**< If true, tessellation shaders are supported. */
+	bool supports_image_cube_array = false; /**< If true, image cube arrays are supported. */
 	MTL::ArgumentBuffersTier argument_buffers_tier = MTL::ArgumentBuffersTier1;
 	bool needs_arg_encoders = true; /**< If true, argument encoders are required to encode arguments into an argument buffer. */
 	bool use_argument_buffers = true; /**< If true, argument buffers are can be used instead of slot binding, if available. */
@@ -139,41 +139,41 @@ struct API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) MetalFeatures {
 };
 
 struct MetalLimits {
-	uint64_t maxImageArrayLayers;
-	uint64_t maxFramebufferHeight;
-	uint64_t maxFramebufferWidth;
-	uint64_t maxImageDimension1D;
-	uint64_t maxImageDimension2D;
-	uint64_t maxImageDimension3D;
-	uint64_t maxImageDimensionCube;
-	uint64_t maxViewportDimensionX;
-	uint64_t maxViewportDimensionY;
-	MTL::Size maxThreadsPerThreadGroup;
-	MTL::Size maxComputeWorkGroupCount;
-	uint64_t maxBoundDescriptorSets;
-	uint64_t maxColorAttachments;
-	uint64_t maxTexturesPerArgumentBuffer;
-	uint64_t maxSamplersPerArgumentBuffer;
-	uint64_t maxBuffersPerArgumentBuffer;
-	uint64_t maxBufferLength;
+	uint64_t max_image_array_layers;
+	uint64_t max_framebuffer_height_pixels;
+	uint64_t max_framebuffer_width_pixels;
+	uint64_t max_image_dimension_1d;
+	uint64_t max_image_dimension_2d;
+	uint64_t max_image_dimension_3d;
+	uint64_t max_image_dimension_cube;
+	uint64_t max_viewport_dimension_x;
+	uint64_t max_viewport_dimension_y;
+	MTL::Size max_threads_per_threadgroup;
+	MTL::Size max_compute_workgroup_count;
+	uint64_t max_bound_descriptor_sets;
+	uint64_t max_color_attachments;
+	uint64_t max_textures_per_argument_buffer;
+	uint64_t max_samplers_per_argument_buffer;
+	uint64_t max_buffers_per_argument_buffer;
+	uint64_t max_buffer_length_bytes;
 	uint64_t minUniformBufferOffsetAlignment;
-	uint64_t maxVertexDescriptorLayoutStride;
-	uint16_t maxViewports;
-	uint32_t maxPerStageBufferCount; /**< The total number of per-stage Metal buffers available for shader uniform content and attributes. */
-	uint32_t maxPerStageTextureCount; /**< The total number of per-stage Metal textures available for shader uniform content. */
-	uint32_t maxPerStageSamplerCount; /**< The total number of per-stage Metal samplers available for shader uniform content. */
-	uint32_t maxVertexInputAttributes;
-	uint32_t maxVertexInputBindings;
-	uint32_t maxVertexInputBindingStride;
-	uint32_t maxDrawIndexedIndexValue;
-	uint32_t maxShaderVaryings;
-	uint32_t maxThreadGroupMemoryAllocation;
+	uint64_t max_vertex_descriptor_layout_stride_bytes;
+	uint16_t max_viewports;
+	uint32_t max_per_stage_buffer_count; /**< The total number of per-stage Metal buffers available for shader uniform content and attributes. */
+	uint32_t max_per_stage_texture_count; /**< The total number of per-stage Metal textures available for shader uniform content. */
+	uint32_t max_per_stage_sampler_count; /**< The total number of per-stage Metal samplers available for shader uniform content. */
+	uint32_t max_vertex_input_attributes;
+	uint32_t max_vertex_input_bindings;
+	uint32_t max_vertex_input_binding_stride_bytes;
+	uint32_t max_draw_indexed_index_value;
+	uint32_t max_shader_varyings;
+	uint32_t max_threadgroup_memory_bytes;
 
 	double temporalScalerInputContentMinScale;
 	double temporalScalerInputContentMaxScale;
 
-	uint32_t minSubgroupSize; /**< The minimum number of threads in a SIMD-group. */
-	uint32_t maxSubgroupSize; /**< The maximum number of threads in a SIMD-group. */
+	uint32_t min_subgroup_size; /**< The minimum number of threads in a SIMD-group. */
+	uint32_t max_subgroup_size; /**< The maximum number of threads in a SIMD-group. */
 	BitField<RDD::ShaderStage> subgroupSupportedShaderStages;
 	BitField<RDD::SubgroupOperations> subgroupSupportedOperations; /**< The subgroup operations supported by the device. */
 };

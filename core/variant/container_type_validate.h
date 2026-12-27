@@ -81,8 +81,8 @@ public:
 	}
 
 	_FORCE_INLINE_ bool test_validate(const Variant &p_variant) const {
-		Variant tmp;
-		return _internal_validate(p_variant, tmp, "", false) != nullptr;
+		Variant converted_value;
+		return _internal_validate(p_variant, converted_value, "", false) != nullptr;
 	}
 
 	_FORCE_INLINE_ bool can_reference(const ContainerTypeValidate &p_type) const {

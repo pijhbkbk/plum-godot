@@ -38,13 +38,13 @@ const GodotDebugger = {
 				return -1;
 			}
 			o.port.onmessage = function (event) {
-				const obj = IDHandler.get(id);
-				if (!obj) {
+				const debugger_binding = IDHandler.get(id);
+				if (!debugger_binding) {
 					return;
 				}
 				if (typeof (event.data) === 'string') {
 					if (event.data === 'stop') {
-						obj.active = false;
+						debugger_binding.active = false;
 					} else {
 						GodotRuntime.error('Invalid message', event.data);
 					}
@@ -66,20 +66,20 @@ const GodotDebugger = {
 			return id;
 		},
 		post: function (id, msg) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const debugger_binding = IDHandler.get(id);
+			if (!debugger_binding) {
 				return;
 			}
-			obj.port.postMessage(msg);
+			debugger_binding.port.postMessage(msg);
 		},
 		unbind: function (id) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const debugger_binding = IDHandler.get(id);
+			if (!debugger_binding) {
 				return;
 			}
-			obj.port.postMessage('stop');
-			obj.port.close();
-			obj.port.onmessage = null;
+			debugger_binding.port.postMessage('stop');
+			debugger_binding.port.close();
+			debugger_binding.port.onmessage = null;
 		},
 	},
 
@@ -126,11 +126,11 @@ const GodotDebugger = {
 	godot_js_debugger_active__proxy: 'sync',
 	godot_js_debugger_active__sig: 'ii',
 	godot_js_debugger_active: function (p_id) {
-		const obj = IDHandler.get(p_id);
-		if (!obj) {
+		const debugger_binding = IDHandler.get(p_id);
+		if (!debugger_binding) {
 			return 0;
 		}
-		return obj.active ? 1 : 0;
+		return debugger_binding.active ? 1 : 0;
 	},
 
 };

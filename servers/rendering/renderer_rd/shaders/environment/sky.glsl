@@ -142,8 +142,8 @@ layout(location = 0) out vec4 frag_color;
 // https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare
 vec3 interleaved_gradient_noise(vec2 pos) {
 	const vec3 magic = vec3(0.06711056f, 0.00583715f, 52.9829189f);
-	float res = fract(magic.z * fract(dot(pos, magic.xy))) * 2.0 - 1.0;
-	return vec3(res, -res, res) / 255.0;
+	float signed_noise = fract(magic.z * fract(dot(pos, magic.xy))) * 2.0 - 1.0;
+	return vec3(signed_noise, -signed_noise, signed_noise) / 255.0;
 }
 #endif
 
@@ -178,9 +178,9 @@ vec4 fog_process(vec3 view, vec3 sky_color) {
 // input [-1, 1] and output [0, PI]
 float acos_approx(float p_x) {
 	float x = abs(p_x);
-	float res = -0.156583f * x + (M_PI / 2.0);
-	res *= sqrt(1.0f - x);
-	return (p_x >= 0.0) ? res : M_PI - res;
+	float approximate_angle = -0.156583f * x + (M_PI / 2.0);
+	approximate_angle *= sqrt(1.0f - x);
+	return (p_x >= 0.0) ? approximate_angle : M_PI - approximate_angle;
 }
 
 // Based on https://math.stackexchange.com/questions/1098487/atan2-faster-approximation

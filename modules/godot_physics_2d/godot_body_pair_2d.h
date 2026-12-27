@@ -83,16 +83,16 @@ class GodotBodyPair2D : public GodotConstraint2D {
 	bool oneway_disabled = false;
 	bool report_contacts_only = false;
 
-	bool _test_ccd(real_t p_step, GodotBody2D *p_A, int p_shape_A, const Transform2D &p_xform_A, GodotBody2D *p_B, int p_shape_B, const Transform2D &p_xform_B);
+	bool _test_ccd(real_t p_step, GodotBody2D *p_body_a, int p_shape_a, const Transform2D &p_xform_a, GodotBody2D *p_body_b, int p_shape_b, const Transform2D &p_xform_b);
 	void _validate_contacts();
-	static void _add_contact(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_self);
-	_FORCE_INLINE_ void _contact_added_callback(const Vector2 &p_point_A, const Vector2 &p_point_B);
+	static void _add_contact(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_self);
+	_FORCE_INLINE_ void _contact_added_callback(const Vector2 &p_point_a, const Vector2 &p_point_b);
 
 public:
 	virtual bool setup(real_t p_step) override;
 	virtual bool pre_solve(real_t p_step) override;
 	virtual void solve(real_t p_step) override;
 
-	GodotBodyPair2D(GodotBody2D *p_A, int p_shape_A, GodotBody2D *p_B, int p_shape_B);
+	GodotBodyPair2D(GodotBody2D *p_body_a, int p_shape_a, GodotBody2D *p_body_b, int p_shape_b);
 	~GodotBodyPair2D();
 };

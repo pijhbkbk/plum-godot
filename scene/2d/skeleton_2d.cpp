@@ -221,14 +221,14 @@ void Bone2D::_notification(int p_what) {
 			Color bone_outline_color = EDITOR_GET("editors/2d/bone_outline_color");
 			Color bone_selected_color = EDITOR_GET("editors/2d/bone_selected_color");
 
-			bool Bone2D_found = false;
+			bool bone_2d_found = false;
 			for (int i = 0; i < get_child_count(); i++) {
 				Bone2D *child_node = nullptr;
 				child_node = Object::cast_to<Bone2D>(get_child(i));
 				if (!child_node) {
 					continue;
 				}
-				Bone2D_found = true;
+				bone_2d_found = true;
 
 				Vector<Vector2> bone_shape;
 				Vector<Vector2> bone_shape_outline;
@@ -269,7 +269,7 @@ void Bone2D::_notification(int p_what) {
 				RenderingServer::get_singleton()->canvas_item_add_polygon(editor_gizmo_rid, bone_shape, colors);
 			}
 
-			if (!Bone2D_found) {
+			if (!bone_2d_found) {
 				Vector<Vector2> bone_shape;
 				Vector<Vector2> bone_shape_outline;
 

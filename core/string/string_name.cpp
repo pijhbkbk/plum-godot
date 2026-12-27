@@ -137,8 +137,8 @@ void StringName::unref() {
 		if (_data->prev) {
 			_data->prev->next = _data->next;
 		} else {
-			const uint32_t idx = _data->hash & Table::TABLE_MASK;
-			Table::table[idx] = _data->next;
+			const uint32_t index = _data->hash & Table::TABLE_MASK;
+			Table::table[index] = _data->next;
 		}
 
 		if (_data->next) {
@@ -230,10 +230,10 @@ StringName::StringName(const char *p_name, bool p_static) {
 	}
 
 	const uint32_t hash = String::hash(p_name);
-	const uint32_t idx = hash & Table::TABLE_MASK;
+	const uint32_t index = hash & Table::TABLE_MASK;
 
 	MutexLock lock(Table::mutex);
-	_data = Table::table[idx];
+	_data = Table::table[index];
 
 	while (_data) {
 		// compare hash first
@@ -261,7 +261,7 @@ StringName::StringName(const char *p_name, bool p_static) {
 	_data->refcount.init();
 	_data->static_count.set(p_static ? 1 : 0);
 	_data->hash = hash;
-	_data->next = Table::table[idx];
+	_data->next = Table::table[index];
 	_data->prev = nullptr;
 
 #ifdef DEBUG_ENABLED
@@ -271,10 +271,10 @@ StringName::StringName(const char *p_name, bool p_static) {
 		_data->static_count.increment();
 	}
 #endif
-	if (Table::table[idx]) {
-		Table::table[idx]->prev = _data;
+	if (Table::table[index]) {
+		Table::table[index]->prev = _data;
 	}
-	Table::table[idx] = _data;
+	Table::table[index] = _data;
 }
 
 StringName::StringName(const String &p_name, bool p_static) {
@@ -287,10 +287,10 @@ StringName::StringName(const String &p_name, bool p_static) {
 	}
 
 	const uint32_t hash = p_name.hash();
-	const uint32_t idx = hash & Table::TABLE_MASK;
+	const uint32_t index = hash & Table::TABLE_MASK;
 
 	MutexLock lock(Table::mutex);
-	_data = Table::table[idx];
+	_data = Table::table[index];
 
 	while (_data) {
 		if (_data->hash == hash && _data->name == p_name) {
@@ -317,7 +317,7 @@ StringName::StringName(const String &p_name, bool p_static) {
 	_data->refcount.init();
 	_data->static_count.set(p_static ? 1 : 0);
 	_data->hash = hash;
-	_data->next = Table::table[idx];
+	_data->next = Table::table[index];
 	_data->prev = nullptr;
 #ifdef DEBUG_ENABLED
 	if (unlikely(debug_stringname)) {
@@ -327,10 +327,10 @@ StringName::StringName(const String &p_name, bool p_static) {
 	}
 #endif
 
-	if (Table::table[idx]) {
-		Table::table[idx]->prev = _data;
+	if (Table::table[index]) {
+		Table::table[index]->prev = _data;
 	}
-	Table::table[idx] = _data;
+	Table::table[index] = _data;
 }
 
 bool operator==(const String &p_name, const StringName &p_string_name) {

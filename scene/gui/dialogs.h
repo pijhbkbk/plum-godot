@@ -64,7 +64,7 @@ class AcceptDialog : public Window {
 	} theme_cache;
 
 	void _custom_action(const String &p_action);
-	void _button_visibility_changed(Button *button);
+	void _button_visibility_changed(Button *p_button);
 	void _update_child_rects();
 	void _update_ok_text();
 

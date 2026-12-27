@@ -145,7 +145,7 @@ private:
 
 protected:
 	static void _bind_methods();
-	void _validate_property(PropertyInfo &property) const;
+	void _validate_property(PropertyInfo &r_property) const;
 
 public:
 	void set_aperture(float p_aperture);

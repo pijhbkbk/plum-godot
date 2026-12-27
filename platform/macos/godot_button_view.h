@@ -44,9 +44,9 @@
 	NSButton *zoom_button;
 }
 
-- (void)initButtons:(CGFloat)button_spacing offset:(NSPoint)button_offset rtl:(bool)is_rtl;
+- (void)initButtons:(CGFloat)p_button_spacing offset:(NSPoint)p_button_offset rtl:(bool)p_is_rtl;
 - (void)displayButtons;
-- (void)setOffset:(NSPoint)button_offset;
+- (void)setOffset:(NSPoint)p_button_offset;
 - (NSPoint)getOffset;
 
 @end

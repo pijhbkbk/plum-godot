@@ -96,14 +96,14 @@ void VisibleOnScreenNotifier3DGizmoPlugin::set_handle(const EditorNode3DGizmo *p
 
 	Vector3 sg[2] = { gi.xform(ray_from), gi.xform(ray_from + ray_dir * 4096) };
 
-	Vector3 ofs = aabb.get_center();
+	Vector3 offset = aabb.get_center();
 
 	Vector3 axis;
 	axis[p_id] = 1.0;
 
 	if (move) {
 		Vector3 ra, rb;
-		Geometry3D::get_closest_points_between_segments(ofs - axis * 4096, ofs + axis * 4096, sg[0], sg[1], ra, rb);
+		Geometry3D::get_closest_points_between_segments(offset - axis * 4096, offset + axis * 4096, sg[0], sg[1], ra, rb);
 
 		float d = ra[p_id];
 		if (Node3DEditor::get_singleton()->is_snap_enabled()) {
@@ -115,9 +115,9 @@ void VisibleOnScreenNotifier3DGizmoPlugin::set_handle(const EditorNode3DGizmo *p
 
 	} else {
 		Vector3 ra, rb;
-		Geometry3D::get_closest_points_between_segments(ofs, ofs + axis * 4096, sg[0], sg[1], ra, rb);
+		Geometry3D::get_closest_points_between_segments(offset, offset + axis * 4096, sg[0], sg[1], ra, rb);
 
-		float d = ra[p_id] - ofs[p_id];
+		float d = ra[p_id] - offset[p_id];
 		if (Node3DEditor::get_singleton()->is_snap_enabled()) {
 			d = Math::snapped(d, Node3DEditor::get_singleton()->get_translate_snap());
 		}

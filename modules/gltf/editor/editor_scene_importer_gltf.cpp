@@ -66,10 +66,10 @@ Node *EditorSceneFormatImporterGLTF::import_scene(const String &p_path, uint32_t
 		gltf_state->set_extract_path(p_options["extract_path"]);
 	}
 	gltf_state->set_bake_fps(p_options["animation/fps"]);
-	Error err = gltf_doc->append_from_file(p_path, gltf_state, p_flags);
-	if (err != OK) {
+	Error error = gltf_doc->append_from_file(p_path, gltf_state, p_flags);
+	if (error != OK) {
 		if (r_err) {
-			*r_err = err;
+			*r_err = error;
 		}
 		return nullptr;
 	}

@@ -162,7 +162,7 @@ public:
 	Size2 get_recommended_target_size() const;
 
 	double get_render_target_size_multiplier() const;
-	void set_render_target_size_multiplier(double multiplier);
+	void set_render_target_size_multiplier(double p_multiplier);
 
 	bool is_foveation_supported() const;
 
@@ -213,7 +213,7 @@ public:
 	/** environment blend mode. */
 	virtual Array get_supported_environment_blend_modes() override;
 	virtual XRInterface::EnvironmentBlendMode get_environment_blend_mode() const override;
-	virtual bool set_environment_blend_mode(XRInterface::EnvironmentBlendMode mode) override;
+	virtual bool set_environment_blend_mode(XRInterface::EnvironmentBlendMode p_mode) override;
 
 	void on_state_ready();
 	void on_state_visible();

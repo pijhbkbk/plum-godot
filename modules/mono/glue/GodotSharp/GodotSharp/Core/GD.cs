@@ -20,8 +20,8 @@ namespace Godot
         public static Variant BytesToVar(Span<byte> bytes)
         {
             using var varBytes = Marshaling.ConvertSystemArrayToNativePackedByteArray(bytes);
-            NativeFuncs.godotsharp_bytes_to_var(varBytes, godot_bool.False, out godot_variant ret);
-            return Variant.CreateTakingOwnershipOfDisposableValue(ret);
+            NativeFuncs.godotsharp_bytes_to_var(varBytes, godot_bool.False, out godot_variant nativeVariant);
+            return Variant.CreateTakingOwnershipOfDisposableValue(nativeVariant);
         }
 
         /// <summary>
@@ -35,8 +35,8 @@ namespace Godot
         public static Variant BytesToVarWithObjects(Span<byte> bytes)
         {
             using var varBytes = Marshaling.ConvertSystemArrayToNativePackedByteArray(bytes);
-            NativeFuncs.godotsharp_bytes_to_var(varBytes, godot_bool.True, out godot_variant ret);
-            return Variant.CreateTakingOwnershipOfDisposableValue(ret);
+            NativeFuncs.godotsharp_bytes_to_var(varBytes, godot_bool.True, out godot_variant nativeVariant);
+            return Variant.CreateTakingOwnershipOfDisposableValue(nativeVariant);
         }
 
         /// <summary>
@@ -56,8 +56,8 @@ namespace Godot
         /// <returns>The <c>Variant</c> converted to the given <paramref name="type"/>.</returns>
         public static Variant Convert(Variant what, Variant.Type type)
         {
-            NativeFuncs.godotsharp_convert((godot_variant)what.NativeVar, (int)type, out godot_variant ret);
-            return Variant.CreateTakingOwnershipOfDisposableValue(ret);
+            NativeFuncs.godotsharp_convert((godot_variant)what.NativeVar, (int)type, out godot_variant nativeVariant);
+            return Variant.CreateTakingOwnershipOfDisposableValue(nativeVariant);
         }
 
         /// <summary>
@@ -632,8 +632,8 @@ namespace Godot
         public static Variant StrToVar(string str)
         {
             using var godotStr = Marshaling.ConvertStringToNative(str);
-            NativeFuncs.godotsharp_str_to_var(godotStr, out godot_variant ret);
-            return Variant.CreateTakingOwnershipOfDisposableValue(ret);
+            NativeFuncs.godotsharp_str_to_var(godotStr, out godot_variant nativeVariant);
+            return Variant.CreateTakingOwnershipOfDisposableValue(nativeVariant);
         }
 
         /// <summary>
@@ -682,9 +682,9 @@ namespace Godot
         /// <returns>The <see cref="Variant"/> encoded as a string.</returns>
         public static string VarToStr(Variant var)
         {
-            NativeFuncs.godotsharp_var_to_str((godot_variant)var.NativeVar, out godot_string ret);
-            using (ret)
-                return Marshaling.ConvertStringToManaged(ret);
+            NativeFuncs.godotsharp_var_to_str((godot_variant)var.NativeVar, out godot_string nativeText);
+            using (nativeText)
+                return Marshaling.ConvertStringToManaged(nativeText);
         }
 
         /// <summary>
@@ -705,9 +705,9 @@ namespace Godot
         public static byte[] Compress(this byte[] instance, FileAccess.CompressionMode compressionMode = 0)
         {
             using godot_packed_byte_array src = Marshaling.ConvertSystemArrayToNativePackedByteArray(instance);
-            NativeFuncs.godotsharp_packed_byte_array_compress(src, (int)compressionMode, out var ret);
-            using (ret)
-                return Marshaling.ConvertNativePackedByteArrayToSystemArray(ret);
+            NativeFuncs.godotsharp_packed_byte_array_compress(src, (int)compressionMode, out var compressedBytes);
+            using (compressedBytes)
+                return Marshaling.ConvertNativePackedByteArrayToSystemArray(compressedBytes);
         }
 
         /// <summary>
@@ -721,9 +721,9 @@ namespace Godot
         public static byte[] Decompress(this byte[] instance, long bufferSize, FileAccess.CompressionMode compressionMode = 0)
         {
             using godot_packed_byte_array src = Marshaling.ConvertSystemArrayToNativePackedByteArray(instance);
-            NativeFuncs.godotsharp_packed_byte_array_decompress(src, bufferSize, (int)compressionMode, out var ret);
-            using (ret)
-                return Marshaling.ConvertNativePackedByteArrayToSystemArray(ret);
+            NativeFuncs.godotsharp_packed_byte_array_decompress(src, bufferSize, (int)compressionMode, out var decompressedBytes);
+            using (decompressedBytes)
+                return Marshaling.ConvertNativePackedByteArrayToSystemArray(decompressedBytes);
         }
 
         /// <summary>
@@ -739,9 +739,9 @@ namespace Godot
         public static byte[] DecompressDynamic(this byte[] instance, long maxOutputSize, FileAccess.CompressionMode compressionMode = 0)
         {
             using godot_packed_byte_array src = Marshaling.ConvertSystemArrayToNativePackedByteArray(instance);
-            NativeFuncs.godotsharp_packed_byte_array_decompress_dynamic(src, maxOutputSize, (int)compressionMode, out var ret);
-            using (ret)
-                return Marshaling.ConvertNativePackedByteArrayToSystemArray(ret);
+            NativeFuncs.godotsharp_packed_byte_array_decompress_dynamic(src, maxOutputSize, (int)compressionMode, out var decompressedBytes);
+            using (decompressedBytes)
+                return Marshaling.ConvertNativePackedByteArrayToSystemArray(decompressedBytes);
         }
     }
 }

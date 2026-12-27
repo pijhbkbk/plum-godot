@@ -116,7 +116,7 @@ class AnimationNodeBlendTreeEditor : public AnimationTreeNodeEditorPlugin {
 	void _delete_node_request(const String &p_which);
 	void _delete_nodes_request(const TypedArray<StringName> &p_nodes);
 
-	bool _update_filters(const Ref<AnimationNode> &anode);
+	bool _update_filters(const Ref<AnimationNode> &p_anode);
 	void _inspect_filters(const String &p_which);
 	void _filter_edited();
 	void _filter_toggled();

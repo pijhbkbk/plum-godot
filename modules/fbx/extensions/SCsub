@@ -4,8 +4,8 @@ from misc.utility.scons_hints import *
 Import("env")
 Import("env_modules")
 
-env_gltf = env_modules.Clone()
+env_fbx_extensions = env_modules.Clone()
 
 # Godot source files
 
-env_gltf.add_source_files(env.modules_sources, "*.cpp")
+env_fbx_extensions.add_source_files(env.modules_sources, "*.cpp")

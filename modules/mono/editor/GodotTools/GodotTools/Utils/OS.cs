@@ -120,20 +120,20 @@ namespace GodotTools.Utils
             }
         }
 
-        private static readonly IEnumerable<string> LinuxBSDPlatforms =
+        private static readonly IEnumerable<string> _linuxBsdPlatforms =
             new[] { Names.Linux, Names.FreeBSD, Names.NetBSD, Names.BSD };
 
-        private static readonly IEnumerable<string> UnixLikePlatforms =
+        private static readonly IEnumerable<string> _unixLikePlatforms =
             new[] { Names.MacOS, Names.Android, Names.iOS }
-                .Concat(LinuxBSDPlatforms).ToArray();
+                .Concat(_linuxBsdPlatforms).ToArray();
 
         private static readonly Lazy<bool> _isWindows = new(() => IsOS(Names.Windows));
         private static readonly Lazy<bool> _isMacOS = new(() => IsOS(Names.MacOS));
-        private static readonly Lazy<bool> _isLinuxBSD = new(() => IsAnyOS(LinuxBSDPlatforms));
+        private static readonly Lazy<bool> _isLinuxBSD = new(() => IsAnyOS(_linuxBsdPlatforms));
         private static readonly Lazy<bool> _isAndroid = new(() => IsOS(Names.Android));
         private static readonly Lazy<bool> _isiOS = new(() => IsOS(Names.iOS));
         private static readonly Lazy<bool> _isWeb = new(() => IsOS(Names.Web));
-        private static readonly Lazy<bool> _isUnixLike = new(() => IsAnyOS(UnixLikePlatforms));
+        private static readonly Lazy<bool> _isUnixLike = new(() => IsAnyOS(_unixLikePlatforms));
 
         [SupportedOSPlatformGuard("windows")] public static bool IsWindows => _isWindows.Value;
 

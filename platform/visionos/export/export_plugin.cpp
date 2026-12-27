@@ -120,10 +120,10 @@ Error EditorExportPlatformVisionOS::_export_icons(const Ref<EditorExportPreset> 
 		const String imageset_dir = layer_dir + "Content.imageset/";
 		const String png_name = String(layers[i].name).to_lower() + ".png";
 
-		Error err = da->make_dir_recursive(imageset_dir);
-		if (err != OK) {
+		Error error = da->make_dir_recursive(imageset_dir);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat(TTR("Could not create a directory at path \"%s\"."), imageset_dir));
-			return err;
+			return error;
 		}
 
 		// Front layer falls back to the iOS or project icon if missing.
@@ -144,8 +144,8 @@ Error EditorExportPlatformVisionOS::_export_icons(const Ref<EditorExportPreset> 
 			img = Image::create_empty(LAYER_SIDE, LAYER_SIDE, false, Image::FORMAT_RGBA8);
 			img->fill(Color(0, 0, 0, 1));
 		} else {
-			img = _load_icon_or_splash_image(icon_path, &err);
-			if (err != OK || img.is_null() || img->is_empty()) {
+			img = _load_icon_or_splash_image(icon_path, &error);
+			if (error != OK || img.is_null() || img->is_empty()) {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Invalid icon (%s): '%s'.", layers[i].preset_key, icon_path));
 				return ERR_UNCONFIGURED;
 			}
@@ -157,10 +157,10 @@ Error EditorExportPlatformVisionOS::_export_icons(const Ref<EditorExportPreset> 
 			}
 		}
 
-		err = img->save_png(imageset_dir + png_name);
-		if (err != OK) {
+		error = img->save_png(imageset_dir + png_name);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Failed to export icon (%s): '%s'.", layers[i].preset_key, icon_path));
-			return err;
+			return error;
 		}
 
 		{

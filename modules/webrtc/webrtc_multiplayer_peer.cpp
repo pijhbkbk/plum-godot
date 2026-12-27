@@ -148,14 +148,14 @@ void WebRTCMultiplayerPeer::_find_next_peer() {
 			++E;
 			continue;
 		}
-		int idx = 0;
+		int index = 0;
 		for (const Ref<WebRTCDataChannel> &F : E->value->channels) {
 			if (F->get_available_packet_count()) {
-				next_packet_channel = idx;
+				next_packet_channel = index;
 				next_packet_peer = E->key;
 				return;
 			}
-			idx++;
+			index++;
 		}
 		++E;
 	}
@@ -166,14 +166,14 @@ void WebRTCMultiplayerPeer::_find_next_peer() {
 			++E;
 			continue;
 		}
-		int idx = 0;
+		int index = 0;
 		for (const Ref<WebRTCDataChannel> &F : E->value->channels) {
 			if (F->get_available_packet_count()) {
-				next_packet_channel = idx;
+				next_packet_channel = index;
 				next_packet_peer = E->key;
 				return;
 			}
-			idx++;
+			index++;
 		}
 		if (E->key == (int)next_packet_peer) {
 			break;
@@ -364,9 +364,9 @@ Error WebRTCMultiplayerPeer::get_packet(const uint8_t **r_buffer, int &r_buffer_
 	}
 	for (Ref<WebRTCDataChannel> &E : peer_map[next_packet_peer]->channels) {
 		if (E->get_available_packet_count()) {
-			Error err = E->get_packet(r_buffer, r_buffer_size);
+			Error error = E->get_packet(r_buffer, r_buffer_size);
 			_find_next_peer();
-			return err;
+			return error;
 		}
 	}
 	// Channels for that peer were empty. Bug?

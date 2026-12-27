@@ -72,13 +72,13 @@ void XMLParser::_parse_closing_xml_element() {
 	attributes.clear();
 
 	next_char();
-	const char *pBeginClose = P;
+	const char *closing_tag_start = P;
 
 	while (*P && *P != '>') {
 		next_char();
 	}
 
-	node_name = String::utf8(pBeginClose, (int)(P - pBeginClose));
+	node_name = String::utf8(closing_tag_start, (int)(P - closing_tag_start));
 #ifdef DEBUG_XML
 	print_line("XML CLOSE: " + node_name);
 #endif
@@ -123,24 +123,24 @@ bool XMLParser::_parse_cdata() {
 		return true;
 	}
 
-	const char *cDataBegin = P;
-	const char *cDataEnd = nullptr;
+	const char *cdata_begin = P;
+	const char *cdata_end = nullptr;
 
 	// find end of CDATA
-	while (*P && !cDataEnd) {
+	while (*P && !cdata_end) {
 		if (*P == '>' &&
 				(*(P - 1) == ']') &&
 				(*(P - 2) == ']')) {
-			cDataEnd = P - 2;
+			cdata_end = P - 2;
 		}
 
 		next_char();
 	}
 
-	if (!cDataEnd) {
-		cDataEnd = P;
+	if (!cdata_end) {
+		cdata_end = P;
 	}
-	node_name = String::utf8(cDataBegin, (int)(cDataEnd - cDataBegin));
+	node_name = String::utf8(cdata_begin, (int)(cdata_end - cdata_begin));
 #ifdef DEBUG_XML
 	print_line("XML CDATA: " + node_name);
 #endif
@@ -152,26 +152,26 @@ void XMLParser::_parse_comment() {
 	node_type = NODE_COMMENT;
 	P += 1;
 
-	const char *pEndOfInput = data + length;
-	const char *pCommentBegin;
-	const char *pCommentEnd;
+	const char *input_end = data + length;
+	const char *comment_begin;
+	const char *comment_end;
 
-	if (P + 1 < pEndOfInput && P[0] == '-' && P[1] == '-') {
+	if (P + 1 < input_end && P[0] == '-' && P[1] == '-') {
 		// Comment, use '-->' as end.
-		pCommentBegin = P + 2;
-		for (pCommentEnd = pCommentBegin; pCommentEnd + 2 < pEndOfInput; pCommentEnd++) {
-			if (pCommentEnd[0] == '-' && pCommentEnd[1] == '-' && pCommentEnd[2] == '>') {
+		comment_begin = P + 2;
+		for (comment_end = comment_begin; comment_end + 2 < input_end; comment_end++) {
+			if (comment_end[0] == '-' && comment_end[1] == '-' && comment_end[2] == '>') {
 				break;
 			}
 		}
-		if (pCommentEnd + 2 < pEndOfInput) {
-			P = pCommentEnd + 3;
+		if (comment_end + 2 < input_end) {
+			P = comment_end + 3;
 		} else {
-			P = pCommentEnd = pEndOfInput;
+			P = comment_end = input_end;
 		}
 	} else {
 		// Like document type definition, match angle brackets.
-		pCommentBegin = P;
+		comment_begin = P;
 
 		int count = 1;
 		while (*P && count) {
@@ -184,13 +184,13 @@ void XMLParser::_parse_comment() {
 		}
 
 		if (count) {
-			pCommentEnd = P;
+			comment_end = P;
 		} else {
-			pCommentEnd = P - 1;
+			comment_end = P - 1;
 		}
 	}
 
-	node_name = String::utf8(pCommentBegin, (int)(pCommentEnd - pCommentBegin));
+	node_name = String::utf8(comment_begin, (int)(comment_end - comment_begin));
 #ifdef DEBUG_XML
 	print_line("XML COMMENT: " + node_name);
 #endif
@@ -202,14 +202,14 @@ void XMLParser::_parse_opening_xml_element() {
 	attributes.clear();
 
 	// find name
-	const char *startName = P;
+	const char *start_name = P;
 
 	// find end of element
 	while (*P && *P != '>' && !_is_white_space(*P)) {
 		next_char();
 	}
 
-	const char *endName = P;
+	const char *end_name = P;
 
 	// find attributes
 	while (*P && *P != '>') {
@@ -220,7 +220,7 @@ void XMLParser::_parse_opening_xml_element() {
 				// we've got an attribute
 
 				// read the attribute names
-				const char *attributeNameBegin = P;
+				const char *attribute_name_begin = P;
 
 				while (*P && !_is_white_space(*P) && *P != '=') {
 					next_char();
@@ -230,7 +230,7 @@ void XMLParser::_parse_opening_xml_element() {
 					break;
 				}
 
-				const char *attributeNameEnd = P;
+				const char *attribute_name_end = P;
 				next_char();
 
 				// read the attribute value
@@ -243,26 +243,26 @@ void XMLParser::_parse_opening_xml_element() {
 					break;
 				}
 
-				const char attributeQuoteChar = *P;
+				const char attribute_quote_char = *P;
 
 				next_char();
-				const char *attributeValueBegin = P;
+				const char *attribute_value_begin = P;
 
-				while (*P != attributeQuoteChar && *P) {
+				while (*P != attribute_quote_char && *P) {
 					next_char();
 				}
 
-				const char *attributeValueEnd = P;
+				const char *attribute_value_end = P;
 				if (*P) {
 					next_char();
 				}
 
 				Attribute attr;
-				attr.name = String::utf8(attributeNameBegin,
-						(int)(attributeNameEnd - attributeNameBegin));
+				attr.name = String::utf8(attribute_name_begin,
+						(int)(attribute_name_end - attribute_name_begin));
 
-				String s = String::utf8(attributeValueBegin,
-						(int)(attributeValueEnd - attributeValueBegin));
+				String s = String::utf8(attribute_value_begin,
+						(int)(attribute_value_end - attribute_value_begin));
 
 				attr.value = s.xml_unescape();
 				attributes.push_back(attr);
@@ -276,13 +276,13 @@ void XMLParser::_parse_opening_xml_element() {
 	}
 
 	// check if this tag is closing directly
-	if (endName > startName && *(endName - 1) == '/') {
+	if (end_name > start_name && *(end_name - 1) == '/') {
 		// directly closing tag
 		node_empty = true;
-		endName--;
+		end_name--;
 	}
 
-	node_name = String::utf8(startName, (int)(endName - startName));
+	node_name = String::utf8(start_name, (int)(end_name - start_name));
 #ifdef DEBUG_XML
 	print_line("XML OPEN: " + node_name);
 #endif
@@ -437,18 +437,18 @@ String XMLParser::get_named_attribute_value(const String &p_name) const {
 }
 
 String XMLParser::get_named_attribute_value_safe(const String &p_name) const {
-	int idx = -1;
+	int index = -1;
 	for (int i = 0; i < attributes.size(); i++) {
 		if (attributes[i].name == p_name) {
-			idx = i;
+			index = i;
 			break;
 		}
 	}
 
-	if (idx < 0) {
+	if (index < 0) {
 		return "";
 	}
-	return attributes[idx].value;
+	return attributes[index].value;
 }
 
 bool XMLParser::is_empty() const {

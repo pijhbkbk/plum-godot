@@ -935,14 +935,14 @@ TreeItem *TreeItem::create_child(int p_index) {
 	if (p_index < 0 && last_child) {
 		item_prev = last_child;
 	} else {
-		int idx = 0;
+		int index = 0;
 		if (!children_cache.is_empty()) {
-			idx = MIN(int(children_cache.size()) - 1, p_index);
-			item_next = children_cache[idx];
+			index = MIN(int(children_cache.size()) - 1, p_index);
+			item_next = children_cache[index];
 			item_prev = item_next->prev;
 		}
 		while (item_next) {
-			if (idx == p_index) {
+			if (index == p_index) {
 				item_next->prev = ti;
 				ti->next = item_next;
 				break;
@@ -950,7 +950,7 @@ TreeItem *TreeItem::create_child(int p_index) {
 
 			item_prev = item_next;
 			item_next = item_next->next;
-			idx++;
+			index++;
 		}
 	}
 
@@ -1208,14 +1208,14 @@ void TreeItem::clear_children() {
 }
 
 int TreeItem::get_index() {
-	int idx = 0;
+	int index = 0;
 	TreeItem *c = this;
 
 	while (c) {
 		c = c->get_prev();
-		idx++;
+		index++;
 	}
-	return idx - 1;
+	return index - 1;
 }
 
 #ifdef DEV_ENABLED
@@ -2680,12 +2680,12 @@ int Tree::draw_item(const Point2i &p_pos, const Point2 &p_draw_ofs, const Size2 
 				} break;
 				case TreeItem::CELL_MODE_CUSTOM: {
 					if (p_item->cells[i].custom_draw_callback.is_valid()) {
-						Variant args[] = { p_item, Rect2(item_rect) };
-						const Variant *argptrs[] = { &args[0], &args[1] };
+						Variant arguments[] = { p_item, Rect2(item_rect) };
+						const Variant *argptrs[] = { &arguments[0], &arguments[1] };
 
 						Callable::CallError ce;
-						Variant ret;
-						p_item->cells[i].custom_draw_callback.callp(argptrs, 2, ret, ce);
+						Variant call_result;
+						p_item->cells[i].custom_draw_callback.callp(argptrs, 2, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT("Error calling custom draw method: " + Variant::get_callable_error_text(p_item->cells[i].custom_draw_callback, argptrs, 2, ce) + ".");
 						}
@@ -3169,7 +3169,7 @@ void Tree::_range_click_timeout() {
 	}
 }
 
-int Tree::propagate_mouse_event(const Point2i &p_pos, int x_ofs, int y_ofs, const Size2 p_limit, bool p_double_click, TreeItem *p_item, MouseButton p_button, const Ref<InputEventWithModifiers> &p_mod, bool p_first_call, bool p_skip_children) {
+int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, const Size2 p_limit, bool p_double_click, TreeItem *p_item, MouseButton p_button, const Ref<InputEventWithModifiers> &p_mod, bool p_first_call, bool p_skip_children) {
 	if (p_first_call) {
 		// Handle sticky item input first
 		for (TreeItem *item : sticky_list) {
@@ -3211,7 +3211,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int x_ofs, int y_ofs, cons
 			return -1;
 		}
 
-		if (!p_item->disable_folding && !hide_folding && p_item->first_child && (p_pos.x < (x_ofs + theme_cache.item_margin))) {
+		if (!p_item->disable_folding && !hide_folding && p_item->first_child && (p_pos.x < (p_x_ofs + theme_cache.item_margin))) {
 			if (enable_recursive_folding && p_mod->is_shift_pressed()) {
 				p_item->set_collapsed_recursive(!p_item->is_collapsed());
 			} else {
@@ -3220,7 +3220,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int x_ofs, int y_ofs, cons
 			return -1;
 		}
 
-		FindColumnButtonResult find_result = _find_column_and_button_at_pos(p_pos.x, p_item, x_ofs, p_limit.width);
+		FindColumnButtonResult find_result = _find_column_and_button_at_pos(p_pos.x, p_item, p_x_ofs, p_limit.width);
 
 		if (find_result.column_index == -1) {
 			return -1;
@@ -3458,7 +3458,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int x_ofs, int y_ofs, cons
 		Point2i new_pos = p_pos;
 
 		if (!skip) {
-			x_ofs += theme_cache.item_margin;
+			p_x_ofs += theme_cache.item_margin;
 			y_ofs += item_h;
 			new_pos.y -= item_h;
 		}
@@ -3468,7 +3468,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int x_ofs, int y_ofs, cons
 			TreeItem *c = p_item->first_child;
 
 			while (c) {
-				int child_h = propagate_mouse_event(new_pos, x_ofs, y_ofs, p_limit, p_double_click, c, p_button, p_mod, false, false);
+				int child_h = propagate_mouse_event(new_pos, p_x_ofs, y_ofs, p_limit, p_double_click, c, p_button, p_mod, false, false);
 
 				if (child_h < 0) {
 					return -1; // Break, stop propagating, no need to anymore.
@@ -3752,35 +3752,35 @@ void Tree::_go_right() {
 }
 
 void Tree::_go_up() {
-	TreeItem *prev = nullptr;
+	TreeItem *previous = nullptr;
 	if (!selected_item) {
-		prev = get_last_item();
+		previous = get_last_item();
 		selected_col = 0;
 		selected_button = -1;
 	} else {
-		prev = selected_item->get_prev_visible();
+		previous = selected_item->get_prev_visible();
 	}
 
 	int col = MAX(selected_col, 0);
 
 	if (select_mode == SELECT_MULTI) {
-		if (!prev) {
+		if (!previous) {
 			return;
 		}
 
-		selected_item = prev;
+		selected_item = previous;
 		play_theme_sound(theme_cache.focus_sound);
 		emit_signal(SNAME("cell_selected"));
 		queue_redraw();
 	} else {
-		while (prev && !prev->cells[col].selectable) {
-			prev = prev->get_prev_visible();
+		while (previous && !previous->cells[col].selectable) {
+			previous = previous->get_prev_visible();
 		}
-		if (!prev) {
+		if (!previous) {
 			return; // Do nothing.
 		}
 		play_theme_sound(theme_cache.focus_sound);
-		prev->select(col);
+		previous->select(col);
 	}
 
 	queue_accessibility_update();
@@ -3788,9 +3788,9 @@ void Tree::_go_up() {
 	accept_event();
 }
 
-void Tree::_shift_select_range(TreeItem *new_item) {
-	if (!new_item) {
-		new_item = selected_item;
+void Tree::_shift_select_range(TreeItem *p_new_item) {
+	if (!p_new_item) {
+		p_new_item = selected_item;
 	}
 	int s_col = selected_col;
 	bool in_range = false;
@@ -3801,11 +3801,11 @@ void Tree::_shift_select_range(TreeItem *new_item) {
 	}
 
 	while (item) {
-		bool at_range_edge = item == shift_anchor || item == new_item;
+		bool at_range_edge = item == shift_anchor || item == p_new_item;
 		if (at_range_edge) {
 			in_range = !in_range;
 		}
-		if (new_item == shift_anchor) {
+		if (p_new_item == shift_anchor) {
 			in_range = false;
 		}
 		if (item->is_visible_in_tree()) {
@@ -3824,7 +3824,7 @@ void Tree::_shift_select_range(TreeItem *new_item) {
 		item = item->get_next_in_tree(false);
 	}
 
-	selected_item = new_item;
+	selected_item = p_new_item;
 	selected_col = s_col;
 	ensure_cursor_is_visible();
 	queue_redraw();
@@ -4046,37 +4046,37 @@ void Tree::gui_input(const Ref<InputEvent> &p_event) {
 			accept_event();
 		}
 
-		TreeItem *prev = nullptr;
+		TreeItem *previous = nullptr;
 		if (!selected_item) {
 			return;
 		}
-		prev = selected_item;
+		previous = selected_item;
 
 		for (int i = 0; i < 10; i++) {
-			TreeItem *_n = prev->get_prev_visible();
+			TreeItem *_n = previous->get_prev_visible();
 			if (_n) {
-				prev = _n;
+				previous = _n;
 			} else {
 				break;
 			}
 		}
-		if (prev == selected_item) {
+		if (previous == selected_item) {
 			return;
 		}
 
 		if (select_mode == SELECT_MULTI) {
-			selected_item = prev;
+			selected_item = previous;
 			emit_signal(SNAME("cell_selected"));
 			queue_accessibility_update();
 			queue_redraw();
 		} else {
-			while (prev && !prev->cells[selected_col].selectable) {
-				prev = prev->get_prev_visible();
+			while (previous && !previous->cells[selected_col].selectable) {
+				previous = previous->get_prev_visible();
 			}
-			if (!prev) {
+			if (!previous) {
 				return; // Do nothing.
 			}
-			prev->select(selected_col);
+			previous->select(selected_col);
 		}
 		ensure_cursor_is_visible();
 	} else if (p_event->is_action("ui_home") && p_event->is_pressed() && !p_event->is_echo()) {
@@ -4268,10 +4268,10 @@ void Tree::gui_input(const Ref<InputEvent> &p_event) {
 
 					if (pos.y < 0 && pos.y >= -title_button_height) {
 						pos.x += theme_cache.offset.x;
-						int len = 0;
+						int length = 0;
 						for (int i = 0; i < columns.size(); i++) {
-							len += get_column_width(i);
-							if (pos.x < static_cast<real_t>(len)) {
+							length += get_column_width(i);
+							if (pos.x < static_cast<real_t>(length)) {
 								emit_signal(SNAME("column_title_clicked"), i, mb->get_button_index());
 								break;
 							}
@@ -4372,10 +4372,10 @@ void Tree::gui_input(const Ref<InputEvent> &p_event) {
 
 					if (pos.y < 0 && pos.y >= -title_button_height) {
 						pos.x += theme_cache.offset.x;
-						int len = 0;
+						int length = 0;
 						for (int i = 0; i < columns.size(); i++) {
-							len += get_column_width(i);
-							if (pos.x < static_cast<real_t>(len)) {
+							length += get_column_width(i);
+							if (pos.x < static_cast<real_t>(length)) {
 								cache.click_type = Cache::CLICK_TITLE;
 								cache.click_index = i;
 								queue_redraw();
@@ -4527,10 +4527,10 @@ void Tree::_determine_hovered_item() {
 		pos.y -= tbh;
 		if (pos.y < 0 && pos.y >= -tbh) {
 			pos.x += theme_cache.offset.x;
-			int len = 0;
+			int length = 0;
 			for (int i = 0; i < columns.size(); i++) {
-				len += get_column_width(i);
-				if (pos.x < len) {
+				length += get_column_width(i);
+				if (pos.x < length) {
 					cache.hover_header_row = true;
 					cache.hover_header_column = i;
 					cache.hover_button_index_in_column = -1;
@@ -4710,7 +4710,7 @@ bool Tree::edit_selected(bool p_force_edit) {
 
 		Rect2 popup_rect;
 		// `floor()` centers vertically.
-		Vector2 ofs(0, Math::floor((MAX(line_editor->get_minimum_size().height, rect.size.height - value_editor_height) - rect.size.height) / 2));
+		Vector2 offset(0, Math::floor((MAX(line_editor->get_minimum_size().height, rect.size.height - value_editor_height) - rect.size.height) / 2));
 
 		// Account for icon.
 		real_t icon_ofs = 0;
@@ -4720,7 +4720,7 @@ bool Tree::edit_selected(bool p_force_edit) {
 
 		popup_rect.size = rect.size + Vector2(-icon_ofs, value_editor_height);
 
-		popup_rect.position = rect.position - ofs;
+		popup_rect.position = rect.position - offset;
 		popup_rect.position.x += icon_ofs;
 		if (cache.rtl) {
 			popup_rect.position.x = get_size().width - popup_rect.position.x - popup_rect.size.x;
@@ -6330,19 +6330,19 @@ Rect2 Tree::get_custom_popup_rect() const {
 
 int Tree::get_item_offset(TreeItem *p_item) const {
 	TreeItem *it = root;
-	int ofs = _get_title_button_height();
+	int offset = _get_title_button_height();
 	if (!it) {
 		return 0;
 	}
 
 	while (true) {
 		if (it == p_item) {
-			return ofs;
+			return offset;
 		}
 
 		if ((it != root || !hide_root) && it->is_visible_in_tree()) {
-			ofs += compute_item_height(it);
-			ofs += theme_cache.v_separation;
+			offset += compute_item_height(it);
+			offset += theme_cache.v_separation;
 		}
 
 		if (it->first_child && !it->collapsed) {
@@ -6625,14 +6625,14 @@ String Tree::get_column_title_language(int p_column) const {
 }
 
 Point2 Tree::get_scroll() const {
-	Point2 ofs;
+	Point2 offset;
 	if (h_scroll->is_visible_in_tree()) {
-		ofs.x = h_scroll->get_value();
+		offset.x = h_scroll->get_value();
 	}
 	if (v_scroll->is_visible_in_tree()) {
-		ofs.y = v_scroll->get_value();
+		offset.y = v_scroll->get_value();
 	}
-	return ofs;
+	return offset;
 }
 
 void Tree::scroll_to_item(TreeItem *p_item, bool p_center_on_item) {

@@ -661,7 +661,7 @@ void EditorResourcePicker::set_create_options(Object *p_menu_node) {
 
 	// By default provide generic "New ..." options.
 	if (!base_type.is_empty()) {
-		int idx = 0;
+		int index = 0;
 
 		_ensure_allowed_types();
 		HashSet<StringName> allowed_types(allowed_types_without_convert);
@@ -688,7 +688,7 @@ void EditorResourcePicker::set_create_options(Object *p_menu_node) {
 			inheritors_array.push_back(t);
 
 			Ref<Texture2D> icon = EditorNode::get_singleton()->get_class_icon(t);
-			int id = TYPE_BASE_ID + idx;
+			int id = TYPE_BASE_ID + index;
 			edit_menu->add_icon_item(icon, t, id);
 			edit_menu->set_item_auto_translate_mode(-1, AUTO_TRANSLATE_MODE_DISABLED);
 
@@ -697,7 +697,7 @@ void EditorResourcePicker::set_create_options(Object *p_menu_node) {
 				edit_menu->set_item_tooltip(-1, DTR(class_doc->value.brief_description));
 			}
 
-			idx++;
+			index++;
 		}
 
 		if (edit_menu->get_item_count()) {
@@ -1761,14 +1761,14 @@ void EditorAudioStreamPicker::_preview_draw() {
 		points.resize(size.width * 2);
 
 		for (int i = 0; i < size.width; i++) {
-			float ofs = i * preview_len / size.width;
+			float offset = i * preview_len / size.width;
 			float ofs_n = (i + 1) * preview_len / size.width;
-			float max = preview->get_max(ofs, ofs_n) * 0.5 + 0.5;
-			float min = preview->get_min(ofs, ofs_n) * 0.5 + 0.5;
+			float max = preview->get_max(offset, ofs_n) * 0.5 + 0.5;
+			float min = preview->get_min(offset, ofs_n) * 0.5 + 0.5;
 
-			int idx = i;
-			points.write[idx * 2 + 0] = Vector2(i + 1, rect.position.y + min * rect.size.y);
-			points.write[idx * 2 + 1] = Vector2(i + 1, rect.position.y + max * rect.size.y);
+			int index = i;
+			points.write[index * 2 + 0] = Vector2(i + 1, rect.position.y + min * rect.size.y);
+			points.write[index * 2 + 1] = Vector2(i + 1, rect.position.y + max * rect.size.y);
 		}
 
 		Vector<Color> colors = { get_theme_color(SNAME("contrast_color_2"), EditorStringName(Editor)) };

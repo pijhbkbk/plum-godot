@@ -157,9 +157,9 @@ namespace Godot
         /// <returns>A string representation of this object.</returns>
         public override string ToString()
         {
-            NativeFuncs.godotsharp_object_to_string(GetPtr(this), out godot_string str);
-            using (str)
-                return Marshaling.ConvertStringToManaged(str);
+            NativeFuncs.godotsharp_object_to_string(GetPtr(this), out godot_string nativeText);
+            using (nativeText)
+                return Marshaling.ConvertStringToManaged(nativeText);
         }
 
         /// <summary>

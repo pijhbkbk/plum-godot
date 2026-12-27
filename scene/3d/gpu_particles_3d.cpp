@@ -733,11 +733,11 @@ void GPUParticles3D::convert_from_particles(Node *p_particles) {
 	proc_mat->set_emission_ring_cone_angle(cpu_particles->get_emission_ring_cone_angle());
 
 	if (cpu_particles->get_split_scale()) {
-		Ref<CurveXYZTexture> scale3D = memnew(CurveXYZTexture);
-		scale3D->set_curve_x(cpu_particles->get_scale_curve_x());
-		scale3D->set_curve_y(cpu_particles->get_scale_curve_y());
-		scale3D->set_curve_z(cpu_particles->get_scale_curve_z());
-		proc_mat->set_param_texture(ParticleProcessMaterial::PARAM_SCALE, scale3D);
+		Ref<CurveXYZTexture> scale_3d = memnew(CurveXYZTexture);
+		scale_3d->set_curve_x(cpu_particles->get_scale_curve_x());
+		scale_3d->set_curve_y(cpu_particles->get_scale_curve_y());
+		scale_3d->set_curve_z(cpu_particles->get_scale_curve_z());
+		proc_mat->set_param_texture(ParticleProcessMaterial::PARAM_SCALE, scale_3d);
 	}
 
 	proc_mat->set_gravity(cpu_particles->get_gravity());

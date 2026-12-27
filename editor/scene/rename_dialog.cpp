@@ -385,11 +385,11 @@ void RenameDialog::_post_popup() {
 	_update_substitute();
 }
 
-void RenameDialog::_update_preview_int(int new_value) {
+void RenameDialog::_update_preview_int(int p_new_value) {
 	_update_preview();
 }
 
-void RenameDialog::_update_preview(const String &new_text) {
+void RenameDialog::_update_preview(const String &p_new_text) {
 	if (lock_preview_update || preview_node == nullptr) {
 		return;
 	}
@@ -416,7 +416,7 @@ void RenameDialog::_update_preview(const String &new_text) {
 	remove_error_handler(&eh);
 }
 
-String RenameDialog::_apply_rename(const Node *node, int count) {
+String RenameDialog::_apply_rename(const Node *node, int p_count) {
 	String search = lne_search->get_text();
 	String replace = lne_replace->get_text();
 	String prefix = lne_prefix->get_text();
@@ -424,10 +424,10 @@ String RenameDialog::_apply_rename(const Node *node, int count) {
 	String new_name = node->get_name();
 
 	if (cbut_substitute->is_pressed()) {
-		search = _substitute(search, node, count);
-		replace = _substitute(replace, node, count);
-		prefix = _substitute(prefix, node, count);
-		suffix = _substitute(suffix, node, count);
+		search = _substitute(search, node, p_count);
+		replace = _substitute(replace, node, p_count);
+		prefix = _substitute(prefix, node, p_count);
+		suffix = _substitute(suffix, node, p_count);
 	}
 
 	if (cbut_regex->is_pressed()) {
@@ -445,8 +445,8 @@ String RenameDialog::_apply_rename(const Node *node, int count) {
 	return new_name;
 }
 
-String RenameDialog::_substitute(const String &subject, const Node *node, int count) {
-	String result = subject.replace("${COUNTER}", vformat("%0" + itos(spn_count_padding->get_value()) + "d", count));
+String RenameDialog::_substitute(const String &p_subject, const Node *node, int p_count) {
+	String result = p_subject.replace("${COUNTER}", vformat("%0" + itos(spn_count_padding->get_value()) + "d", p_count));
 
 	if (node) {
 		result = result.replace("${NAME}", node->get_name());
@@ -499,16 +499,16 @@ void RenameDialog::_error_handler(void *p_self, const char *p_func, const char *
 	self->lbl_preview->set_text(vformat(TTR("At character %s"), err_str));
 }
 
-String RenameDialog::_regex(const String &pattern, const String &subject, const String &replacement) {
-	RegEx regex(pattern);
+String RenameDialog::_regex(const String &p_pattern, const String &p_subject, const String &p_replacement) {
+	RegEx regex(p_pattern);
 
-	return regex.sub(subject, replacement, true);
+	return regex.sub(p_subject, p_replacement, true);
 }
 
-String RenameDialog::_postprocess(const String &subject) {
+String RenameDialog::_postprocess(const String &p_subject) {
 	int style_id = opt_style->get_selected();
 
-	String result = subject;
+	String result = p_subject;
 
 	if (style_id == 1) {
 		// PascalCase to snake_case
@@ -551,17 +551,17 @@ String RenameDialog::_postprocess(const String &subject) {
 	return result;
 }
 
-void RenameDialog::_iterate_scene(const Node *node, const Array &selection, int *counter) {
-	if (!node) {
+void RenameDialog::_iterate_scene(const Node *p_node, const Array &p_selection, int *counter) {
+	if (!p_node) {
 		return;
 	}
 
-	if (selection.has(node)) {
-		String new_name = _apply_rename(node, *counter);
+	if (p_selection.has(p_node)) {
+		String new_name = _apply_rename(p_node, *counter);
 
-		if (node->get_name() != new_name) {
+		if (p_node->get_name() != new_name) {
 			Pair<NodePath, String> rename_item;
-			rename_item.first = node->get_path();
+			rename_item.first = p_node->get_path();
 			rename_item.second = new_name;
 			to_rename.push_back(rename_item);
 		}
@@ -576,8 +576,8 @@ void RenameDialog::_iterate_scene(const Node *node, const Array &selection, int 
 		cur_counter = &level_counter;
 	}
 
-	for (int i = 0; i < node->get_child_count(); ++i) {
-		_iterate_scene(node->get_child(i), selection, cur_counter);
+	for (int i = 0; i < p_node->get_child_count(); ++i) {
+		_iterate_scene(p_node->get_child(i), p_selection, cur_counter);
 	}
 }
 
@@ -640,23 +640,23 @@ void RenameDialog::reset() {
 	_update_preview();
 }
 
-bool RenameDialog::_is_main_field(LineEdit *line_edit) {
-	return line_edit &&
-			(line_edit == lne_search || line_edit == lne_replace || line_edit == lne_prefix || line_edit == lne_suffix);
+bool RenameDialog::_is_main_field(LineEdit *p_line_edit) {
+	return p_line_edit &&
+			(p_line_edit == lne_search || p_line_edit == lne_replace || p_line_edit == lne_prefix || p_line_edit == lne_suffix);
 }
 
-void RenameDialog::_insert_text(const String &text) {
+void RenameDialog::_insert_text(const String &p_text) {
 	LineEdit *focus_owner = Object::cast_to<LineEdit>(get_viewport()->gui_get_focus_owner());
 
 	if (_is_main_field(focus_owner)) {
 		focus_owner->selection_delete();
-		focus_owner->insert_text_at_caret(text);
+		focus_owner->insert_text_at_caret(p_text);
 		_update_preview();
 	}
 }
 
-void RenameDialog::_features_toggled(bool pressed) {
-	if (pressed) {
+void RenameDialog::_features_toggled(bool p_pressed) {
+	if (p_pressed) {
 		tabc_features->show();
 	} else {
 		tabc_features->hide();

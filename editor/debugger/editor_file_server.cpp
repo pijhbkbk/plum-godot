@@ -38,20 +38,20 @@
 #define PASSWORD_LENGTH 32
 #define MAX_FILE_BUFFER_SIZE 100 * 1024 * 1024 // 100mb max file buffer size (description of files to update, compressed).
 
-static void _add_file(String f, const uint64_t &p_modified_time, HashMap<String, uint64_t> &files_to_send, HashMap<String, uint64_t> &cached_files) {
-	f = f.replace_first("res://", ""); // remove res://
-	const uint64_t *cached_mt = cached_files.getptr(f);
+static void _add_file(String p_file_path, const uint64_t &p_modified_time, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
+	p_file_path = p_file_path.replace_first("res://", ""); // remove res://
+	const uint64_t *cached_mt = r_cached_files.getptr(p_file_path);
 	if (cached_mt && *cached_mt == p_modified_time) {
 		// File is good, skip it.
-		cached_files.erase(f); // Erase to mark this file as existing. Remaining files not added to files_to_send will be considered erased here, so they need to be erased in the client too.
+		r_cached_files.erase(p_file_path); // Erase to mark this file as existing. Remaining files not added to files_to_send will be considered erased here, so they need to be erased in the client too.
 		return;
 	}
-	files_to_send.insert(f, p_modified_time);
+	r_files_to_send.insert(p_file_path, p_modified_time);
 }
 
-void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *efd, const Vector<String> &p_tags, HashMap<String, uint64_t> &files_to_send, HashMap<String, uint64_t> &cached_files) {
-	for (int i = 0; i < efd->get_file_count(); i++) {
-		String f = efd->get_file_path(i);
+void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *p_directory, const Vector<String> &p_tags, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		String f = p_directory->get_file_path(i);
 		if (FileAccess::exists(f + ".import")) {
 			// is imported, determine what to do
 			// Todo the modified times of remapped files should most likely be kept in EditorFileSystem to speed this up in the future.
@@ -62,7 +62,7 @@ void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *efd, const
 			ERR_CONTINUE(err != OK);
 			{
 				uint64_t mt = FileAccess::get_modified_time(f + ".import");
-				_add_file(f + ".import", mt, files_to_send, cached_files);
+				_add_file(f + ".import", mt, r_files_to_send, r_cached_files);
 			}
 
 			if (!cf->has_section("remap")) {
@@ -75,32 +75,32 @@ void EditorFileServer::_scan_files_changed(EditorFileSystemDirectory *efd, const
 				if (remap == "path") {
 					String remapped_path = cf->get_value("remap", remap);
 					uint64_t mt = FileAccess::get_modified_time(remapped_path);
-					_add_file(remapped_path, mt, files_to_send, cached_files);
+					_add_file(remapped_path, mt, r_files_to_send, r_cached_files);
 				} else if (remap.begins_with("path.")) {
 					String feature = remap.get_slicec('.', 1);
 					if (p_tags.has(feature)) {
 						String remapped_path = cf->get_value("remap", remap);
 						uint64_t mt = FileAccess::get_modified_time(remapped_path);
-						_add_file(remapped_path, mt, files_to_send, cached_files);
+						_add_file(remapped_path, mt, r_files_to_send, r_cached_files);
 					}
 				}
 			}
 		} else {
-			uint64_t mt = efd->get_file_modified_time(i);
-			_add_file(f, mt, files_to_send, cached_files);
+			uint64_t mt = p_directory->get_file_modified_time(i);
+			_add_file(f, mt, r_files_to_send, r_cached_files);
 		}
 	}
 
-	for (int i = 0; i < efd->get_subdir_count(); i++) {
-		_scan_files_changed(efd->get_subdir(i), p_tags, files_to_send, cached_files);
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_scan_files_changed(p_directory->get_subdir(i), p_tags, r_files_to_send, r_cached_files);
 	}
 }
 
-static void _add_custom_file(const String &f, HashMap<String, uint64_t> &files_to_send, HashMap<String, uint64_t> &cached_files) {
-	if (!FileAccess::exists(f)) {
+static void _add_custom_file(const String &p_file_path, HashMap<String, uint64_t> &r_files_to_send, HashMap<String, uint64_t> &r_cached_files) {
+	if (!FileAccess::exists(p_file_path)) {
 		return;
 	}
-	_add_file(f, FileAccess::get_modified_time(f), files_to_send, cached_files);
+	_add_file(p_file_path, FileAccess::get_modified_time(p_file_path), r_files_to_send, r_cached_files);
 }
 
 void EditorFileServer::poll() {
@@ -226,10 +226,10 @@ void EditorFileServer::poll() {
 
 	print_verbose("EFS: Sending " + itos(files_to_send.size()) + " files.");
 
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<String, uint64_t> K : files_to_send) {
-		pr.step(TTR("Sending file:") + " " + K.key.get_file(), 5 + idx * 100 / files_to_send.size(), false);
-		idx++;
+		pr.step(TTR("Sending file:") + " " + K.key.get_file(), 5 + index * 100 / files_to_send.size(), false);
+		index++;
 
 		if (K.value == 0 || !FileAccess::exists("res://" + K.key)) { // File was removed
 			continue;

@@ -266,21 +266,21 @@ void EditorPlugin::set_force_draw_over_forwarding_enabled() {
 	EditorNode::get_singleton()->get_editor_plugins_force_over()->add_plugin(this);
 }
 
-void EditorPlugin::notify_scene_changed(const Node *scn_root) {
-	emit_signal(SNAME("scene_changed"), scn_root);
+void EditorPlugin::notify_scene_changed(const Node *p_scn_root) {
+	emit_signal(SNAME("scene_changed"), p_scn_root);
 }
 
-void EditorPlugin::notify_main_screen_changed(const String &screen_name) {
-	if (screen_name == last_main_screen_name) {
+void EditorPlugin::notify_main_screen_changed(const String &p_screen_name) {
+	if (p_screen_name == last_main_screen_name) {
 		return;
 	}
 
-	emit_signal(SNAME("main_screen_changed"), screen_name);
-	last_main_screen_name = screen_name;
+	emit_signal(SNAME("main_screen_changed"), p_screen_name);
+	last_main_screen_name = p_screen_name;
 }
 
-void EditorPlugin::notify_scene_closed(const String &scene_filepath) {
-	emit_signal(SNAME("scene_closed"), scene_filepath);
+void EditorPlugin::notify_scene_closed(const String &p_scene_filepath) {
+	emit_signal(SNAME("scene_closed"), p_scene_filepath);
 }
 
 void EditorPlugin::notify_resource_saved(const Ref<Resource> &p_resource) {
@@ -530,10 +530,10 @@ void EditorPlugin::remove_context_menu_plugin(const Ref<EditorContextMenuPlugin>
 	EditorContextMenuPluginManager::get_singleton()->remove_plugin(p_plugin);
 }
 
-int find(const PackedStringArray &a, const String &v) {
-	const String *r = a.ptr();
-	for (int j = 0; j < a.size(); ++j) {
-		if (r[j] == v) {
+int find(const PackedStringArray &p_a, const String &p_value) {
+	const String *r = p_a.ptr();
+	for (int j = 0; j < p_a.size(); ++j) {
+		if (r[j] == p_value) {
 			return j;
 		}
 	}

@@ -270,64 +270,64 @@ bool ParticlesStorage::particles_get_emitting(RID p_particles) {
 	return particles->emitting;
 }
 
-void ParticlesStorage::_particles_free_data(Particles *particles) {
-	if (particles->particle_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->particle_buffer);
-		particles->particle_buffer = RID();
-		RD::get_singleton()->free_rid(particles->particle_instance_buffer);
-		particles->particle_instance_buffer = RID();
+void ParticlesStorage::_particles_free_data(Particles *p_particles) {
+	if (p_particles->particle_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->particle_buffer);
+		p_particles->particle_buffer = RID();
+		RD::get_singleton()->free_rid(p_particles->particle_instance_buffer);
+		p_particles->particle_instance_buffer = RID();
 	}
 
-	particles->userdata_count = 0;
+	p_particles->userdata_count = 0;
 
-	if (particles->frame_params_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->frame_params_buffer);
-		particles->frame_params_buffer = RID();
+	if (p_particles->frame_params_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->frame_params_buffer);
+		p_particles->frame_params_buffer = RID();
 	}
-	particles->particles_transforms_buffer_uniform_set = RID();
+	p_particles->particles_transforms_buffer_uniform_set = RID();
 
-	if (RD::get_singleton()->uniform_set_is_valid(particles->trail_bind_pose_uniform_set)) {
-		RD::get_singleton()->free_rid(particles->trail_bind_pose_uniform_set);
+	if (RD::get_singleton()->uniform_set_is_valid(p_particles->trail_bind_pose_uniform_set)) {
+		RD::get_singleton()->free_rid(p_particles->trail_bind_pose_uniform_set);
 	}
-	particles->trail_bind_pose_uniform_set = RID();
+	p_particles->trail_bind_pose_uniform_set = RID();
 
-	if (particles->trail_bind_pose_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->trail_bind_pose_buffer);
-		particles->trail_bind_pose_buffer = RID();
+	if (p_particles->trail_bind_pose_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->trail_bind_pose_buffer);
+		p_particles->trail_bind_pose_buffer = RID();
 	}
-	if (RD::get_singleton()->uniform_set_is_valid(particles->collision_textures_uniform_set)) {
-		RD::get_singleton()->free_rid(particles->collision_textures_uniform_set);
+	if (RD::get_singleton()->uniform_set_is_valid(p_particles->collision_textures_uniform_set)) {
+		RD::get_singleton()->free_rid(p_particles->collision_textures_uniform_set);
 	}
-	particles->collision_textures_uniform_set = RID();
+	p_particles->collision_textures_uniform_set = RID();
 
-	if (particles->particles_sort_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->particles_sort_buffer);
-		particles->particles_sort_buffer = RID();
-		particles->particles_sort_uniform_set = RID();
-	}
-
-	if (particles->emission_buffer != nullptr) {
-		particles->emission_buffer = nullptr;
-		particles->emission_buffer_data.clear();
-		RD::get_singleton()->free_rid(particles->emission_storage_buffer);
-		particles->emission_storage_buffer = RID();
+	if (p_particles->particles_sort_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->particles_sort_buffer);
+		p_particles->particles_sort_buffer = RID();
+		p_particles->particles_sort_uniform_set = RID();
 	}
 
-	if (particles->unused_emission_storage_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->unused_emission_storage_buffer);
-		particles->unused_emission_storage_buffer = RID();
+	if (p_particles->emission_buffer != nullptr) {
+		p_particles->emission_buffer = nullptr;
+		p_particles->emission_buffer_data.clear();
+		RD::get_singleton()->free_rid(p_particles->emission_storage_buffer);
+		p_particles->emission_storage_buffer = RID();
 	}
 
-	if (particles->unused_trail_storage_buffer.is_valid()) {
-		RD::get_singleton()->free_rid(particles->unused_trail_storage_buffer);
-		particles->unused_trail_storage_buffer = RID();
+	if (p_particles->unused_emission_storage_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->unused_emission_storage_buffer);
+		p_particles->unused_emission_storage_buffer = RID();
 	}
 
-	if (RD::get_singleton()->uniform_set_is_valid(particles->particles_material_uniform_set)) {
+	if (p_particles->unused_trail_storage_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(p_particles->unused_trail_storage_buffer);
+		p_particles->unused_trail_storage_buffer = RID();
+	}
+
+	if (RD::get_singleton()->uniform_set_is_valid(p_particles->particles_material_uniform_set)) {
 		//will need to be re-created
-		RD::get_singleton()->free_rid(particles->particles_material_uniform_set);
+		RD::get_singleton()->free_rid(p_particles->particles_material_uniform_set);
 	}
-	particles->particles_material_uniform_set = RID();
+	p_particles->particles_material_uniform_set = RID();
 }
 
 void ParticlesStorage::particles_set_amount(RID p_particles, int p_amount) {
@@ -574,17 +574,17 @@ void ParticlesStorage::_particles_allocate_emission_buffer(Particles *particles)
 	}
 }
 
-void ParticlesStorage::_particles_ensure_unused_emission_buffer(Particles *particles) {
-	if (particles->unused_emission_storage_buffer.is_null()) {
+void ParticlesStorage::_particles_ensure_unused_emission_buffer(Particles *p_particles) {
+	if (p_particles->unused_emission_storage_buffer.is_null()) {
 		// For rendering devices that do not support empty arrays (like C++),
 		// we need to size the buffer with at least 1 element.
-		particles->unused_emission_storage_buffer = RD::get_singleton()->storage_buffer_create(sizeof(ParticleEmissionBuffer));
+		p_particles->unused_emission_storage_buffer = RD::get_singleton()->storage_buffer_create(sizeof(ParticleEmissionBuffer));
 	}
 }
 
-void ParticlesStorage::_particles_ensure_unused_trail_buffer(Particles *particles) {
-	if (particles->unused_trail_storage_buffer.is_null()) {
-		particles->unused_trail_storage_buffer = RD::get_singleton()->storage_buffer_create(16 * sizeof(float)); // Size of mat4.
+void ParticlesStorage::_particles_ensure_unused_trail_buffer(Particles *p_particles) {
+	if (p_particles->unused_trail_storage_buffer.is_null()) {
+		p_particles->unused_trail_storage_buffer = RD::get_singleton()->storage_buffer_create(16 * sizeof(float)); // Size of mat4.
 	}
 }
 
@@ -618,25 +618,25 @@ void ParticlesStorage::particles_emit(RID p_particles, const Transform3D &p_tran
 	particles->inactive = false;
 	particles->inactive_time = 0;
 
-	int32_t idx = particles->emission_buffer->particle_count;
-	if (idx < particles->emission_buffer->particle_max) {
-		RendererRD::MaterialStorage::store_transform(p_transform, particles->emission_buffer->data[idx].xform);
+	int32_t index = particles->emission_buffer->particle_count;
+	if (index < particles->emission_buffer->particle_max) {
+		RendererRD::MaterialStorage::store_transform(p_transform, particles->emission_buffer->data[index].xform);
 
-		particles->emission_buffer->data[idx].velocity[0] = p_velocity.x;
-		particles->emission_buffer->data[idx].velocity[1] = p_velocity.y;
-		particles->emission_buffer->data[idx].velocity[2] = p_velocity.z;
+		particles->emission_buffer->data[index].velocity[0] = p_velocity.x;
+		particles->emission_buffer->data[index].velocity[1] = p_velocity.y;
+		particles->emission_buffer->data[index].velocity[2] = p_velocity.z;
 
-		particles->emission_buffer->data[idx].custom[0] = p_custom.r;
-		particles->emission_buffer->data[idx].custom[1] = p_custom.g;
-		particles->emission_buffer->data[idx].custom[2] = p_custom.b;
-		particles->emission_buffer->data[idx].custom[3] = p_custom.a;
+		particles->emission_buffer->data[index].custom[0] = p_custom.r;
+		particles->emission_buffer->data[index].custom[1] = p_custom.g;
+		particles->emission_buffer->data[index].custom[2] = p_custom.b;
+		particles->emission_buffer->data[index].custom[3] = p_custom.a;
 
-		particles->emission_buffer->data[idx].color[0] = p_color.r;
-		particles->emission_buffer->data[idx].color[1] = p_color.g;
-		particles->emission_buffer->data[idx].color[2] = p_color.b;
-		particles->emission_buffer->data[idx].color[3] = p_color.a;
+		particles->emission_buffer->data[index].color[0] = p_color.r;
+		particles->emission_buffer->data[index].color[1] = p_color.g;
+		particles->emission_buffer->data[index].color[2] = p_color.b;
+		particles->emission_buffer->data[index].color[3] = p_color.a;
 
-		particles->emission_buffer->data[idx].flags = p_emit_flags;
+		particles->emission_buffer->data[index].flags = p_emit_flags;
 		particles->emission_buffer->particle_count++;
 	}
 }
@@ -1352,66 +1352,66 @@ void ParticlesStorage::particles_set_view_axis(RID p_particles, const Vector3 &p
 	RD::get_singleton()->compute_list_end();
 }
 
-void ParticlesStorage::_particles_update_buffers(Particles *particles) {
+void ParticlesStorage::_particles_update_buffers(Particles *p_particles) {
 	uint32_t userdata_count = 0;
 
-	if (particles->process_material.is_valid()) {
-		ParticleProcessMaterialData *material_data = static_cast<ParticleProcessMaterialData *>(MaterialStorage::get_singleton()->material_get_data(particles->process_material, MaterialStorage::SHADER_TYPE_PARTICLES));
+	if (p_particles->process_material.is_valid()) {
+		ParticleProcessMaterialData *material_data = static_cast<ParticleProcessMaterialData *>(MaterialStorage::get_singleton()->material_get_data(p_particles->process_material, MaterialStorage::SHADER_TYPE_PARTICLES));
 		if (material_data && material_data->shader_data->version.is_valid() && material_data->shader_data->valid) {
 			userdata_count = material_data->shader_data->userdata_count;
 		}
 	}
 
 	bool uses_motion_vectors = RSG::viewport->get_num_viewports_with_motion_vectors() > 0 || (RendererCompositorStorage::get_singleton()->get_num_compositor_effects_with_motion_vectors() > 0);
-	bool index_draw_order = particles->draw_order == RSE::ParticlesDrawOrder::PARTICLES_DRAW_ORDER_INDEX;
-	bool enable_motion_vectors = uses_motion_vectors && index_draw_order && !particles->instance_motion_vectors_enabled;
+	bool index_draw_order = p_particles->draw_order == RSE::ParticlesDrawOrder::PARTICLES_DRAW_ORDER_INDEX;
+	bool enable_motion_vectors = uses_motion_vectors && index_draw_order && !p_particles->instance_motion_vectors_enabled;
 	bool only_instances_changed = false;
 
-	if (userdata_count != particles->userdata_count) {
+	if (userdata_count != p_particles->userdata_count) {
 		// Mismatch userdata, re-create particle buffer
-		if (particles->particle_buffer.is_valid()) {
-			RD::get_singleton()->free_rid(particles->particle_buffer);
-			particles->particle_buffer = RID();
+		if (p_particles->particle_buffer.is_valid()) {
+			RD::get_singleton()->free_rid(p_particles->particle_buffer);
+			p_particles->particle_buffer = RID();
 		}
 
 	} else if (enable_motion_vectors) {
 		// Only motion vectors are required, release the transforms buffer and uniform set.
-		if (particles->particle_instance_buffer.is_valid()) {
-			RD::get_singleton()->free_rid(particles->particle_instance_buffer);
-			particles->particle_instance_buffer = RID();
+		if (p_particles->particle_instance_buffer.is_valid()) {
+			RD::get_singleton()->free_rid(p_particles->particle_instance_buffer);
+			p_particles->particle_instance_buffer = RID();
 		}
 
-		particles->particles_transforms_buffer_uniform_set = RID();
+		p_particles->particles_transforms_buffer_uniform_set = RID();
 		only_instances_changed = true;
-	} else if (!particles->particle_buffer.is_null()) {
+	} else if (!p_particles->particle_buffer.is_null()) {
 		// No operation is required because a buffer already exists, return early.
 		return;
 	}
 
-	if (particles->amount > 0) {
-		int total_amount = particles->amount;
-		if (particles->trails_enabled && particles->trail_bind_poses.size() > 1) {
-			total_amount *= particles->trail_bind_poses.size();
+	if (p_particles->amount > 0) {
+		int total_amount = p_particles->amount;
+		if (p_particles->trails_enabled && p_particles->trail_bind_poses.size() > 1) {
+			total_amount *= p_particles->trail_bind_poses.size();
 		}
 
-		uint32_t xform_size = particles->mode == RSE::PARTICLES_MODE_2D ? 2 : 3;
-		if (particles->particle_buffer.is_null()) {
-			particles->particle_buffer = RD::get_singleton()->storage_buffer_create((sizeof(ParticleData) + userdata_count * sizeof(float) * 4) * total_amount);
-			particles->userdata_count = userdata_count;
-			particles->restart_request = true;
+		uint32_t xform_size = p_particles->mode == RSE::PARTICLES_MODE_2D ? 2 : 3;
+		if (p_particles->particle_buffer.is_null()) {
+			p_particles->particle_buffer = RD::get_singleton()->storage_buffer_create((sizeof(ParticleData) + userdata_count * sizeof(float) * 4) * total_amount);
+			p_particles->userdata_count = userdata_count;
+			p_particles->restart_request = true;
 		}
 
-		if (particles->particle_instance_buffer.is_null()) {
+		if (p_particles->particle_instance_buffer.is_null()) {
 			PackedByteArray data;
 			uint32_t particle_instance_buffer_size = total_amount * (xform_size + 1 + 1) * sizeof(float) * 4;
 			if (uses_motion_vectors) {
 				particle_instance_buffer_size *= 2;
-				particles->instance_motion_vectors_enabled = true;
+				p_particles->instance_motion_vectors_enabled = true;
 			}
 
 			data.resize_initialized(particle_instance_buffer_size);
 
-			particles->particle_instance_buffer = RD::get_singleton()->storage_buffer_create(particle_instance_buffer_size, data);
+			p_particles->particle_instance_buffer = RD::get_singleton()->storage_buffer_create(particle_instance_buffer_size, data);
 		}
 
 		{
@@ -1421,27 +1421,27 @@ void ParticlesStorage::_particles_update_buffers(Particles *particles) {
 				RD::Uniform u;
 				u.uniform_type = RD::UNIFORM_TYPE_STORAGE_BUFFER;
 				u.binding = 1;
-				u.append_id(particles->particle_buffer);
+				u.append_id(p_particles->particle_buffer);
 				uniforms.push_back(u);
 			}
 			{
 				RD::Uniform u;
 				u.uniform_type = RD::UNIFORM_TYPE_STORAGE_BUFFER;
 				u.binding = 2;
-				u.append_id(particles->particle_instance_buffer);
+				u.append_id(p_particles->particle_instance_buffer);
 				uniforms.push_back(u);
 			}
 
-			particles->particles_copy_uniform_set = RD::get_singleton()->uniform_set_create(uniforms, particles_shader.copy_shader.version_get_shader(particles_shader.copy_shader_version, 0), 0);
+			p_particles->particles_copy_uniform_set = RD::get_singleton()->uniform_set_create(uniforms, particles_shader.copy_shader.version_get_shader(particles_shader.copy_shader_version, 0), 0);
 		}
 
-		particles->instance_motion_vectors_current_offset = 0;
-		particles->instance_motion_vectors_previous_offset = 0;
-		particles->instance_motion_vectors_last_change = -1;
+		p_particles->instance_motion_vectors_current_offset = 0;
+		p_particles->instance_motion_vectors_previous_offset = 0;
+		p_particles->instance_motion_vectors_last_change = -1;
 
 		if (only_instances_changed) {
 			// Notify the renderer the instances uniform must be retrieved again, as it's the only element that has been changed because motion vectors were enabled.
-			particles->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_PARTICLES_INSTANCES);
+			p_particles->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_PARTICLES_INSTANCES);
 		}
 	}
 }

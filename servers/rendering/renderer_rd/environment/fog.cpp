@@ -459,17 +459,17 @@ bool Fog::VolumetricFog::sync_gi_dependent_sets_validity(bool p_ensure_freed) {
 	return valid;
 }
 
-void Fog::VolumetricFog::init(const Vector3i &fog_size, RID p_sky_shader) {
-	width = fog_size.x;
-	height = fog_size.y;
-	depth = fog_size.z;
+void Fog::VolumetricFog::init(const Vector3i &p_fog_size, RID p_sky_shader) {
+	width = p_fog_size.x;
+	height = p_fog_size.y;
+	depth = p_fog_size.z;
 	atomic_type = RD::get_singleton()->has_feature(RD::SUPPORTS_IMAGE_ATOMIC_32_BIT) ? RD::UNIFORM_TYPE_IMAGE : RD::UNIFORM_TYPE_STORAGE_BUFFER;
 
 	RD::TextureFormat tf;
 	tf.format = RD::DATA_FORMAT_R16G16B16A16_SFLOAT;
-	tf.width = fog_size.x;
-	tf.height = fog_size.y;
-	tf.depth = fog_size.z;
+	tf.width = p_fog_size.x;
+	tf.height = p_fog_size.y;
+	tf.depth = p_fog_size.z;
 	tf.texture_type = RD::TEXTURE_TYPE_3D;
 	tf.usage_bits = RD::TEXTURE_USAGE_STORAGE_BIT | RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT;
 
@@ -489,7 +489,7 @@ void Fog::VolumetricFog::init(const Vector3i &fog_size, RID p_sky_shader) {
 
 	if (atomic_type == RD::UNIFORM_TYPE_STORAGE_BUFFER) {
 		Vector<uint8_t> dm;
-		dm.resize_initialized(fog_size.x * fog_size.y * fog_size.z * 4);
+		dm.resize_initialized(p_fog_size.x * p_fog_size.y * p_fog_size.z * 4);
 
 		density_map = RD::get_singleton()->storage_buffer_create(dm.size(), dm);
 		RD::get_singleton()->set_resource_name(density_map, "Fog density map");
@@ -548,19 +548,19 @@ Fog::VolumetricFog::~VolumetricFog() {
 	}
 }
 
-Vector3i Fog::_point_get_position_in_froxel_volume(const Vector3 &p_point, float fog_end, const Vector2 &fog_near_size, const Vector2 &fog_far_size, float volumetric_fog_detail_spread, const Vector3 &fog_size, const Transform3D &p_cam_transform) {
+Vector3i Fog::_point_get_position_in_froxel_volume(const Vector3 &p_point, float p_fog_end, const Vector2 &p_fog_near_size, const Vector2 &p_fog_far_size, float p_volumetric_fog_detail_spread, const Vector3 &p_fog_size, const Transform3D &p_cam_transform) {
 	Vector3 view_position = p_cam_transform.affine_inverse().xform(p_point);
 	view_position.z = MIN(view_position.z, -0.01); // Clamp to the front of camera
 	Vector3 fog_position = Vector3(0, 0, 0);
 
 	view_position.y = -view_position.y;
-	fog_position.z = -view_position.z / fog_end;
-	fog_position.x = (view_position.x / (2 * (fog_near_size.x * (1.0 - fog_position.z) + fog_far_size.x * fog_position.z))) + 0.5;
-	fog_position.y = (view_position.y / (2 * (fog_near_size.y * (1.0 - fog_position.z) + fog_far_size.y * fog_position.z))) + 0.5;
-	fog_position.z = Math::pow(float(fog_position.z), float(1.0 / volumetric_fog_detail_spread));
-	fog_position = fog_position * fog_size - Vector3(0.5, 0.5, 0.5);
+	fog_position.z = -view_position.z / p_fog_end;
+	fog_position.x = (view_position.x / (2 * (p_fog_near_size.x * (1.0 - fog_position.z) + p_fog_far_size.x * fog_position.z))) + 0.5;
+	fog_position.y = (view_position.y / (2 * (p_fog_near_size.y * (1.0 - fog_position.z) + p_fog_far_size.y * fog_position.z))) + 0.5;
+	fog_position.z = Math::pow(float(fog_position.z), float(1.0 / p_volumetric_fog_detail_spread));
+	fog_position = fog_position * p_fog_size - Vector3(0.5, 0.5, 0.5);
 
-	fog_position = fog_position.clamp(Vector3(), fog_size);
+	fog_position = fog_position.clamp(Vector3(), p_fog_size);
 
 	return Vector3i(fog_position);
 }

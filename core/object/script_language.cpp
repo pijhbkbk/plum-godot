@@ -68,49 +68,49 @@ void Script::_notification(int p_what) {
 }
 
 Variant Script::_get_property_default_value(const StringName &p_property) {
-	Variant ret;
-	get_property_default_value(p_property, ret);
-	return ret;
+	Variant property_default_value;
+	get_property_default_value(p_property, property_default_value);
+	return property_default_value;
 }
 
 TypedArray<Dictionary> Script::_get_script_property_list() {
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> script_property_list;
 	List<PropertyInfo> list;
 	get_script_property_list(&list);
 	for (const PropertyInfo &E : list) {
-		ret.append(E.operator Dictionary());
+		script_property_list.append(E.operator Dictionary());
 	}
-	return ret;
+	return script_property_list;
 }
 
 TypedArray<Dictionary> Script::_get_script_method_list() {
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> script_method_list;
 	List<MethodInfo> list;
 	get_script_method_list(&list);
 	for (const MethodInfo &E : list) {
-		ret.append(E.operator Dictionary());
+		script_method_list.append(E.operator Dictionary());
 	}
-	return ret;
+	return script_method_list;
 }
 
 TypedArray<Dictionary> Script::_get_script_signal_list() {
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> script_signal_list;
 	List<MethodInfo> list;
 	get_script_signal_list(&list);
 	for (const MethodInfo &E : list) {
-		ret.append(E.operator Dictionary());
+		script_signal_list.append(E.operator Dictionary());
 	}
-	return ret;
+	return script_signal_list;
 }
 
 Dictionary Script::_get_script_constant_map() {
-	Dictionary ret;
+	Dictionary script_constant_map;
 	HashMap<StringName, Variant> map;
 	get_constants(&map);
 	for (const KeyValue<StringName, Variant> &E : map) {
-		ret[E.key] = E.value;
+		script_constant_map[E.key] = E.value;
 	}
-	return ret;
+	return script_constant_map;
 }
 
 void Script::_set_debugger_break_language() {

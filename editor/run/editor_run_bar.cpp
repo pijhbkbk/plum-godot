@@ -352,8 +352,8 @@ void EditorRunBar::_run_scene(const String &p_scene_path, const Vector<String> &
 		return;
 	}
 
-	Vector<String> args = p_run_args;
-	EditorNode::get_singleton()->call_run_scene(run_filename, args);
+	Vector<String> arguments = p_run_args;
+	EditorNode::get_singleton()->call_run_scene(run_filename, arguments);
 
 	// Use the existing URI, in case it is overridden by the CLI.
 	String uri = EditorDebuggerNode::get_singleton()->get_server_uri();
@@ -361,7 +361,7 @@ void EditorRunBar::_run_scene(const String &p_scene_path, const Vector<String> &
 		uri = "tcp://";
 	}
 	EditorDebuggerNode::get_singleton()->start(uri);
-	Error error = editor_run.run(run_filename, write_movie_file, args);
+	Error error = editor_run.run(run_filename, write_movie_file, arguments);
 	if (error != OK) {
 		EditorDebuggerNode::get_singleton()->stop();
 		EditorNode::get_singleton()->show_warning(TTR("Could not start subprocess(es)!"));

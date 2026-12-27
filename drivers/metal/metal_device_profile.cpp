@@ -66,7 +66,7 @@ const MetalDeviceProfile *MetalDeviceProfile::get_profile(Platform p_platform, G
 				res.features.msl_version = MSL_VERSION_23;
 			}
 			res.features.use_argument_buffers = p_min_os_version >= os_version::MACOS_13_0;
-			res.features.simdPermute = true;
+			res.features.supports_simd_permute = true;
 		} break;
 
 		case Platform::iOS: {
@@ -85,20 +85,20 @@ const MetalDeviceProfile *MetalDeviceProfile::get_profile(Platform p_platform, G
 			}
 
 			switch (p_gpu) {
-				case GPU::Apple1:
-				case GPU::Apple2:
-				case GPU::Apple3:
-				case GPU::Apple4:
-				case GPU::Apple5: {
-					res.features.simdPermute = false;
+				case GPU::APPLE1:
+				case GPU::APPLE2:
+				case GPU::APPLE3:
+				case GPU::APPLE4:
+				case GPU::APPLE5: {
+					res.features.supports_simd_permute = false;
 					res.features.use_argument_buffers = false;
 				} break;
-				case GPU::Apple6:
-				case GPU::Apple7:
-				case GPU::Apple8:
-				case GPU::Apple9: {
+				case GPU::APPLE6:
+				case GPU::APPLE7:
+				case GPU::APPLE8:
+				case GPU::APPLE9: {
 					res.features.use_argument_buffers = p_min_os_version >= os_version::IOS_16_0;
-					res.features.simdPermute = true;
+					res.features.supports_simd_permute = true;
 				} break;
 			}
 		} break;
@@ -113,10 +113,10 @@ const MetalDeviceProfile *MetalDeviceProfile::get_profile(Platform p_platform, G
 			}
 
 			switch (p_gpu) {
-				case GPU::Apple8:
-				case GPU::Apple9: {
+				case GPU::APPLE8:
+				case GPU::APPLE9: {
 					res.features.use_argument_buffers = true;
-					res.features.simdPermute = true;
+					res.features.supports_simd_permute = true;
 				} break;
 				default: {
 					CRASH_NOW_MSG("visionOS hardware has a minimum Apple8 GPU.");

@@ -86,23 +86,23 @@ class GodotGLRenderView extends GLSurfaceView implements GodotRenderView {
 	private final GodotRenderer godotRenderer;
 	private final SparseArray<PointerIcon> customPointerIcons = new SparseArray<>();
 	private final AccessibilityNodeProvider accessibilityNodeProvider;
-	private final long mWindowID = 0; // DisplayServerEnums::MAIN_WINDOW_ID
+	private final long mainWindowId = 0; // DisplayServerEnums::MAIN_WINDOW_ID
 
 	public GodotGLRenderView(Godot godot, GodotInputHandler inputHandler, XRMode xrMode, boolean useDebugOpengl, boolean shouldBeTranslucent) {
 		super(godot.getContext());
-		if (GodotLib.createAccessKitAdapter(mWindowID)) {
+		if (GodotLib.createAccessKitAdapter(mainWindowId)) {
 			accessibilityNodeProvider = new AccessibilityNodeProvider() {
 				@Override
 				public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
-					return GodotLib.createAccessibilityNodeInfo(mWindowID, getView(), virtualViewId);
+					return GodotLib.createAccessibilityNodeInfo(mainWindowId, getView(), virtualViewId);
 				}
 				@Override
 				public AccessibilityNodeInfo findFocus(int focusType) {
-					return GodotLib.findAccessibilityFocus(mWindowID, getView(), focusType);
+					return GodotLib.findAccessibilityFocus(mainWindowId, getView(), focusType);
 				}
 				@Override
 				public boolean performAction(int virtualViewId, int action, Bundle arguments) {
-					return GodotLib.performAccessibilityAction(mWindowID, getView(), virtualViewId, action, arguments);
+					return GodotLib.performAccessibilityAction(mainWindowId, getView(), virtualViewId, action, arguments);
 				}
 			};
 			setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -119,7 +119,7 @@ class GodotGLRenderView extends GLSurfaceView implements GodotRenderView {
 	@Override
 	public boolean onHoverEvent(MotionEvent event) {
 		boolean handled = inputHandler.onGenericMotionEvent(event) || super.onHoverEvent(event);
-		if (accessibilityNodeProvider != null && GodotLib.onAccessibilityHoverEvent(mWindowID, this, event.getAction(), event.getX(), event.getY())) {
+		if (accessibilityNodeProvider != null && GodotLib.onAccessibilityHoverEvent(mainWindowId, this, event.getAction(), event.getX(), event.getY())) {
 			handled = true;
 		}
 		return handled;
@@ -136,7 +136,7 @@ class GodotGLRenderView extends GLSurfaceView implements GodotRenderView {
 	@Override
 	protected void finalize() throws Throwable {
 		try {
-			GodotLib.freeAccessKitAdapter(mWindowID);
+			GodotLib.freeAccessKitAdapter(mainWindowId);
 		} finally {
 			super.finalize();
 		}

@@ -16,7 +16,7 @@ from misc.utility.color import Ansi, color_print
 swappy_tag = "from-source-2025-01-31"
 swappy_filename = "godot-swappy.zip"
 swappy_folder = "thirdparty/swappy-frame-pacing"
-swappy_archs = [
+android_abis = [
     "arm64-v8a",
     "armeabi-v7a",
     "x86",
@@ -34,19 +34,19 @@ urllib.request.urlretrieve(
     swappy_archive_destination,
 )
 
-for arch in swappy_archs:
-    folder = os.path.join(swappy_folder, arch)
+for abi in android_abis:
+    folder = os.path.join(swappy_folder, abi)
     if os.path.exists(folder):
         print(f"Removing existing local Swappy installation in {folder} ...")
         shutil.rmtree(folder)
 
 print(f"Extracting Swappy {swappy_tag} to {swappy_folder} ...")
 with ZipFile(swappy_archive_destination, "r") as zip_file:
-    for arch in swappy_archs:
-        zip_file.getinfo(f"{arch}/libswappy_static.a").filename = os.path.join(
-            swappy_folder, f"{arch}/libswappy_static.a"
+    for abi in android_abis:
+        zip_file.getinfo(f"{abi}/libswappy_static.a").filename = os.path.join(
+            swappy_folder, f"{abi}/libswappy_static.a"
         )
-        zip_file.extract(f"{arch}/libswappy_static.a")
+        zip_file.extract(f"{abi}/libswappy_static.a")
 os.remove(swappy_archive_destination)
 print("Swappy installed successfully.\n")
 

@@ -201,49 +201,49 @@ struct ComponentMapping {
 
 /** Describes the properties of a DataFormat, including the corresponding Metal pixel and vertex format. */
 struct DataFormatDesc {
-	RDC::DataFormat dataFormat;
-	MTL::PixelFormat mtlPixelFormat;
-	MTL::PixelFormat mtlPixelFormatSubstitute;
-	MTL::VertexFormat mtlVertexFormat;
-	MTL::VertexFormat mtlVertexFormatSubstitute;
-	uint8_t chromaSubsamplingPlaneCount;
-	uint8_t chromaSubsamplingComponentBits;
-	Extent2D blockTexelSize;
-	uint32_t bytesPerBlock;
-	MTLFormatType formatType;
-	ComponentMapping componentMapping;
+	RDC::DataFormat data_format;
+	MTL::PixelFormat metal_pixel_format;
+	MTL::PixelFormat metal_pixel_format_substitute;
+	MTL::VertexFormat metal_vertex_format;
+	MTL::VertexFormat metal_vertex_format_substitute;
+	uint8_t chroma_subsampling_plane_count;
+	uint8_t chroma_subsampling_component_bits;
+	Extent2D block_texel_size;
+	uint32_t bytes_per_block;
+	MTLFormatType format_type;
+	ComponentMapping component_mapping;
 	const char *name;
-	bool hasReportedSubstitution;
+	bool has_reported_substitution;
 
-	inline double bytesPerTexel() const { return (double)bytesPerBlock / (double)(blockTexelSize.width * blockTexelSize.height); }
+	inline double bytesPerTexel() const { return (double)bytes_per_block / (double)(block_texel_size.width * block_texel_size.height); }
 
-	inline bool isSupported() const { return (mtlPixelFormat != MTL::PixelFormatInvalid || chromaSubsamplingPlaneCount > 1); }
-	inline bool isSupportedOrSubstitutable() const { return isSupported() || (mtlPixelFormatSubstitute != MTL::PixelFormatInvalid); }
+	inline bool isSupported() const { return (metal_pixel_format != MTL::PixelFormatInvalid || chroma_subsampling_plane_count > 1); }
+	inline bool isSupportedOrSubstitutable() const { return isSupported() || (metal_pixel_format_substitute != MTL::PixelFormatInvalid); }
 
-	inline bool vertexIsSupported() const { return (mtlVertexFormat != MTL::VertexFormatInvalid); }
-	inline bool vertexIsSupportedOrSubstitutable() const { return vertexIsSupported() || (mtlVertexFormatSubstitute != MTL::VertexFormatInvalid); }
+	inline bool vertex_is_supported() const { return (metal_vertex_format != MTL::VertexFormatInvalid); }
+	inline bool vertexIsSupportedOrSubstitutable() const { return vertex_is_supported() || (metal_vertex_format_substitute != MTL::VertexFormatInvalid); }
 
 	bool needsSwizzle() const {
-		return (componentMapping.r != RDC::TEXTURE_SWIZZLE_IDENTITY ||
-				componentMapping.g != RDC::TEXTURE_SWIZZLE_IDENTITY ||
-				componentMapping.b != RDC::TEXTURE_SWIZZLE_IDENTITY ||
-				componentMapping.a != RDC::TEXTURE_SWIZZLE_IDENTITY);
+		return (component_mapping.r != RDC::TEXTURE_SWIZZLE_IDENTITY ||
+				component_mapping.g != RDC::TEXTURE_SWIZZLE_IDENTITY ||
+				component_mapping.b != RDC::TEXTURE_SWIZZLE_IDENTITY ||
+				component_mapping.a != RDC::TEXTURE_SWIZZLE_IDENTITY);
 	}
 };
 
 /** Describes the properties of a MTL::PixelFormat or MTL::VertexFormat. */
 struct MTLFormatDesc {
 	union {
-		MTL::PixelFormat mtlPixelFormat;
-		MTL::VertexFormat mtlVertexFormat;
+		MTL::PixelFormat metal_pixel_format;
+		MTL::VertexFormat metal_vertex_format;
 	};
-	RDC::DataFormat dataFormat = RDC::DATA_FORMAT_MAX;
-	MTLFmtCaps mtlFmtCaps;
-	MTLViewClass mtlViewClass;
-	MTL::PixelFormat mtlPixelFormatLinear;
+	RDC::DataFormat data_format = RDC::DATA_FORMAT_MAX;
+	MTLFmtCaps metal_format_capabilities;
+	MTLViewClass metal_view_class;
+	MTL::PixelFormat metal_pixel_format_linear;
 	const char *name = nullptr;
 
-	inline bool isSupported() const { return (mtlPixelFormat != MTL::PixelFormatInvalid) && (mtlFmtCaps != kMTLFmtCapsNone); }
+	inline bool isSupported() const { return (metal_pixel_format != MTL::PixelFormatInvalid) && (metal_format_capabilities != kMTLFmtCapsNone); }
 };
 
 class API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) PixelFormats {
@@ -397,7 +397,7 @@ protected:
 	DataFormatDesc &getDataFormatDesc(DataFormat p_format);
 	DataFormatDesc &getDataFormatDesc(MTL::PixelFormat p_format);
 	MTLFormatDesc &getMTLPixelFormatDesc(MTL::PixelFormat p_format);
-	MTLFmtCaps &getMTLPixelFormatCapsIf(MTL::PixelFormat mtlPixFmt, bool cond);
+	MTLFmtCaps &getMTLPixelFormatCapsIf(MTL::PixelFormat p_metal_pixel_format, bool p_condition);
 	MTLFormatDesc &getMTLVertexFormatDesc(MTL::VertexFormat p_format);
 
 	void initDataFormatCapabilities();
@@ -407,7 +407,7 @@ protected:
 	void buildDFFormatMaps();
 	void addMTLPixelFormatDescImpl(MTL::PixelFormat p_pix_fmt, MTL::PixelFormat p_pix_fmt_linear,
 			MTLViewClass p_view_class, MTLFmtCaps p_fmt_caps, const char *p_name);
-	void addMTLVertexFormatDescImpl(MTL::VertexFormat p_vert_fmt, MTLFmtCaps p_vert_caps, const char *name);
+	void addMTLVertexFormatDescImpl(MTL::VertexFormat p_vert_fmt, MTLFmtCaps p_vert_caps, const char *p_name);
 
 	MTL::Device *device;
 	InflectionMap<DataFormat, DataFormatDesc, RDC::DATA_FORMAT_MAX> _data_format_descs;

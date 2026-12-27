@@ -3,7 +3,7 @@ import methods
 
 def run(target, source, env):
     buffer = methods.get_buffer(str(source[0]))
-    decomp_size = len(buffer)
+    uncompressed_size_bytes = len(buffer)
     buffer = methods.compress_buffer_zstd(buffer, env)
 
     with methods.generated_wrapper(str(target[0])) as file:
@@ -15,7 +15,7 @@ def run(target, source, env):
 #include "core/string/ustring.h"
 
 inline constexpr int _gdextension_interface_data_compressed_size = {len(buffer)};
-inline constexpr int _gdextension_interface_data_uncompressed_size = {decomp_size};
+inline constexpr int _gdextension_interface_data_uncompressed_size = {uncompressed_size_bytes};
 inline constexpr unsigned char _gdextension_interface_data_compressed[] = {{
 	{methods.format_buffer(buffer, 1)}
 }};

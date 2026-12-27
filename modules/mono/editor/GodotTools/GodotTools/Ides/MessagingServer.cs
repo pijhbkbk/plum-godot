@@ -116,9 +116,9 @@ namespace GodotTools.Ides
             Directory.CreateDirectory(projectMetadataDir);
 
             // The Godot editor's file system thread can keep the file open for writing, so we are forced to allow write sharing...
-            const FileShare metaFileShare = FileShare.ReadWrite;
+            const FileShare MetadataFileShare = FileShare.ReadWrite;
 
-            _metaFile = File.Open(_metaFilePath, FileMode.Create, FileAccess.Write, metaFileShare);
+            _metaFile = File.Open(_metaFilePath, FileMode.Create, FileAccess.Write, MetadataFileShare);
 
             _listener = new TcpListener(new IPEndPoint(IPAddress.Loopback, port: 0));
             _listener.Start();
@@ -278,11 +278,11 @@ namespace GodotTools.Ides
                 Godot.Dispatcher.SynchronizationContext.Post(d, null);
             }
 
-            private readonly Dictionary<string, Peer.RequestHandler> requestHandlers = InitializeRequestHandlers();
+            private readonly Dictionary<string, Peer.RequestHandler> _requestHandlers = InitializeRequestHandlers();
 
             public async Task<MessageContent> HandleRequest(Peer peer, string id, MessageContent content, ILogger logger)
             {
-                if (!requestHandlers.TryGetValue(id, out var handler))
+                if (!_requestHandlers.TryGetValue(id, out var handler))
                 {
                     logger.LogError($"Received unknown request: {id}");
                     return new MessageContent(MessageStatus.RequestNotSupported, "null");

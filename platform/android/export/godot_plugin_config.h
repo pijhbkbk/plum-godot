@@ -81,23 +81,23 @@ struct PluginConfigAndroid {
 	Vector<String> remote_dependencies;
 	Vector<String> custom_maven_repos;
 
-	static String resolve_local_dependency_path(String plugin_config_dir, String dependency_path);
+	static String resolve_local_dependency_path(String p_plugin_config_dir, String p_dependency_path);
 
-	static PluginConfigAndroid resolve_prebuilt_plugin(PluginConfigAndroid prebuilt_plugin, String plugin_config_dir);
+	static PluginConfigAndroid resolve_prebuilt_plugin(PluginConfigAndroid p_prebuilt_plugin, String p_plugin_config_dir);
 
-	static Vector<PluginConfigAndroid> get_prebuilt_plugins(String plugins_base_dir);
+	static Vector<PluginConfigAndroid> get_prebuilt_plugins(String p_plugins_base_dir);
 
-	static bool is_plugin_config_valid(PluginConfigAndroid plugin_config);
+	static bool is_plugin_config_valid(PluginConfigAndroid p_plugin_config);
 
-	static uint64_t get_plugin_modification_time(const PluginConfigAndroid &plugin_config, const String &config_path);
+	static uint64_t get_plugin_modification_time(const PluginConfigAndroid &p_plugin_config, const String &p_config_path);
 
-	static PluginConfigAndroid load_plugin_config(Ref<ConfigFile> config_file, const String &path);
+	static PluginConfigAndroid load_plugin_config(Ref<ConfigFile> p_config_file, const String &p_path);
 
-	static void get_plugins_binaries(String binary_type, Vector<PluginConfigAndroid> plugins_configs, Vector<String> &r_result);
+	static void get_plugins_binaries(String p_binary_type, Vector<PluginConfigAndroid> p_plugins_configs, Vector<String> &r_result);
 
-	static void get_plugins_custom_maven_repos(Vector<PluginConfigAndroid> plugins_configs, Vector<String> &r_result);
+	static void get_plugins_custom_maven_repos(Vector<PluginConfigAndroid> p_plugins_configs, Vector<String> &r_result);
 
-	static void get_plugins_names(Vector<PluginConfigAndroid> plugins_configs, Vector<String> &r_result);
+	static void get_plugins_names(Vector<PluginConfigAndroid> p_plugins_configs, Vector<String> &r_result);
 };
 
 #endif // DISABLE_DEPRECATED

@@ -49,8 +49,8 @@ vec3 importance_sample_ggx(vec2 Xi, vec3 N, float roughness) {
 	vec3 tangent = normalize(cross(up, N));
 	vec3 bitangent = cross(N, tangent);
 
-	vec3 sampleVec = tangent * H.x + bitangent * H.y + N * H.z;
-	return normalize(sampleVec);
+	vec3 sample_direction = tangent * H.x + bitangent * H.y + N * H.z;
+	return normalize(sample_direction);
 }
 
 float geometry_schlick_ggx(float NdotV, float roughness) {

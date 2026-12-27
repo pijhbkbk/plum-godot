@@ -47,13 +47,13 @@ Error ZIPReader::open(const String &p_path) {
 Error ZIPReader::close() {
 	ERR_FAIL_COND_V_MSG(fa.is_null(), FAILED, "ZIPReader cannot be closed because it is not open.");
 
-	Error err = unzClose(uzf) == UNZ_OK ? OK : FAILED;
-	if (err == OK) {
+	Error error = unzClose(uzf) == UNZ_OK ? OK : FAILED;
+	if (error == OK) {
 		DEV_ASSERT(fa.is_null());
 		uzf = nullptr;
 	}
 
-	return err;
+	return error;
 }
 
 PackedStringArray ZIPReader::get_files() {
@@ -82,9 +82,9 @@ PackedStringArray ZIPReader::get_files() {
 
 	PackedStringArray arr;
 	arr.resize(s.size());
-	int idx = 0;
+	int index = 0;
 	for (const List<String>::Element *E = s.front(); E; E = E->next()) {
-		arr.set(idx++, E->get());
+		arr.set(index++, E->get());
 	}
 	return arr;
 }

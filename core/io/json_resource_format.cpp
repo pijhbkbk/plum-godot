@@ -49,8 +49,8 @@ Ref<Resource> ResourceFormatLoaderJSON::load(const String &p_path, const String 
 	Ref<JSON> json;
 	json.instantiate();
 
-	Error err = json->parse(FileAccess::get_file_as_string(p_path), Engine::get_singleton()->is_editor_hint());
-	if (err != OK) {
+	Error error = json->parse(FileAccess::get_file_as_string(p_path), Engine::get_singleton()->is_editor_hint());
+	if (error != OK) {
 		String err_text = "Error parsing JSON file at '" + p_path + "', on line " + itos(json->get_error_line()) + ": " + json->get_error_message();
 
 		if (Engine::get_singleton()->is_editor_hint()) {
@@ -58,7 +58,7 @@ Ref<Resource> ResourceFormatLoaderJSON::load(const String &p_path, const String 
 			WARN_PRINT(err_text);
 		} else {
 			if (r_error) {
-				*r_error = err;
+				*r_error = error;
 			}
 			ERR_PRINT(err_text);
 			return Ref<Resource>();

@@ -274,11 +274,11 @@ void InspectorDock::_resource_file_selected(const String &p_file) {
 	EditorNode::get_singleton()->push_item(res.operator->());
 }
 
-void InspectorDock::_save_resource(bool save_as) {
+void InspectorDock::_save_resource(bool p_save_as) {
 	Ref<Resource> current_res = _get_current_resource();
 	ERR_FAIL_COND(current_res.is_null());
 
-	if (save_as) {
+	if (p_save_as) {
 		EditorNode::get_singleton()->save_resource_as(current_res);
 	} else {
 		EditorNode::get_singleton()->save_resource(current_res);

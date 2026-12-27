@@ -137,44 +137,44 @@ bool PixelFormats::isPVRTCFormat(MTL::PixelFormat p_format) {
 }
 
 MTLFormatType PixelFormats::getFormatType(DataFormat p_format) {
-	return getDataFormatDesc(p_format).formatType;
+	return getDataFormatDesc(p_format).format_type;
 }
 
 MTLFormatType PixelFormats::getFormatType(MTL::PixelFormat p_format) {
-	return getDataFormatDesc(p_format).formatType;
+	return getDataFormatDesc(p_format).format_type;
 }
 
 MTL::PixelFormat PixelFormats::getMTLPixelFormat(DataFormat p_format) {
-	DataFormatDesc &dfDesc = getDataFormatDesc(p_format);
-	MTL::PixelFormat mtlPixFmt = dfDesc.mtlPixelFormat;
+	DataFormatDesc &data_format_descriptor = getDataFormatDesc(p_format);
+	MTL::PixelFormat metal_pixel_format = data_format_descriptor.metal_pixel_format;
 
 	// If the MTL::PixelFormat is not supported but DataFormat is valid,
 	// attempt to substitute a different format.
-	if (mtlPixFmt == MTL::PixelFormatInvalid && p_format != RDC::DATA_FORMAT_MAX && dfDesc.chromaSubsamplingPlaneCount <= 1) {
-		mtlPixFmt = dfDesc.mtlPixelFormatSubstitute;
+	if (metal_pixel_format == MTL::PixelFormatInvalid && p_format != RDC::DATA_FORMAT_MAX && data_format_descriptor.chroma_subsampling_plane_count <= 1) {
+		metal_pixel_format = data_format_descriptor.metal_pixel_format_substitute;
 	}
 
-	return mtlPixFmt;
+	return metal_pixel_format;
 }
 
 RDC::DataFormat PixelFormats::getDataFormat(MTL::PixelFormat p_format) {
-	return getMTLPixelFormatDesc(p_format).dataFormat;
+	return getMTLPixelFormatDesc(p_format).data_format;
 }
 
 uint32_t PixelFormats::getBytesPerBlock(DataFormat p_format) {
-	return getDataFormatDesc(p_format).bytesPerBlock;
+	return getDataFormatDesc(p_format).bytes_per_block;
 }
 
 uint32_t PixelFormats::getBytesPerBlock(MTL::PixelFormat p_format) {
-	return getDataFormatDesc(p_format).bytesPerBlock;
+	return getDataFormatDesc(p_format).bytes_per_block;
 }
 
 uint8_t PixelFormats::getChromaSubsamplingPlaneCount(DataFormat p_format) {
-	return getDataFormatDesc(p_format).chromaSubsamplingPlaneCount;
+	return getDataFormatDesc(p_format).chroma_subsampling_plane_count;
 }
 
 uint8_t PixelFormats::getChromaSubsamplingComponentBits(DataFormat p_format) {
-	return getDataFormatDesc(p_format).chromaSubsamplingComponentBits;
+	return getDataFormatDesc(p_format).chroma_subsampling_component_bits;
 }
 
 float PixelFormats::getBytesPerTexel(DataFormat p_format) {
@@ -186,21 +186,21 @@ float PixelFormats::getBytesPerTexel(MTL::PixelFormat p_format) {
 }
 
 size_t PixelFormats::getBytesPerRow(DataFormat p_format, uint32_t p_texels_per_row) {
-	DataFormatDesc &dfDesc = getDataFormatDesc(p_format);
-	return Math::division_round_up(p_texels_per_row, dfDesc.blockTexelSize.width) * dfDesc.bytesPerBlock;
+	DataFormatDesc &data_format_descriptor = getDataFormatDesc(p_format);
+	return Math::division_round_up(p_texels_per_row, data_format_descriptor.block_texel_size.width) * data_format_descriptor.bytes_per_block;
 }
 
 size_t PixelFormats::getBytesPerRow(MTL::PixelFormat p_format, uint32_t p_texels_per_row) {
-	DataFormatDesc &dfDesc = getDataFormatDesc(p_format);
-	return Math::division_round_up(p_texels_per_row, dfDesc.blockTexelSize.width) * dfDesc.bytesPerBlock;
+	DataFormatDesc &data_format_descriptor = getDataFormatDesc(p_format);
+	return Math::division_round_up(p_texels_per_row, data_format_descriptor.block_texel_size.width) * data_format_descriptor.bytes_per_block;
 }
 
 size_t PixelFormats::getBytesPerLayer(DataFormat p_format, size_t p_bytes_per_row, uint32_t p_texel_rows_per_layer) {
-	return Math::division_round_up(p_texel_rows_per_layer, getDataFormatDesc(p_format).blockTexelSize.height) * p_bytes_per_row;
+	return Math::division_round_up(p_texel_rows_per_layer, getDataFormatDesc(p_format).block_texel_size.height) * p_bytes_per_row;
 }
 
 size_t PixelFormats::getBytesPerLayer(MTL::PixelFormat p_format, size_t p_bytes_per_row, uint32_t p_texel_rows_per_layer) {
-	return Math::division_round_up(p_texel_rows_per_layer, getDataFormatDesc(p_format).blockTexelSize.height) * p_bytes_per_row;
+	return Math::division_round_up(p_texel_rows_per_layer, getDataFormatDesc(p_format).block_texel_size.height) * p_bytes_per_row;
 }
 
 bool PixelFormats::needsSwizzle(DataFormat p_format) {
@@ -208,40 +208,40 @@ bool PixelFormats::needsSwizzle(DataFormat p_format) {
 }
 
 MTLFmtCaps PixelFormats::getCapabilities(DataFormat p_format, bool p_extended) {
-	return getCapabilities(getDataFormatDesc(p_format).mtlPixelFormat, p_extended);
+	return getCapabilities(getDataFormatDesc(p_format).metal_pixel_format, p_extended);
 }
 
 MTLFmtCaps PixelFormats::getCapabilities(MTL::PixelFormat p_format, bool p_extended) {
-	MTLFormatDesc &mtlDesc = getMTLPixelFormatDesc(p_format);
-	MTLFmtCaps caps = mtlDesc.mtlFmtCaps;
-	if (!p_extended || mtlDesc.mtlViewClass == MTLViewClass::None) {
+	MTLFormatDesc &metal_format_descriptor = getMTLPixelFormatDesc(p_format);
+	MTLFmtCaps caps = metal_format_descriptor.metal_format_capabilities;
+	if (!p_extended || metal_format_descriptor.metal_view_class == MTLViewClass::None) {
 		return caps;
 	}
 	// Now get caps of all formats in the view class.
-	for (MTLFormatDesc &otherDesc : _mtl_vertex_format_descs) {
-		if (otherDesc.mtlViewClass == mtlDesc.mtlViewClass) {
-			caps |= otherDesc.mtlFmtCaps;
+	for (MTLFormatDesc &other_descriptor : _mtl_vertex_format_descs) {
+		if (other_descriptor.metal_view_class == metal_format_descriptor.metal_view_class) {
+			caps |= other_descriptor.metal_format_capabilities;
 		}
 	}
 	return caps;
 }
 
 MTL::VertexFormat PixelFormats::getMTLVertexFormat(DataFormat p_format) {
-	DataFormatDesc &dfDesc = getDataFormatDesc(p_format);
-	MTL::VertexFormat format = dfDesc.mtlVertexFormat;
+	DataFormatDesc &data_format_descriptor = getDataFormatDesc(p_format);
+	MTL::VertexFormat format = data_format_descriptor.metal_vertex_format;
 
 	if (format == MTL::VertexFormatInvalid) {
 		String errMsg;
 		errMsg += "DataFormat ";
-		errMsg += dfDesc.name;
+		errMsg += data_format_descriptor.name;
 		errMsg += " is not supported for vertex buffers on this device.";
 
-		if (dfDesc.vertexIsSupportedOrSubstitutable()) {
-			format = dfDesc.mtlVertexFormatSubstitute;
+		if (data_format_descriptor.vertexIsSupportedOrSubstitutable()) {
+			format = data_format_descriptor.metal_vertex_format_substitute;
 
-			DataFormatDesc &dfDescSubs = getDataFormatDesc(getMTLVertexFormatDesc(format).dataFormat);
+			DataFormatDesc &substitute_format_descriptor = getDataFormatDesc(getMTLVertexFormatDesc(format).data_format);
 			errMsg += " Using DataFormat ";
-			errMsg += dfDescSubs.name;
+			errMsg += substitute_format_descriptor.name;
 			errMsg += " instead.";
 		}
 		WARN_PRINT(errMsg);
@@ -255,7 +255,7 @@ DataFormatDesc &PixelFormats::getDataFormatDesc(DataFormat p_format) {
 }
 
 DataFormatDesc &PixelFormats::getDataFormatDesc(MTL::PixelFormat p_format) {
-	return getDataFormatDesc(getMTLPixelFormatDesc(p_format).dataFormat);
+	return getDataFormatDesc(getMTLPixelFormatDesc(p_format).data_format);
 }
 
 // Return a reference to the Metal format descriptor corresponding to the MTL::PixelFormat.
@@ -583,7 +583,7 @@ void PixelFormats::initDataFormatCapabilities() {
 
 void PixelFormats::addMTLPixelFormatDescImpl(MTL::PixelFormat p_pix_fmt, MTL::PixelFormat p_pix_fmt_linear,
 		MTLViewClass p_view_class, MTLFmtCaps p_fmt_caps, const char *p_name) {
-	_mtl_pixel_format_descs[p_pix_fmt] = { .mtlPixelFormat = p_pix_fmt, .dataFormat = DataFormat::DATA_FORMAT_MAX, .mtlFmtCaps = p_fmt_caps, .mtlViewClass = p_view_class, .mtlPixelFormatLinear = p_pix_fmt_linear, .name = p_name };
+	_mtl_pixel_format_descs[p_pix_fmt] = { .metal_pixel_format = p_pix_fmt, .data_format = DataFormat::DATA_FORMAT_MAX, .metal_format_capabilities = p_fmt_caps, .metal_view_class = p_view_class, .metal_pixel_format_linear = p_pix_fmt_linear, .name = p_name };
 }
 
 #define addMTLPixelFormatDescFull(mtlFmt, mtlFmtLinear, viewClass, appleGPUCaps) \
@@ -783,11 +783,11 @@ void PixelFormats::initMTLPixelFormatCapabilities() {
 }
 
 // If necessary, resize vector with empty elements.
-void PixelFormats::addMTLVertexFormatDescImpl(MTL::VertexFormat mtlVtxFmt, MTLFmtCaps vtxCap, const char *name) {
-	if (mtlVtxFmt >= _mtl_vertex_format_descs.size()) {
-		_mtl_vertex_format_descs.resize(mtlVtxFmt + 1);
+void PixelFormats::addMTLVertexFormatDescImpl(MTL::VertexFormat p_metal_vertex_format, MTLFmtCaps p_vertex_capabilities, const char *p_name) {
+	if (p_metal_vertex_format >= _mtl_vertex_format_descs.size()) {
+		_mtl_vertex_format_descs.resize(p_metal_vertex_format + 1);
 	}
-	_mtl_vertex_format_descs[mtlVtxFmt] = { .mtlVertexFormat = mtlVtxFmt, .dataFormat = RDC::DATA_FORMAT_MAX, .mtlFmtCaps = vtxCap, .mtlViewClass = MTLViewClass::None, .mtlPixelFormatLinear = MTL::PixelFormatInvalid, .name = name };
+	_mtl_vertex_format_descs[p_metal_vertex_format] = { .metal_vertex_format = p_metal_vertex_format, .data_format = RDC::DATA_FORMAT_MAX, .metal_format_capabilities = p_vertex_capabilities, .metal_view_class = MTLViewClass::None, .metal_pixel_format_linear = MTL::PixelFormatInvalid, .name = p_name };
 }
 
 // Check mtlVtx exists on platform, to avoid overwriting the MTL::VertexFormatInvalid entry.
@@ -877,13 +877,13 @@ void PixelFormats::initMTLVertexFormatCapabilities(const MetalFeatures &p_feat) 
 // Return a reference to the format capabilities, so the caller can manipulate them.
 // Check mtlPixFmt exists on platform, to avoid overwriting the MTL::PixelFormatInvalid entry.
 // When returning the dummy, reset it on each access because it can be written to by caller.
-MTLFmtCaps &PixelFormats::getMTLPixelFormatCapsIf(MTL::PixelFormat mtlPixFmt, bool cond) {
-	static MTLFmtCaps dummyFmtCaps;
-	if (mtlPixFmt && cond) {
-		return getMTLPixelFormatDesc(mtlPixFmt).mtlFmtCaps;
+MTLFmtCaps &PixelFormats::getMTLPixelFormatCapsIf(MTL::PixelFormat p_metal_pixel_format, bool p_condition) {
+	static MTLFmtCaps dummy_format_capabilities;
+	if (p_metal_pixel_format && p_condition) {
+		return getMTLPixelFormatDesc(p_metal_pixel_format).metal_format_capabilities;
 	} else {
-		dummyFmtCaps = kMTLFmtCapsNone;
-		return dummyFmtCaps;
+		dummy_format_capabilities = kMTLFmtCapsNone;
+		return dummy_format_capabilities;
 	}
 }
 
@@ -897,12 +897,12 @@ MTLFmtCaps &PixelFormats::getMTLPixelFormatCapsIf(MTL::PixelFormat mtlPixFmt, bo
 
 // Modifies the format capability tables based on the capabilities of the specific MTLDevice.
 void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
-	bool noVulkanSupport = false; // Indicated supported in Metal but not Vulkan or SPIR-V.
-	bool notMac = !p_feat.supportsMac;
-	bool iosOnly1 = notMac && p_feat.highestFamily < MTL::GPUFamilyApple2;
-	bool iosOnly2 = notMac && p_feat.highestFamily < MTL::GPUFamilyApple3;
-	bool iosOnly6 = notMac && p_feat.highestFamily < MTL::GPUFamilyApple7;
-	bool iosOnly8 = notMac && p_feat.highestFamily < MTL::GPUFamilyApple9;
+	bool no_vulkan_support = false; // Indicated supported in Metal but not Vulkan or SPIR-V.
+	bool not_mac = !p_feat.supportsMac;
+	bool iosOnly1 = not_mac && p_feat.highestFamily < MTL::GPUFamilyApple2;
+	bool iosOnly2 = not_mac && p_feat.highestFamily < MTL::GPUFamilyApple3;
+	bool iosOnly6 = not_mac && p_feat.highestFamily < MTL::GPUFamilyApple7;
+	bool iosOnly8 = not_mac && p_feat.highestFamily < MTL::GPUFamilyApple9;
 
 	setMTLPixFmtCapsIf(iosOnly2, A8Unorm, RF);
 	setMTLPixFmtCapsIf(iosOnly1, R8Unorm_sRGB, RFCMRB);
@@ -938,7 +938,7 @@ void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
 
 	// Metal supports reading both R&G into as one 64-bit atomic operation, but Vulkan and SPIR-V do not.
 	// Including this here so we remember to update this if support is added to Vulkan in the future.
-	bool atomic64 = noVulkanSupport && (p_feat.highestFamily >= MTL::GPUFamilyApple9 || (p_feat.highestFamily >= MTL::GPUFamilyApple8 && p_feat.supportsMac));
+	bool atomic64 = no_vulkan_support && (p_feat.highestFamily >= MTL::GPUFamilyApple9 || (p_feat.highestFamily >= MTL::GPUFamilyApple8 && p_feat.supportsMac));
 	enableMTLPixFmtCapsIf(atomic64, RG32Uint, Atomic);
 	enableMTLPixFmtCapsIf(atomic64, RG32Sint, Atomic);
 
@@ -948,7 +948,7 @@ void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
 	setMTLPixFmtCapsIf(iosOnly8, RGBA32Float, RWCM);
 	setMTLPixFmtCapsIf(iosOnly6, RGBA32Float, RWC);
 
-	bool msaa32 = p_feat.supports32BitMSAA;
+	bool msaa32 = p_feat.supports_32_bit_msaa;
 	enableMTLPixFmtCapsIf(msaa32, R32Uint, MSAA);
 	enableMTLPixFmtCapsIf(msaa32, R32Sint, MSAA);
 	enableMTLPixFmtCapsIf(msaa32, R32Float, Resolve);
@@ -959,7 +959,7 @@ void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
 	enableMTLPixFmtCapsIf(msaa32, RGBA32Sint, MSAA);
 	enableMTLPixFmtCapsIf(msaa32, RGBA32Float, Resolve);
 
-	bool floatFB = p_feat.supports32BitFloatFiltering;
+	bool floatFB = p_feat.supports_32_bit_float_filtering;
 	enableMTLPixFmtCapsIf(floatFB, R32Float, Filter);
 	enableMTLPixFmtCapsIf(floatFB, RG32Float, Filter);
 	enableMTLPixFmtCapsIf(floatFB, RGBA32Float, Filter);
@@ -983,7 +983,7 @@ void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
 
 	GODOT_CLANG_WARNING_PUSH_AND_IGNORE("-Wunguarded-availability")
 
-	bool noBC = !p_feat.supportsBCTextureCompression;
+	bool noBC = !p_feat.supports_bc_texture_compression;
 	setMTLPixFmtCapsIf(noBC, BC1_RGBA, None);
 	setMTLPixFmtCapsIf(noBC, BC1_RGBA_sRGB, None);
 	setMTLPixFmtCapsIf(noBC, BC2_RGBA, None);
@@ -1015,38 +1015,38 @@ void PixelFormats::modifyMTLFormatCapabilities(const MetalFeatures &p_feat) {
 
 // Populates the DataFormat lookup maps and connects Godot and Metal pixel formats to one-another.
 void PixelFormats::buildDFFormatMaps() {
-	for (DataFormatDesc &dfDesc : _data_format_descs) {
+	for (DataFormatDesc &data_format_descriptor : _data_format_descs) {
 		// Populate the back reference from the Metal formats to the Godot format.
 		// Validate the corresponding Metal formats for the platform, and clear them
 		// in the Godot format if not supported.
-		if (dfDesc.mtlPixelFormat) {
-			MTLFormatDesc &mtlDesc = getMTLPixelFormatDesc(dfDesc.mtlPixelFormat);
-			if (mtlDesc.dataFormat == RDC::DATA_FORMAT_MAX) {
-				mtlDesc.dataFormat = dfDesc.dataFormat;
+		if (data_format_descriptor.metal_pixel_format) {
+			MTLFormatDesc &metal_descriptor = getMTLPixelFormatDesc(data_format_descriptor.metal_pixel_format);
+			if (metal_descriptor.data_format == RDC::DATA_FORMAT_MAX) {
+				metal_descriptor.data_format = data_format_descriptor.data_format;
 			}
-			if (!mtlDesc.isSupported()) {
-				dfDesc.mtlPixelFormat = MTL::PixelFormatInvalid;
-			}
-		}
-		if (dfDesc.mtlPixelFormatSubstitute) {
-			MTLFormatDesc &mtlDesc = getMTLPixelFormatDesc(dfDesc.mtlPixelFormatSubstitute);
-			if (!mtlDesc.isSupported()) {
-				dfDesc.mtlPixelFormatSubstitute = MTL::PixelFormatInvalid;
+			if (!metal_descriptor.isSupported()) {
+				data_format_descriptor.metal_pixel_format = MTL::PixelFormatInvalid;
 			}
 		}
-		if (dfDesc.mtlVertexFormat) {
-			MTLFormatDesc &mtlDesc = getMTLVertexFormatDesc(dfDesc.mtlVertexFormat);
-			if (mtlDesc.dataFormat == RDC::DATA_FORMAT_MAX) {
-				mtlDesc.dataFormat = dfDesc.dataFormat;
-			}
-			if (!mtlDesc.isSupported()) {
-				dfDesc.mtlVertexFormat = MTL::VertexFormatInvalid;
+		if (data_format_descriptor.metal_pixel_format_substitute) {
+			MTLFormatDesc &metal_descriptor = getMTLPixelFormatDesc(data_format_descriptor.metal_pixel_format_substitute);
+			if (!metal_descriptor.isSupported()) {
+				data_format_descriptor.metal_pixel_format_substitute = MTL::PixelFormatInvalid;
 			}
 		}
-		if (dfDesc.mtlVertexFormatSubstitute) {
-			MTLFormatDesc &mtlDesc = getMTLVertexFormatDesc(dfDesc.mtlVertexFormatSubstitute);
-			if (!mtlDesc.isSupported()) {
-				dfDesc.mtlVertexFormatSubstitute = MTL::VertexFormatInvalid;
+		if (data_format_descriptor.metal_vertex_format) {
+			MTLFormatDesc &metal_descriptor = getMTLVertexFormatDesc(data_format_descriptor.metal_vertex_format);
+			if (metal_descriptor.data_format == RDC::DATA_FORMAT_MAX) {
+				metal_descriptor.data_format = data_format_descriptor.data_format;
+			}
+			if (!metal_descriptor.isSupported()) {
+				data_format_descriptor.metal_vertex_format = MTL::VertexFormatInvalid;
+			}
+		}
+		if (data_format_descriptor.metal_vertex_format_substitute) {
+			MTLFormatDesc &metal_descriptor = getMTLVertexFormatDesc(data_format_descriptor.metal_vertex_format_substitute);
+			if (!metal_descriptor.isSupported()) {
+				data_format_descriptor.metal_vertex_format_substitute = MTL::VertexFormatInvalid;
 			}
 		}
 	}

@@ -118,7 +118,7 @@ private:
 
 public:
 	void edit(const Ref<MeshLibrary> &p_mesh_library);
-	static Error update_library_file(Node *p_base_scene, Ref<MeshLibrary> ml, bool p_merge = true, bool p_apply_xforms = false);
+	static Error update_library_file(Node *p_base_scene, Ref<MeshLibrary> p_mesh_library, bool p_merge = true, bool p_apply_xforms = false);
 
 	MeshLibraryEditor();
 };

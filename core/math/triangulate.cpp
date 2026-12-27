@@ -74,17 +74,17 @@ bool Triangulate::is_inside_triangle(real_t p_ax, real_t p_ay, real_t p_bx, real
 
 bool Triangulate::snip(const Vector<Vector2> &p_contour, int p_u, int p_v, int p_w, int p_n, const Vector<int> &p_values, bool p_relaxed) {
 	int p;
-	real_t Ax, Ay, Bx, By, Cx, Cy, Px, Py;
+	real_t ax, ay, bx, by, cx, cy, px, py;
 	const Vector2 *contour = &p_contour[0];
 
-	Ax = contour[p_values[p_u]].x;
-	Ay = contour[p_values[p_u]].y;
+	ax = contour[p_values[p_u]].x;
+	ay = contour[p_values[p_u]].y;
 
-	Bx = contour[p_values[p_v]].x;
-	By = contour[p_values[p_v]].y;
+	bx = contour[p_values[p_v]].x;
+	by = contour[p_values[p_v]].y;
 
-	Cx = contour[p_values[p_w]].x;
-	Cy = contour[p_values[p_w]].y;
+	cx = contour[p_values[p_w]].x;
+	cy = contour[p_values[p_w]].y;
 
 	// It can happen that the triangulation ends up with three aligned vertices to deal with.
 	// In this scenario, making the check below strict may reject the possibility of
@@ -93,7 +93,7 @@ bool Triangulate::snip(const Vector<Vector2> &p_contour, int p_u, int p_v, int p
 	// To avoid that we allow zero-area triangles if all else failed.
 	float threshold = p_relaxed ? -CMP_EPSILON : CMP_EPSILON;
 
-	if (threshold > (((Bx - Ax) * (Cy - Ay)) - ((By - Ay) * (Cx - Ax)))) {
+	if (threshold > (((bx - ax) * (cy - ay)) - ((by - ay) * (cx - ax)))) {
 		return false;
 	}
 
@@ -101,9 +101,9 @@ bool Triangulate::snip(const Vector<Vector2> &p_contour, int p_u, int p_v, int p
 		if ((p == p_u) || (p == p_v) || (p == p_w)) {
 			continue;
 		}
-		Px = contour[p_values[p]].x;
-		Py = contour[p_values[p]].y;
-		if (is_inside_triangle(Ax, Ay, Bx, By, Cx, Cy, Px, Py, p_relaxed)) {
+		px = contour[p_values[p]].x;
+		py = contour[p_values[p]].y;
+		if (is_inside_triangle(ax, ay, bx, by, cx, cy, px, py, p_relaxed)) {
 			return false;
 		}
 	}

@@ -94,12 +94,12 @@ private:
 		Vector<uint8_t> dst_mem;
 		ENetCompressor enet_compressor;
 
-		Compressor(CompressionMode mode);
+		Compressor(CompressionMode p_mode);
 
-		static size_t enet_compress(void *context, const ENetBuffer *inBuffers, size_t inBufferCount, size_t inLimit, enet_uint8 *outData, size_t outLimit);
-		static size_t enet_decompress(void *context, const enet_uint8 *inData, size_t inLimit, enet_uint8 *outData, size_t outLimit);
-		static void enet_compressor_destroy(void *context) {
-			memdelete((Compressor *)context);
+		static size_t enet_compress(void *p_context, const ENetBuffer *p_input_buffers, size_t p_input_buffer_count, size_t p_input_limit_bytes, enet_uint8 *r_output_data, size_t p_output_limit_bytes);
+		static size_t enet_decompress(void *p_context, const enet_uint8 *p_input_data, size_t p_input_limit_bytes, enet_uint8 *r_output_data, size_t p_output_limit_bytes);
+		static void enet_compressor_destroy(void *p_context) {
+			memdelete((Compressor *)p_context);
 		}
 
 	public:

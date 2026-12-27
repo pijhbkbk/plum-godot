@@ -346,10 +346,10 @@ void DockTabContainer::show_drag_hint() {
 
 Rect2 DockTabContainer::get_default_floating_dock_rect(EditorDock *p_dock) {
 	Size2 borders = Size2(4, 4) * EDSCALE;
-	Rect2 ret;
-	ret.position = p_dock->get_screen_position();
-	ret.size = p_dock->get_size() + borders * 2;
-	return ret;
+	Rect2 default_floating_dock_rect;
+	default_floating_dock_rect.position = p_dock->get_screen_position();
+	default_floating_dock_rect.size = p_dock->get_size() + borders * 2;
+	return default_floating_dock_rect;
 }
 
 DockTabContainer::DockTabContainer(int p_slot) {

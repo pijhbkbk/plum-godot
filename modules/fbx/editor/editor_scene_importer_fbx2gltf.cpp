@@ -72,17 +72,17 @@ Node *EditorSceneFormatImporterFBX2GLTF::import_scene(const String &p_path, uint
 
 	String fbx2gltf_path = EDITOR_GET("filesystem/import/fbx/fbx2gltf_path");
 
-	List<String> args;
-	args.push_back("--pbr-metallic-roughness");
-	args.push_back("--input");
-	args.push_back(source_global);
-	args.push_back("--output");
-	args.push_back(sink_global);
-	args.push_back("--binary");
+	List<String> arguments;
+	arguments.push_back("--pbr-metallic-roughness");
+	arguments.push_back("--input");
+	arguments.push_back(source_global);
+	arguments.push_back("--output");
+	arguments.push_back(sink_global);
+	arguments.push_back("--binary");
 
 	String standard_out;
 	int ret;
-	OS::get_singleton()->execute(fbx2gltf_path, args, &standard_out, &ret, true);
+	OS::get_singleton()->execute(fbx2gltf_path, arguments, &standard_out, &ret, true);
 	print_verbose(fbx2gltf_path);
 	print_verbose(standard_out);
 
@@ -109,8 +109,8 @@ Node *EditorSceneFormatImporterFBX2GLTF::import_scene(const String &p_path, uint
 		state->set_import_as_skeleton_bones(true);
 	}
 	print_verbose(vformat("glTF path: %s", sink));
-	Error err = gltf->append_from_file(sink, state, p_flags, p_path.get_base_dir());
-	if (err != OK) {
+	Error error = gltf->append_from_file(sink, state, p_flags, p_path.get_base_dir());
+	if (error != OK) {
 		if (r_err) {
 			*r_err = FAILED;
 		}

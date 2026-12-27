@@ -122,7 +122,7 @@ static void _setup_clock() {
 
 struct sigaction old_action;
 
-static void handle_interrupt(int sig) {
+static void handle_interrupt(int p_signal_number) {
 	if (!EngineDebugger::is_active()) {
 		return;
 	}
@@ -132,7 +132,7 @@ static void handle_interrupt(int sig) {
 
 	// Ensure we call the old action if it was configured.
 	if (old_action.sa_handler && old_action.sa_handler != SIG_IGN && old_action.sa_handler != SIG_DFL) {
-		old_action.sa_handler(sig);
+		old_action.sa_handler(p_signal_number);
 	}
 }
 
@@ -295,20 +295,20 @@ OS::DateTime OS_Unix::get_datetime(bool p_utc) const {
 	} else {
 		localtime_r(&t, &lt);
 	}
-	DateTime ret;
-	ret.year = 1900 + lt.tm_year;
+	DateTime datetime;
+	datetime.year = 1900 + lt.tm_year;
 	// Index starting at 1 to match OS_Unix::get_date
 	//   and Windows SYSTEMTIME and tm_mon follows the typical structure
 	//   of 0-11, noted here: http://www.cplusplus.com/reference/ctime/tm/
-	ret.month = (Month)(lt.tm_mon + 1);
-	ret.day = lt.tm_mday;
-	ret.weekday = (Weekday)lt.tm_wday;
-	ret.hour = lt.tm_hour;
-	ret.minute = lt.tm_min;
-	ret.second = lt.tm_sec;
-	ret.dst = lt.tm_isdst;
+	datetime.month = (Month)(lt.tm_mon + 1);
+	datetime.day = lt.tm_mday;
+	datetime.weekday = (Weekday)lt.tm_wday;
+	datetime.hour = lt.tm_hour;
+	datetime.minute = lt.tm_min;
+	datetime.second = lt.tm_sec;
+	datetime.dst = lt.tm_isdst;
 
-	return ret;
+	return datetime;
 }
 
 OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
@@ -318,8 +318,8 @@ OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
 	char name[16];
 	strftime(name, 16, "%Z", &lt);
 	name[15] = 0;
-	TimeZoneInfo ret;
-	ret.name = name;
+	TimeZoneInfo time_zone_info;
+	time_zone_info.name = name;
 
 	char bias_buf[16];
 	strftime(bias_buf, 16, "%z", &lt);
@@ -331,12 +331,12 @@ OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
 	int hour = (int)bias / 100;
 	int minutes = bias % 100;
 	if (bias < 0) {
-		ret.bias = hour * 60 - minutes;
+		time_zone_info.bias = hour * 60 - minutes;
 	} else {
-		ret.bias = hour * 60 + minutes;
+		time_zone_info.bias = hour * 60 + minutes;
 	}
 
-	return ret;
+	return time_zone_info;
 }
 
 void OS_Unix::delay_usec(uint32_t p_usec) const {
@@ -734,11 +734,11 @@ Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &
 			cs.push_back(arg.utf8());
 		}
 
-		Vector<char *> args;
+		Vector<char *> arguments;
 		for (int i = 0; i < cs.size(); i++) {
-			args.push_back((char *)cs[i].get_data());
+			arguments.push_back((char *)cs[i].get_data());
 		}
-		args.push_back(0);
+		arguments.push_back(0);
 
 		::close(STDIN_FILENO);
 		::dup2(pipe_in[0], STDIN_FILENO);
@@ -751,7 +751,7 @@ Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &
 
 		CLEAN_PIPES
 
-		execvp(p_path.utf8().get_data(), &args[0]);
+		execvp(p_path.utf8().get_data(), &arguments[0]);
 		// The execvp() function only returns if an error occurs.
 		fprintf(stderr, "Could not create child process: %s\n", p_path.utf8().get_data());
 		raise(SIGKILL);
@@ -838,7 +838,7 @@ bool OS_Unix::_check_pid_is_running(const pid_t p_pid, int *r_status) const {
 	return false;
 }
 
-Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
+Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool p_read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
 #ifdef __EMSCRIPTEN__
 	// Don't compile this code at all to avoid undefined references.
 	// Actual virtual call goes to OS_Web.
@@ -849,7 +849,7 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 		for (const String &arg : p_arguments) {
 			command += String(" \"") + arg + "\"";
 		}
-		if (read_stderr) {
+		if (p_read_stderr) {
 			command += " 2>&1"; // Include stderr
 		} else {
 			command += " 2>/dev/null"; // Silence stderr
@@ -857,16 +857,16 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 
 		FILE *f = popen(command.utf8().get_data(), "r");
 		ERR_FAIL_NULL_V_MSG(f, ERR_CANT_OPEN, "Cannot create pipe from command: " + command + ".");
-		char buf[65535];
-		while (fgets(buf, 65535, f)) {
+		char buffer[65535];
+		while (fgets(buffer, 65535, f)) {
 			if (p_pipe_mutex) {
 				p_pipe_mutex->lock();
 			}
 			String pipe_out;
-			if (pipe_out.append_utf8(buf) == OK) {
+			if (pipe_out.append_utf8(buffer) == OK) {
 				(*r_pipe) += pipe_out;
 			} else {
-				(*r_pipe) += String(buf); // If not valid UTF-8 try decode as Latin-1
+				(*r_pipe) += String(buffer); // If not valid UTF-8 try decode as Latin-1
 			}
 			if (p_pipe_mutex) {
 				p_pipe_mutex->unlock();
@@ -891,13 +891,13 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 			cs.push_back(arg.utf8());
 		}
 
-		Vector<char *> args;
+		Vector<char *> arguments;
 		for (int i = 0; i < cs.size(); i++) {
-			args.push_back((char *)cs[i].get_data());
+			arguments.push_back((char *)cs[i].get_data());
 		}
-		args.push_back(0);
+		arguments.push_back(0);
 
-		execvp(p_path.utf8().get_data(), &args[0]);
+		execvp(p_path.utf8().get_data(), &arguments[0]);
 		// The execvp() function only returns if an error occurs.
 		fprintf(stderr, "Could not create child process: %s\n", p_path.utf8().get_data());
 		raise(SIGKILL);
@@ -933,13 +933,13 @@ Error OS_Unix::create_process(const String &p_path, const List<String> &p_argume
 			cs.push_back(arg.utf8());
 		}
 
-		Vector<char *> args;
+		Vector<char *> arguments;
 		for (int i = 0; i < cs.size(); i++) {
-			args.push_back((char *)cs[i].get_data());
+			arguments.push_back((char *)cs[i].get_data());
 		}
-		args.push_back(0);
+		arguments.push_back(0);
 
-		execvp(p_path.utf8().get_data(), &args[0]);
+		execvp(p_path.utf8().get_data(), &arguments[0]);
 		// The execvp() function only returns if an error occurs.
 		fprintf(stderr, "Could not create child process: %s\n", p_path.utf8().get_data());
 		raise(SIGKILL);

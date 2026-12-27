@@ -230,44 +230,44 @@ real_t Font::get_ascent(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t ascent = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_ascent(rids.get(i), p_font_size));
+		ascent = MAX(ascent, TS->font_get_ascent(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_TOP);
+	return ascent + get_spacing(TextServer::SPACING_TOP);
 }
 
 real_t Font::get_descent(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t descent = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_descent(rids.get(i), p_font_size));
+		descent = MAX(descent, TS->font_get_descent(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_BOTTOM);
+	return descent + get_spacing(TextServer::SPACING_BOTTOM);
 }
 
 real_t Font::get_underline_position(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t underline_position = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_underline_position(rids.get(i), p_font_size));
+		underline_position = MAX(underline_position, TS->font_get_underline_position(rids.get(i), p_font_size));
 	}
-	return ret + get_spacing(TextServer::SPACING_TOP);
+	return underline_position + get_spacing(TextServer::SPACING_TOP);
 }
 
 real_t Font::get_underline_thickness(int p_font_size) const {
 	if (dirty_rids) {
 		_update_rids();
 	}
-	real_t ret = 0.f;
+	real_t underline_thickness = 0.f;
 	for (int i = 0; i < rids.size(); i++) {
-		ret = MAX(ret, TS->font_get_underline_thickness(rids.get(i), p_font_size));
+		underline_thickness = MAX(underline_thickness, TS->font_get_underline_thickness(rids.get(i), p_font_size));
 	}
-	return ret;
+	return underline_thickness;
 }
 
 String Font::get_font_name() const {
@@ -381,11 +381,11 @@ void Font::draw_string(RID p_canvas_item, const Point2 &p_pos, const String &p_t
 		cache.insert(key, buffer);
 	}
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	if (p_orientation == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y -= buffer->get_line_ascent();
+		offset.y -= buffer->get_line_ascent();
 	} else {
-		ofs.x -= buffer->get_line_ascent();
+		offset.x -= buffer->get_line_ascent();
 	}
 
 	buffer->set_width(p_width);
@@ -394,7 +394,7 @@ void Font::draw_string(RID p_canvas_item, const Point2 &p_pos, const String &p_t
 		buffer->set_flags(p_jst_flags);
 	}
 
-	buffer->draw(p_canvas_item, ofs, p_modulate, p_oversampling);
+	buffer->draw(p_canvas_item, offset, p_modulate, p_oversampling);
 }
 
 void Font::draw_multiline_string(RID p_canvas_item, const Point2 &p_pos, const String &p_text, HorizontalAlignment p_alignment, float p_width, int p_font_size, int p_max_lines, const Color &p_modulate, BitField<TextServer::LineBreakFlag> p_brk_flags, BitField<TextServer::JustificationFlag> p_jst_flags, TextServer::Direction p_direction, TextServer::Orientation p_orientation, float p_oversampling) const {
@@ -415,17 +415,17 @@ void Font::draw_multiline_string(RID p_canvas_item, const Point2 &p_pos, const S
 		cache_wrap.insert(key, lines_buffer);
 	}
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	if (p_orientation == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y -= lines_buffer->get_line_ascent(0);
+		offset.y -= lines_buffer->get_line_ascent(0);
 	} else {
-		ofs.x -= lines_buffer->get_line_ascent(0);
+		offset.x -= lines_buffer->get_line_ascent(0);
 	}
 
 	lines_buffer->set_alignment(p_alignment);
 	lines_buffer->set_max_lines_visible(p_max_lines);
 
-	lines_buffer->draw(p_canvas_item, ofs, p_modulate, p_modulate, p_oversampling);
+	lines_buffer->draw(p_canvas_item, offset, p_modulate, p_modulate, p_oversampling);
 }
 
 void Font::draw_string_outline(RID p_canvas_item, const Point2 &p_pos, const String &p_text, HorizontalAlignment p_alignment, float p_width, int p_font_size, int p_size, const Color &p_modulate, BitField<TextServer::JustificationFlag> p_jst_flags, TextServer::Direction p_direction, TextServer::Orientation p_orientation, float p_oversampling) const {
@@ -444,11 +444,11 @@ void Font::draw_string_outline(RID p_canvas_item, const Point2 &p_pos, const Str
 		cache.insert(key, buffer);
 	}
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	if (p_orientation == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y -= buffer->get_line_ascent();
+		offset.y -= buffer->get_line_ascent();
 	} else {
-		ofs.x -= buffer->get_line_ascent();
+		offset.x -= buffer->get_line_ascent();
 	}
 
 	buffer->set_width(p_width);
@@ -457,7 +457,7 @@ void Font::draw_string_outline(RID p_canvas_item, const Point2 &p_pos, const Str
 		buffer->set_flags(p_jst_flags);
 	}
 
-	buffer->draw_outline(p_canvas_item, ofs, p_size, p_modulate, p_oversampling);
+	buffer->draw_outline(p_canvas_item, offset, p_size, p_modulate, p_oversampling);
 }
 
 void Font::draw_multiline_string_outline(RID p_canvas_item, const Point2 &p_pos, const String &p_text, HorizontalAlignment p_alignment, float p_width, int p_font_size, int p_max_lines, int p_size, const Color &p_modulate, BitField<TextServer::LineBreakFlag> p_brk_flags, BitField<TextServer::JustificationFlag> p_jst_flags, TextServer::Direction p_direction, TextServer::Orientation p_orientation, float p_oversampling) const {
@@ -478,17 +478,17 @@ void Font::draw_multiline_string_outline(RID p_canvas_item, const Point2 &p_pos,
 		cache_wrap.insert(key, lines_buffer);
 	}
 
-	Vector2 ofs = p_pos;
+	Vector2 offset = p_pos;
 	if (p_orientation == TextServer::ORIENTATION_HORIZONTAL) {
-		ofs.y -= lines_buffer->get_line_ascent(0);
+		offset.y -= lines_buffer->get_line_ascent(0);
 	} else {
-		ofs.x -= lines_buffer->get_line_ascent(0);
+		offset.x -= lines_buffer->get_line_ascent(0);
 	}
 
 	lines_buffer->set_alignment(p_alignment);
 	lines_buffer->set_max_lines_visible(p_max_lines);
 
-	lines_buffer->draw_outline(p_canvas_item, ofs, p_size, p_modulate, p_modulate, p_oversampling);
+	lines_buffer->draw_outline(p_canvas_item, offset, p_size, p_modulate, p_modulate, p_oversampling);
 }
 
 // Drawing char.
@@ -804,35 +804,35 @@ void FontFile::_convert_rgba_4bit(Ref<Image> &p_source, int p_page, int p_sz) {
 
 	for (int i = 0; i < h; i++) {
 		for (int j = 0; j < w; j++) {
-			int ofs = (i * w + j) * 4;
+			int offset = (i * w + j) * 4;
 
-			if (r[ofs + 0] > 0x7F) {
-				wg[ofs + 0] = r[ofs + 0];
-				wo[ofs + 0] = 0;
+			if (r[offset + 0] > 0x7F) {
+				wg[offset + 0] = r[offset + 0];
+				wo[offset + 0] = 0;
 			} else {
-				wg[ofs + 0] = 0;
-				wo[ofs + 0] = r[ofs + 0] * 2;
+				wg[offset + 0] = 0;
+				wo[offset + 0] = r[offset + 0] * 2;
 			}
-			if (r[ofs + 1] > 0x7F) {
-				wg[ofs + 1] = r[ofs + 1];
-				wo[ofs + 1] = 0;
+			if (r[offset + 1] > 0x7F) {
+				wg[offset + 1] = r[offset + 1];
+				wo[offset + 1] = 0;
 			} else {
-				wg[ofs + 1] = 0;
-				wo[ofs + 1] = r[ofs + 1] * 2;
+				wg[offset + 1] = 0;
+				wo[offset + 1] = r[offset + 1] * 2;
 			}
-			if (r[ofs + 2] > 0x7F) {
-				wg[ofs + 2] = r[ofs + 2];
-				wo[ofs + 2] = 0;
+			if (r[offset + 2] > 0x7F) {
+				wg[offset + 2] = r[offset + 2];
+				wo[offset + 2] = 0;
 			} else {
-				wg[ofs + 2] = 0;
-				wo[ofs + 2] = r[ofs + 2] * 2;
+				wg[offset + 2] = 0;
+				wo[offset + 2] = r[offset + 2] * 2;
 			}
-			if (r[ofs + 3] > 0x7F) {
-				wg[ofs + 3] = r[ofs + 3];
-				wo[ofs + 3] = 0;
+			if (r[offset + 3] > 0x7F) {
+				wg[offset + 3] = r[offset + 3];
+				wo[offset + 3] = 0;
 			} else {
-				wg[ofs + 3] = 0;
-				wo[ofs + 3] = r[ofs + 3] * 2;
+				wg[offset + 3] = 0;
+				wo[offset + 3] = r[offset + 3] * 2;
 			}
 		}
 	}
@@ -3382,8 +3382,8 @@ void SystemFont::_update_base_font() {
 		}
 		Ref<FontFile> file;
 		file.instantiate();
-		Error err = file->load_dynamic_font(path);
-		if (err != OK) {
+		Error error = file->load_dynamic_font(path);
+		if (error != OK) {
 			continue;
 		}
 

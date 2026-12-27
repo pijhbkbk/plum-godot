@@ -103,19 +103,19 @@ public:
 
 	Variant get(const StringName &p_name, bool &r_valid) {
 		const Variant *value = properties.getptr(p_name);
-		Variant ret;
+		Variant property_value;
 
 		if (value) {
-			ret = *value;
+			property_value = *value;
 			r_valid = true;
 		} else {
 			r_valid = is_runtime_property(p_name);
 			if (r_valid) {
-				ret = ClassDB::class_get_default_property_value(class_name, p_name);
+				property_value = ClassDB::class_get_default_property_value(class_name, p_name);
 			}
 		}
 
-		return ret;
+		return property_value;
 	}
 
 	static GDExtensionBool placeholder_instance_set(GDExtensionClassInstancePtr p_instance, GDExtensionConstStringNamePtr p_name, GDExtensionConstVariantPtr p_value) {
@@ -1059,11 +1059,11 @@ Vector<uint32_t> ClassDB::get_method_compatibility_hashes(const StringName &p_cl
 	while (type) {
 		if (type->gdtype->get_self_compatibility_method_map().has(p_name)) {
 			const LocalVector<MethodBind *> *c = type->gdtype->get_self_compatibility_method_map().getptr(p_name);
-			Vector<uint32_t> ret;
+			Vector<uint32_t> method_compatibility_hashes;
 			for (uint32_t i = 0; i < c->size(); i++) {
-				ret.push_back((*c)[i]->get_hash());
+				method_compatibility_hashes.push_back((*c)[i]->get_hash());
 			}
-			return ret;
+			return method_compatibility_hashes;
 		}
 		type = type->inherits_ptr;
 	}
@@ -1917,10 +1917,10 @@ Variant ClassDB::class_get_default_property_value(const StringName &p_class, con
 	Locker::Lock lock(Locker::STATE_WRITE);
 	// Another thread may have computed this concurrently; the first one wins.
 	if (!default_values_cached.has(p_class)) {
-		HashMap<StringName, Variant> &dst = default_values[p_class];
+		HashMap<StringName, Variant> &destination = default_values[p_class];
 		for (const KeyValue<StringName, Variant> &kv : new_values) {
-			if (!dst.has(kv.key)) {
-				dst[kv.key] = kv.value;
+			if (!destination.has(kv.key)) {
+				destination[kv.key] = kv.value;
 			}
 		}
 		default_values_cached.insert(p_class);

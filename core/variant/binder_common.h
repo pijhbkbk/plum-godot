@@ -193,16 +193,16 @@ void call_with_variant_args_dv(T *p_instance, void (T::*p_method)(P...), const V
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_helper(p_instance, p_method, args, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_helper(p_instance, p_method, arguments, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename T, typename... P>
@@ -244,16 +244,16 @@ void call_with_variant_argsc_dv(T *p_instance, void (T::*p_method)(P...) const, 
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_argsc_helper(p_instance, p_method, args, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_argsc_helper(p_instance, p_method, arguments, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename T, typename R, typename... P>
@@ -277,16 +277,16 @@ void call_with_variant_args_ret_dv(T *p_instance, R (T::*p_method)(P...), const 
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_ret_helper(p_instance, p_method, args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_ret_helper(p_instance, p_method, arguments, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename T, typename R, typename... P>
@@ -310,16 +310,16 @@ void call_with_variant_args_retc_dv(T *p_instance, R (T::*p_method)(P...) const,
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_retc_helper(p_instance, p_method, args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_retc_helper(p_instance, p_method, arguments, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename T, typename... P>
@@ -650,16 +650,16 @@ void call_with_variant_args_retc_static_helper_dv(T *p_instance, R (*p_method)(T
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_retc_static_helper(p_instance, p_method, args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_retc_static_helper(p_instance, p_method, arguments, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename T, typename... P, size_t... Is>
@@ -696,16 +696,16 @@ void call_with_variant_args_static_helper_dv(T *p_instance, void (*p_method)(T *
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_static_helper(p_instance, p_method, args, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_static_helper(p_instance, p_method, arguments, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename R, typename... P>
@@ -729,16 +729,16 @@ void call_with_variant_args_static_ret_dv(R (*p_method)(P...), const Variant **p
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_static_ret(p_method, args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_static_ret(p_method, arguments, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 template <typename... P>
@@ -762,16 +762,16 @@ void call_with_variant_args_static_dv(void (*p_method)(P...), const Variant **p_
 	}
 #endif // DEBUG_ENABLED
 
-	const Variant *args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
+	const Variant *arguments[sizeof...(P) == 0 ? 1 : sizeof...(P)]; //avoid zero sized array
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
 		if (i < p_argcount) {
-			args[i] = p_args[i];
+			arguments[i] = p_args[i];
 		} else {
-			args[i] = &p_default_values[i - p_argcount + (dvs - missing)];
+			arguments[i] = &p_default_values[i - p_argcount + (dvs - missing)];
 		}
 	}
 
-	call_with_variant_args_static(p_method, args, r_error, BuildIndexSequence<sizeof...(P)>{});
+	call_with_variant_args_static(p_method, arguments, r_error, BuildIndexSequence<sizeof...(P)>{});
 }
 
 GODOT_GCC_WARNING_POP

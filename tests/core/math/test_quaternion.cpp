@@ -39,10 +39,10 @@ TEST_FORCE_LINK(test_quaternion)
 
 namespace TestQuaternion {
 
-Quaternion quat_euler_yxz_deg(Vector3 angle) {
-	double yaw = Math::deg_to_rad(angle[1]);
-	double pitch = Math::deg_to_rad(angle[0]);
-	double roll = Math::deg_to_rad(angle[2]);
+Quaternion quat_euler_yxz_deg(Vector3 p_angle) {
+	double yaw = Math::deg_to_rad(p_angle[1]);
+	double pitch = Math::deg_to_rad(p_angle[0]);
+	double roll = Math::deg_to_rad(p_angle[2]);
 
 	// Generate YXZ (Z-then-X-then-Y) Quaternion using single-axis Euler
 	// constructor and quaternion product, both tested separately.
@@ -395,8 +395,8 @@ TEST_CASE("[Quaternion] xform vector") {
 }
 
 // Test vector xform for a single combination of Quaternion and Vector.
-void test_quat_vec_rotate(Vector3 euler_yzx, Vector3 v_in) {
-	const Basis basis_axes = Basis::from_euler(euler_yzx);
+void test_quat_vec_rotate(Vector3 p_euler_yzx, Vector3 v_in) {
+	const Basis basis_axes = Basis::from_euler(p_euler_yzx);
 	const Quaternion q(basis_axes);
 
 	const Vector3 v_rot = q.xform(v_in);

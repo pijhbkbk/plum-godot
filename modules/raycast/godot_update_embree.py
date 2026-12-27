@@ -131,11 +131,11 @@ for include_dir in include_dirs:
     headers = glob.iglob(os.path.join(include_dir, "*.h"))
     all_files.update(headers)
 
-for f in all_files:
-    d = os.path.join(dest_dir, os.path.dirname(f))
-    if not os.path.exists(d):
-        os.makedirs(d)
-    shutil.copy2(f, d)
+for source_file in all_files:
+    destination_dir = os.path.join(dest_dir, os.path.dirname(source_file))
+    if not os.path.exists(destination_dir):
+        os.makedirs(destination_dir)
+    shutil.copy2(source_file, destination_dir)
 
 with open(os.path.join(dest_dir, "kernels/hash.h"), "w", encoding="utf-8", newline="\n") as hash_file:
     hash_file.write(

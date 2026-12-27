@@ -167,7 +167,7 @@ private:
 	Error _parse_textures(Ref<GLTFState> p_state);
 	Error _parse_texture_samplers(Ref<GLTFState> p_state);
 	Error _parse_materials(Ref<GLTFState> p_state);
-	void _set_texture_transform_uv1(const Dictionary &d, Ref<BaseMaterial3D> p_material);
+	void _set_texture_transform_uv1(const Dictionary &p_d, Ref<BaseMaterial3D> p_material);
 	void spec_gloss_to_rough_metal(Ref<GLTFSpecGloss> r_spec_gloss,
 			Ref<BaseMaterial3D> p_material);
 	static void spec_gloss_to_metal_base_color(const Color &p_specular_factor,

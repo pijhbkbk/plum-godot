@@ -671,8 +671,8 @@ bool AnimationNodeStateMachinePlayback::_make_travel_path(AnimationNode::Process
 		// For example:
 		// [current - End] - [Start - End] - [Start - End] - [Start - target]
 		String current_path = current;
-		int len = new_path.size() + 1;
-		for (int i = 0; i < len; i++) {
+		int length = new_path.size() + 1;
+		for (int i = 0; i < length; i++) {
 			Ref<AnimationNodeStateMachine> anodesm = p_state_machine->find_node_by_path(current_path);
 			if (anodesm.is_valid() && anodesm->get_state_machine_type() == AnimationNodeStateMachine::STATE_MACHINE_TYPE_GROUPED) {
 				Ref<AnimationNodeStateMachinePlayback> playback = p_tree->get(base_path + current_path + "/playback");
@@ -1125,12 +1125,12 @@ AnimationNodeStateMachinePlayback::NextInfo AnimationNodeStateMachinePlayback::_
 	return next;
 }
 
-bool AnimationNodeStateMachinePlayback::_check_advance_condition(AnimationNode::ProcessState &p_process_state, AnimationNodeInstance &p_instance, const Ref<AnimationNodeStateMachine> state_machine, const Ref<AnimationNodeStateMachineTransition> transition) const {
-	if (transition->get_advance_mode() != AnimationNodeStateMachineTransition::ADVANCE_MODE_AUTO) {
+bool AnimationNodeStateMachinePlayback::_check_advance_condition(AnimationNode::ProcessState &p_process_state, AnimationNodeInstance &p_instance, const Ref<AnimationNodeStateMachine> state_machine, const Ref<AnimationNodeStateMachineTransition> p_transition) const {
+	if (p_transition->get_advance_mode() != AnimationNodeStateMachineTransition::ADVANCE_MODE_AUTO) {
 		return false;
 	}
 
-	StringName advance_condition_name = transition->get_advance_condition_name();
+	StringName advance_condition_name = p_transition->get_advance_condition_name();
 
 	ERR_FAIL_COND_V(advance_condition_name != StringName() && p_instance.resource != state_machine, false);
 
@@ -1138,7 +1138,7 @@ bool AnimationNodeStateMachinePlayback::_check_advance_condition(AnimationNode::
 		return false;
 	}
 
-	if (transition->expression.is_valid()) {
+	if (p_transition->expression.is_valid()) {
 		AnimationTree *tree_base = p_process_state.tree;
 		ERR_FAIL_NULL_V(tree_base, false);
 
@@ -1146,9 +1146,9 @@ bool AnimationNodeStateMachinePlayback::_check_advance_condition(AnimationNode::
 		Node *expression_base = tree_base->get_node_or_null(advance_expression_base_node_path);
 
 		if (expression_base) {
-			Ref<Expression> exp = transition->expression;
-			bool ret = exp->execute(Array(), expression_base, false, Engine::get_singleton()->is_editor_hint()); // Avoids allowing the user to crash the system with an expression by only allowing const calls.
-			if (exp->has_execute_failed() || !ret) {
+			Ref<Expression> exp = p_transition->expression;
+			bool condition_met = exp->execute(Array(), expression_base, false, Engine::get_singleton()->is_editor_hint()); // Avoids allowing the user to crash the system with an expression by only allowing const calls.
+			if (exp->has_execute_failed() || !condition_met) {
 				return false;
 			}
 		} else {
@@ -1275,9 +1275,9 @@ void AnimationNodeStateMachine::get_parameter_list(LocalVector<PropertyInfo> *r_
 }
 
 Variant AnimationNodeStateMachine::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	if (p_parameter == playback) {

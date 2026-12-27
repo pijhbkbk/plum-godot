@@ -201,9 +201,9 @@ Error RegEx::compile(const String &p_pattern, bool p_show_error) {
 
 	if (!code) {
 		if (p_show_error) {
-			PCRE2_UCHAR32 buf[256];
-			pcre2_get_error_message_32(err, buf, 256);
-			String message = String::num_int64(offset) + ": " + String((const char32_t *)buf);
+			PCRE2_UCHAR32 buffer[256];
+			pcre2_get_error_message_32(err, buffer, 256);
+			String message = String::num_int64(offset) + ": " + String((const char32_t *)buffer);
 			ERR_PRINT(message);
 		}
 		return FAILED;
@@ -352,9 +352,9 @@ String RegEx::sub(const String &p_subject, const String &p_replacement, bool p_a
 	const int res = _sub(p_subject, p_replacement, p_offset, p_end, flags, output);
 
 	if (res < 0) {
-		PCRE2_UCHAR32 buf[256];
-		pcre2_get_error_message_32(res, buf, 256);
-		String message = "PCRE2 Error: " + String((const char32_t *)buf);
+		PCRE2_UCHAR32 buffer[256];
+		pcre2_get_error_message_32(res, buffer, 256);
+		String message = "PCRE2 Error: " + String((const char32_t *)buffer);
 		ERR_PRINT(message);
 
 		if (res == PCRE2_ERROR_NOSUBSTRING) {

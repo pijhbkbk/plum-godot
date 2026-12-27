@@ -608,14 +608,14 @@ Vector<int> Performance::get_custom_monitor_types() {
 	if (_monitor_map.is_empty()) {
 		return Vector<int>();
 	}
-	Vector<int> ret;
-	ret.resize(_monitor_map.size());
+	Vector<int> custom_monitor_types;
+	custom_monitor_types.resize(_monitor_map.size());
 	int index = 0;
 	for (const KeyValue<StringName, MonitorCall> &i : _monitor_map) {
-		ret.set(index, (int)i.value.get_monitor_type());
+		custom_monitor_types.set(index, (int)i.value.get_monitor_type());
 		index++;
 	}
-	return ret;
+	return custom_monitor_types;
 }
 
 uint64_t Performance::get_monitor_modification_time() {
@@ -645,14 +645,14 @@ Variant Performance::MonitorCall::call(bool &r_error, String &r_error_message) {
 	for (int i = 0; i < _arguments.size(); i++) {
 		arguments_mem.write[i] = &_arguments[i];
 	}
-	const Variant **args = (const Variant **)arguments_mem.ptr();
+	const Variant **arguments = (const Variant **)arguments_mem.ptr();
 	int argc = _arguments.size();
 	Variant return_value;
 	Callable::CallError error;
-	_callable.callp(args, argc, return_value, error);
+	_callable.callp(arguments, argc, return_value, error);
 	r_error = (error.error != Callable::CallError::CALL_OK);
 	if (r_error) {
-		r_error_message = Variant::get_callable_error_text(_callable, args, argc, error);
+		r_error_message = Variant::get_callable_error_text(_callable, arguments, argc, error);
 	}
 	return return_value;
 }

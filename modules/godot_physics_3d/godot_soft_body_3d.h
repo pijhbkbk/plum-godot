@@ -244,7 +244,7 @@ private:
 	void append_link(uint32_t p_node1, uint32_t p_node2);
 	void append_face(uint32_t p_node1, uint32_t p_node2, uint32_t p_node3);
 
-	void solve_links(real_t kst, real_t ti);
+	void solve_links(real_t p_kst, real_t p_ti);
 
 	void initialize_face_tree();
 	void update_face_tree(real_t p_delta);

@@ -315,9 +315,9 @@ void SceneTreeEditor::_cell_button_pressed(Object *p_item, int p_column, int p_i
 		bool ask_before_revoking_unique_name = EDITOR_GET("docks/scene_tree/ask_before_revoking_unique_name");
 		revoke_node = n;
 		if (ask_before_revoking_unique_name) {
-			String msg = vformat(TTR("Revoke unique name for node \"%s\"?"), n->get_name());
+			String message = vformat(TTR("Revoke unique name for node \"%s\"?"), n->get_name());
 			ask_before_revoke_checkbox->set_pressed(false);
-			revoke_dialog_label->set_text(msg);
+			revoke_dialog_label->set_text(message);
 			revoke_dialog->reset_size();
 			revoke_dialog->popup_centered();
 		} else {
@@ -857,8 +857,8 @@ void SceneTreeEditor::_update_visibility_color(Node *p_node, TreeItem *p_item) {
 		if (!visible_on_screen) {
 			color.a = 0.6;
 		}
-		int idx = p_item->get_button_by_id(0, BUTTON_VISIBILITY);
-		p_item->set_button_color(0, idx, color);
+		int index = p_item->get_button_by_id(0, BUTTON_VISIBILITY);
+		p_item->set_button_color(0, index, color);
 	}
 }
 
@@ -880,10 +880,10 @@ void SceneTreeEditor::_node_script_changed(Node *p_node) {
 	_update_if_clean();
 }
 
-void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator &p_I) {
-	TreeItem *item = p_I->value.item;
+void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator &p_iterator) {
+	TreeItem *item = p_iterator->value.item;
 	TreeItem *previous_item = nullptr;
-	Node *node = p_I->key;
+	Node *node = p_iterator->key;
 	int cc = node->get_child_count(false);
 
 	for (int i = 0; i < cc; i++) {
@@ -896,19 +896,19 @@ void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator 
 		}
 	}
 
-	p_I->value.has_moved_children = false;
+	p_iterator->value.has_moved_children = false;
 }
 
-void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_I, TreeItem *p_correct_prev) {
+void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_iterator, TreeItem *p_correct_prev) {
 	if (!p_parent) {
 		return;
 	}
 
-	Node *node = p_I->key;
+	Node *node = p_iterator->key;
 
 	int current_node_index = node->get_index(false);
 	int current_item_index = -1;
-	TreeItem *item = p_I->value.item;
+	TreeItem *item = p_iterator->value.item;
 
 	if (item->get_parent() != p_parent) {
 		TreeItem *p = item->get_parent();
@@ -916,12 +916,12 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 			item->get_parent()->remove_child(item);
 		}
 		p_parent->add_child(item);
-		p_I->value.removed = false;
+		p_iterator->value.removed = false;
 		current_item_index = p_parent->get_child_count() - 1;
-		p_I->value.index = current_item_index;
+		p_iterator->value.index = current_item_index;
 	}
 
-	if (p_I->value.index != current_node_index) {
+	if (p_iterator->value.index != current_node_index) {
 		bool already_in_correct_location;
 		if (current_item_index >= 0) {
 			// If we just re-parented we know our index.
@@ -935,7 +935,7 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 
 		// Are we already in the right place?
 		if (already_in_correct_location) {
-			p_I->value.index = current_node_index;
+			p_iterator->value.index = current_node_index;
 			return;
 		}
 
@@ -952,7 +952,7 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 			item->move_after(prev_item);
 		}
 
-		p_I->value.index = current_node_index;
+		p_iterator->value.index = current_node_index;
 	}
 }
 
@@ -1335,12 +1335,12 @@ bool SceneTreeEditor::_item_matches_all_terms(TreeItem *p_item, const PackedStri
 	return true;
 }
 
-void SceneTreeEditor::_compute_hash(Node *p_node, uint64_t &hash) {
+void SceneTreeEditor::_compute_hash(Node *p_node, uint64_t &r_hash) {
 	// Nodes are added and removed by Node* pointers.
-	hash = hash_djb2_one_64((ptrdiff_t)p_node, hash);
+	r_hash = hash_djb2_one_64((ptrdiff_t)p_node, r_hash);
 	// This hash is non-commutative: if the node order changes so will the hash.
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_compute_hash(p_node->get_child(i), hash);
+		_compute_hash(p_node->get_child(i), r_hash);
 	}
 }
 

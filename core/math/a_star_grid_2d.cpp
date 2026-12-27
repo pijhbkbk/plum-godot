@@ -670,9 +670,9 @@ Vector<Vector2> AStarGrid2D::get_point_path(const Vector2i &p_from_id, const Vec
 		Vector2 *w = path.ptrw();
 
 		p = end_point;
-		int32_t idx = pc - 1;
+		int32_t index = pc - 1;
 		while (p != begin_point) {
-			w[idx--] = p->pos;
+			w[index--] = p->pos;
 			p = p->prev_point;
 		}
 
@@ -712,9 +712,9 @@ TypedArray<Vector2i> AStarGrid2D::get_id_path(const Vector2i &p_from_id, const V
 
 	{
 		p = end_point;
-		int32_t idx = pc - 1;
+		int32_t index = pc - 1;
 		while (p != begin_point) {
-			path[idx--] = p->id;
+			path[index--] = p->id;
 			p = p->prev_point;
 		}
 

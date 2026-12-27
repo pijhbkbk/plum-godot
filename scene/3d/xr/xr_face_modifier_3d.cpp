@@ -365,11 +365,11 @@ static int find_face_blend_shape(const StringName &p_name) {
 // the mesh to the p_blend_mapping map. The map is indexed by the
 // XRFaceTracker blend shape, and the value is the index of the mesh
 // blend shape.
-static void identify_face_blend_shapes(RBMap<int, int> &p_blend_mapping, const Ref<Mesh> &mesh) {
+static void identify_face_blend_shapes(RBMap<int, int> &p_blend_mapping, const Ref<Mesh> &p_mesh) {
 	// Find all blend shapes.
-	const int count = mesh->get_blend_shape_count();
+	const int count = p_mesh->get_blend_shape_count();
 	for (int i = 0; i < count; i++) {
-		const int blend = find_face_blend_shape(mesh->get_blend_shape_name(i));
+		const int blend = find_face_blend_shape(p_mesh->get_blend_shape_name(i));
 		if (blend >= 0) {
 			p_blend_mapping[blend] = i;
 		}

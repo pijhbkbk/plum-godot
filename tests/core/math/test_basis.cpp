@@ -44,8 +44,8 @@ Vector3 rad2deg(const Vector3 &p_rotation) {
 	return p_rotation / Math::PI * 180.0;
 }
 
-String get_rot_order_name(EulerOrder ro) {
-	switch (ro) {
+String get_rot_order_name(EulerOrder p_ro) {
+	switch (p_ro) {
 		case EulerOrder::XYZ:
 			return "XYZ";
 		case EulerOrder::XZY:
@@ -199,8 +199,8 @@ TEST_CASE("[Basis] Set axis angle") {
 	CHECK(angle == 0);
 
 	// Testing the singularity when the angle is 180°.
-	Basis singularityPi(-1, 0, 0, 0, 1, 0, 0, 0, -1);
-	singularityPi.get_axis_angle(axis, angle);
+	Basis singularity_pi(-1, 0, 0, 0, 1, 0, 0, 0, -1);
+	singularity_pi.get_axis_angle(axis, angle);
 	CHECK(angle == doctest::Approx(pi));
 
 	// Testing reversing the an axis (of an 30° angle).
@@ -236,8 +236,8 @@ TEST_CASE("[Basis] Set axis angle") {
 	CHECK(angle == doctest::Approx(0.001).epsilon(0.0001));
 
 	// Regression test: checks that the method returns an angle which is a number (not NaN)
-	Basis bugNan(1.00000024, 0, 0.000100001693, 0, 1, 0, -0.000100009143, 0, 1.00000024);
-	bugNan.get_axis_angle(axis, angle);
+	Basis bug_nan(1.00000024, 0, 0.000100001693, 0, 1, 0, -0.000100009143, 0, 1.00000024);
+	bug_nan.get_axis_angle(axis, angle);
 	CHECK(!Math::is_nan(angle));
 }
 

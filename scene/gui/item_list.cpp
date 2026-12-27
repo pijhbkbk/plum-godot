@@ -342,13 +342,13 @@ Color ItemList::get_item_custom_fg_color(int p_idx) const {
 Rect2 ItemList::get_item_rect(int p_idx, bool p_expand) const {
 	ERR_FAIL_INDEX_V(p_idx, items.size(), Rect2());
 
-	Rect2 ret = items[p_idx].rect_cache;
+	Rect2 item_rect = items[p_idx].rect_cache;
 	if (p_expand && p_idx % current_columns == current_columns - 1) {
-		ret.size.width = _get_available_item_width() - ret.position.x;
+		item_rect.size.width = _get_available_item_width() - item_rect.position.x;
 	}
 
-	ret.position += theme_cache.panel_style->get_offset();
-	return ret;
+	item_rect.position += theme_cache.panel_style->get_offset();
+	return item_rect;
 }
 
 void ItemList::set_item_tag_icon(int p_idx, const Ref<Texture2D> &p_tag_icon) {
@@ -1893,7 +1893,7 @@ void ItemList::force_update_list_size() {
 	// Repeat until all items fit.
 	while (true) {
 		bool all_fit = true;
-		Vector2 ofs;
+		Vector2 offset;
 		int col = 0;
 		int max_w = 0;
 		int max_h = 0;
@@ -1901,7 +1901,7 @@ void ItemList::force_update_list_size() {
 		separators.clear();
 
 		for (int i = 0; i < items.size(); i++) {
-			if (current_columns > 1 && items[i].rect_cache.size.width + ofs.x > fit_size && !auto_width && wraparound_items) {
+			if (current_columns > 1 && items[i].rect_cache.size.width + offset.x > fit_size && !auto_width && wraparound_items) {
 				// Went past.
 				current_columns = MAX(col, 1);
 				all_fit = false;
@@ -1911,32 +1911,32 @@ void ItemList::force_update_list_size() {
 			if (same_column_width) {
 				items.write[i].rect_cache.size.x = max_column_width + MAX(theme_cache.h_separation, 0);
 			}
-			items.write[i].rect_cache.position = ofs;
+			items.write[i].rect_cache.position = offset;
 
 			max_h = MAX(max_h, items[i].rect_cache.size.y);
-			ofs.x += items[i].rect_cache.size.x;
-			max_w = MAX(max_w, ofs.x);
+			offset.x += items[i].rect_cache.size.x;
+			max_w = MAX(max_w, offset.x);
 
 			items.write[i].column = col;
 			col++;
 			if (col == current_columns) {
 				if (i < items.size() - 1) {
-					separators.push_back(ofs.y + max_h);
+					separators.push_back(offset.y + max_h);
 				}
 
 				for (int j = i; j >= 0 && col > 0; j--, col--) {
 					items.write[j].rect_cache.size.y = max_h;
 				}
 
-				ofs.x = 0;
-				ofs.y += max_h;
+				offset.x = 0;
+				offset.y += max_h;
 				col = 0;
 				max_h = 0;
 			}
 		}
 
 		float scroll_bar_v_page = MAX(0, size.height - theme_cache.panel_style->get_minimum_size().height);
-		float scroll_bar_v_max = MAX(scroll_bar_v_page, ofs.y + max_h);
+		float scroll_bar_v_max = MAX(scroll_bar_v_page, offset.y + max_h);
 		float scroll_bar_h_page = MAX(0, size.width - theme_cache.panel_style->get_minimum_size().width);
 		float scroll_bar_h_max = 0;
 		if (!wraparound_items) {
@@ -1953,7 +1953,7 @@ void ItemList::force_update_list_size() {
 			}
 
 			if (auto_height) {
-				auto_height_value = ofs.y + max_h + theme_cache.panel_style->get_minimum_size().height;
+				auto_height_value = offset.y + max_h + theme_cache.panel_style->get_minimum_size().height;
 			}
 			if (auto_width) {
 				auto_width_value = max_w + theme_cache.panel_style->get_minimum_size().width;
@@ -2359,9 +2359,9 @@ bool ItemList::_set(const StringName &p_name, const Variant &p_value) {
 			Ref<Texture2D> icon = arr[i + 1];
 			bool disabled = arr[i + 2];
 
-			int idx = get_item_count();
+			int index = get_item_count();
 			add_item(text, icon);
-			set_item_disabled(idx, disabled);
+			set_item_disabled(index, disabled);
 		}
 	}
 #endif

@@ -343,8 +343,8 @@ void ScriptCreateDialog::_template_changed(int p_template) {
 void ScriptCreateDialog::ok_pressed() {
 	if (missing_base_dir) {
 		String path = file_path->get_text();
-		Error err = EditorFileSystem::get_singleton()->make_dir_recursive(path.strip_edges().get_base_dir());
-		if (err != OK) {
+		Error error = EditorFileSystem::get_singleton()->make_dir_recursive(path.strip_edges().get_base_dir());
+		if (error != OK) {
 			alert->set_text(TTR("Error - Could not create the directory for the script."));
 			alert->popup_centered();
 			return;
@@ -389,8 +389,8 @@ void ScriptCreateDialog::_create_new() {
 	} else {
 		String lpath = ProjectSettings::get_singleton()->localize_path(file_path->get_text());
 		scr->set_path(lpath);
-		Error err = ResourceSaver::save(scr, lpath, ResourceSaver::FLAG_CHANGE_PATH);
-		if (err != OK) {
+		Error error = ResourceSaver::save(scr, lpath, ResourceSaver::FLAG_CHANGE_PATH);
+		if (error != OK) {
 			alert->set_text(TTR("Error - Could not create script in filesystem."));
 			alert->popup_centered();
 			return;
@@ -454,8 +454,8 @@ void ScriptCreateDialog::_use_template_pressed() {
 	validation_panel->update();
 }
 
-void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
-	is_browsing_parent = browse_parent;
+void ScriptCreateDialog::_browse_path(bool p_browse_parent, bool p_save) {
+	is_browsing_parent = p_browse_parent;
 
 	if (p_save) {
 		file_browse->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
@@ -772,9 +772,9 @@ ScriptLanguage::ScriptTemplate ScriptCreateDialog::_parse_template(const ScriptL
 	String meta_prefix = meta_delimiter + " meta-";
 
 	// Parse file for meta-information and script content
-	Error err;
-	Ref<FileAccess> file = FileAccess::open(p_path.path_join(p_filename), FileAccess::READ, &err);
-	if (!err) {
+	Error error;
+	Ref<FileAccess> file = FileAccess::open(p_path.path_join(p_filename), FileAccess::READ, &error);
+	if (!error) {
 		while (!file->eof_reached()) {
 			String line = file->get_line();
 			if (line.begins_with(meta_prefix)) {

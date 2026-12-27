@@ -95,8 +95,8 @@ void StreamedTexture2D::texture_reload(uint8_t p_mip_level) {
 	// Recreate the texture at the new mip level.
 	StreamedTexture2DLoadData load_data;
 	load_data.image.instantiate();
-	Error err = _load_data(path_to_file, _current_mip.load(), load_data);
-	if (err != OK) {
+	Error error = _load_data(path_to_file, _current_mip.load(), load_data);
+	if (error != OK) {
 		ERR_PRINT(vformat("Failed to load texture data for %s. Falling back to full reload.", path_to_file));
 		_load_internal(path_to_file, false);
 		return;
@@ -612,11 +612,11 @@ Ref<Resource> ResourceFormatLoaderStreamedTexture2D::load(const String &p_path, 
 	Ref<StreamedTexture2D> st;
 	st.instantiate();
 
-	Error err = st->load(p_path);
+	Error error = st->load(p_path);
 	if (r_error) {
-		*r_error = err;
+		*r_error = error;
 	}
-	if (err != OK) {
+	if (error != OK) {
 		return Ref<Resource>();
 	}
 

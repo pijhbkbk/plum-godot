@@ -65,7 +65,7 @@ struct GLTFTestCase {
 	Vector<GLTFKeyValue> keyvalues;
 };
 
-const GLTFTestCase glTF_test_cases[] = {
+const GLTFTestCase gl_tf_test_cases[] = {
 	{ "models/cube.gltf",
 			"",
 			"Khronos glTF Blender I/O v4.3.47",
@@ -153,9 +153,9 @@ void register_gltf_extension() {
 	GLTFDocument::unregister_all_gltf_document_extensions();
 
 	// Ensures meshes become a MeshInstance3D and not an ImporterMeshInstance3D.
-	Ref<GLTFDocumentExtensionConvertImporterMesh> extension_GLTFDocumentExtensionConvertImporterMesh;
-	extension_GLTFDocumentExtensionConvertImporterMesh.instantiate();
-	GLTFDocument::register_gltf_document_extension(extension_GLTFDocumentExtensionConvertImporterMesh);
+	Ref<GLTFDocumentExtensionConvertImporterMesh> extension_gltf_document_extension_convert_importer_mesh;
+	extension_gltf_document_extension_convert_importer_mesh.instantiate();
+	GLTFDocument::register_gltf_document_extension(extension_gltf_document_extension_convert_importer_mesh);
 }
 
 void test_gltf_document_values(Ref<GLTFDocument> &p_gltf_document, Ref<GLTFState> &p_gltf_state, const GLTFTestCase &p_test_case) {
@@ -203,7 +203,7 @@ TEST_CASE("[SceneTree][GLTFDocument] Load cube.gltf") {
 	Ref<GLTFState> gltf_state;
 	gltf_state.instantiate();
 
-	test_gltf_document_values(gltf_document, gltf_state, glTF_test_cases[0]);
+	test_gltf_document_values(gltf_document, gltf_state, gl_tf_test_cases[0]);
 
 	Node *node = gltf_document->generate_scene(gltf_state);
 
@@ -231,7 +231,7 @@ TEST_CASE("[SceneTree][GLTFDocument] Load suzanne.glb") {
 	Ref<GLTFState> gltf_state;
 	gltf_state.instantiate();
 
-	test_gltf_document_values(gltf_document, gltf_state, glTF_test_cases[1]);
+	test_gltf_document_values(gltf_document, gltf_state, gl_tf_test_cases[1]);
 
 	Node *node = gltf_document->generate_scene(gltf_state);
 

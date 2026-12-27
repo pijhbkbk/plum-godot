@@ -114,10 +114,10 @@ namespace Godot
                     argsPtr[i] = new IntPtr(&varargs[i]);
                 }
 
-                godot_variant ret = NativeFuncs.godotsharp_callable_call(callable,
-                    (godot_variant**)argsPtr, argc, out godot_variant_call_error vcall_error);
-                ExceptionUtils.DebugCheckCallError(callable, (godot_variant**)argsPtr, argc, vcall_error);
-                return Variant.CreateTakingOwnershipOfDisposableValue(ret);
+                godot_variant nativeResult = NativeFuncs.godotsharp_callable_call(callable,
+                    (godot_variant**)argsPtr, argc, out godot_variant_call_error callError);
+                ExceptionUtils.DebugCheckCallError(callable, (godot_variant**)argsPtr, argc, callError);
+                return Variant.CreateTakingOwnershipOfDisposableValue(nativeResult);
             }
         }
 

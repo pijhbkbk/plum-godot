@@ -76,8 +76,8 @@ public:
 TEST_CASE("[IPAddress] Wildcard and misc") {
 	ERR_PRINT_OFF;
 
-	auto test_ip = [](const char *l_ip, bool l_valid) {
-		return IPAddress(l_ip).is_wildcard() == false && l_valid == (IPTester::test_v4(l_ip, true) || IPTester::test_v6(l_ip, true));
+	auto test_ip = [](const char *p_address, bool p_expected_valid) {
+		return IPAddress(p_address).is_wildcard() == false && p_expected_valid == (IPTester::test_v4(p_address, true) || IPTester::test_v6(p_address, true));
 	};
 
 	CHECK(IPTester::test_wildcard("*"));
@@ -98,8 +98,8 @@ TEST_CASE("[IPAddress] Wildcard and misc") {
 TEST_CASE("[IPAddress] IPv4 is_valid") {
 	ERR_PRINT_OFF;
 
-	auto test_ip = [](const char *l_ip, bool l_valid) {
-		return IPTester::test_v4(l_ip, l_valid);
+	auto test_ip = [](const char *p_address, bool p_expected_valid) {
+		return IPTester::test_v4(p_address, p_expected_valid);
 	};
 
 	// Valid IPs
@@ -129,9 +129,9 @@ TEST_CASE("[IPAddress] IPv4 is_valid") {
 }
 
 TEST_CASE("[IPAddress] IPv4 Parsing") {
-	auto test_ip = [](const char *l_ip, uint32_t l_test) {
+	auto test_ip = [](const char *p_address, uint32_t l_test) {
 		l_test = BSWAP32(l_test);
-		return memcmp(IPAddress(l_ip).get_ipv4(), &l_test, 4) == 0 && IPTester::test_v4(l_ip, true);
+		return memcmp(IPAddress(p_address).get_ipv4(), &l_test, 4) == 0 && IPTester::test_v4(p_address, true);
 	};
 	CHECK(test_ip("127.0.0.1", 2130706433));
 	CHECK(test_ip("255.0.0.0", 255 << 24));
@@ -151,8 +151,8 @@ TEST_CASE("[IPAddress] IPv4 Parsing") {
 TEST_CASE("[IPAddress] IPv6 is_valid") {
 	ERR_PRINT_OFF;
 
-	auto test_ip = [](const char *l_ip, bool l_valid) {
-		return IPTester::test_v6(l_ip, l_valid);
+	auto test_ip = [](const char *p_address, bool p_expected_valid) {
+		return IPTester::test_v6(p_address, p_expected_valid);
 	};
 
 	// Valid IPs
@@ -241,11 +241,11 @@ TEST_CASE("[IPAddress] IPv6 Parsing") {
 	struct InitIP {
 		uint16_t data[8];
 	};
-	auto test_ip = [](const char *l_ip, InitIP l_test) {
+	auto test_ip = [](const char *p_address, InitIP l_test) {
 		for (int i = 0; i < 8; i++) {
 			l_test.data[i] = BSWAP16(l_test.data[i]);
 		}
-		return memcmp(IPAddress(l_ip).get_ipv6(), l_test.data, 16) == 0 && IPTester::test_v6(l_ip, true);
+		return memcmp(IPAddress(p_address).get_ipv6(), l_test.data, 16) == 0 && IPTester::test_v6(p_address, true);
 	};
 	CHECK(IPAddress("::").is_valid() == true);
 

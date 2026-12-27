@@ -927,10 +927,10 @@ void Node3D::add_gizmo(Ref<Node3DGizmo> p_gizmo) {
 void Node3D::remove_gizmo(Ref<Node3DGizmo> p_gizmo) {
 	ERR_THREAD_GUARD;
 #ifdef TOOLS_ENABLED
-	int idx = data.gizmos.find(p_gizmo);
-	if (idx != -1) {
+	int index = data.gizmos.find(p_gizmo);
+	if (index != -1) {
 		p_gizmo->free();
-		data.gizmos.remove_at(idx);
+		data.gizmos.remove_at(index);
 	}
 #endif
 }
@@ -948,15 +948,15 @@ void Node3D::clear_gizmos() {
 
 TypedArray<Node3DGizmo> Node3D::get_gizmos_bind() const {
 	ERR_THREAD_GUARD_V(TypedArray<Node3DGizmo>());
-	TypedArray<Node3DGizmo> ret;
+	TypedArray<Node3DGizmo> gizmos;
 
 #ifdef TOOLS_ENABLED
 	for (int i = 0; i < data.gizmos.size(); i++) {
-		ret.push_back(Variant(data.gizmos[i].ptr()));
+		gizmos.push_back(Variant(data.gizmos[i].ptr()));
 	}
 #endif
 
-	return ret;
+	return gizmos;
 }
 
 Vector<Ref<Node3DGizmo>> Node3D::get_gizmos() const {

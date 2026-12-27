@@ -4136,9 +4136,9 @@ bool TextEdit::is_text_field() const {
 }
 
 Variant TextEdit::get_drag_data(const Point2 &p_point) {
-	Variant ret = Control::get_drag_data(p_point);
-	if (ret != Variant()) {
-		return ret;
+	Variant drag_data = Control::get_drag_data(p_point);
+	if (drag_data != Variant()) {
+		return drag_data;
 	}
 
 	if (has_selection() && selection_drag_attempt) {
@@ -4287,13 +4287,13 @@ String TextEdit::get_tooltip(const Point2 &p_pos) const {
 	const PackedInt32Array words = TS->shaped_text_get_word_breaks(text.get_line_data(line)->get_rid());
 	for (int i = 0; i < words.size(); i = i + 2) {
 		if (words[i] <= col && words[i + 1] >= col) {
-			Variant args[1] = { text_line.substr(words[i], words[i + 1] - words[i]) };
-			const Variant *argp[] = { &args[0] };
+			Variant arguments[1] = { text_line.substr(words[i], words[i + 1] - words[i]) };
+			const Variant *argp[] = { &arguments[0] };
 			Callable::CallError ce;
-			Variant ret;
-			tooltip_callback.callp(argp, 1, ret, ce);
+			Variant tooltip;
+			tooltip_callback.callp(argp, 1, tooltip, ce);
 			ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, "", "Failed to call custom tooltip.");
-			return ret;
+			return tooltip;
 		}
 	}
 
@@ -6177,12 +6177,12 @@ void TextEdit::add_caret_at_carets(bool p_below) {
 }
 
 struct _CaretSortComparator {
-	_FORCE_INLINE_ bool operator()(const Vector3i &a, const Vector3i &b) const {
+	_FORCE_INLINE_ bool operator()(const Vector3i &p_left, const Vector3i &p_right) const {
 		// x is column, y is line, z is caret index.
-		if (a.y == b.y) {
-			return a.x < b.x;
+		if (p_left.y == p_right.y) {
+			return p_left.x < p_right.x;
 		}
-		return a.y < b.y;
+		return p_left.y < p_right.y;
 	}
 };
 
@@ -6822,7 +6822,7 @@ int TextEdit::get_selection_at_line_column(int p_line, int p_column, bool p_incl
 Vector<Point2i> TextEdit::get_line_ranges_from_carets(bool p_only_selections, bool p_merge_adjacent) const {
 	// Get a series of line ranges that cover all lines that have a caret or selection.
 	// For each Point2i range, x is the first line and y is the last line.
-	Vector<Point2i> ret;
+	Vector<Point2i> line_ranges_from_carets;
 	int last_to_line = INT_MIN;
 
 	Vector<int> sorted_carets = get_sorted_carets();
@@ -6838,23 +6838,23 @@ Vector<Point2i> TextEdit::get_line_ranges_from_carets(bool p_only_selections, bo
 		}
 		if (range.x == last_to_line || (p_merge_adjacent && range.x - 1 == last_to_line)) {
 			// Merge if starts on the same line or adjacent line.
-			ret.write[ret.size() - 1].y = range.y;
+			line_ranges_from_carets.write[line_ranges_from_carets.size() - 1].y = range.y;
 		} else {
-			ret.append(range);
+			line_ranges_from_carets.append(range);
 		}
 		last_to_line = range.y;
 	}
-	return ret;
+	return line_ranges_from_carets;
 }
 
 TypedArray<Vector2i> TextEdit::get_line_ranges_from_carets_typed_array(bool p_only_selections, bool p_merge_adjacent) const {
 	// Wrapper for `get_line_ranges_from_carets` to return a datatype that can be exposed.
-	TypedArray<Vector2i> ret;
+	TypedArray<Vector2i> line_ranges_from_carets_typed_array;
 	Vector<Point2i> ranges = get_line_ranges_from_carets(p_only_selections, p_merge_adjacent);
 	for (const Point2i &range : ranges) {
-		ret.push_back(range);
+		line_ranges_from_carets_typed_array.push_back(range);
 	}
-	return ret;
+	return line_ranges_from_carets_typed_array;
 }
 
 void TextEdit::set_selection_origin_line(int p_line, bool p_can_be_hidden, int p_wrap_index, int p_caret) {
@@ -9006,14 +9006,14 @@ int TextEdit::_get_char_pos_for_line(int p_px, int p_line, int p_wrap_index) con
 	} else {
 		p_px -= wrap_indent;
 	}
-	int ofs = TS->shaped_text_hit_test_position(text_rid, p_px);
-	if (ofs == -1) {
+	int offset = TS->shaped_text_hit_test_position(text_rid, p_px);
+	if (offset == -1) {
 		return 0;
 	}
 	if (!caret_mid_grapheme_enabled) {
-		ofs = TS->shaped_text_closest_character_pos(text_rid, ofs);
+		offset = TS->shaped_text_closest_character_pos(text_rid, offset);
 	}
-	return ofs;
+	return offset;
 }
 
 /* Caret */

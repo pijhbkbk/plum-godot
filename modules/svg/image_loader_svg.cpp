@@ -156,9 +156,9 @@ void ImageLoaderSVG::get_recognized_extensions(List<String> *p_extensions) const
 }
 
 Error ImageLoaderSVG::load_image(Ref<Image> p_image, Ref<FileAccess> p_fileaccess, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
-	const uint64_t len = p_fileaccess->get_length() - p_fileaccess->get_position();
+	const uint64_t length = p_fileaccess->get_length() - p_fileaccess->get_position();
 	Vector<uint8_t> buffer;
-	buffer.resize(len);
+	buffer.resize(length);
 	p_fileaccess->get_buffer(buffer.ptrw(), buffer.size());
 
 	String svg;

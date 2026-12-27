@@ -135,7 +135,7 @@ class SceneTreeEditor : public Control {
 
 	int blocked;
 
-	void _compute_hash(Node *p_node, uint64_t &hash);
+	void _compute_hash(Node *p_node, uint64_t &r_hash);
 	void _reset();
 	PackedStringArray _get_node_configuration_warnings(Node *p_node);
 	PackedStringArray _get_node_accessibility_configuration_warnings(Node *p_node);
@@ -153,8 +153,8 @@ class SceneTreeEditor : public Control {
 	void _tree_changed();
 	void _tree_process_mode_changed();
 
-	void _move_node_children(HashMap<Node *, CachedNode>::Iterator &p_I);
-	void _move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_I, TreeItem *p_correct_prev = nullptr);
+	void _move_node_children(HashMap<Node *, CachedNode>::Iterator &p_iterator);
+	void _move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_iterator, TreeItem *p_correct_prev = nullptr);
 
 	void _node_child_order_changed(Node *p_node);
 	void _node_editor_state_changed(Node *p_node);
@@ -201,7 +201,7 @@ class SceneTreeEditor : public Control {
 	void _toggle_visible(Node *p_node);
 	void _cell_multi_selected(Object *p_object, int p_cell, bool p_selected);
 	void _process_selection_update();
-	void _update_selection(TreeItem *item);
+	void _update_selection(TreeItem *p_item);
 	void _node_script_changed(Node *p_node);
 	void _node_visibility_changed(Node *p_node);
 	void _update_visibility_color(Node *p_node, TreeItem *p_item);

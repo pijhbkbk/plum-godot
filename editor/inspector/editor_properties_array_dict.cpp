@@ -327,7 +327,7 @@ void EditorPropertyArray::_resource_selected(const String &p_path, Ref<Resource>
 }
 
 void EditorPropertyArray::_create_new_property_slot() {
-	int idx = slots.size();
+	int index = slots.size();
 	HBoxContainer *hbox = memnew(HBoxContainer);
 
 	EditorProperty *prop = memnew(EditorPropertyNil);
@@ -340,7 +340,7 @@ void EditorPropertyArray::_create_new_property_slot() {
 	reorder_button->set_theme_type_variation(SNAME("EditorInspectorFlatButton"));
 	reorder_button->connect(SceneStringName(gui_input), callable_mp(this, &EditorPropertyArray::_reorder_button_gui_input));
 	reorder_button->connect(SNAME("button_up"), callable_mp(this, &EditorPropertyArray::_reorder_button_up));
-	reorder_button->connect(SNAME("button_down"), callable_mp(this, &EditorPropertyArray::_reorder_button_down).bind(idx));
+	reorder_button->connect(SNAME("button_down"), callable_mp(this, &EditorPropertyArray::_reorder_button_down).bind(index));
 
 	hbox->add_child(prop);
 	prop->add_inline_control(reorder_button, INLINE_CONTROL_LEFT);
@@ -355,7 +355,7 @@ void EditorPropertyArray::_create_new_property_slot() {
 		edit_btn->set_button_icon(EditorIconManager::get_icon(SNAME("Edit")));
 		edit_btn->set_disabled(is_read_only());
 		edit_btn->set_theme_type_variation(SNAME("EditorInspectorFlatButton"));
-		edit_btn->connect(SceneStringName(pressed), callable_mp(this, &EditorPropertyArray::_change_type).bind(edit_btn, idx));
+		edit_btn->connect(SceneStringName(pressed), callable_mp(this, &EditorPropertyArray::_change_type).bind(edit_btn, index));
 		prop->add_inline_control(edit_btn, INLINE_CONTROL_RIGHT);
 	} else {
 		remove_btn = memnew(Button);
@@ -363,7 +363,7 @@ void EditorPropertyArray::_create_new_property_slot() {
 		remove_btn->set_button_icon(EditorIconManager::get_icon(SNAME("Remove")));
 		remove_btn->set_disabled(is_read_only());
 		remove_btn->set_theme_type_variation(SNAME("EditorInspectorFlatButton"));
-		remove_btn->connect(SceneStringName(pressed), callable_mp(this, &EditorPropertyArray::_remove_pressed).bind(idx));
+		remove_btn->connect(SceneStringName(pressed), callable_mp(this, &EditorPropertyArray::_remove_pressed).bind(index));
 		prop->add_inline_control(remove_btn, INLINE_CONTROL_RIGHT);
 	}
 	property_vbox->add_child(hbox);
@@ -375,7 +375,7 @@ void EditorPropertyArray::_create_new_property_slot() {
 	slot.reorder_button = reorder_button;
 	slot.edit_button = edit_btn;
 	slot.remove_button = remove_btn;
-	slot.set_index(idx + page_index * page_length);
+	slot.set_index(index + page_index * page_length);
 	slots.push_back(slot);
 }
 

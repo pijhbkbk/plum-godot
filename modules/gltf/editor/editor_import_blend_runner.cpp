@@ -160,26 +160,26 @@ String dict_to_xmlrpc(const Dictionary &p_dict) {
 Error EditorImportBlendRunner::start_blender(const String &p_python_script, bool p_blocking) {
 	String blender_path = EDITOR_GET("filesystem/import/blender/blender_path");
 
-	List<String> args;
-	args.push_back("--background");
-	args.push_back("--python-exit-code");
-	args.push_back("1");
-	args.push_back("--python-expr");
-	args.push_back(p_python_script);
+	List<String> arguments;
+	arguments.push_back("--background");
+	arguments.push_back("--python-exit-code");
+	arguments.push_back("1");
+	arguments.push_back("--python-expr");
+	arguments.push_back(p_python_script);
 
-	Error err;
+	Error error;
 	String str;
 	if (p_blocking) {
 		int exitcode = 0;
-		err = OS::get_singleton()->execute(blender_path, args, &str, &exitcode, true);
+		error = OS::get_singleton()->execute(blender_path, arguments, &str, &exitcode, true);
 		if (exitcode != 0) {
 			print_error(vformat("Blender import failed: %s.", str));
 			return FAILED;
 		}
 	} else {
-		err = OS::get_singleton()->create_process(blender_path, args, &blender_pid);
+		error = OS::get_singleton()->create_process(blender_path, arguments, &blender_pid);
 	}
-	return err;
+	return error;
 }
 
 bool EditorImportBlendRunner::is_running() {
@@ -188,20 +188,20 @@ bool EditorImportBlendRunner::is_running() {
 
 Error EditorImportBlendRunner::do_import(const Dictionary &p_options) {
 	if (is_using_rpc()) {
-		Error err = do_import_rpc(p_options);
-		if (err != OK) {
+		Error error = do_import_rpc(p_options);
+		if (error != OK) {
 			// Retry without using RPC (slow, but better than the import failing completely).
-			if (err == ERR_CONNECTION_ERROR) {
+			if (error == ERR_CONNECTION_ERROR) {
 				// Disable RPC if the connection could not be established.
 				print_error(vformat("Failed to connect to Blender via RPC, switching to direct imports of .blend files. Check your proxy and firewall settings, then RPC can be re-enabled by changing the editor setting `filesystem/import/blender/rpc_port` to %d.", rpc_port));
 				EditorSettings::get_singleton()->set_manually("filesystem/import/blender/rpc_port", 0);
 				rpc_port = 0;
 			}
-			if (err != ERR_QUERY_FAILED) {
-				err = do_import_direct(p_options);
+			if (error != ERR_QUERY_FAILED) {
+				error = do_import_direct(p_options);
 			}
 		}
-		return err;
+		return error;
 	} else {
 		return do_import_direct(p_options);
 	}
@@ -328,8 +328,8 @@ Error EditorImportBlendRunner::do_import_rpc(const Dictionary &p_options) {
 bool EditorImportBlendRunner::_extract_error_message_xml(const Vector<uint8_t> &p_response_data, String &r_error_message) {
 	// Based on RPC Xml spec from: https://xmlrpc.com/spec.md
 	Ref<XMLParser> parser = memnew(XMLParser);
-	Error err = parser->open_buffer(p_response_data);
-	if (err) {
+	Error error = parser->open_buffer(p_response_data);
+	if (error) {
 		return false;
 	}
 

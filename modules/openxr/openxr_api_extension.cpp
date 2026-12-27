@@ -160,9 +160,9 @@ uint64_t OpenXRAPIExtension::get_instance_proc_addr(const String &p_name) {
 	return reinterpret_cast<uint64_t>(addr);
 }
 
-String OpenXRAPIExtension::get_error_string(uint64_t result) {
+String OpenXRAPIExtension::get_error_string(uint64_t p_result) {
 	ERR_FAIL_NULL_V(OpenXRAPI::get_singleton(), String());
-	return OpenXRAPI::get_singleton()->get_error_string((XrResult)result);
+	return OpenXRAPI::get_singleton()->get_error_string((XrResult)p_result);
 }
 
 String OpenXRAPIExtension::get_swapchain_format_name(int64_t p_swapchain_format) {

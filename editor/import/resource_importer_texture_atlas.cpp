@@ -200,9 +200,9 @@ Error ResourceImporterTextureAtlas::import_group_file(const String &p_group_file
 
 	pack_data_files.resize(p_source_file_options.size());
 
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<String, HashMap<StringName, Variant>> &E : p_source_file_options) {
-		PackData &pack_data = pack_data_files.write[idx];
+		PackData &pack_data = pack_data_files.write[index];
 		const String &source = E.key;
 		const HashMap<StringName, Variant> &options = E.value;
 
@@ -274,7 +274,7 @@ Error ResourceImporterTextureAtlas::import_group_file(const String &p_group_file
 				pack_data.chart_vertices.push_back(polygons[j]);
 			}
 		}
-		idx++;
+		index++;
 	}
 
 	const int max_width = (int)GLOBAL_GET("editor/import/atlas_max_width");
@@ -321,9 +321,9 @@ Error ResourceImporterTextureAtlas::import_group_file(const String &p_group_file
 	}
 
 	//save the images
-	idx = 0;
+	index = 0;
 	for (const KeyValue<String, HashMap<StringName, Variant>> &E : p_source_file_options) {
-		PackData &pack_data = pack_data_files.write[idx];
+		PackData &pack_data = pack_data_files.write[index];
 
 		Ref<Texture2D> texture;
 
@@ -399,7 +399,7 @@ Error ResourceImporterTextureAtlas::import_group_file(const String &p_group_file
 
 		String save_path = p_base_paths[E.key] + ".res";
 		ResourceSaver::save(texture, save_path);
-		idx++;
+		index++;
 	}
 
 	return OK;

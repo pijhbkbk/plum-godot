@@ -68,7 +68,7 @@ static String find_debugsymbols(const String &p_exec_path) {
 	return p_exec_path;
 }
 
-static void handle_crash(int sig) {
+static void handle_crash(int p_signal_number) {
 	signal(SIGSEGV, SIG_DFL);
 	signal(SIGFPE, SIG_DFL);
 	signal(SIGILL, SIG_DFL);
@@ -86,9 +86,9 @@ static void handle_crash(int sig) {
 	size_t size = backtrace(bt_buffer, 256);
 	String exec_path = find_debugsymbols(static_cast<OS_MacOS *>(OS::get_singleton())->get_bundle_or_executable_path());
 
-	String msg;
+	String message;
 	if (ProjectSettings::get_singleton()) {
-		msg = GLOBAL_GET("debug/settings/crash_handler/message");
+		message = GLOBAL_GET("debug/settings/crash_handler/message");
 	}
 
 	// Tell MainLoop about the crash. This can be handled by users too in Node.
@@ -98,7 +98,7 @@ static void handle_crash(int sig) {
 
 	// Dump the backtrace to stderr with a message to the user.
 	print_error("\n================================================================");
-	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, sig));
+	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, p_signal_number));
 
 	// Print the engine version just before, so that people are reminded to include the version in backtrace reports.
 	if (String(GODOT_VERSION_HASH).is_empty()) {
@@ -106,7 +106,7 @@ static void handle_crash(int sig) {
 	} else {
 		print_error(vformat("Engine version: %s (%s)", GODOT_VERSION_FULL_NAME, GODOT_VERSION_HASH));
 	}
-	print_error(vformat("Dumping the backtrace. %s", msg));
+	print_error(vformat("Dumping the backtrace. %s", message));
 
 	const void *load_addr = StackTraceMacOS::find_executable_load_address();
 	print_error(vformat("Load address: %x\n", (uint64_t)load_addr));

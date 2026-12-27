@@ -609,7 +609,7 @@ public:
 
 	// Tiles.
 	virtual int get_tiles_count() const = 0;
-	virtual Vector2i get_tile_id(int tile_index) const = 0;
+	virtual Vector2i get_tile_id(int p_tile_index) const = 0;
 	virtual bool has_tile(Vector2i p_atlas_coords) const = 0;
 
 	// Alternative tiles.
@@ -1000,7 +1000,7 @@ public:
 	void set_collision_polygon_one_way_margin(int p_layer_id, int p_polygon_index, float p_one_way_margin);
 	float get_collision_polygon_one_way_margin(int p_layer_id, int p_polygon_index) const;
 	int get_collision_polygon_shapes_count(int p_layer_id, int p_polygon_index) const;
-	Ref<ConvexPolygonShape2D> get_collision_polygon_shape(int p_layer_id, int p_polygon_index, int shape_index, bool p_flip_h = false, bool p_flip_v = false, bool p_transpose = false) const;
+	Ref<ConvexPolygonShape2D> get_collision_polygon_shape(int p_layer_id, int p_polygon_index, int p_shape_index, bool p_flip_h = false, bool p_flip_v = false, bool p_transpose = false) const;
 #endif // PHYSICS_2D_DISABLED
 
 	// Terrain

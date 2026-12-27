@@ -47,30 +47,30 @@ constexpr float WAV_RATE = 44100;
 to manually if needed. */
 constexpr int WAV_COUNT = WAV_RATE;
 
-float gen_wav(float frequency, float wav_rate, int wav_number) {
+float gen_wav(float p_frequency, float p_wav_rate, int p_wav_number) {
 	// formula for generating a sin wave with given frequency.
-	return Math::sin((Math::TAU * frequency / wav_rate) * wav_number);
+	return Math::sin((Math::TAU * p_frequency / p_wav_rate) * p_wav_number);
 }
 
 /* Generates a 440Hz sin wave in channel 0 (mono channel or left stereo channel)
  * and a 261.63Hz wave in channel 1 (right stereo channel).
  * These waves correspond to the music notes A4 and C4 respectively.
  */
-Vector<uint8_t> gen_pcm8_test(float wav_rate, int wav_count, bool stereo) {
+Vector<uint8_t> gen_pcm8_test(float p_wav_rate, int p_wav_count, bool p_stereo) {
 	Vector<uint8_t> buffer;
-	buffer.resize(stereo ? wav_count * 2 : wav_count);
+	buffer.resize(p_stereo ? p_wav_count * 2 : p_wav_count);
 
 	uint8_t *write_ptr = buffer.ptrw();
 	for (int i = 0; i < buffer.size(); i++) {
 		float wav;
-		if (stereo) {
+		if (p_stereo) {
 			if (i % 2 == 0) {
-				wav = gen_wav(440, wav_rate, i / 2);
+				wav = gen_wav(440, p_wav_rate, i / 2);
 			} else {
-				wav = gen_wav(261.63, wav_rate, i / 2);
+				wav = gen_wav(261.63, p_wav_rate, i / 2);
 			}
 		} else {
-			wav = gen_wav(440, wav_rate, i);
+			wav = gen_wav(440, p_wav_rate, i);
 		}
 
 		// Map sin wave to full range of 8-bit values.
@@ -85,21 +85,21 @@ Vector<uint8_t> gen_pcm8_test(float wav_rate, int wav_count, bool stereo) {
 }
 
 // Same as gen_pcm8_test but with 16-bit wavs.
-Vector<uint8_t> gen_pcm16_test(float wav_rate, int wav_count, bool stereo) {
+Vector<uint8_t> gen_pcm16_test(float p_wav_rate, int p_wav_count, bool p_stereo) {
 	Vector<uint8_t> buffer;
-	buffer.resize(stereo ? wav_count * 4 : wav_count * 2);
+	buffer.resize(p_stereo ? p_wav_count * 4 : p_wav_count * 2);
 
 	uint8_t *write_ptr = buffer.ptrw();
 	for (int i = 0; i < buffer.size() / 2; i++) {
 		float wav;
-		if (stereo) {
+		if (p_stereo) {
 			if (i % 2 == 0) {
-				wav = gen_wav(440, wav_rate, i / 2);
+				wav = gen_wav(440, p_wav_rate, i / 2);
 			} else {
-				wav = gen_wav(261.63, wav_rate, i / 2);
+				wav = gen_wav(261.63, p_wav_rate, i / 2);
 			}
 		} else {
-			wav = gen_wav(440, wav_rate, i);
+			wav = gen_wav(440, p_wav_rate, i);
 		}
 
 		// Map sin wave to full range of 16-bit values.
@@ -113,8 +113,8 @@ Vector<uint8_t> gen_pcm16_test(float wav_rate, int wav_count, bool stereo) {
 	return buffer;
 }
 
-void run_test(String file_name, AudioStreamWAV::Format data_format, bool stereo, float wav_rate, float wav_count) {
-	String save_path = TestUtils::get_temp_path(file_name);
+void run_test(String p_file_name, AudioStreamWAV::Format data_format, bool stereo, float wav_rate, float wav_count) {
+	String save_path = TestUtils::get_temp_path(p_file_name);
 
 	Vector<uint8_t> test_data;
 	if (data_format == AudioStreamWAV::FORMAT_8_BITS) {

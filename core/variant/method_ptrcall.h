@@ -75,11 +75,11 @@ struct PtrToArgVectorConvert {
 	_FORCE_INLINE_ static Vector<TAlt> convert(const void *p_ptr) {
 		const Vector<T> *dvs = reinterpret_cast<const Vector<T> *>(p_ptr);
 		Vector<TAlt> ret;
-		int len = dvs->size();
-		ret.resize(len);
+		int length = dvs->size();
+		ret.resize(length);
 		{
 			const T *r = dvs->ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				ret.write[i] = r[i];
 			}
 		}
@@ -88,11 +88,11 @@ struct PtrToArgVectorConvert {
 	// No EncodeT because direct pointer conversion not possible.
 	_FORCE_INLINE_ static void encode(const Vector<TAlt> &p_vec, void *p_ptr) {
 		Vector<T> *dv = reinterpret_cast<Vector<T> *>(p_ptr);
-		int len = p_vec.size();
-		dv->resize(len);
+		int length = p_vec.size();
+		dv->resize(length);
 		{
 			T *w = dv->ptrw();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				w[i] = p_vec[i];
 			}
 		}
@@ -104,9 +104,9 @@ struct PtrToArgVectorFromArray {
 	_FORCE_INLINE_ static Vector<T> convert(const void *p_ptr) {
 		const Array *arr = reinterpret_cast<const Array *>(p_ptr);
 		Vector<T> ret;
-		int len = arr->size();
-		ret.resize(len);
-		for (int i = 0; i < len; i++) {
+		int length = arr->size();
+		ret.resize(length);
+		for (int i = 0; i < length; i++) {
 			ret.write[i] = (*arr)[i];
 		}
 		return ret;
@@ -114,9 +114,9 @@ struct PtrToArgVectorFromArray {
 	// No EncodeT because direct pointer conversion not possible.
 	_FORCE_INLINE_ static void encode(const Vector<T> &p_vec, void *p_ptr) {
 		Array *arr = reinterpret_cast<Array *>(p_ptr);
-		int len = p_vec.size();
-		arr->resize(len);
-		for (int i = 0; i < len; i++) {
+		int length = p_vec.size();
+		arr->resize(length);
+		for (int i = 0; i < length; i++) {
 			(*arr)[i] = p_vec[i];
 		}
 	}
@@ -368,12 +368,12 @@ struct PtrToArg<Vector<Face3>> {
 	_FORCE_INLINE_ static Vector<Face3> convert(const void *p_ptr) {
 		const Vector<Vector3> *dvs = reinterpret_cast<const Vector<Vector3> *>(p_ptr);
 		Vector<Face3> ret;
-		int len = dvs->size() / 3;
-		ret.resize(len);
+		int length = dvs->size() / 3;
+		ret.resize(length);
 		{
 			const Vector3 *r = dvs->ptr();
 			Face3 *w = ret.ptrw();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				w[i].vertex[0] = r[i * 3 + 0];
 				w[i].vertex[1] = r[i * 3 + 1];
 				w[i].vertex[2] = r[i * 3 + 2];
@@ -384,12 +384,12 @@ struct PtrToArg<Vector<Face3>> {
 	// No EncodeT because direct pointer conversion not possible.
 	_FORCE_INLINE_ static void encode(const Vector<Face3> &p_vec, void *p_ptr) {
 		Vector<Vector3> *arr = reinterpret_cast<Vector<Vector3> *>(p_ptr);
-		int len = p_vec.size();
-		arr->resize(len * 3);
+		int length = p_vec.size();
+		arr->resize(length * 3);
 		{
 			const Face3 *r = p_vec.ptr();
 			Vector3 *w = arr->ptrw();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				w[i * 3 + 0] = r[i].vertex[0];
 				w[i * 3 + 1] = r[i].vertex[1];
 				w[i * 3 + 2] = r[i].vertex[2];

@@ -471,8 +471,8 @@ Error NetSocketUnix::_inet_connect_to_host(IPAddress p_host, uint16_t p_port) {
 				// macOS 27 can return EISCONN when ::connect retry has failed, check SO_ERROR in addition.
 				int so_error = 0;
 				socklen_t so_error_len = sizeof(so_error);
-				int ret = ::getsockopt(_sock, SOL_SOCKET, SO_ERROR, &so_error, &so_error_len);
-				return (ret == 0 && so_error == 0) ? OK : FAILED;
+				int socket_status = ::getsockopt(_sock, SOL_SOCKET, SO_ERROR, &so_error, &so_error_len);
+				return (socket_status == 0 && so_error == 0) ? OK : FAILED;
 #else
 				return OK;
 #endif
@@ -553,15 +553,15 @@ Error NetSocketUnix::poll(PollType p_type, int p_timeout) const {
 			pfd.events = POLLOUT | POLLIN;
 	}
 
-	int ret = ::poll(&pfd, 1, p_timeout);
+	int poll_result = ::poll(&pfd, 1, p_timeout);
 
-	if (ret < 0 || pfd.revents & POLLERR) {
+	if (poll_result < 0 || pfd.revents & POLLERR) {
 		_get_socket_error();
 		print_verbose("Error when polling socket.");
 		return FAILED;
 	}
 
-	if (ret == 0) {
+	if (poll_result == 0) {
 		return ERR_BUSY;
 	}
 
@@ -594,10 +594,10 @@ Error NetSocketUnix::recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddre
 	ERR_FAIL_COND_V(_family != Family::INET, ERR_UNAVAILABLE);
 
 	struct sockaddr_storage from;
-	socklen_t len = sizeof(struct sockaddr_storage);
-	memset(&from, 0, len);
+	socklen_t length = sizeof(struct sockaddr_storage);
+	memset(&from, 0, length);
 
-	r_read = ::recvfrom(_sock, p_buffer, p_len, p_peek ? MSG_PEEK : 0, (struct sockaddr *)&from, &len);
+	r_read = ::recvfrom(_sock, p_buffer, p_len, p_peek ? MSG_PEEK : 0, (struct sockaddr *)&from, &length);
 
 	if (r_read < 0) {
 		NetError err = _get_socket_error();
@@ -745,20 +745,20 @@ bool NetSocketUnix::is_open() const {
 int NetSocketUnix::get_available_bytes() const {
 	ERR_FAIL_COND_V(!is_open(), -1);
 
-	int len;
-	int ret = ioctl(_sock, FIONREAD, &len);
-	if (ret == -1) {
+	int length;
+	int available_bytes = ioctl(_sock, FIONREAD, &length);
+	if (available_bytes == -1) {
 		_get_socket_error();
 		print_verbose("Error when checking available bytes on socket.");
 		return -1;
 	}
-	return len;
+	return length;
 }
 
 Error NetSocketUnix::_inet_get_socket_address(IPAddress *r_ip, uint16_t *r_port) const {
 	struct sockaddr_storage saddr;
-	socklen_t len = sizeof(saddr);
-	if (getsockname(_sock, (struct sockaddr *)&saddr, &len) != 0) {
+	socklen_t length = sizeof(saddr);
+	if (getsockname(_sock, (struct sockaddr *)&saddr, &length) != 0) {
 		_get_socket_error();
 		print_verbose("Error when reading local socket address.");
 		return FAILED;

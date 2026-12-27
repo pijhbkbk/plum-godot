@@ -43,14 +43,14 @@ import javax.microedition.khronos.egl.EGLDisplay;
 public class RegularConfigChooser implements GLSurfaceView.EGLConfigChooser {
 	private static final String TAG = RegularConfigChooser.class.getSimpleName();
 
-	private int[] mValue = new int[1];
+	private int[] attributeValue = new int[1];
 
 	/* This EGL config specification is used to specify 3.0 rendering.
 	 * We use a minimum size of 4 bits for red/green/blue, but will
 	 * perform actual matching in chooseConfig() below.
 	 */
 	private static int EGL_OPENGL_ES2_BIT = 4;
-	private static int[] s_configAttribs = {
+	private static int[] configAttributes = {
 		EGL10.EGL_RED_SIZE, 4,
 		EGL10.EGL_GREEN_SIZE, 4,
 		EGL10.EGL_BLUE_SIZE, 4,
@@ -72,10 +72,10 @@ public class RegularConfigChooser implements GLSurfaceView.EGLConfigChooser {
 	public EGLConfig chooseConfig(EGL10 egl, EGLDisplay display) {
 		/* Get the number of minimally matching EGL configurations
 		 */
-		int[] num_config = new int[1];
-		egl.eglChooseConfig(display, s_configAttribs, null, 0, num_config);
+		int[] configCount = new int[1];
+		egl.eglChooseConfig(display, configAttributes, null, 0, configCount);
 
-		int numConfigs = num_config[0];
+		int numConfigs = configCount[0];
 
 		if (numConfigs <= 0) {
 			throw new IllegalArgumentException("No configs match configSpec");
@@ -84,7 +84,7 @@ public class RegularConfigChooser implements GLSurfaceView.EGLConfigChooser {
 		/* Allocate then read the array of minimally matching EGL configs
 		 */
 		EGLConfig[] configs = new EGLConfig[numConfigs];
-		egl.eglChooseConfig(display, s_configAttribs, configs, numConfigs, num_config);
+		egl.eglChooseConfig(display, configAttributes, configs, numConfigs, configCount);
 
 		if (GLUtils.DEBUG) {
 			GLUtils.printConfigs(egl, display, configs);
@@ -124,8 +124,8 @@ public class RegularConfigChooser implements GLSurfaceView.EGLConfigChooser {
 
 	private int findConfigAttrib(EGL10 egl, EGLDisplay display,
 			EGLConfig config, int attribute, int defaultValue) {
-		if (egl.eglGetConfigAttrib(display, config, attribute, mValue)) {
-			return mValue[0];
+		if (egl.eglGetConfigAttrib(display, config, attribute, attributeValue)) {
+			return attributeValue[0];
 		}
 		return defaultValue;
 	}

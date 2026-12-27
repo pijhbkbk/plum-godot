@@ -112,7 +112,7 @@ private:
 
 	BitField<InvalidStateFlag> invalid_state_flags = INVALID_STATE_FLAG_NONE;
 
-	void _set_message(const String &p_msg, MessageType p_type, InputType input_type = PROJECT_PATH);
+	void _set_message(const String &p_msg, MessageType p_type, InputType p_input_type = PROJECT_PATH);
 	void _update_ok_button();
 	void _validate_path();
 

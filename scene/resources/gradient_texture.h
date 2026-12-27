@@ -101,7 +101,7 @@ private:
 	Fill fill = FILL_LINEAR;
 	Repeat repeat = REPEAT_NONE;
 
-	float _get_gradient_offset_at(int x, int y) const;
+	float _get_gradient_offset_at(int p_x, int p_y) const;
 
 	mutable bool update_pending = false;
 	void _queue_update();

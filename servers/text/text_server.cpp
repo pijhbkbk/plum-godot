@@ -1696,44 +1696,44 @@ int64_t TextServer::shaped_text_prev_grapheme_pos(const RID &p_shaped, int64_t p
 
 int64_t TextServer::shaped_text_prev_character_pos(const RID &p_shaped, int64_t p_pos) const {
 	const PackedInt32Array &chars = shaped_text_get_character_breaks(p_shaped);
-	int64_t prev = shaped_text_get_range(p_shaped).x;
+	int64_t previous = shaped_text_get_range(p_shaped).x;
 	for (const int32_t &E : chars) {
 		if (E >= p_pos) {
-			return prev;
+			return previous;
 		}
-		prev = E;
+		previous = E;
 	}
-	return prev;
+	return previous;
 }
 
 int64_t TextServer::shaped_text_next_character_pos(const RID &p_shaped, int64_t p_pos) const {
 	const PackedInt32Array &chars = shaped_text_get_character_breaks(p_shaped);
-	int64_t prev = shaped_text_get_range(p_shaped).x;
+	int64_t previous = shaped_text_get_range(p_shaped).x;
 	for (const int32_t &E : chars) {
 		if (E > p_pos) {
 			return E;
 		}
-		prev = E;
+		previous = E;
 	}
-	return prev;
+	return previous;
 }
 
 int64_t TextServer::shaped_text_closest_character_pos(const RID &p_shaped, int64_t p_pos) const {
 	const PackedInt32Array &chars = shaped_text_get_character_breaks(p_shaped);
-	int64_t prev = shaped_text_get_range(p_shaped).x;
+	int64_t previous = shaped_text_get_range(p_shaped).x;
 	for (const int32_t &E : chars) {
 		if (E == p_pos) {
 			return E;
 		} else if (E > p_pos) {
-			if ((E - p_pos) < (p_pos - prev)) {
+			if ((E - p_pos) < (p_pos - previous)) {
 				return E;
 			} else {
-				return prev;
+				return previous;
 			}
 		}
-		prev = E;
+		previous = E;
 	}
-	return prev;
+	return previous;
 }
 
 PackedInt32Array TextServer::string_get_character_breaks(const String &p_string, const String &p_language) const {
@@ -1762,16 +1762,16 @@ void TextServer::shaped_text_draw(const RID &p_shaped, const RID &p_canvas, cons
 	int v_size = shaped_text_get_glyph_count(p_shaped);
 	const Glyph *glyphs = shaped_text_get_glyphs(p_shaped);
 
-	Vector2 ofs;
+	Vector2 offset;
 	// Draw RTL ellipsis string when needed.
 	if (rtl && ellipsis_pos >= 0) {
 		for (int i = ellipsis_gl_size - 1; i >= 0; i--) {
 			for (int j = 0; j < ellipsis_glyphs[i].repeat; j++) {
-				font_draw_glyph(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, ofs + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, offset + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					ofs.x += ellipsis_glyphs[i].advance;
+					offset.x += ellipsis_glyphs[i].advance;
 				} else {
-					ofs.y += ellipsis_glyphs[i].advance;
+					offset.y += ellipsis_glyphs[i].advance;
 				}
 			}
 		}
@@ -1793,11 +1793,11 @@ void TextServer::shaped_text_draw(const RID &p_shaped, const RID &p_canvas, cons
 			if (p_clip_r > 0) {
 				// Clip right / bottom.
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					if (ofs.x + glyphs[i].advance > p_clip_r) {
+					if (offset.x + glyphs[i].advance > p_clip_r) {
 						return;
 					}
 				} else {
-					if (ofs.y + glyphs[i].advance > p_clip_r) {
+					if (offset.y + glyphs[i].advance > p_clip_r) {
 						return;
 					}
 				}
@@ -1805,27 +1805,27 @@ void TextServer::shaped_text_draw(const RID &p_shaped, const RID &p_canvas, cons
 			if (p_clip_l > 0) {
 				// Clip left / top.
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					if (ofs.x < p_clip_l) {
-						ofs.x += glyphs[i].advance;
+					if (offset.x < p_clip_l) {
+						offset.x += glyphs[i].advance;
 						continue;
 					}
 				} else {
-					if (ofs.y < p_clip_l) {
-						ofs.y += glyphs[i].advance;
+					if (offset.y < p_clip_l) {
+						offset.y += glyphs[i].advance;
 						continue;
 					}
 				}
 			}
 
 			if (glyphs[i].font_rid != RID()) {
-				font_draw_glyph(glyphs[i].font_rid, p_canvas, glyphs[i].font_size, ofs + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph(glyphs[i].font_rid, p_canvas, glyphs[i].font_size, offset + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color, p_oversampling);
 			} else if (hex_codes && ((glyphs[i].flags & GRAPHEME_IS_VIRTUAL) != GRAPHEME_IS_VIRTUAL) && ((glyphs[i].flags & GRAPHEME_IS_EMBEDDED_OBJECT) != GRAPHEME_IS_EMBEDDED_OBJECT)) {
-				TextServer::draw_hex_code_box(p_canvas, glyphs[i].font_size, ofs + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color);
+				TextServer::draw_hex_code_box(p_canvas, glyphs[i].font_size, offset + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color);
 			}
 			if (orientation == ORIENTATION_HORIZONTAL) {
-				ofs.x += glyphs[i].advance;
+				offset.x += glyphs[i].advance;
 			} else {
-				ofs.y += glyphs[i].advance;
+				offset.y += glyphs[i].advance;
 			}
 		}
 	}
@@ -1833,11 +1833,11 @@ void TextServer::shaped_text_draw(const RID &p_shaped, const RID &p_canvas, cons
 	if (!rtl && ellipsis_pos >= 0) {
 		for (int i = 0; i < ellipsis_gl_size; i++) {
 			for (int j = 0; j < ellipsis_glyphs[i].repeat; j++) {
-				font_draw_glyph(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, ofs + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, offset + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					ofs.x += ellipsis_glyphs[i].advance;
+					offset.x += ellipsis_glyphs[i].advance;
 				} else {
-					ofs.y += ellipsis_glyphs[i].advance;
+					offset.y += ellipsis_glyphs[i].advance;
 				}
 			}
 		}
@@ -1858,16 +1858,16 @@ void TextServer::shaped_text_draw_outline(const RID &p_shaped, const RID &p_canv
 	int v_size = shaped_text_get_glyph_count(p_shaped);
 	const Glyph *glyphs = shaped_text_get_glyphs(p_shaped);
 
-	Vector2 ofs;
+	Vector2 offset;
 	// Draw RTL ellipsis string when needed.
 	if (rtl && ellipsis_pos >= 0) {
 		for (int i = ellipsis_gl_size - 1; i >= 0; i--) {
 			for (int j = 0; j < ellipsis_glyphs[i].repeat; j++) {
-				font_draw_glyph_outline(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, p_outline_size, ofs + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph_outline(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, p_outline_size, offset + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					ofs.x += ellipsis_glyphs[i].advance;
+					offset.x += ellipsis_glyphs[i].advance;
 				} else {
-					ofs.y += ellipsis_glyphs[i].advance;
+					offset.y += ellipsis_glyphs[i].advance;
 				}
 			}
 		}
@@ -1889,11 +1889,11 @@ void TextServer::shaped_text_draw_outline(const RID &p_shaped, const RID &p_canv
 			if (p_clip_r > 0) {
 				// Clip right / bottom.
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					if (ofs.x + glyphs[i].advance > p_clip_r) {
+					if (offset.x + glyphs[i].advance > p_clip_r) {
 						return;
 					}
 				} else {
-					if (ofs.y + glyphs[i].advance > p_clip_r) {
+					if (offset.y + glyphs[i].advance > p_clip_r) {
 						return;
 					}
 				}
@@ -1901,24 +1901,24 @@ void TextServer::shaped_text_draw_outline(const RID &p_shaped, const RID &p_canv
 			if (p_clip_l > 0) {
 				// Clip left / top.
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					if (ofs.x < p_clip_l) {
-						ofs.x += glyphs[i].advance;
+					if (offset.x < p_clip_l) {
+						offset.x += glyphs[i].advance;
 						continue;
 					}
 				} else {
-					if (ofs.y < p_clip_l) {
-						ofs.y += glyphs[i].advance;
+					if (offset.y < p_clip_l) {
+						offset.y += glyphs[i].advance;
 						continue;
 					}
 				}
 			}
 			if (glyphs[i].font_rid != RID()) {
-				font_draw_glyph_outline(glyphs[i].font_rid, p_canvas, glyphs[i].font_size, p_outline_size, ofs + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph_outline(glyphs[i].font_rid, p_canvas, glyphs[i].font_size, p_outline_size, offset + p_pos + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, p_color, p_oversampling);
 			}
 			if (orientation == ORIENTATION_HORIZONTAL) {
-				ofs.x += glyphs[i].advance;
+				offset.x += glyphs[i].advance;
 			} else {
-				ofs.y += glyphs[i].advance;
+				offset.y += glyphs[i].advance;
 			}
 		}
 	}
@@ -1926,11 +1926,11 @@ void TextServer::shaped_text_draw_outline(const RID &p_shaped, const RID &p_canv
 	if (!rtl && ellipsis_pos >= 0) {
 		for (int i = 0; i < ellipsis_gl_size; i++) {
 			for (int j = 0; j < ellipsis_glyphs[i].repeat; j++) {
-				font_draw_glyph_outline(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, p_outline_size, ofs + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
+				font_draw_glyph_outline(ellipsis_glyphs[i].font_rid, p_canvas, ellipsis_glyphs[i].font_size, p_outline_size, offset + p_pos + Vector2(ellipsis_glyphs[i].x_off, ellipsis_glyphs[i].y_off), ellipsis_glyphs[i].index, p_color, p_oversampling);
 				if (orientation == ORIENTATION_HORIZONTAL) {
-					ofs.x += ellipsis_glyphs[i].advance;
+					offset.x += ellipsis_glyphs[i].advance;
 				} else {
-					ofs.y += ellipsis_glyphs[i].advance;
+					offset.y += ellipsis_glyphs[i].advance;
 				}
 			}
 		}
@@ -2151,66 +2151,66 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 	TypedArray<Vector3i> ret;
 	switch (p_parser_type) {
 		case STRUCTURED_TEXT_URI: {
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '\\') || (p_text[i] == '/') || (p_text[i] == '.') || (p_text[i] == ':') || (p_text[i] == '&') || (p_text[i] == '=') || (p_text[i] == '@') || (p_text[i] == '?') || (p_text[i] == '#')) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_FILE: {
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '\\') || (p_text[i] == '/') || (p_text[i] == ':')) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_EMAIL: {
 			bool local = true;
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '@') && local) { // Add full "local" as single context.
 					local = false;
-					ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				} else if (!local && (p_text[i] == '.')) { // Add each dot separated "domain" part as context.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_LIST: {
 			if (p_args.size() == 1 && p_args[0].is_string()) {
 				Vector<String> tags = p_text.split(String(p_args[0]));
-				int prev = 0;
+				int previous = 0;
 				for (int i = 0; i < tags.size(); i++) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, prev + tags[i].length(), TextServer::DIRECTION_INHERITED));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, previous + tags[i].length(), TextServer::DIRECTION_INHERITED));
 					}
-					ret.push_back(Vector3i(prev + tags[i].length(), prev + tags[i].length() + 1, TextServer::DIRECTION_INHERITED));
-					prev = prev + tags[i].length() + 1;
+					ret.push_back(Vector3i(previous + tags[i].length(), previous + tags[i].length() + 1, TextServer::DIRECTION_INHERITED));
+					previous = previous + tags[i].length() + 1;
 				}
 			}
 		} break;
@@ -2219,7 +2219,7 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 			bool in_string_literal_single = false;
 			bool in_id = false;
 
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				char32_t c = p_text[i];
 				if (in_string_literal) {
@@ -2228,10 +2228,10 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 						continue; // Skip escaped chars.
 					} else if (c == '\"') {
 						// String literal end, push string and ".
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i + 1;
+						previous = i + 1;
 						ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 						in_string_literal = false;
 					}
@@ -2241,57 +2241,57 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 						continue; // Skip escaped chars.
 					} else if (c == '\'') {
 						// String literal end, push string and '.
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i + 1;
+						previous = i + 1;
 						ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 						in_string_literal_single = false;
 					}
 				} else if (in_id) {
 					if (!is_unicode_identifier_continue(c)) {
 						// End of id, push id.
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i;
+						previous = i;
 						in_id = false;
 					}
 				} else if (is_unicode_identifier_start(c)) {
 					// Start of new id, push prev element.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i;
+					previous = i;
 					in_id = true;
 				} else if (c == '\"') {
 					// String literal start, push prev element and ".
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i + 1;
+					previous = i + 1;
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 					in_string_literal = true;
 				} else if (c == '\'') {
 					// String literal start, push prev element and '.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i + 1;
+					previous = i + 1;
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 					in_string_literal_single = true;
 				} else if (c == '#') {
 					// Start of comment, push prev element and #, skip the rest of the text.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = p_text.length();
+					previous = p_text.length();
 					ret.push_back(Vector3i(i, p_text.length(), TextServer::DIRECTION_AUTO));
 					break;
 				}
 			}
-			if (prev < p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous < p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_CUSTOM:

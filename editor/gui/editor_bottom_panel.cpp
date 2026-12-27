@@ -144,16 +144,16 @@ Rect2 EditorBottomPanel::get_floating_dock_rect(EditorDock *p_dock) {
 		return DockTabContainer::get_default_floating_dock_rect(p_dock);
 	}
 	// If dock is  not visible, its size may not be initialized.
-	Rect2 ret;
-	ret.size = get_size();
+	Rect2 floating_dock_rect;
+	floating_dock_rect.size = get_size();
 
 	int *stored_size = dock_offsets.getptr(p_dock->get_effective_layout_key());
 	if (stored_size) {
-		ret.size.y = -(*stored_size);
+		floating_dock_rect.size.y = -(*stored_size);
 	}
-	ret.size.y -= get_tab_bar()->get_size().y;
-	ret.position = get_tab_bar()->get_screen_position() - Vector2(0, ret.size.y);
-	return ret;
+	floating_dock_rect.size.y -= get_tab_bar()->get_size().y;
+	floating_dock_rect.position = get_tab_bar()->get_screen_position() - Vector2(0, floating_dock_rect.size.y);
+	return floating_dock_rect;
 }
 
 void EditorBottomPanel::load_selected_tab(int p_idx) {

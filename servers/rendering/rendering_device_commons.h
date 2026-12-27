@@ -445,30 +445,30 @@ public:
 		bool is_discardable = false;
 		bool is_subsampled = false;
 
-		bool operator==(const TextureFormat &b) const {
-			if (format != b.format) {
+		bool operator==(const TextureFormat &p_other) const {
+			if (format != p_other.format) {
 				return false;
-			} else if (width != b.width) {
+			} else if (width != p_other.width) {
 				return false;
-			} else if (height != b.height) {
+			} else if (height != p_other.height) {
 				return false;
-			} else if (depth != b.depth) {
+			} else if (depth != p_other.depth) {
 				return false;
-			} else if (array_layers != b.array_layers) {
+			} else if (array_layers != p_other.array_layers) {
 				return false;
-			} else if (mipmaps != b.mipmaps) {
+			} else if (mipmaps != p_other.mipmaps) {
 				return false;
-			} else if (texture_type != b.texture_type) {
+			} else if (texture_type != p_other.texture_type) {
 				return false;
-			} else if (samples != b.samples) {
+			} else if (samples != p_other.samples) {
 				return false;
-			} else if (usage_bits != b.usage_bits) {
+			} else if (usage_bits != p_other.usage_bits) {
 				return false;
-			} else if (shareable_formats != b.shareable_formats) {
+			} else if (shareable_formats != p_other.shareable_formats) {
 				return false;
-			} else if (is_resolve_buffer != b.is_resolve_buffer) {
+			} else if (is_resolve_buffer != p_other.is_resolve_buffer) {
 				return false;
-			} else if (is_discardable != b.is_discardable) {
+			} else if (is_discardable != p_other.is_discardable) {
 				return false;
 			} else {
 				return true;

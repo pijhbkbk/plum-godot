@@ -39,7 +39,7 @@ class DisplayServerMacOS;
 
 @interface GodotWindowDelegate : NSObject <NSWindowDelegate>
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id;
 
 - (instancetype)initWithDisplayServer:(DisplayServerMacOS *)p_ds;
 

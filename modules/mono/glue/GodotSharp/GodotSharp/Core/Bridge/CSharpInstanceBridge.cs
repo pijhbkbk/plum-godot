@@ -122,15 +122,15 @@ namespace Godot.Bridge
                 var nameManaged = StringName.CreateTakingOwnershipOfDisposableValue(
                     NativeFuncs.godotsharp_string_name_new_copy(CustomUnsafe.AsRef(name)));
 
-                Variant ret = godotObject._Get(nameManaged);
+                Variant propertyValue = godotObject._Get(nameManaged);
 
-                if (ret.VariantType == Variant.Type.Nil)
+                if (propertyValue.VariantType == Variant.Type.Nil)
                 {
                     *outRet = default;
                     return godot_bool.False;
                 }
 
-                *outRet = ret.CopyNativeVariant();
+                *outRet = propertyValue.CopyNativeVariant();
                 return godot_bool.True;
             }
             catch (Exception e)

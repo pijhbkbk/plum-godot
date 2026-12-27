@@ -48,14 +48,14 @@ Error ZIPPacker::open(const String &p_path, ZipAppend p_append) {
 Error ZIPPacker::close() {
 	ERR_FAIL_COND_V_MSG(fa.is_null(), FAILED, "ZIPPacker cannot be closed because it is not open.");
 
-	Error err = zipClose(zf, nullptr) == ZIP_OK ? OK : FAILED;
-	if (err == OK) {
+	Error error = zipClose(zf, nullptr) == ZIP_OK ? OK : FAILED;
+	if (error == OK) {
 		DEV_ASSERT(fa.is_null());
 		directories.clear();
 		zf = nullptr;
 	}
 
-	return err;
+	return error;
 }
 
 void ZIPPacker::set_compression_level(int p_compression_level) {

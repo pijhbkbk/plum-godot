@@ -42,9 +42,9 @@ Vector<String> EditorFolding::_get_unfolds(const Object *p_object) {
 	sections.resize(p_object->editor_get_section_folding().size());
 	if (sections.size()) {
 		String *w = sections.ptrw();
-		int idx = 0;
+		int index = 0;
 		for (const String &E : p_object->editor_get_section_folding()) {
-			w[idx++] = E;
+			w[index++] = E;
 		}
 	}
 
@@ -107,7 +107,7 @@ void EditorFolding::load_resource_folding(Ref<Resource> p_resource, const String
 	}
 }
 
-void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p_folds, Array &resource_folds, Array &nodes_folded, HashSet<Ref<Resource>> &resources, HashSet<Ref<Animation>> &animations, Array &anim_groups_folded, HashSet<Ref<Animation>> &r_external_anims) {
+void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p_folds, Array &r_resource_folds, Array &r_folded_nodes, HashSet<Ref<Resource>> &resources, HashSet<Ref<Animation>> &animations, Array &r_folded_animation_groups, HashSet<Ref<Animation>> &r_external_anims) {
 	if (p_root != p_node) {
 		if (!p_node->get_owner()) {
 			return; //not owned, bye
@@ -118,7 +118,7 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 	}
 
 	if (p_node->is_displayed_folded()) {
-		nodes_folded.push_back(p_root->get_path_to(p_node));
+		r_folded_nodes.push_back(p_root->get_path_to(p_node));
 	}
 	Vector<String> unfolds = _get_unfolds(p_node);
 
@@ -141,8 +141,8 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 					}
 				} else {
 					Vector<String> anim_folds = _get_animation_folds(anim.ptr());
-					anim_groups_folded.push_back(anim->get_path());
-					anim_groups_folded.push_back(anim_folds);
+					r_folded_animation_groups.push_back(anim->get_path());
+					r_folded_animation_groups.push_back(anim_folds);
 				}
 				animations.insert(anim);
 			}
@@ -157,8 +157,8 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 				Ref<Resource> res = p_node->get(E.name);
 				if (res.is_valid() && !resources.has(res) && !res->get_path().is_empty() && !res->get_path().is_resource_file()) {
 					Vector<String> res_unfolds = _get_unfolds(res.ptr());
-					resource_folds.push_back(res->get_path());
-					resource_folds.push_back(res_unfolds);
+					r_resource_folds.push_back(res->get_path());
+					r_resource_folds.push_back(res_unfolds);
 					resources.insert(res);
 				}
 			}
@@ -166,7 +166,7 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_fill_folds(p_root, p_node->get_child(i), p_folds, resource_folds, nodes_folded, resources, animations, anim_groups_folded, r_external_anims);
+		_fill_folds(p_root, p_node->get_child(i), p_folds, r_resource_folds, r_folded_nodes, resources, animations, r_folded_animation_groups, r_external_anims);
 	}
 }
 
@@ -365,9 +365,9 @@ Vector<String> EditorFolding::_get_animation_folds(const Animation *p_animation)
 	folded_groups.resize(p_animation->editor_get_folded_groups().size());
 	if (folded_groups.size()) {
 		String *w = folded_groups.ptrw();
-		int idx = 0;
+		int index = 0;
 		for (const StringName &group_name : p_animation->editor_get_folded_groups()) {
-			w[idx++] = group_name;
+			w[index++] = group_name;
 		}
 	}
 

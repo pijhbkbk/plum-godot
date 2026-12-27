@@ -142,14 +142,14 @@ extern "C" {
 
 # Serialize back into JSON in order to see if the formatting remains the same.
 def check_formatting(buffer, data, filename):
-    buffer2 = json.dumps(data, indent=4)
+    formatted_json = json.dumps(data, indent=4)
 
-    lines1 = buffer.splitlines()
-    lines2 = buffer2.splitlines()
+    source_lines = buffer.splitlines()
+    formatted_lines = formatted_json.splitlines()
 
     diff = difflib.unified_diff(
-        lines1,
-        lines2,
+        source_lines,
+        formatted_lines,
         fromfile="a/" + filename,
         tofile="b/" + filename,
         lineterm="",
@@ -172,12 +172,12 @@ def check_duplicate(name, defined, what):
 def check_allowed_keys(data, required, optional=[]):
     keys = data.keys()
     allowed = required + optional
-    for k in keys:
-        if k not in allowed:
-            raise Exception(f"Found unknown key '{k}'")
-    for r in required:
-        if r not in keys:
-            raise Exception(f"Missing required key '{r}'")
+    for key in keys:
+        if key not in allowed:
+            raise Exception(f"Found unknown key '{key}'")
+    for required_key in required:
+        if required_key not in keys:
+            raise Exception(f"Missing required key '{required_key}'")
 
 
 class UnknownTypeError(Exception):
@@ -200,15 +200,15 @@ def base_type_name(type_name):
 
 
 def format_type_and_name(type, name=None):
-    ret = type
-    if ret[-1] == "*":
-        ret = ret[:-1] + " *"
+    declaration = type
+    if declaration[-1] == "*":
+        declaration = declaration[:-1] + " *"
     if name:
-        if ret[-1] == "*":
-            ret = ret + name
+        if declaration[-1] == "*":
+            declaration = declaration + name
         else:
-            ret = ret + " " + name
-    return ret
+            declaration = declaration + " " + name
+    return declaration
 
 
 def is_valid_type(type, valid_data_types):
@@ -338,9 +338,9 @@ def write_interface(file, interface):
     if "return_value" in interface:
         if "description" not in interface["return_value"]:
             raise Exception(f"Interface function {interface['name']} is missing docs for return value")
-        ret_doc = " ".join(interface["return_value"]["description"])
+        return_doc = " ".join(interface["return_value"]["description"])
         doc.append("")
-        doc.append(f"@return {ret_doc}")
+        doc.append(f"@return {return_doc}")
 
     if "see" in interface:
         doc.append("")
@@ -348,17 +348,17 @@ def write_interface(file, interface):
             doc.append(f"@see {see}")
 
     file.write("/**\n")
-    for d in doc:
-        if d != "":
-            file.write(f" * {d}\n")
+    for doc_line in doc:
+        if doc_line != "":
+            file.write(f" * {doc_line}\n")
         else:
             file.write(" *\n")
     file.write(" */\n")
 
-    fn = interface.copy()
-    if "deprecated" in fn:
-        del fn["deprecated"]
-    fn["name"] = "GDExtensionInterface" + "".join(word.capitalize() for word in interface["name"].split("_"))
-    write_function_type(file, fn)
+    function_type = interface.copy()
+    if "deprecated" in function_type:
+        del function_type["deprecated"]
+    function_type["name"] = "GDExtensionInterface" + "".join(word.capitalize() for word in interface["name"].split("_"))
+    write_function_type(file, function_type)
 
     file.write("\n")

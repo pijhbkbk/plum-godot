@@ -105,21 +105,21 @@ def process_compatibility_test(proc: subprocess.Popen[bytes], timeout: int = 5) 
 
     Terminates test if nothing has been written to stdout/stderr for specified time.
     """
-    errors = bytearray()
+    stderr_buffer = bytearray()
 
     while True:
         try:
-            _out, err = proc.communicate(timeout=timeout)
-            if err:
-                errors.extend(err)
+            _stdout_bytes, stderr_bytes = proc.communicate(timeout=timeout)
+            if stderr_bytes:
+                stderr_buffer.extend(stderr_bytes)
         except subprocess.TimeoutExpired:
             proc.kill()
-            _out, err = proc.communicate()
-            if err:
-                errors.extend(err)
+            _stdout_bytes, stderr_bytes = proc.communicate()
+            if stderr_bytes:
+                stderr_buffer.extend(stderr_bytes)
             break
 
-    return errors.decode("utf-8") if errors else None
+    return stderr_buffer.decode("utf-8") if stderr_buffer else None
 
 
 def compatibility_check(godot4_bin: str) -> bool:
@@ -128,28 +128,28 @@ def compatibility_check(godot4_bin: str) -> bool:
     the latest Godot4 binary.
     """
     # A bit crude albeit working solution – use stderr to check for compatibility-related errors.
-    proc = subprocess.Popen(
+    editor_process = subprocess.Popen(
         [godot4_bin, "--headless", "-e", "--path", PROJECT_PATH],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
 
-    if (errors := process_compatibility_test(proc)) and has_compatibility_test_failed(errors):
-        print(f"Compatibility test failed. Errors:\n {errors}")
+    if (stderr_text := process_compatibility_test(editor_process)) and has_compatibility_test_failed(stderr_text):
+        print(f"Compatibility test failed. Errors:\n {stderr_text}")
         return False
     return True
 
 
 if __name__ == "__main__":
     godot4_bin = os.environ["GODOT4_BIN"]
-    reftags = os.environ["REFTAGS"].split(",")
-    is_success = True
-    for reftag in reftags:
-        generate_test_data_files(reftag)
+    reference_tags = os.environ["REFTAGS"].split(",")
+    all_checks_passed = True
+    for reference_tag in reference_tags:
+        generate_test_data_files(reference_tag)
         if not compatibility_check(godot4_bin):
-            print(f"Compatibility test against Godot{reftag} failed")
-            is_success = False
+            print(f"Compatibility test against Godot{reference_tag} failed")
+            all_checks_passed = False
         remove_test_data_files()
 
-    if not is_success:
+    if not all_checks_passed:
         exit(1)

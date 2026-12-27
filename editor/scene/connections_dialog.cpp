@@ -485,14 +485,14 @@ void ConnectDialog::_update_ok_enabled() {
 }
 
 void ConnectDialog::_update_warning_label() {
-	Node *dst = Object::cast_to<Node>(source)->get_node(dst_path);
+	Node *destination = Object::cast_to<Node>(source)->get_node(dst_path);
 
-	if (dst == nullptr) {
+	if (destination == nullptr) {
 		warning_label->set_visible(false);
 		return;
 	}
 
-	Ref<Script> scr = dst->get_script();
+	Ref<Script> scr = destination->get_script();
 	if (scr.is_null()) {
 		warning_label->set_visible(false);
 		return;
@@ -972,8 +972,8 @@ Control *ConnectionsDockTree::make_custom_tooltip(const String &p_text) const {
 }
 
 struct _ConnectionsDockMethodInfoSort {
-	_FORCE_INLINE_ bool operator()(const MethodInfo &a, const MethodInfo &b) const {
-		return a.name < b.name;
+	_FORCE_INLINE_ bool operator()(const MethodInfo &p_left, const MethodInfo &p_right) const {
+		return p_left.name < p_right.name;
 	}
 };
 
@@ -1261,9 +1261,9 @@ void ConnectionsDock::_open_edit_connection_dialog(TreeItem &p_item) {
 	ConnectDialog::ConnectionData cd = connection;
 
 	Object *src = cd.source;
-	Object *dst = cd.target;
+	Object *destination = cd.target;
 
-	if (src && dst) {
+	if (src && destination) {
 		const StringName &signal_name = cd.signal;
 		const PackedStringArray signal_args = signal_item->get_metadata(0).operator Dictionary()["args"];
 

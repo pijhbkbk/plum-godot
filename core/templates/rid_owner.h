@@ -393,12 +393,12 @@ public:
 		if constexpr (THREAD_SAFE) {
 			mutex.lock();
 		}
-		uint32_t idx = 0;
+		uint32_t index = 0;
 		for (size_t i = 0; i < max_alloc; i++) {
 			uint64_t validator = chunks[i / elements_in_chunk][i % elements_in_chunk].validator;
 			if (validator != 0xFFFFFFFF) {
-				p_rid_buffer[idx] = _make_from_id((validator << 32) | i);
-				idx++;
+				p_rid_buffer[index] = _make_from_id((validator << 32) | i);
+				index++;
 			}
 		}
 

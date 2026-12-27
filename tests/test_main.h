@@ -30,4 +30,4 @@
 
 #pragma once
 
-int test_main(int argc, char *argv[]);
+int test_main(int p_argument_count, char *p_arguments[]);

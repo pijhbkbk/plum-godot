@@ -110,9 +110,9 @@ Ref<Image> EditorExportPlatform::_load_icon_or_splash_image(const String &p_path
 	}
 	if (image.is_null()) {
 		image.instantiate();
-		Error err = ImageLoader::load_image(p_path, image);
+		Error error = ImageLoader::load_image(p_path, image);
 		if (r_error) {
-			*r_error = err;
+			*r_error = error;
 		}
 	}
 	return image;
@@ -155,11 +155,11 @@ bool EditorExportPlatform::fill_log_messages(RichTextLabel *p_log, Error p_err) 
 		p_log->set_table_column_expand(0, false);
 		p_log->set_table_column_expand(1, true);
 		for (int m = 0; m < msg_count; m++) {
-			EditorExportPlatform::ExportMessage msg = get_message(m);
+			EditorExportPlatform::ExportMessage message = get_message(m);
 			Color color = p_log->get_theme_color(SceneStringName(font_color), SNAME("Label"));
 			Ref<Texture> icon;
 
-			switch (msg.msg_type) {
+			switch (message.msg_type) {
 				case EditorExportPlatform::EXPORT_MESSAGE_INFO: {
 					color = p_log->get_theme_color(SceneStringName(font_color), EditorStringName(Editor)) * Color(1, 1, 1, 0.6);
 				} break;
@@ -184,7 +184,7 @@ bool EditorExportPlatform::fill_log_messages(RichTextLabel *p_log, Error p_err) 
 
 			p_log->push_cell();
 			p_log->push_color(color);
-			p_log->add_text(vformat("[%s]: %s", msg.category, msg.text));
+			p_log->add_text(vformat("[%s]: %s", message.category, message.text));
 			p_log->pop();
 			p_log->pop();
 		}
@@ -225,7 +225,7 @@ bool EditorExportPlatform::fill_log_messages(RichTextLabel *p_log, Error p_err) 
 }
 
 Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path, String &r_pck_path, String &r_temp_dir) {
-	Error err = OK;
+	Error error = OK;
 
 	Ref<FileAccess> io_fa;
 	zlib_filefunc_def io = zipio_create_io(&io_fa);
@@ -237,12 +237,12 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 	const char *pck_name = "assets.sparsepck";
 	String pck_base_dir;
 
-	int ret = unzGoToFirstFile(zip_file);
-	while (ret == UNZ_OK) {
+	int archive_status = unzGoToFirstFile(zip_file);
+	while (archive_status == UNZ_OK) {
 		unz_file_info64 file_info = {};
 		char file_name_buf[16384];
-		ret = unzGetCurrentFileInfo64(zip_file, &file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo64(zip_file, &file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -252,51 +252,51 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 			break;
 		}
 
-		ret = unzGoToNextFile(zip_file);
+		archive_status = unzGoToNextFile(zip_file);
 	}
 
-	if (ret != UNZ_OK || pck_base_dir.is_empty()) {
+	if (archive_status != UNZ_OK || pck_base_dir.is_empty()) {
 		unzClose(zip_file);
 		return ERR_FILE_UNRECOGNIZED;
 	}
 
-	Ref<DirAccess> temp_dir = DirAccess::create_temp("export_patch_base", true, &err);
-	if (err != OK) {
+	Ref<DirAccess> temp_dir = DirAccess::create_temp("export_patch_base", true, &error);
+	if (error != OK) {
 		unzClose(zip_file);
-		return err;
+		return error;
 	}
 
 	String temp_dir_path = temp_dir->get_current_dir();
 
-	ret = unzGoToFirstFile(zip_file);
-	while (ret == UNZ_OK) {
+	archive_status = unzGoToFirstFile(zip_file);
+	while (archive_status == UNZ_OK) {
 		unz_file_info64 zip_file_info = {};
 		char file_name_buf[16384];
 		if (unzGetCurrentFileInfo64(zip_file, &zip_file_info, file_name_buf, sizeof(file_name_buf), nullptr, 0, nullptr, 0) != UNZ_OK) {
-			err = ERR_FILE_CORRUPT;
+			error = ERR_FILE_CORRUPT;
 			break;
 		}
 
 		String file_name = String::utf8(file_name_buf);
 		if (!file_name.begins_with(pck_base_dir)) {
-			ret = unzGoToNextFile(zip_file);
+			archive_status = unzGoToNextFile(zip_file);
 			continue;
 		}
 
 		String file_path_relative = file_name.trim_prefix(pck_base_dir).simplify_path();
 		if (file_path_relative.is_empty()) {
-			ret = unzGoToNextFile(zip_file);
+			archive_status = unzGoToNextFile(zip_file);
 			continue;
 		}
 
 		String file_output_path = temp_dir_path.path_join(file_path_relative);
-		err = DirAccess::make_dir_recursive_absolute(file_output_path.get_base_dir());
-		if (err != OK) {
+		error = DirAccess::make_dir_recursive_absolute(file_output_path.get_base_dir());
+		if (error != OK) {
 			break;
 		}
 
 		if (unzOpenCurrentFile(zip_file) != UNZ_OK) {
-			err = ERR_FILE_CANT_OPEN;
+			error = ERR_FILE_CANT_OPEN;
 			break;
 		}
 
@@ -306,21 +306,21 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 		unzCloseCurrentFile(zip_file);
 
 		if (read_bytes < 0 || read_bytes != (int)uncomp_data.size()) {
-			err = ERR_FILE_CANT_READ;
+			error = ERR_FILE_CANT_READ;
 			break;
 		}
 
-		Ref<FileAccess> temp_file = FileAccess::open(file_output_path, FileAccess::WRITE, &err);
-		if (err != OK) {
+		Ref<FileAccess> temp_file = FileAccess::open(file_output_path, FileAccess::WRITE, &error);
+		if (error != OK) {
 			break;
 		}
 
 		if (!temp_file->store_buffer(uncomp_data.ptr(), uncomp_data.size())) {
-			err = ERR_FILE_CANT_WRITE;
+			error = ERR_FILE_CANT_WRITE;
 			break;
 		}
 
-		ret = unzGoToNextFile(zip_file);
+		archive_status = unzGoToNextFile(zip_file);
 	}
 
 	unzClose(zip_file);
@@ -328,7 +328,7 @@ Error EditorExportPlatform::_extract_android_assets(const String &p_bundle_path,
 	r_pck_path = temp_dir_path.path_join(pck_name);
 	r_temp_dir = temp_dir_path;
 
-	return err;
+	return error;
 }
 
 Error EditorExportPlatform::_load_patches(const Ref<EditorExportPreset> &p_preset, const Vector<String> &p_patches) {
@@ -338,21 +338,21 @@ Error EditorExportPlatform::_load_patches(const Ref<EditorExportPreset> &p_prese
 
 			if (path.ends_with(".apk") || path.ends_with(".aab")) {
 				String temp_dir;
-				Error err = _extract_android_assets(path, pck_path, temp_dir);
-				if (err != OK) {
+				Error error = _extract_android_assets(path, pck_path, temp_dir);
+				if (error != OK) {
 					_unload_patches();
-					add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not extract assets from Android bundle \"%s\", due to error \"%s\"."), path, error_names[err]));
-					return err;
+					add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not extract assets from Android bundle \"%s\", due to error \"%s\"."), path, error_names[error]));
+					return error;
 				}
 
 				patch_temp_dirs.push_back(temp_dir);
 			}
 
-			Error err = PackedData::get_singleton()->add_pack(pck_path, true, 0, p_preset->resolve_script_encryption_key());
-			if (err != OK) {
+			Error error = PackedData::get_singleton()->add_pack(pck_path, true, 0, p_preset->resolve_script_encryption_key());
+			if (error != OK) {
 				_unload_patches();
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not load patch pack with path \"%s\"."), pck_path));
-				return err;
+				return error;
 			}
 		}
 	}
@@ -401,8 +401,8 @@ Error EditorExportPlatform::_encrypt_and_store_data(Ref<FileAccess> p_fd, const 
 		uint64_t seed = p_preset->get_seed();
 		if (seed != 0) {
 			const uint8_t *ptr = p_data.ptr();
-			int64_t len = p_data.size();
-			for (int64_t i = 0; i < len; i++) {
+			int64_t length = p_data.size();
+			for (int64_t i = 0; i < length; i++) {
 				seed = ((seed << 5) + seed) ^ ptr[i];
 			}
 
@@ -692,18 +692,18 @@ void EditorExportPlatform::_export_find_dependencies(const String &p_path, HashS
 	}
 }
 
-void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vector<String> &p_filters, HashSet<String> &r_list, bool exclude) {
-	da->list_dir_begin();
-	String cur_dir = da->get_current_dir().replace_char('\\', '/');
+void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &p_directory_access, const Vector<String> &p_filters, HashSet<String> &r_list, bool p_exclude) {
+	p_directory_access->list_dir_begin();
+	String cur_dir = p_directory_access->get_current_dir().replace_char('\\', '/');
 	if (!cur_dir.ends_with("/")) {
 		cur_dir += "/";
 	}
 	String cur_dir_no_prefix = cur_dir.replace("res://", "");
 
 	Vector<String> dirs;
-	String f = da->get_next();
+	String f = p_directory_access->get_next();
 	while (!f.is_empty()) {
-		if (da->current_is_dir()) {
+		if (p_directory_access->current_is_dir()) {
 			dirs.push_back(f);
 		} else {
 			String fullpath = cur_dir + f;
@@ -711,7 +711,7 @@ void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vec
 			String fullpath_no_prefix = cur_dir_no_prefix + f;
 			for (int i = 0; i < p_filters.size(); ++i) {
 				if (fullpath.matchn(p_filters[i]) || fullpath_no_prefix.matchn(p_filters[i])) {
-					if (!exclude) {
+					if (!p_exclude) {
 						r_list.insert(fullpath);
 					} else {
 						r_list.erase(fullpath);
@@ -719,10 +719,10 @@ void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vec
 				}
 			}
 		}
-		f = da->get_next();
+		f = p_directory_access->get_next();
 	}
 
-	da->list_dir_end();
+	p_directory_access->list_dir_end();
 
 	for (int i = 0; i < dirs.size(); ++i) {
 		const String &dir = dirs[i];
@@ -734,13 +734,13 @@ void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vec
 			continue;
 		}
 
-		da->change_dir(dir);
-		_edit_files_with_filter(da, p_filters, r_list, exclude);
-		da->change_dir("..");
+		p_directory_access->change_dir(dir);
+		_edit_files_with_filter(p_directory_access, p_filters, r_list, p_exclude);
+		p_directory_access->change_dir("..");
 	}
 }
 
-void EditorExportPlatform::_edit_filter_list(HashSet<String> &r_list, const String &p_filter, bool exclude) {
+void EditorExportPlatform::_edit_filter_list(HashSet<String> &r_list, const String &p_filter, bool p_exclude) {
 	if (p_filter.is_empty()) {
 		return;
 	}
@@ -756,7 +756,7 @@ void EditorExportPlatform::_edit_filter_list(HashSet<String> &r_list, const Stri
 
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
 	ERR_FAIL_COND(da.is_null());
-	_edit_files_with_filter(da, filters, r_list, exclude);
+	_edit_files_with_filter(da, filters, r_list, p_exclude);
 }
 
 HashSet<String> EditorExportPlatform::get_features(const Ref<EditorExportPreset> &p_preset, bool p_debug) const {
@@ -837,21 +837,21 @@ EditorExportPlatform::ExportNotifier::~ExportNotifier() {
 	}
 }
 
-bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_dictionary(Dictionary &r_dictionary, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
-	for (const Variant &K : dict.get_key_list()) {
-		Variant v = dict[K];
+	for (const Variant &K : r_dictionary.get_key_list()) {
+		Variant v = r_dictionary[K];
 		switch (v.get_type()) {
 			case Variant::OBJECT: {
 				Ref<Resource> res = v;
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
 							if (new_res != res) {
-								dict[K] = new_res;
+								r_dictionary[K] = new_res;
 								res = new_res;
 							}
 							break;
@@ -859,7 +859,7 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
@@ -867,13 +867,13 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = v;
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
 			case Variant::ARRAY: {
 				Array a = v;
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
@@ -884,21 +884,21 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 	return changed;
 }
 
-bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_array(Array &r_array, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
-	for (int i = 0; i < arr.size(); i++) {
-		Variant v = arr.get(i);
+	for (int i = 0; i < r_array.size(); i++) {
+		Variant v = r_array.get(i);
 		switch (v.get_type()) {
 			case Variant::OBJECT: {
 				Ref<Resource> res = v;
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
 							if (new_res != res) {
-								arr.set(i, new_res);
+								r_array.set(i, new_res);
 								res = new_res;
 							}
 							break;
@@ -906,20 +906,20 @@ bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<E
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = v;
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
 			case Variant::ARRAY: {
 				Array a = v;
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
@@ -930,7 +930,7 @@ bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<E
 	return changed;
 }
 
-bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
 	List<PropertyInfo> props;
@@ -940,7 +940,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			case Variant::OBJECT: {
 				Ref<Resource> res = p_object->get(E.name);
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
@@ -953,7 +953,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
@@ -961,7 +961,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = p_object->get(E.name);
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					if (p_object->get(E.name) != d) {
 						p_object->set(E.name, d);
 					}
@@ -971,7 +971,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			} break;
 			case Variant::ARRAY: {
 				Array a = p_object->get(E.name);
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					if (p_object->get(E.name) != a) {
 						p_object->set(E.name, a);
 					}
@@ -996,17 +996,17 @@ bool EditorExportPlatform::_is_editable_ancestor(Node *p_root, Node *p_node) {
 	return false;
 }
 
-bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
 	if (p_root == p_node || p_node->get_owner() == p_root || _is_editable_ancestor(p_root, p_node)) {
-		if (_export_customize_object(p_node, customize_resources_plugins)) {
+		if (_export_customize_object(p_node, p_resource_customization_plugins)) {
 			changed = true;
 		}
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		if (_export_customize_scene_resources(p_root, p_node->get_child(i), customize_resources_plugins)) {
+		if (_export_customize_scene_resources(p_root, p_node->get_child(i), p_resource_customization_plugins)) {
 			changed = true;
 		}
 	}
@@ -1014,14 +1014,14 @@ bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node 
 	return changed;
 }
 
-String EditorExportPlatform::_export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins, LocalVector<Ref<EditorExportPlugin>> &customize_scenes_plugins, HashMap<String, FileExportCache> &export_cache, const String &export_base_path, bool p_force_save) {
-	if (!p_force_save && customize_resources_plugins.is_empty() && customize_scenes_plugins.is_empty()) {
+String EditorExportPlatform::_export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins, LocalVector<Ref<EditorExportPlugin>> &p_scene_customization_plugins, HashMap<String, FileExportCache> &r_export_cache, const String &p_export_base_path, bool p_force_save) {
+	if (!p_force_save && p_resource_customization_plugins.is_empty() && p_scene_customization_plugins.is_empty()) {
 		return p_path; // do none
 	}
 
 	// Check if a cache exists
-	if (export_cache.has(p_path)) {
-		FileExportCache &fec = export_cache[p_path];
+	if (r_export_cache.has(p_path)) {
+		FileExportCache &fec = r_export_cache[p_path];
 
 		if (fec.saved_path.is_empty() || FileAccess::exists(fec.saved_path)) {
 			// Destination file exists (was not erased) or not needed
@@ -1072,8 +1072,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 		ERR_FAIL_COND_V(ps.is_null(), p_path);
 		Node *node = ps->instantiate(PackedScene::GEN_EDIT_STATE_INSTANCE); // Make sure the child scene root gets the correct inheritance chain.
 		ERR_FAIL_NULL_V(node, p_path);
-		if (!customize_scenes_plugins.is_empty()) {
-			for (Ref<EditorExportPlugin> &plugin : customize_scenes_plugins) {
+		if (!p_scene_customization_plugins.is_empty()) {
+			for (Ref<EditorExportPlugin> &plugin : p_scene_customization_plugins) {
 				Node *customized = plugin->_customize_scene(node, p_path);
 				if (customized != nullptr) {
 					node = customized;
@@ -1081,8 +1081,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 				}
 			}
 		}
-		if (!customize_resources_plugins.is_empty()) {
-			if (_export_customize_scene_resources(node, node, customize_resources_plugins)) {
+		if (!p_resource_customization_plugins.is_empty()) {
+			if (_export_customize_scene_resources(node, node, p_resource_customization_plugins)) {
 				modified = true;
 			}
 		}
@@ -1091,7 +1091,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 			// If modified, save it again. This is also used for TSCN -> SCN conversion on export.
 
 			String base_file = p_path.get_file().get_basename() + ".scn"; // use SCN for saving (binary) and repack (If conversting, TSCN PackedScene representation is inefficient, so repacking is also desired).
-			save_path = export_base_path.path_join("export-" + p_path.md5_text() + "-" + base_file);
+			save_path = p_export_base_path.path_join("export-" + p_path.md5_text() + "-" + base_file);
 
 			Ref<PackedScene> s;
 			s.instantiate();
@@ -1105,8 +1105,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 		Ref<Resource> res = ResourceLoader::load(p_path, "", ResourceFormatLoader::CACHE_MODE_IGNORE);
 		ERR_FAIL_COND_V(res.is_null(), p_path);
 
-		if (!customize_resources_plugins.is_empty()) {
-			for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+		if (!p_resource_customization_plugins.is_empty()) {
+			for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 				Ref<Resource> new_res = plugin->_customize_resource(res, p_path);
 				if (new_res.is_valid()) {
 					modified = true;
@@ -1117,7 +1117,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 				}
 			}
 
-			if (_export_customize_object(res.ptr(), customize_resources_plugins)) {
+			if (_export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 				modified = true;
 			}
 		}
@@ -1126,7 +1126,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 			// If modified, save it again. This is also used for TRES -> RES conversion on export.
 
 			String base_file = p_path.get_file().get_basename() + ".res"; // use RES for saving (binary)
-			save_path = export_base_path.path_join("export-" + p_path.md5_text() + "-" + base_file);
+			save_path = p_export_base_path.path_join("export-" + p_path.md5_text() + "-" + base_file);
 
 			Error err = ResourceSaver::save(res, save_path);
 			ERR_FAIL_COND_V_MSG(err != OK, p_path, "Unable to save export resource file to: " + save_path);
@@ -1135,7 +1135,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 
 	fec.saved_path = save_path;
 
-	export_cache[p_path] = fec;
+	r_export_cache[p_path] = fec;
 
 	return save_path.is_empty() ? p_path : save_path;
 }
@@ -1232,7 +1232,7 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 	Callable cb = ((ScriptCallbackData *)p_userdata)->file_cb;
 	ERR_FAIL_COND_V(!cb.is_valid(), FAILED);
 
-	Variant ret;
+	Variant call_result;
 
 #ifndef DISABLE_DEPRECATED
 	if (cb.get_argument_count() == 7) {
@@ -1252,7 +1252,7 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 
 		Callable::CallError ce;
 		const Variant *args[7] = { &v_path, &v_data, &v_file_index, &v_file_count, &v_enc_in_filter, &v_enc_ex_filter, &v_enc_key };
-		cb.callp(args, 7, ret, ce);
+		cb.callp(args, 7, call_result, ce);
 		ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute file save callback: %s.", Variant::get_callable_error_text(cb, args, 7, ce)));
 	} else
 #endif
@@ -1268,11 +1268,11 @@ Error EditorExportPlatform::_script_save_file(const Ref<EditorExportPreset> &p_p
 
 		Callable::CallError ce;
 		const Variant *args[2] = { &v_info, &v_data };
-		cb.callp(args, 2, ret, ce);
+		cb.callp(args, 2, call_result, ce);
 		ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute file save callback: %s.", Variant::get_callable_error_text(cb, args, 2, ce)));
 	}
 
-	return (Error)ret.operator int();
+	return (Error)call_result.operator int();
 }
 
 Error EditorExportPlatform::_script_add_shared_object(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SharedObject &p_so) {
@@ -1285,14 +1285,14 @@ Error EditorExportPlatform::_script_add_shared_object(const Ref<EditorExportPres
 	Variant tags = p_so.tags;
 	Variant target = p_so.target;
 
-	Variant ret;
+	Variant call_result;
 	Callable::CallError ce;
 	const Variant *args[3] = { &path, &tags, &target };
 
-	cb.callp(args, 3, ret, ce);
+	cb.callp(args, 3, call_result, ce);
 	ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, FAILED, vformat("Failed to execute shared object save callback: %s.", Variant::get_callable_error_text(cb, args, 3, ce)));
 
-	return (Error)ret.operator int();
+	return (Error)call_result.operator int();
 }
 
 Error EditorExportPlatform::_export_project_files(const Ref<EditorExportPreset> &p_preset, bool p_debug, const Callable &p_save_func, const Callable &p_so_func) {
@@ -1361,12 +1361,12 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 	EditorExportSaveProxy save_proxy(p_save_func, p_remove_func != nullptr);
 
-	Error err = OK;
+	Error error = OK;
 	Vector<Ref<EditorExportPlugin>> export_plugins = EditorExport::get_singleton()->get_export_plugins();
 
 	struct SortByName {
-		bool operator()(const Ref<EditorExportPlugin> &left, const Ref<EditorExportPlugin> &right) const {
-			return left->get_name() < right->get_name();
+		bool operator()(const Ref<EditorExportPlugin> &p_left, const Ref<EditorExportPlugin> &p_right) const {
+			return p_left->get_name() < p_right->get_name();
 		}
 	};
 
@@ -1374,9 +1374,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 		for (int i = 0; i < export_plugins.size(); i++) {
 			if (p_so_func) {
 				for (int j = 0; j < export_plugins[i]->shared_objects.size(); j++) {
-					err = p_so_func(p_preset, p_udata, export_plugins[i]->shared_objects[j]);
-					if (err != OK) {
-						return err;
+					error = p_so_func(p_preset, p_udata, export_plugins[i]->shared_objects[j]);
+					if (error != OK) {
+						return error;
 					}
 				}
 			}
@@ -1386,9 +1386,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 				save_info.source_path = save_info.path;
 				save_info.file_index = 0;
 				save_info.file_count = paths.size();
-				err = save_proxy.save_file(p_preset, p_udata, save_info, export_plugins[i]->extra_files[j].data);
-				if (err != OK) {
-					return err;
+				error = save_proxy.save_file(p_preset, p_udata, save_info, export_plugins[i]->extra_files[j].data);
+				if (error != OK) {
+					return error;
 				}
 			}
 
@@ -1432,9 +1432,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 	}
 
 	// Add any files that might've been defined during the initial steps of the export plugins.
-	err = add_shared_objects_and_extra_files_from_export_plugins();
-	if (err != OK) {
-		return err;
+	error = add_shared_objects_and_extra_files_from_export_plugins();
+	if (error != OK) {
+		return error;
 	}
 
 	HashMap<String, FileExportCache> export_cache;
@@ -1487,8 +1487,8 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 		Ref<ConfigFile> config;
 		if (has_import_file) {
 			config.instantiate();
-			err = config->load(path + ".import");
-			if (err != OK) {
+			error = config->load(path + ".import");
+			if (error != OK) {
 				ERR_PRINT("Could not parse: '" + path + "', not exported.");
 				continue;
 			}
@@ -1510,9 +1510,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 			}
 			if (p_so_func) {
 				for (int j = 0; j < export_plugins[i]->shared_objects.size(); j++) {
-					err = p_so_func(p_preset, p_udata, export_plugins[i]->shared_objects[j]);
-					if (err != OK) {
-						return err;
+					error = p_so_func(p_preset, p_udata, export_plugins[i]->shared_objects[j]);
+					if (error != OK) {
+						return error;
 					}
 				}
 			}
@@ -1520,9 +1520,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 			for (const EditorExportPlugin::ExtraFile &extra_file : export_plugins[i]->extra_files) {
 				save_info.path = extra_file.path;
 				save_info.source_path = extra_file.remap ? path : save_info.path;
-				err = save_proxy.save_file(p_preset, p_udata, save_info, extra_file.data);
-				if (err != OK) {
-					return err;
+				error = save_proxy.save_file(p_preset, p_udata, save_info, extra_file.data);
+				if (error != OK) {
+					return error;
 				}
 				if (extra_file.remap) {
 					do_export = false; // If remap, do not.
@@ -1551,9 +1551,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 			if (importer_type == "keep") {
 				save_info.path = path;
-				err = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(path));
-				if (err != OK) {
-					return err;
+				error = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(path));
+				if (error != OK) {
+					return error;
 				}
 
 				continue;
@@ -1593,15 +1593,15 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 				memcpy(sarr.ptrw(), cs.ptr(), sarr.size());
 
 				save_info.path = path + ".import";
-				err = save_proxy.save_file(p_preset, p_udata, save_info, sarr);
-				if (err != OK) {
-					return err;
+				error = save_proxy.save_file(p_preset, p_udata, save_info, sarr);
+				if (error != OK) {
+					return error;
 				}
 				// Now actual remapped file:
 				save_info.path = export_path;
-				err = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(export_path));
-				if (err != OK) {
-					return err;
+				error = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(export_path));
+				if (error != OK) {
+					return error;
 				}
 			} else {
 				// File is imported and not customized, replace by what it imports.
@@ -1620,19 +1620,19 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 					resolve_platform_feature_priorities(p_preset, remap_features);
 				}
 
-				err = OK;
+				error = OK;
 
 				for (const String &F : remaps) {
 					String remap = F;
 					if (remap == "path") {
 						save_info.path = config->get_value("remap", remap);
-						err = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(save_info.path));
+						error = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(save_info.path));
 					} else if (remap.begins_with("path.")) {
 						String feature = remap.get_slicec('.', 1);
 
 						if (remap_features.has(feature)) {
 							save_info.path = config->get_value("remap", remap);
-							err = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(save_info.path));
+							error = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(save_info.path));
 						} else {
 							// Remove paths if feature not enabled.
 							config->erase_section_key("remap", remap);
@@ -1640,8 +1640,8 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 					}
 				}
 
-				if (err != OK) {
-					return err;
+				if (error != OK) {
+					return error;
 				}
 
 				// Erase useless sections.
@@ -1659,10 +1659,10 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 				memcpy(sarr.ptrw(), cs.ptr(), sarr.size());
 
 				save_info.path = path + ".import";
-				err = save_proxy.save_file(p_preset, p_udata, save_info, sarr);
+				error = save_proxy.save_file(p_preset, p_udata, save_info, sarr);
 
-				if (err != OK) {
-					return err;
+				if (error != OK) {
+					return error;
 				}
 			}
 
@@ -1685,9 +1685,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 			}
 
 			save_info.path = export_path;
-			err = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(export_path));
-			if (err != OK) {
-				return err;
+			error = save_proxy.save_file(p_preset, p_udata, save_info, FileAccess::get_file_as_bytes(export_path));
+			if (error != OK) {
+				return error;
 			}
 		}
 	}
@@ -1719,9 +1719,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 	}
 
 	// Add any files that might've been defined during the final steps of the export plugins.
-	err = add_shared_objects_and_extra_files_from_export_plugins();
-	if (err != OK) {
-		return err;
+	error = add_shared_objects_and_extra_files_from_export_plugins();
+	if (error != OK) {
+		return error;
 	}
 
 	//save config!
@@ -1756,9 +1756,9 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 			save_info.path = from + ".remap";
 			save_info.source_path = from;
-			err = save_proxy.save_file(p_preset, p_udata, save_info, new_file);
-			if (err != OK) {
-				return err;
+			error = save_proxy.save_file(p_preset, p_udata, save_info, new_file);
+			if (error != OK) {
+				return error;
 			}
 		}
 	}
@@ -1783,27 +1783,27 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 		save_info.path = file;
 		save_info.source_path = file;
-		err = save_proxy.save_file(p_preset, p_udata, save_info, array);
-		if (err != OK) {
-			return err;
+		error = save_proxy.save_file(p_preset, p_udata, save_info, array);
+		if (error != OK) {
+			return error;
 		}
 	}
 
 	String uid_cache_file_path = ResourceUID::get_cache_file();
 	save_info.path = uid_cache_file_path;
 	save_info.source_path = uid_cache_file_path;
-	err = save_proxy.save_file(p_preset, p_udata, save_info, filtered_cache.uids);
-	if (err != OK) {
-		return err;
+	error = save_proxy.save_file(p_preset, p_udata, save_info, filtered_cache.uids);
+	if (error != OK) {
+		return error;
 	}
 
 	Dictionary int_export = get_internal_export_files(p_preset, p_debug);
 	for (const KeyValue<Variant, Variant> &int_export_kv : int_export) {
 		save_info.path = int_export_kv.key;
 		save_info.source_path = save_info.path;
-		err = save_proxy.save_file(p_preset, p_udata, save_info, int_export_kv.value);
-		if (err != OK) {
-			return err;
+		error = save_proxy.save_file(p_preset, p_udata, save_info, int_export_kv.value);
+		if (error != OK) {
+			return error;
 		}
 	}
 
@@ -1816,17 +1816,17 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 	save_info.path = "res://" + config_file;
 	save_info.source_path = "res://project.godot";
-	err = save_proxy.save_file(p_preset, p_udata, save_info, data);
-	if (err != OK) {
-		return err;
+	error = save_proxy.save_file(p_preset, p_udata, save_info, data);
+	if (error != OK) {
+		return error;
 	}
 
 	if (p_remove_func) {
 		for (const String &path : PackedData::get_singleton()->get_file_paths()) {
 			if (!save_proxy.has_saved(path)) {
-				err = p_remove_func(p_preset, p_udata, path);
-				if (err != OK) {
-					return err;
+				error = p_remove_func(p_preset, p_udata, path);
+				if (error != OK) {
+					return error;
 				}
 			}
 		}
@@ -2038,14 +2038,14 @@ void EditorExportPlatform::zip_folder_recursive(zipFile &p_zip, const String &p_
 				return;
 			}
 			const int bufsize = 16384;
-			uint8_t buf[bufsize];
+			uint8_t buffer[bufsize];
 
 			while (true) {
-				uint64_t got = fa->get_buffer(buf, bufsize);
+				uint64_t got = fa->get_buffer(buffer, bufsize);
 				if (got == 0) {
 					break;
 				}
-				zipWriteInFileInZip(p_zip, buf, got);
+				zipWriteInFileInZip(p_zip, buffer, got);
 			}
 
 			zipCloseFileInZip(p_zip);
@@ -2217,8 +2217,8 @@ bool EditorExportPlatform::_encrypt_and_store_directory(Ref<FileAccess> p_fd, Pa
 			}
 		}
 
-		Error err = fae->open_and_parse(fhead, p_key, FileAccessEncrypted::MODE_WRITE_AES256, false, iv);
-		if (err != OK) {
+		Error error = fae->open_and_parse(fhead, p_key, FileAccessEncrypted::MODE_WRITE_AES256, false, iv);
+		if (error != OK) {
 			return false;
 		}
 
@@ -2323,11 +2323,11 @@ Error EditorExportPlatform::save_pack(const Ref<EditorExportPreset> &p_preset, b
 	pd.so_files = p_so_files;
 	pd.path = p_path;
 
-	Error err = export_project_files(p_preset, p_debug, p_save_func, p_remove_func, &pd, _pack_add_shared_object);
+	Error error = export_project_files(p_preset, p_debug, p_save_func, p_remove_func, &pd, _pack_add_shared_object);
 
-	if (err != OK) {
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Save PCK"), TTR("Failed to export project files."));
-		return err;
+		return error;
 	}
 
 	if (pd.file_ofs.is_empty()) {
@@ -2401,11 +2401,11 @@ Error EditorExportPlatform::save_zip(const Ref<EditorExportPreset> &p_preset, bo
 	zd.zip = zip;
 	zd.so_files = p_so_files;
 
-	Error err = export_project_files(p_preset, p_debug, p_save_func, nullptr, &zd, _zip_add_shared_object);
-	if (err != OK && err != ERR_SKIP) {
+	Error error = export_project_files(p_preset, p_debug, p_save_func, nullptr, &zd, _zip_add_shared_object);
+	if (error != OK && error != ERR_SKIP) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Save ZIP"), TTR("Failed to export project files."));
 		zipClose(zip, nullptr);
-		return err;
+		return error;
 	}
 
 	zipClose(zip, nullptr);
@@ -2418,11 +2418,11 @@ Error EditorExportPlatform::save_zip(const Ref<EditorExportPreset> &p_preset, bo
 		return FAILED;
 	}
 
-	err = da->rename(tmppath, p_path);
-	if (err != OK) {
+	error = da->rename(tmppath, p_path);
+	if (error != OK) {
 		da->remove(tmppath);
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Save ZIP"), vformat(TTR("Failed to move temporary file \"%s\" to \"%s\"."), tmppath, p_path));
-		return err;
+		return error;
 	}
 
 	return OK;
@@ -2445,17 +2445,17 @@ Error EditorExportPlatform::export_zip(const Ref<EditorExportPreset> &p_preset, 
 Error EditorExportPlatform::export_pack_patch(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, const Vector<String> &p_patches, BitField<EditorExportPlatform::DebugFlags> p_flags) {
 	ExportNotifier notifier(*this, p_preset, p_debug, p_path, p_flags);
 	RETURN_IF_ERROR(_load_patches(p_preset, p_patches.is_empty() ? p_preset->get_patches() : p_patches));
-	Error err = save_pack_patch(p_preset, p_debug, p_path);
+	Error error = save_pack_patch(p_preset, p_debug, p_path);
 	_unload_patches();
-	return err;
+	return error;
 }
 
 Error EditorExportPlatform::export_zip_patch(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, const Vector<String> &p_patches, BitField<EditorExportPlatform::DebugFlags> p_flags) {
 	ExportNotifier notifier(*this, p_preset, p_debug, p_path, p_flags);
 	RETURN_IF_ERROR(_load_patches(p_preset, p_patches.is_empty() ? p_preset->get_patches() : p_patches));
-	Error err = save_zip_patch(p_preset, p_debug, p_path);
+	Error error = save_zip_patch(p_preset, p_debug, p_path);
 	_unload_patches();
-	return err;
+	return error;
 }
 
 Vector<String> EditorExportPlatform::gen_export_flags(BitField<EditorExportPlatform::DebugFlags> p_flags) {
@@ -2556,38 +2556,38 @@ Error EditorExportPlatform::ssh_run_on_remote(const String &p_host, const String
 		ssh_path = "ssh";
 	}
 
-	List<String> args;
-	args.push_back("-p");
-	args.push_back(p_port);
-	args.push_back("-q");
-	args.push_back("-o");
-	args.push_back("LogLevel=error");
-	args.push_back("-o");
-	args.push_back("BatchMode=yes");
-	args.push_back("-o");
-	args.push_back("StrictHostKeyChecking=no");
+	List<String> arguments;
+	arguments.push_back("-p");
+	arguments.push_back(p_port);
+	arguments.push_back("-q");
+	arguments.push_back("-o");
+	arguments.push_back("LogLevel=error");
+	arguments.push_back("-o");
+	arguments.push_back("BatchMode=yes");
+	arguments.push_back("-o");
+	arguments.push_back("StrictHostKeyChecking=no");
 	for (const String &E : p_ssh_args) {
-		args.push_back(E);
+		arguments.push_back(E);
 	}
 	if (p_port_fwd > 0) {
-		args.push_back("-R");
-		args.push_back(vformat("%d:localhost:%d", p_port_fwd, p_port_fwd));
+		arguments.push_back("-R");
+		arguments.push_back(vformat("%d:localhost:%d", p_port_fwd, p_port_fwd));
 	}
-	args.push_back(p_host);
-	args.push_back(p_cmd_args);
+	arguments.push_back(p_host);
+	arguments.push_back(p_cmd_args);
 
 	String out;
 	int exit_code = -1;
 
 	if (OS::get_singleton()->is_stdout_verbose()) {
 		OS::get_singleton()->print("Executing: %s", ssh_path.utf8().get_data());
-		for (const String &arg : args) {
+		for (const String &arg : arguments) {
 			OS::get_singleton()->print(" %s", arg.utf8().get_data());
 		}
 		OS::get_singleton()->print("\n");
 	}
 
-	Error err = OS::get_singleton()->execute(ssh_path, args, &out, &exit_code, true);
+	Error error = OS::get_singleton()->execute(ssh_path, arguments, &out, &exit_code, true);
 	if (out.is_empty()) {
 		print_verbose(vformat("Exit code: %d", exit_code));
 	} else {
@@ -2596,8 +2596,8 @@ Error EditorExportPlatform::ssh_run_on_remote(const String &p_host, const String
 	if (r_out) {
 		*r_out = out.replace("\r\n", "\n").get_slicec('\n', 0);
 	}
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	} else if (exit_code != 0) {
 		if (!out.is_empty()) {
 			print_line(out);
@@ -2613,35 +2613,35 @@ Error EditorExportPlatform::ssh_run_on_remote_no_wait(const String &p_host, cons
 		ssh_path = "ssh";
 	}
 
-	List<String> args;
-	args.push_back("-p");
-	args.push_back(p_port);
-	args.push_back("-q");
-	args.push_back("-o");
-	args.push_back("LogLevel=error");
-	args.push_back("-o");
-	args.push_back("BatchMode=yes");
-	args.push_back("-o");
-	args.push_back("StrictHostKeyChecking=no");
+	List<String> arguments;
+	arguments.push_back("-p");
+	arguments.push_back(p_port);
+	arguments.push_back("-q");
+	arguments.push_back("-o");
+	arguments.push_back("LogLevel=error");
+	arguments.push_back("-o");
+	arguments.push_back("BatchMode=yes");
+	arguments.push_back("-o");
+	arguments.push_back("StrictHostKeyChecking=no");
 	for (const String &E : p_ssh_args) {
-		args.push_back(E);
+		arguments.push_back(E);
 	}
 	if (p_port_fwd > 0) {
-		args.push_back("-R");
-		args.push_back(vformat("%d:localhost:%d", p_port_fwd, p_port_fwd));
+		arguments.push_back("-R");
+		arguments.push_back(vformat("%d:localhost:%d", p_port_fwd, p_port_fwd));
 	}
-	args.push_back(p_host);
-	args.push_back(p_cmd_args);
+	arguments.push_back(p_host);
+	arguments.push_back(p_cmd_args);
 
 	if (OS::get_singleton()->is_stdout_verbose()) {
 		OS::get_singleton()->print("Executing: %s", ssh_path.utf8().get_data());
-		for (const String &arg : args) {
+		for (const String &arg : arguments) {
 			OS::get_singleton()->print(" %s", arg.utf8().get_data());
 		}
 		OS::get_singleton()->print("\n");
 	}
 
-	return OS::get_singleton()->create_process(ssh_path, args, r_pid);
+	return OS::get_singleton()->create_process(ssh_path, arguments, r_pid);
 }
 
 Error EditorExportPlatform::ssh_push_to_remote(const String &p_host, const String &p_port, const Vector<String> &p_scp_args, const String &p_src_file, const String &p_dst_file) const {
@@ -2688,14 +2688,14 @@ Error EditorExportPlatform::ssh_push_to_remote(const String &p_host, const Strin
 }
 
 Array EditorExportPlatform::get_current_presets() const {
-	Array ret;
+	Array current_presets;
 	for (int i = 0; i < EditorExport::get_singleton()->get_export_preset_count(); i++) {
 		Ref<EditorExportPreset> ep = EditorExport::get_singleton()->get_export_preset(i);
 		if (ep->get_platform() == this) {
-			ret.push_back(ep);
+			current_presets.push_back(ep);
 		}
 	}
-	return ret;
+	return current_presets;
 }
 
 String EditorExportPlatform::simplify_path(const String &p_path) {

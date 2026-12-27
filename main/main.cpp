@@ -930,20 +930,20 @@ void Main::test_cleanup() {
 }
 #endif // TESTS_ENABLED
 
-int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
-	for (int x = 0; x < argc; x++) {
+int Main::test_entrypoint(int p_argument_count, char *p_arguments[], bool &r_tests_need_run) {
+	for (int x = 0; x < p_argument_count; x++) {
 		// Early return to ignore a possible user-provided "--test" argument.
-		if ((strlen(argv[x]) == 2) && ((strncmp(argv[x], "--", 2) == 0) || (strncmp(argv[x], "++", 2) == 0))) {
-			tests_need_run = false;
+		if ((strlen(p_arguments[x]) == 2) && ((strncmp(p_arguments[x], "--", 2) == 0) || (strncmp(p_arguments[x], "++", 2) == 0))) {
+			r_tests_need_run = false;
 			return EXIT_SUCCESS;
 		}
-		if ((strncmp(argv[x], "--test", 6) == 0) && (strlen(argv[x]) == 6)) {
-			tests_need_run = true;
+		if ((strncmp(p_arguments[x], "--test", 6) == 0) && (strlen(p_arguments[x]) == 6)) {
+			r_tests_need_run = true;
 #ifdef TESTS_ENABLED
 			// TODO: need to come up with different test contexts.
 			// Not every test requires high-level functionality like `ClassDB`.
 			test_setup();
-			int status = test_main(argc, argv);
+			int status = test_main(p_argument_count, p_arguments);
 			test_cleanup();
 			return status;
 #else
@@ -954,7 +954,7 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
 #endif
 		}
 	}
-	tests_need_run = false;
+	r_tests_need_run = false;
 	return EXIT_SUCCESS;
 }
 
@@ -983,7 +983,7 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
  *   in help, it's a bit messy and should be globalized with the setup() parsing somehow.
  */
 
-Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_phase) {
+Error Main::setup(const char *p_executable_path, int p_argument_count, char *p_arguments[], bool p_second_phase) {
 	GodotProfileZone("setup");
 	Thread::make_main_thread();
 	set_current_thread_safe_for_nodes(true);
@@ -1038,23 +1038,23 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	MAIN_PRINT("Main: Parse CMDLine");
 
 	/* argument parsing and main creation */
-	List<String> args;
+	List<String> arguments;
 	List<String> main_args;
 	List<String> user_args;
 	bool adding_user_args = false;
 	List<String> platform_args = OS::get_singleton()->get_cmdline_platform_args();
 
 	// Add command line arguments.
-	for (int i = 0; i < argc; i++) {
-		args.push_back(String::utf8(argv[i]));
+	for (int i = 0; i < p_argument_count; i++) {
+		arguments.push_back(String::utf8(p_arguments[i]));
 	}
 
 	// Add arguments received from macOS LaunchService (URL schemas, file associations).
 	for (const String &arg : platform_args) {
-		args.push_back(arg);
+		arguments.push_back(arg);
 	}
 
-	List<String>::Element *I = args.front();
+	List<String>::Element *I = arguments.front();
 
 	while (I) {
 		I->get() = unescape_cmdline(I->get().strip_edges());
@@ -1118,7 +1118,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	// It's returned as the program exit code. ERR_HELP is special cased and handled as success (0).
 	Error exit_err = ERR_INVALID_PARAMETER;
 
-	I = args.front();
+	I = arguments.front();
 	while (I) {
 		List<String>::Element *N = I->next();
 
@@ -2238,7 +2238,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 #endif
 
-	OS::get_singleton()->set_cmdline(execpath, main_args, user_args);
+	OS::get_singleton()->set_cmdline(p_executable_path, main_args, user_args);
 
 	Engine::get_singleton()->set_physics_ticks_per_second(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/physics_ticks_per_second", PROPERTY_HINT_RANGE, "1,1000,1"), 60));
 	Engine::get_singleton()->set_max_physics_steps_per_frame(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/max_physics_steps_per_frame", PROPERTY_HINT_RANGE, "1,100,1"), 8));
@@ -3054,11 +3054,11 @@ error:
 	Engine::get_singleton()->set_write_movie_path(String());
 	project_path = "";
 
-	args.clear();
+	arguments.clear();
 	main_args.clear();
 
 	if (show_help) {
-		print_help(execpath);
+		print_help(p_executable_path);
 	}
 
 	if (editor) {
@@ -3150,8 +3150,8 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 			String config_file_path = EditorSettings::get_existing_settings_path();
 			if (FileAccess::exists(config_file_path)) {
-				Error err;
-				Ref<FileAccess> f = FileAccess::open(config_file_path, FileAccess::READ, &err);
+				Error error;
+				Ref<FileAccess> f = FileAccess::open(config_file_path, FileAccess::READ, &error);
 				if (f.is_valid()) {
 					VariantParser::StreamFile stream;
 					stream.f = f;
@@ -3196,12 +3196,12 @@ Error Main::setup2(bool p_show_boot_logo) {
 						next_tag.fields.clear();
 						next_tag.name = String();
 
-						err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, &rp_new, true);
-						if (err == ERR_FILE_EOF) {
+						error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, &rp_new, true);
+						if (error == ERR_FILE_EOF) {
 							break;
 						}
 
-						if (err == OK && !assign.is_empty()) {
+						if (error == OK && !assign.is_empty()) {
 							if (!screen_found && assign == screen_property) {
 								init_screen = value;
 								screen_found = true;
@@ -3261,8 +3261,8 @@ Error Main::setup2(bool p_show_boot_logo) {
 			Ref<ConfigFile> config;
 			config.instantiate();
 			// Load and amend existing config if it exists.
-			Error err = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
-			if (err == OK) {
+			Error error = config->load(EditorPaths::get_singleton()->get_project_settings_dir().path_join("editor_layout.cfg"));
+			if (error == OK) {
 				init_screen = config->get_value("EditorWindow", "screen", init_screen);
 				String mode = config->get_value("EditorWindow", "mode", "maximized");
 				window_size = config->get_value("EditorWindow", "size", window_size);
@@ -3412,10 +3412,10 @@ Error Main::setup2(bool p_show_boot_logo) {
 		}
 		accessibility_server->set_mode(accessibility_mode);
 
-		Error err;
+		Error error;
 		String rendering_driver = OS::get_singleton()->get_current_rendering_driver_name();
-		display_server = DisplayServer::create(display_driver_idx, rendering_driver, window_mode, window_vsync_mode, window_flags, window_position, window_size, init_screen, context, init_embed_parent_window_id, err);
-		if (err != OK || display_server == nullptr) {
+		display_server = DisplayServer::create(display_driver_idx, rendering_driver, window_mode, window_vsync_mode, window_flags, window_position, window_size, init_screen, context, init_embed_parent_window_id, error);
+		if (error != OK || display_server == nullptr) {
 			String last_name = DisplayServer::get_create_function_name(display_driver_idx);
 
 			// We can't use this display server, try other ones as fallback.
@@ -3429,14 +3429,14 @@ Error Main::setup2(bool p_show_boot_logo) {
 				WARN_PRINT(vformat("Display driver %s failed, falling back to %s.", last_name, name));
 
 				memdelete(display_server);
-				display_server = DisplayServer::create(i, rendering_driver, window_mode, window_vsync_mode, window_flags, window_position, window_size, init_screen, context, init_embed_parent_window_id, err);
-				if (err == OK && display_server != nullptr) {
+				display_server = DisplayServer::create(i, rendering_driver, window_mode, window_vsync_mode, window_flags, window_position, window_size, init_screen, context, init_embed_parent_window_id, error);
+				if (error == OK && display_server != nullptr) {
 					break;
 				}
 			}
 		}
 
-		if (err != OK || display_server == nullptr) {
+		if (error != OK || display_server == nullptr) {
 			ERR_PRINT("Unable to create DisplayServer, all display drivers failed.\nUse \"--headless\" command line argument to run the engine in headless mode if this is desired (e.g. for continuous integration).");
 
 			memdelete(display_server);
@@ -3457,7 +3457,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 			PhysicsServer2DManager::finalize_server_manager();
 #endif // PHYSICS_2D_DISABLED
 
-			return err;
+			return error;
 		}
 
 #ifdef TOOLS_ENABLED
@@ -4086,9 +4086,9 @@ int Main::start() {
 #endif // TOOLS_ENABLED
 
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
-	List<String> args = OS::get_singleton()->get_cmdline_args();
+	List<String> arguments = OS::get_singleton()->get_cmdline_args();
 
-	for (List<String>::Element *E = args.front(); E; E = E->next()) {
+	for (List<String>::Element *E = arguments.front(); E; E = E->next()) {
 		// First check parameters that do not have an argument to the right.
 
 		// Doctest Unit Testing Handler
@@ -5420,8 +5420,8 @@ void Main::cleanup(bool p_force) {
 
 	if (OS::get_singleton()->is_restart_on_exit_set()) {
 		//attempt to restart with arguments
-		List<String> args = OS::get_singleton()->get_restart_on_exit_arguments();
-		OS::get_singleton()->create_instance(args);
+		List<String> arguments = OS::get_singleton()->get_restart_on_exit_arguments();
+		OS::get_singleton()->create_instance(arguments);
 		OS::get_singleton()->set_restart_on_exit(false, List<String>()); //clear list (uses memory)
 	}
 

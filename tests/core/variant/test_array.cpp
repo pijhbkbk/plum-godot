@@ -681,18 +681,18 @@ TEST_CASE("[Array] Iteration and modification") {
 	Array a4 = { 1, 2, 3 };
 	a3.make_read_only();
 
-	int idx = 0;
+	int index = 0;
 	for (Variant &E : a1) {
-		E = a2[idx];
-		idx++;
+		E = a2[index];
+		index++;
 	}
 
 	CHECK_EQ(a1, a2);
 
 	// Ensure read-only is respected.
-	idx = 0;
+	index = 0;
 	for (Variant &E : a3) {
-		E = a2[idx];
+		E = a2[index];
 	}
 
 	CHECK_EQ(a3, a4);

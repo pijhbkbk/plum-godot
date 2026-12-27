@@ -104,9 +104,9 @@ uint32_t VariantParser::StreamString::_read_buffer(char32_t *p_buffer, uint32_t 
 
 	int available = MAX(s.length() - pos, 0);
 	if (available >= (int)p_num_chars) {
-		const char32_t *src = s.ptr();
-		src += pos;
-		memcpy(p_buffer, src, p_num_chars * sizeof(char32_t));
+		const char32_t *source = s.ptr();
+		source += pos;
+		memcpy(p_buffer, source, p_num_chars * sizeof(char32_t));
 		pos += p_num_chars;
 
 		return p_num_chars;
@@ -114,9 +114,9 @@ uint32_t VariantParser::StreamString::_read_buffer(char32_t *p_buffer, uint32_t 
 
 	// going to reach EOF
 	if (available) {
-		const char32_t *src = s.ptr();
-		src += pos;
-		memcpy(p_buffer, src, available * sizeof(char32_t));
+		const char32_t *source = s.ptr();
+		source += pos;
+		memcpy(p_buffer, source, available * sizeof(char32_t));
 		pos += available;
 	}
 
@@ -277,7 +277,7 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 			}
 			case '"': {
 				String str;
-				char32_t prev = 0;
+				char32_t previous = 0;
 				while (true) {
 					char32_t ch = p_stream->get_char();
 
@@ -356,8 +356,8 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 
 						// Parse UTF-16 pair.
 						if ((res & 0xfffffc00) == 0xd800) {
-							if (prev == 0) {
-								prev = res;
+							if (previous == 0) {
+								previous = res;
 								continue;
 							} else {
 								r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
@@ -365,23 +365,23 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 								return ERR_PARSE_ERROR;
 							}
 						} else if ((res & 0xfffffc00) == 0xdc00) {
-							if (prev == 0) {
+							if (previous == 0) {
 								r_err_str = "Invalid UTF-16 sequence in string, unpaired trail surrogate";
 								r_token.type = TK_ERROR;
 								return ERR_PARSE_ERROR;
 							} else {
-								res = (prev << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
-								prev = 0;
+								res = (previous << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
+								previous = 0;
 							}
 						}
-						if (prev != 0) {
+						if (previous != 0) {
 							r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
 						}
 						str += res;
 					} else {
-						if (prev != 0) {
+						if (previous != 0) {
 							r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
@@ -392,7 +392,7 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 						str += ch;
 					}
 				}
-				if (prev != 0) {
+				if (previous != 0) {
 					r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 					r_token.type = TK_ERROR;
 					return ERR_PARSE_ERROR;
@@ -617,8 +617,8 @@ Error VariantParser::_parse_byte_array(Stream *p_stream, Vector<uint8_t> &r_cons
 		size_t arr_len = 0;
 		r_construct.resize(strlen / 4 * 3 + 1);
 		uint8_t *w = r_construct.ptrw();
-		Error err = CryptoCore::b64_decode(&w[0], r_construct.size(), &arr_len, (unsigned char *)cstr.get_data(), strlen);
-		if (err) {
+		Error error = CryptoCore::b64_decode(&w[0], r_construct.size(), &arr_len, (unsigned char *)cstr.get_data(), strlen);
+		if (error) {
 			r_err_str = "Invalid base64-encoded string";
 			return ERR_PARSE_ERROR;
 		}
@@ -1035,11 +1035,11 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				r_value = res;
 			} else if (p_res_parser && id == "ExtResource" && p_res_parser->ext_func) {
 				Ref<Resource> res;
-				Error err = p_res_parser->ext_func(p_res_parser->userdata, p_stream, res, r_line, r_err_str);
-				if (err) {
+				Error error = p_res_parser->ext_func(p_res_parser->userdata, p_stream, res, r_line, r_err_str);
+				if (error) {
 					// If the file is missing, the error can be ignored.
-					if (err != ERR_FILE_NOT_FOUND && err != ERR_CANT_OPEN && err != ERR_FILE_CANT_OPEN) {
-						return err;
+					if (error != ERR_FILE_NOT_FOUND && error != ERR_CANT_OPEN && error != ERR_FILE_CANT_OPEN) {
+						return error;
 					}
 				}
 
@@ -1114,7 +1114,7 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				}
 			}
 		} else if (id == "Dictionary") {
-			Error err = OK;
+			Error error = OK;
 
 			get_token(p_stream, r_token, r_line, r_err_str);
 			if (r_token.type != TK_BRACKET_OPEN) {
@@ -1144,16 +1144,16 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				key_type = builtin_types.get(r_token.value);
 			} else if (r_token.value == "Resource" || r_token.value == "SubResource" || r_token.value == "ExtResource") {
 				Variant resource;
-				err = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
-				if (err) {
-					if (r_token.value == "Resource" && err == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_COMMA) {
-						err = OK;
+				error = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
+				if (error) {
+					if (r_token.value == "Resource" && error == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_COMMA) {
+						error = OK;
 						r_err_str = String();
 						key_type = Variant::OBJECT;
 						key_class_name = r_token.value;
 						got_comma_token = true;
 					} else {
-						return err;
+						return error;
 					}
 				} else {
 					Ref<Script> script = resource;
@@ -1190,16 +1190,16 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				value_type = builtin_types.get(r_token.value);
 			} else if (r_token.value == "Resource" || r_token.value == "SubResource" || r_token.value == "ExtResource") {
 				Variant resource;
-				err = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
-				if (err) {
-					if (r_token.value == "Resource" && err == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_BRACKET_CLOSE) {
-						err = OK;
+				error = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
+				if (error) {
+					if (r_token.value == "Resource" && error == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_BRACKET_CLOSE) {
+						error = OK;
 						r_err_str = String();
 						value_type = Variant::OBJECT;
 						value_class_name = r_token.value;
 						got_bracket_token = true;
 					} else {
-						return err;
+						return error;
 					}
 				} else {
 					Ref<Script> script = resource;
@@ -1239,9 +1239,9 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 			}
 
 			Dictionary values;
-			err = _parse_dictionary(values, p_stream, r_line, r_err_str, p_res_parser);
-			if (err) {
-				return err;
+			error = _parse_dictionary(values, p_stream, r_line, r_err_str, p_res_parser);
+			if (error) {
+				return error;
 			}
 
 			get_token(p_stream, r_token, r_line, r_err_str);
@@ -1254,7 +1254,7 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			r_value = dict;
 		} else if (id == "Array") {
-			Error err = OK;
+			Error error = OK;
 
 			get_token(p_stream, r_token, r_line, r_err_str);
 			if (r_token.type != TK_BRACKET_OPEN) {
@@ -1281,15 +1281,15 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				array.set_typed(builtin_types.get(r_token.value), StringName(), Variant());
 			} else if (r_token.value == "Resource" || r_token.value == "SubResource" || r_token.value == "ExtResource") {
 				Variant resource;
-				err = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
-				if (err) {
-					if (r_token.value == "Resource" && err == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_BRACKET_CLOSE) {
-						err = OK;
+				error = parse_value(r_token, resource, p_stream, r_line, r_err_str, p_res_parser);
+				if (error) {
+					if (r_token.value == "Resource" && error == ERR_PARSE_ERROR && r_err_str == "Expected '('" && r_token.type == TK_BRACKET_CLOSE) {
+						error = OK;
 						r_err_str = String();
 						array.set_typed(Variant::OBJECT, r_token.value, Variant());
 						got_bracket_token = true;
 					} else {
-						return err;
+						return error;
 					}
 				} else {
 					Ref<Script> script = resource;
@@ -1322,9 +1322,9 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 			}
 
 			Array values;
-			err = _parse_array(values, p_stream, r_line, r_err_str, p_res_parser);
-			if (err) {
-				return err;
+			error = _parse_array(values, p_stream, r_line, r_err_str, p_res_parser);
+			if (error) {
+				return error;
 			}
 
 			get_token(p_stream, r_token, r_line, r_err_str);
@@ -1342,10 +1342,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<uint8_t> arr;
 			{
-				int len = args.size();
-				arr.resize(len);
+				int length = args.size();
+				arr.resize(length);
 				uint8_t *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = args[i];
 				}
 			}
@@ -1357,10 +1357,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<int32_t> arr;
 			{
-				int32_t len = args.size();
-				arr.resize(len);
+				int32_t length = args.size();
+				arr.resize(length);
 				int32_t *w = arr.ptrw();
-				for (int32_t i = 0; i < len; i++) {
+				for (int32_t i = 0; i < length; i++) {
 					w[i] = int32_t(args[i]);
 				}
 			}
@@ -1372,10 +1372,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<int64_t> arr;
 			{
-				int64_t len = args.size();
-				arr.resize(len);
+				int64_t length = args.size();
+				arr.resize(length);
 				int64_t *w = arr.ptrw();
-				for (int64_t i = 0; i < len; i++) {
+				for (int64_t i = 0; i < length; i++) {
 					w[i] = int64_t(args[i]);
 				}
 			}
@@ -1387,10 +1387,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<float> arr;
 			{
-				int len = args.size();
-				arr.resize(len);
+				int length = args.size();
+				arr.resize(length);
 				float *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = args[i];
 				}
 			}
@@ -1402,10 +1402,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<double> arr;
 			{
-				int len = args.size();
-				arr.resize(len);
+				int length = args.size();
+				arr.resize(length);
 				double *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = args[i];
 				}
 			}
@@ -1448,10 +1448,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<String> arr;
 			{
-				int len = cs.size();
-				arr.resize(len);
+				int length = cs.size();
+				arr.resize(length);
 				String *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = cs[i];
 				}
 			}
@@ -1463,10 +1463,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<Vector2> arr;
 			{
-				int len = args.size() / 2;
-				arr.resize(len);
+				int length = args.size() / 2;
+				arr.resize(length);
 				Vector2 *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = Vector2(args[i * 2 + 0], args[i * 2 + 1]);
 				}
 			}
@@ -1478,10 +1478,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<Vector3> arr;
 			{
-				int len = args.size() / 3;
-				arr.resize(len);
+				int length = args.size() / 3;
+				arr.resize(length);
 				Vector3 *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = Vector3(args[i * 3 + 0], args[i * 3 + 1], args[i * 3 + 2]);
 				}
 			}
@@ -1493,10 +1493,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<Vector4> arr;
 			{
-				int len = args.size() / 4;
-				arr.resize(len);
+				int length = args.size() / 4;
+				arr.resize(length);
 				Vector4 *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = Vector4(args[i * 4 + 0], args[i * 4 + 1], args[i * 4 + 2], args[i * 4 + 3]);
 				}
 			}
@@ -1508,10 +1508,10 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 
 			Vector<Color> arr;
 			{
-				int len = args.size() / 4;
-				arr.resize(len);
+				int length = args.size() / 4;
+				arr.resize(length);
 				Color *w = arr.ptrw();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					w[i] = Color(args[i * 4 + 0], args[i * 4 + 1], args[i * 4 + 2], args[i * 4 + 3]);
 				}
 			}
@@ -1617,9 +1617,9 @@ Error VariantParser::_parse_dictionary(Dictionary &r_object, Stream *p_stream, i
 			RETURN_IF_ERROR(get_token(p_stream, token, r_line, r_err_str));
 
 			Variant v;
-			Error err = parse_value(token, v, p_stream, r_line, r_err_str, p_res_parser);
-			if (err && err != ERR_FILE_MISSING_DEPENDENCIES) {
-				return err;
+			Error error = parse_value(token, v, p_stream, r_line, r_err_str, p_res_parser);
+			if (error && error != ERR_FILE_MISSING_DEPENDENCIES) {
+				return error;
 			}
 			r_object[key] = v;
 			need_comma = true;
@@ -1803,9 +1803,9 @@ Error VariantParser::parse_tag_assign_eof(Stream *p_stream, int &r_line, String 
 			//it's a tag!
 			p_stream->saved = '['; //go back one
 
-			Error err = parse_tag(p_stream, r_line, r_err_str, r_tag, p_res_parser, p_simple_tag);
+			Error error = parse_tag(p_stream, r_line, r_err_str, r_tag, p_res_parser, p_simple_tag);
 
-			return err;
+			return error;
 		}
 
 		if (c > 32) {
@@ -1826,8 +1826,8 @@ Error VariantParser::parse_tag_assign_eof(Stream *p_stream, int &r_line, String 
 				r_assign = what;
 				Token token;
 				get_token(p_stream, token, r_line, r_err_str);
-				Error err = parse_value(token, r_value, p_stream, r_line, r_err_str, p_res_parser);
-				return err;
+				Error error = parse_value(token, r_value, p_stream, r_line, r_err_str, p_res_parser);
+				return error;
 			}
 		} else if (c == '\n') {
 			r_line++;
@@ -2197,9 +2197,9 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 			p_store_string_func(p_store_string_ud, "PackedByteArray(");
 			Vector<uint8_t> data = p_variant;
 			if (p_compat) {
-				int len = data.size();
+				int length = data.size();
 				const uint8_t *ptr = data.ptr();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					if (i > 0) {
 						p_store_string_func(p_store_string_ud, ", ");
 					}
@@ -2215,10 +2215,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_INT32_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedInt32Array(");
 			Vector<int32_t> data = p_variant;
-			int32_t len = data.size();
+			int32_t length = data.size();
 			const int32_t *ptr = data.ptr();
 
-			for (int32_t i = 0; i < len; i++) {
+			for (int32_t i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2231,10 +2231,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_INT64_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedInt64Array(");
 			Vector<int64_t> data = p_variant;
-			int64_t len = data.size();
+			int64_t length = data.size();
 			const int64_t *ptr = data.ptr();
 
-			for (int64_t i = 0; i < len; i++) {
+			for (int64_t i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2247,10 +2247,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_FLOAT32_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedFloat32Array(");
 			Vector<float> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const float *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2262,10 +2262,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_FLOAT64_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedFloat64Array(");
 			Vector<double> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const double *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2277,10 +2277,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_STRING_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedStringArray(");
 			Vector<String> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const String *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2292,10 +2292,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_VECTOR2_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedVector2Array(");
 			Vector<Vector2> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const Vector2 *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2307,10 +2307,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_VECTOR3_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedVector3Array(");
 			Vector<Vector3> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const Vector3 *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2322,10 +2322,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_COLOR_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedColorArray(");
 			Vector<Color> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const Color *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}
@@ -2337,10 +2337,10 @@ Error VariantWriter::write(const Variant &p_variant, StoreStringFunc p_store_str
 		case Variant::PACKED_VECTOR4_ARRAY: {
 			p_store_string_func(p_store_string_ud, "PackedVector4Array(");
 			Vector<Vector4> data = p_variant;
-			int len = data.size();
+			int length = data.size();
 			const Vector4 *ptr = data.ptr();
 
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				if (i > 0) {
 					p_store_string_func(p_store_string_ud, ", ");
 				}

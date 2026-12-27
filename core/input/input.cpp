@@ -2422,15 +2422,15 @@ bool Input::should_ignore_device(int p_vendor_id, int p_product_id) const {
 }
 
 TypedArray<int> Input::get_connected_joypads() {
-	TypedArray<int> ret;
+	TypedArray<int> connected_joypads;
 	HashMap<int, Joypad>::Iterator elem = joy_names.begin();
 	while (elem) {
 		if (elem->value.connected) {
-			ret.push_back(elem->key);
+			connected_joypads.push_back(elem->key);
 		}
 		++elem;
 	}
-	return ret;
+	return connected_joypads;
 }
 
 int Input::get_unused_joy_id() {

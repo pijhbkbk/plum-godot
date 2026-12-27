@@ -632,9 +632,9 @@ class ClassDef(DefinitionBase):
                     group_name = "object"
                     break
 
-                inode = state.classes[inherits].inherits
-                if inode:
-                    inherits = inode.strip()
+                parent_name = state.classes[inherits].inherits
+                if parent_name:
+                    inherits = parent_name.strip()
                 else:
                     break
 
@@ -979,18 +979,18 @@ def make_rst_class(class_def: ClassDef, state: State, dry_run: bool, output_dir:
                 if inherits not in state.classes:
                     break  # Parent unknown.
 
-                inode = state.classes[inherits].inherits
-                if inode:
-                    inherits = inode.strip()
+                parent_name = state.classes[inherits].inherits
+                if parent_name:
+                    inherits = parent_name.strip()
                 else:
                     break
             f.write("\n\n")
 
         # Descendants
         inherited: list[str] = []
-        for c in state.classes.values():
-            if c.inherits and c.inherits.strip() == class_name:
-                inherited.append(c.name)
+        for possible_child in state.classes.values():
+            if possible_child.inherits and possible_child.inherits.strip() == class_name:
+                inherited.append(possible_child.name)
 
         if len(inherited):
             f.write(f"**{translate('Inherited By:')}** ")
@@ -1048,72 +1048,72 @@ def make_rst_class(class_def: ClassDef, state: State, dry_run: bool, output_dir:
         ### REFERENCE TABLES ###
 
         # Reused container for reference tables.
-        ml: list[tuple[str | None, ...]] = []
+        table_rows: list[tuple[str | None, ...]] = []
 
         # Properties reference table
         if len(class_def.properties) > 0:
             f.write(".. rst-class:: classref-reftable-group\n\n")
             f.write(make_heading("Properties", "-"))
 
-            ml = []
+            table_rows = []
             for property_def in class_def.properties.values():
                 type_rst = property_def.type_name.to_rst(state)
                 default = property_def.default_value
                 if default is not None and property_def.overrides:
                     ref = f":ref:`{property_def.overrides}<class_{sanitize_class_name(property_def.overrides)}_property_{property_def.name}>`"
                     # Not using translate() for now as it breaks table formatting.
-                    ml.append((type_rst, property_def.name, f"{default} (overrides {ref})"))
+                    table_rows.append((type_rst, property_def.name, f"{default} (overrides {ref})"))
                 else:
                     ref = f":ref:`{property_def.name}<class_{sanitize_class_name(class_name)}_property_{property_def.name}>`"
-                    ml.append((type_rst, ref, default))
+                    table_rows.append((type_rst, ref, default))
 
-            format_table(f, ml, True)
+            format_table(f, table_rows, True)
 
         # Constructors, Methods, Operators reference tables
         if len(class_def.constructors) > 0:
             f.write(".. rst-class:: classref-reftable-group\n\n")
             f.write(make_heading("Constructors", "-"))
 
-            ml = []
+            table_rows = []
             for method_list in class_def.constructors.values():
                 for m in method_list:
-                    ml.append(make_method_signature(class_def, m, "constructor", state))
+                    table_rows.append(make_method_signature(class_def, m, "constructor", state))
 
-            format_table(f, ml)
+            format_table(f, table_rows)
 
         if len(class_def.methods) > 0:
             f.write(".. rst-class:: classref-reftable-group\n\n")
             f.write(make_heading("Methods", "-"))
 
-            ml = []
+            table_rows = []
             for method_list in class_def.methods.values():
                 for m in method_list:
-                    ml.append(make_method_signature(class_def, m, "method", state))
+                    table_rows.append(make_method_signature(class_def, m, "method", state))
 
-            format_table(f, ml)
+            format_table(f, table_rows)
 
         if len(class_def.operators) > 0:
             f.write(".. rst-class:: classref-reftable-group\n\n")
             f.write(make_heading("Operators", "-"))
 
-            ml = []
+            table_rows = []
             for method_list in class_def.operators.values():
                 for m in method_list:
-                    ml.append(make_method_signature(class_def, m, "operator", state))
+                    table_rows.append(make_method_signature(class_def, m, "operator", state))
 
-            format_table(f, ml)
+            format_table(f, table_rows)
 
         # Theme properties reference table
         if len(class_def.theme_items) > 0:
             f.write(".. rst-class:: classref-reftable-group\n\n")
             f.write(make_heading("Theme Properties", "-"))
 
-            ml = []
+            table_rows = []
             for theme_item_def in class_def.theme_items.values():
                 ref = f":ref:`{theme_item_def.name}<class_{sanitize_class_name(class_name)}_theme_{theme_item_def.data_name}_{theme_item_def.name}>`"
-                ml.append((theme_item_def.type_name.to_rst(state), ref, theme_item_def.default_value))
+                table_rows.append((theme_item_def.type_name.to_rst(state), ref, theme_item_def.default_value))
 
-            format_table(f, ml, True)
+            format_table(f, table_rows, True)
 
         ### DETAILED DESCRIPTIONS ###
 
@@ -1534,11 +1534,11 @@ def make_rst_class(class_def: ClassDef, state: State, dry_run: bool, output_dir:
         if not dry_run:
             class_path = os.path.join(output_dir, f"class_{sanitize_class_name(class_name, True)}.rst")
             old_files.discard(class_path)
-            dirty = True
+            needs_write = True
             if os.path.exists(class_path):
                 with open(class_path, "r", encoding="utf-8", newline="\n") as class_old:
-                    dirty = class_old.read() != f.getvalue()
-            if dirty:
+                    needs_write = class_old.read() != f.getvalue()
+            if needs_write:
                 with open(class_path, "wt", encoding="utf-8", newline="\n") as class_new:
                     class_new.write(f.getvalue())
 
@@ -1567,27 +1567,27 @@ def make_type(klass: str, state: State) -> str:
 
 
 def make_enum(t: str, is_bitfield: bool, state: State) -> str:
-    p = t.rfind(".")
-    if p >= 0:
-        c = t[0:p]
-        e = t[p + 1 :]
+    separator_index = t.rfind(".")
+    if separator_index >= 0:
+        enum_owner = t[0:separator_index]
+        enum_name = t[separator_index + 1 :]
         # Variant enums live in GlobalScope but still use periods.
-        if c == "Variant":
-            c = "@GlobalScope"
-            e = "Variant." + e
+        if enum_owner == "Variant":
+            enum_owner = "@GlobalScope"
+            enum_name = "Variant." + enum_name
     else:
-        c = state.current_class
-        e = t
-        if c in state.classes and e not in state.classes[c].enums:
-            c = "@GlobalScope"
+        enum_owner = state.current_class
+        enum_name = t
+        if enum_owner in state.classes and enum_name not in state.classes[enum_owner].enums:
+            enum_owner = "@GlobalScope"
 
-    if c in state.classes and e in state.classes[c].enums:
+    if enum_owner in state.classes and enum_name in state.classes[enum_owner].enums:
         if is_bitfield:
-            if not state.classes[c].enums[e].is_bitfield:
+            if not state.classes[enum_owner].enums[enum_name].is_bitfield:
                 print_error(f'{state.current_class}.xml: Enum "{t}" is not bitfield.', state)
-            return f"|bitfield|\\[:ref:`{e}<enum_{sanitize_class_name(c)}_{e}>`\\]"
+            return f"|bitfield|\\[:ref:`{enum_name}<enum_{sanitize_class_name(enum_owner)}_{enum_name}>`\\]"
         else:
-            return f":ref:`{e}<enum_{sanitize_class_name(c)}_{e}>`"
+            return f":ref:`{enum_name}<enum_{sanitize_class_name(enum_owner)}_{enum_name}>`"
 
     print_error(f'{state.current_class}.xml: Unresolved enum "{t}".', state)
 
@@ -1823,11 +1823,11 @@ def make_rst_index(grouped_classes: dict[str, list[str]], dry_run: bool, output_
         if not dry_run:
             index_path = os.path.join(output_dir, "index.rst")
             old_files.discard(index_path)
-            dirty = True
+            needs_write = True
             if os.path.exists(index_path):
                 with open(index_path, "r", encoding="utf-8", newline="\n") as index_old:
-                    dirty = index_old.read() != f.getvalue()
-            if dirty:
+                    needs_write = index_old.read() != f.getvalue()
+            if needs_write:
                 with open(index_path, "wt", encoding="utf-8", newline="\n") as index_new:
                     index_new.write(f.getvalue())
 

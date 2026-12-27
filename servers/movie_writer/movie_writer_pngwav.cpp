@@ -52,8 +52,8 @@ bool MovieWriterPNGWAV::handles_file(const String &p_path) const {
 String MovieWriterPNGWAV::zeros_str(uint32_t p_index) {
 	char zeros[MAX_TRAILING_ZEROS + 1];
 	for (uint32_t i = 0; i < MAX_TRAILING_ZEROS; i++) {
-		uint32_t idx = MAX_TRAILING_ZEROS - i - 1;
-		uint32_t digit = (p_index / uint32_t(Math::pow(double(10), double(idx)))) % 10;
+		uint32_t index = MAX_TRAILING_ZEROS - i - 1;
+		uint32_t digit = (p_index / uint32_t(Math::pow(double(10), double(index)))) % 10;
 		zeros[i] = '0' + digit;
 	}
 	zeros[MAX_TRAILING_ZEROS] = 0;
@@ -70,13 +70,13 @@ Error MovieWriterPNGWAV::write_begin(const Size2i &p_movie_size, uint32_t p_fps,
 
 	{
 		//Remove existing files before writing anew
-		uint32_t idx = 0;
+		uint32_t index = 0;
 		Ref<DirAccess> d = DirAccess::open(base_path.get_base_dir());
 		ERR_FAIL_COND_V(d.is_null(), FAILED);
 
 		String file = base_path.get_file();
 		while (true) {
-			String path = file + zeros_str(idx) + ".png";
+			String path = file + zeros_str(index) + ".png";
 			if (d->remove(path) != OK) {
 				break;
 			}

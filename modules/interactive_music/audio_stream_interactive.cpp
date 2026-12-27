@@ -199,7 +199,7 @@ Dictionary AudioStreamInteractive::_get_transitions() const {
 		keys.push_back(Vector2i(K.key.from_clip, K.key.to_clip));
 	}
 	keys.sort();
-	Dictionary ret;
+	Dictionary transitions;
 	for (int i = 0; i < keys.size(); i++) {
 		const Transition &tr = transition_map[TransitionKey(keys[i].x, keys[i].y)];
 		Dictionary data;
@@ -215,9 +215,9 @@ Dictionary AudioStreamInteractive::_get_transitions() const {
 			data["hold_previous"] = true;
 		}
 
-		ret[keys[i]] = data;
+		transitions[keys[i]] = data;
 	}
-	return ret;
+	return transitions;
 }
 
 bool AudioStreamInteractive::has_transition(int p_from_clip, int p_to_clip) const {
@@ -234,13 +234,13 @@ void AudioStreamInteractive::erase_transition(int p_from_clip, int p_to_clip) {
 }
 
 PackedInt32Array AudioStreamInteractive::get_transition_list() const {
-	PackedInt32Array ret;
+	PackedInt32Array transition_list;
 
 	for (const KeyValue<TransitionKey, Transition> &K : transition_map) {
-		ret.push_back(K.key.from_clip);
-		ret.push_back(K.key.to_clip);
+		transition_list.push_back(K.key.from_clip);
+		transition_list.push_back(K.key.to_clip);
 	}
-	return ret;
+	return transition_list;
 }
 
 void AudioStreamInteractive::add_transition(int p_from_clip, int p_to_clip, TransitionFromTime p_from_time, TransitionToTime p_to_time, FadeMode p_fade_mode, float p_fade_beats, bool p_use_filler_flip, int p_filler_clip, bool p_hold_previous) {
@@ -311,12 +311,12 @@ bool AudioStreamInteractive::is_transition_holding_previous(int p_from_clip, int
 #ifdef TOOLS_ENABLED
 
 PackedStringArray AudioStreamInteractive::_get_linked_undo_properties(const String &p_property, const Variant &p_new_value) const {
-	PackedStringArray ret;
+	PackedStringArray linked_undo_properties;
 
 	if (p_property.begins_with("clip_") && p_property.ends_with("/stream")) {
 		int clip = p_property.get_slicec('_', 1).to_int();
 		if (clip < clip_count) {
-			ret.push_back("clip_" + itos(clip) + "/name");
+			linked_undo_properties.push_back("clip_" + itos(clip) + "/name");
 		}
 	}
 
@@ -326,18 +326,18 @@ PackedStringArray AudioStreamInteractive::_get_linked_undo_properties(const Stri
 		if (new_clip_count < clip_count) {
 			for (int i = 0; i < clip_count; i++) {
 				if (clips[i].auto_advance_next_clip >= new_clip_count) {
-					ret.push_back("clip_" + itos(i) + "/auto_advance");
-					ret.push_back("clip_" + itos(i) + "/next_clip");
+					linked_undo_properties.push_back("clip_" + itos(i) + "/auto_advance");
+					linked_undo_properties.push_back("clip_" + itos(i) + "/next_clip");
 				}
 			}
 
-			ret.push_back("_transitions");
+			linked_undo_properties.push_back("_transitions");
 			if (initial_clip >= new_clip_count) {
-				ret.push_back("initial_clip");
+				linked_undo_properties.push_back("initial_clip");
 			}
 		}
 	}
-	return ret;
+	return linked_undo_properties;
 }
 
 template <class T>

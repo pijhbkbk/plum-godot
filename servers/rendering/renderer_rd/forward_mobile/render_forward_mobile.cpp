@@ -91,61 +91,61 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 	p_instance_data->omni_lights[0] = 0xFFFFFFFF;
 	p_instance_data->omni_lights[1] = 0xFFFFFFFF;
 
-	uint32_t idx = 0;
+	uint32_t index = 0;
 	for (uint32_t i = 0; i < p_instance->omni_light_count; i++) {
-		uint32_t ofs = idx < 4 ? 0 : 1;
-		uint32_t shift = (idx & 0x3) << 3;
+		uint32_t offset = index < 4 ? 0 : 1;
+		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].last_pass[p_instance->omni_lights[i]] == current_frame) {
-			p_instance_data->omni_lights[ofs] &= mask;
-			p_instance_data->omni_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].map[p_instance->omni_lights[i]]) << shift;
-			idx++;
+			p_instance_data->omni_lights[offset] &= mask;
+			p_instance_data->omni_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_OMNI_LIGHT].map[p_instance->omni_lights[i]]) << shift;
+			index++;
 		}
 	}
 
 	p_instance_data->spot_lights[0] = 0xFFFFFFFF;
 	p_instance_data->spot_lights[1] = 0xFFFFFFFF;
 
-	idx = 0;
+	index = 0;
 	for (uint32_t i = 0; i < p_instance->spot_light_count; i++) {
-		uint32_t ofs = idx < 4 ? 0 : 1;
-		uint32_t shift = (idx & 0x3) << 3;
+		uint32_t offset = index < 4 ? 0 : 1;
+		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].last_pass[p_instance->spot_lights[i]] == current_frame) {
-			p_instance_data->spot_lights[ofs] &= mask;
-			p_instance_data->spot_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].map[p_instance->spot_lights[i]]) << shift;
-			idx++;
+			p_instance_data->spot_lights[offset] &= mask;
+			p_instance_data->spot_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_SPOT_LIGHT].map[p_instance->spot_lights[i]]) << shift;
+			index++;
 		}
 	}
 
 	p_instance_data->area_lights[0] = 0xFFFFFFFF;
 	p_instance_data->area_lights[1] = 0xFFFFFFFF;
 
-	idx = 0;
+	index = 0;
 	for (uint32_t i = 0; i < p_instance->area_light_count; i++) {
-		uint32_t ofs = idx < 4 ? 0 : 1;
-		uint32_t shift = (idx & 0x3) << 3;
+		uint32_t offset = index < 4 ? 0 : 1;
+		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].last_pass[p_instance->area_lights[i]] == current_frame) {
-			p_instance_data->area_lights[ofs] &= mask;
-			p_instance_data->area_lights[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].map[p_instance->area_lights[i]]) << shift;
-			idx++;
+			p_instance_data->area_lights[offset] &= mask;
+			p_instance_data->area_lights[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_AREA_LIGHT].map[p_instance->area_lights[i]]) << shift;
+			index++;
 		}
 	}
 
 	p_instance_data->decals[0] = 0xFFFFFFFF;
 	p_instance_data->decals[1] = 0xFFFFFFFF;
 
-	idx = 0;
+	index = 0;
 	for (uint32_t i = 0; i < p_instance->decals_count; i++) {
-		uint32_t ofs = idx < 4 ? 0 : 1;
-		uint32_t shift = (idx & 0x3) << 3;
+		uint32_t offset = index < 4 ? 0 : 1;
+		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].last_pass[p_instance->decals[i]] == current_frame) {
-			p_instance_data->decals[ofs] &= mask;
-			p_instance_data->decals[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].map[p_instance->decals[i]]) << shift;
-			idx++;
+			p_instance_data->decals[offset] &= mask;
+			p_instance_data->decals[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_DECAL].map[p_instance->decals[i]]) << shift;
+			index++;
 		}
 	}
 
@@ -161,15 +161,15 @@ void RenderForwardMobile::fill_push_constant_instance_indices(SceneState::Instan
 	SortArray<ForwardIDByMapSort> sort_array;
 	sort_array.sort(sorted_reflection_probes, p_instance->reflection_probe_count);
 
-	idx = 0;
+	index = 0;
 	for (uint32_t i = 0; i < p_instance->reflection_probe_count; i++) {
-		uint32_t ofs = idx < 4 ? 0 : 1;
-		uint32_t shift = (idx & 0x3) << 3;
+		uint32_t offset = index < 4 ? 0 : 1;
+		uint32_t shift = (index & 0x3) << 3;
 		uint32_t mask = ~(0xFF << shift);
 		if (forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].last_pass[sorted_reflection_probes[i].forward_id] == current_frame) {
-			p_instance_data->reflection_probes[ofs] &= mask;
-			p_instance_data->reflection_probes[ofs] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].map[sorted_reflection_probes[i].forward_id]) << shift;
-			idx++;
+			p_instance_data->reflection_probes[offset] &= mask;
+			p_instance_data->reflection_probes[offset] |= uint32_t(forward_id_storage_mobile->forward_id_allocators[RendererRD::FORWARD_ID_TYPE_REFLECTION_PROBE].map[sorted_reflection_probes[i].forward_id]) << shift;
+			index++;
 		}
 	}
 }
@@ -1857,10 +1857,10 @@ void RenderForwardMobile::_render_uv2(const PagedArray<RenderGeometryInstance *>
 		};
 
 		for (int i = 0; i < uv_offset_count; i++) {
-			Vector2 ofs = uv_offsets[i];
-			ofs.x /= p_region.size.width;
-			ofs.y /= p_region.size.height;
-			render_list_params.uv_offset = ofs;
+			Vector2 offset = uv_offsets[i];
+			offset.x /= p_region.size.width;
+			offset.y /= p_region.size.height;
+			render_list_params.uv_offset = offset;
 			_render_list(draw_list, RD::get_singleton()->framebuffer_get_format(p_framebuffer), &render_list_params, 0, render_list_params.element_count); //first wireframe, for pseudo conservative
 		}
 		render_list_params.uv_offset = Vector2();
@@ -2433,27 +2433,27 @@ void RenderForwardMobile::_setup_environment(const RenderDataRD *p_render_data, 
 
 /// RENDERING ///
 
-void RenderForwardMobile::_render_list(RenderingDevice::DrawListID p_draw_list, RenderingDevice::FramebufferFormatID p_framebuffer_Format, RenderListParameters *p_params, uint32_t p_from_element, uint32_t p_to_element) {
+void RenderForwardMobile::_render_list(RenderingDevice::DrawListID p_draw_list, RenderingDevice::FramebufferFormatID p_framebuffer_format, RenderListParameters *p_params, uint32_t p_from_element, uint32_t p_to_element) {
 	//use template for faster performance (pass mode comparisons are inlined)
 
 	switch (p_params->pass_mode) {
 		case PASS_MODE_COLOR: {
-			_render_list_template<PASS_MODE_COLOR>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_COLOR>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		} break;
 		case PASS_MODE_COLOR_TRANSPARENT: {
-			_render_list_template<PASS_MODE_COLOR_TRANSPARENT>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_COLOR_TRANSPARENT>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		} break;
 		case PASS_MODE_SHADOW: {
-			_render_list_template<PASS_MODE_SHADOW>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_SHADOW>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		} break;
 		case PASS_MODE_SHADOW_DP: {
-			_render_list_template<PASS_MODE_SHADOW_DP>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_SHADOW_DP>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		} break;
 		case PASS_MODE_DEPTH_MATERIAL: {
-			_render_list_template<PASS_MODE_DEPTH_MATERIAL>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_DEPTH_MATERIAL>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		} break;
 		case PASS_MODE_MOTION_VECTORS: {
-			_render_list_template<PASS_MODE_MOTION_VECTORS>(p_draw_list, p_framebuffer_Format, p_params, p_from_element, p_to_element);
+			_render_list_template<PASS_MODE_MOTION_VECTORS>(p_draw_list, p_framebuffer_format, p_params, p_from_element, p_to_element);
 		}
 	}
 }
@@ -2468,12 +2468,12 @@ void RenderForwardMobile::_render_list_with_draw_list(RenderListParameters *p_pa
 }
 
 template <RenderForwardMobile::PassMode p_pass_mode>
-void RenderForwardMobile::_render_list_template(RenderingDevice::DrawListID p_draw_list, RenderingDevice::FramebufferFormatID p_framebuffer_Format, RenderListParameters *p_params, uint32_t p_from_element, uint32_t p_to_element) {
+void RenderForwardMobile::_render_list_template(RenderingDevice::DrawListID p_draw_list, RenderingDevice::FramebufferFormatID p_framebuffer_format, RenderListParameters *p_params, uint32_t p_from_element, uint32_t p_to_element) {
 	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
 	RendererRD::ParticlesStorage *particles_storage = RendererRD::ParticlesStorage::get_singleton();
 
 	RD::DrawListID draw_list = p_draw_list;
-	RD::FramebufferFormatID framebuffer_format = p_framebuffer_Format;
+	RD::FramebufferFormatID framebuffer_format = p_framebuffer_format;
 
 	//global scope bindings
 	RD::get_singleton()->draw_list_bind_uniform_set(draw_list, render_base_uniform_set, SCENE_UNIFORM_SET);
@@ -2844,26 +2844,26 @@ void RenderForwardMobile::GeometryInstanceForwardMobile::clear_light_instances()
 }
 
 void RenderForwardMobile::GeometryInstanceForwardMobile::pair_light_instance(
-		const RID p_light_instance, RSE::LightType light_type, uint32_t placement_idx) {
-	if (placement_idx < (uint32_t)MAX_RDL_CULL) {
+		const RID p_light_instance, RSE::LightType p_light_type, uint32_t p_placement_idx) {
+	if (p_placement_idx < (uint32_t)MAX_RDL_CULL) {
 		RendererRD::ForwardID light_id = RendererRD::LightStorage::get_singleton()->light_instance_get_forward_id(p_light_instance);
-		switch (light_type) {
+		switch (p_light_type) {
 			case RSE::LIGHT_OMNI: {
-				omni_lights[placement_idx] = light_id;
-				if (placement_idx >= omni_light_count) {
-					omni_light_count = placement_idx + 1;
+				omni_lights[p_placement_idx] = light_id;
+				if (p_placement_idx >= omni_light_count) {
+					omni_light_count = p_placement_idx + 1;
 				}
 			} break;
 			case RSE::LIGHT_SPOT: {
-				spot_lights[placement_idx] = light_id;
-				if (placement_idx >= spot_light_count) {
-					spot_light_count = placement_idx + 1;
+				spot_lights[p_placement_idx] = light_id;
+				if (p_placement_idx >= spot_light_count) {
+					spot_light_count = p_placement_idx + 1;
 				}
 			} break;
 			case RSE::LIGHT_AREA: {
-				area_lights[placement_idx] = light_id;
-				if (placement_idx >= area_light_count) {
-					area_light_count = placement_idx + 1;
+				area_lights[p_placement_idx] = light_id;
+				if (p_placement_idx >= area_light_count) {
+					area_light_count = p_placement_idx + 1;
 				}
 			} break;
 			default:
@@ -2927,7 +2927,7 @@ void RenderForwardMobile::_update_global_pipeline_data_requirements_from_light_s
 	global_pipeline_data_required.use_shadow_dual_paraboloid = light_storage->get_shadow_dual_paraboloid_used();
 }
 
-void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh) {
+void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryInstanceForwardMobile *p_geometry_instance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh) {
 	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
 	uint32_t flags = 0;
 
@@ -2949,7 +2949,7 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryI
 		flags |= GeometryInstanceSurfaceDataCache::FLAG_USES_NORMAL_TEXTURE;
 	}
 
-	if (ginstance->data->cast_double_sided_shadows) {
+	if (p_geometry_instance->data->cast_double_sided_shadows) {
 		flags |= GeometryInstanceSurfaceDataCache::FLAG_USES_DOUBLE_SIDED_SHADOWS;
 	}
 
@@ -3011,8 +3011,8 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryI
 	sdcache->primitive = mesh_storage->mesh_surface_get_primitive(sdcache->surface);
 	sdcache->surface_index = p_surface;
 
-	if (ginstance->data->dirty_dependencies) {
-		RSG::utilities->base_update_dependency(p_mesh, &ginstance->data->dependency_tracker);
+	if (p_geometry_instance->data->dirty_dependencies) {
+		RSG::utilities->base_update_dependency(p_mesh, &p_geometry_instance->data->dependency_tracker);
 	}
 
 	//shadow
@@ -3021,10 +3021,10 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryI
 
 	sdcache->surface_shadow = surface_shadow ? surface_shadow : sdcache->surface;
 
-	sdcache->owner = ginstance;
+	sdcache->owner = p_geometry_instance;
 
-	sdcache->next = ginstance->surface_caches;
-	ginstance->surface_caches = sdcache;
+	sdcache->next = p_geometry_instance->surface_caches;
+	p_geometry_instance->surface_caches = sdcache;
 
 	//sortkey
 
@@ -3056,11 +3056,11 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material(GeometryI
 #endif
 }
 
-void RenderForwardMobile::_geometry_instance_add_surface_with_material_chain(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, RID p_mat_src, RID p_mesh) {
+void RenderForwardMobile::_geometry_instance_add_surface_with_material_chain(GeometryInstanceForwardMobile *p_geometry_instance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, RID p_mat_src, RID p_mesh) {
 	SceneShaderForwardMobile::MaterialData *material = p_material;
 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
 
-	_geometry_instance_add_surface_with_material(ginstance, p_surface, material, p_mat_src.get_local_index(), material_storage->material_get_shader_id(p_mat_src), p_mesh);
+	_geometry_instance_add_surface_with_material(p_geometry_instance, p_surface, material, p_mat_src.get_local_index(), material_storage->material_get_shader_id(p_mat_src), p_mesh);
 
 	while (material->next_pass.is_valid()) {
 		RID next_pass = material->next_pass;
@@ -3068,18 +3068,18 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material_chain(Geo
 		if (!material || !material->shader_data->is_valid()) {
 			break;
 		}
-		if (ginstance->data->dirty_dependencies) {
-			material_storage->material_update_dependency(next_pass, &ginstance->data->dependency_tracker);
+		if (p_geometry_instance->data->dirty_dependencies) {
+			material_storage->material_update_dependency(next_pass, &p_geometry_instance->data->dependency_tracker);
 		}
-		_geometry_instance_add_surface_with_material(ginstance, p_surface, material, next_pass.get_local_index(), material_storage->material_get_shader_id(next_pass), p_mesh);
+		_geometry_instance_add_surface_with_material(p_geometry_instance, p_surface, material, next_pass.get_local_index(), material_storage->material_get_shader_id(next_pass), p_mesh);
 	}
 }
 
-void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, RID p_material, RID p_mesh) {
+void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForwardMobile *p_geometry_instance, uint32_t p_surface, RID p_material, RID p_mesh) {
 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
 	RID m_src;
 
-	m_src = ginstance->data->material_override.is_valid() ? ginstance->data->material_override : p_material;
+	m_src = p_geometry_instance->data->material_override.is_valid() ? p_geometry_instance->data->material_override : p_material;
 
 	SceneShaderForwardMobile::MaterialData *material = nullptr;
 
@@ -3091,8 +3091,8 @@ void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForward
 	}
 
 	if (material) {
-		if (ginstance->data->dirty_dependencies) {
-			material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+		if (p_geometry_instance->data->dirty_dependencies) {
+			material_storage->material_update_dependency(m_src, &p_geometry_instance->data->dependency_tracker);
 		}
 	} else {
 		material = static_cast<SceneShaderForwardMobile::MaterialData *>(material_storage->material_get_data(scene_shader.default_material, RendererRD::MaterialStorage::SHADER_TYPE_3D));
@@ -3101,18 +3101,18 @@ void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForward
 
 	ERR_FAIL_NULL(material);
 
-	_geometry_instance_add_surface_with_material_chain(ginstance, p_surface, material, m_src, p_mesh);
+	_geometry_instance_add_surface_with_material_chain(p_geometry_instance, p_surface, material, m_src, p_mesh);
 
-	if (ginstance->data->material_overlay.is_valid()) {
-		m_src = ginstance->data->material_overlay;
+	if (p_geometry_instance->data->material_overlay.is_valid()) {
+		m_src = p_geometry_instance->data->material_overlay;
 
 		material = static_cast<SceneShaderForwardMobile::MaterialData *>(material_storage->material_get_data(m_src, RendererRD::MaterialStorage::SHADER_TYPE_3D));
 		if (material && material->shader_data->is_valid()) {
-			if (ginstance->data->dirty_dependencies) {
-				material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+			if (p_geometry_instance->data->dirty_dependencies) {
+				material_storage->material_update_dependency(m_src, &p_geometry_instance->data->dependency_tracker);
 			}
 
-			_geometry_instance_add_surface_with_material_chain(ginstance, p_surface, material, m_src, p_mesh);
+			_geometry_instance_add_surface_with_material_chain(p_geometry_instance, p_surface, material, m_src, p_mesh);
 		}
 	}
 }

@@ -150,8 +150,8 @@ Point2 ParallaxBackground::get_limit_end() const {
 	return limit_end;
 }
 
-void ParallaxBackground::set_ignore_camera_zoom(bool ignore) {
-	ignore_camera_zoom = ignore;
+void ParallaxBackground::set_ignore_camera_zoom(bool p_ignore) {
+	ignore_camera_zoom = p_ignore;
 }
 
 bool ParallaxBackground::is_ignore_camera_zoom() {

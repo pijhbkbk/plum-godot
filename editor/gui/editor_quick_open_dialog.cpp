@@ -54,7 +54,7 @@
 #include "scene/gui/separator.h"
 #include "scene/gui/texture_rect.h"
 
-void HighlightedLabel::draw_substr_rects(const Vector2i &p_substr, Vector2 p_offset, int p_line_limit, int line_spacing) {
+void HighlightedLabel::draw_substr_rects(const Vector2i &p_substr, Vector2 p_offset, int p_line_limit, int p_line_spacing) {
 	for (int i = get_lines_skipped(); i < p_line_limit; i++) {
 		RID line = get_line_rid(i);
 		Vector<Vector2> ranges = TS->shaped_text_get_selection(line, p_substr.x, p_substr.x + p_substr.y);
@@ -70,7 +70,7 @@ void HighlightedLabel::draw_substr_rects(const Vector2i &p_substr, Vector2 p_off
 				draw_rect(rect, Color(0.5, 0.7, 1.0, 0.4), false, 1);
 			}
 		}
-		p_offset.y += line_spacing + TS->shaped_text_get_ascent(line) + TS->shaped_text_get_descent(line);
+		p_offset.y += p_line_spacing + TS->shaped_text_get_ascent(line) + TS->shaped_text_get_descent(line);
 	}
 }
 
@@ -930,36 +930,36 @@ void QuickOpenResultContainer::_move_selection_index(Key p_key) {
 	}
 	const int max_index = num_visible_results - 1;
 
-	int idx = selection_index;
+	int index = selection_index;
 	if (content_display_mode == QuickOpenDisplayMode::LIST) {
 		if (p_key == Key::UP) {
-			idx = (idx == 0) ? max_index : (idx - 1);
+			index = (index == 0) ? max_index : (index - 1);
 		} else if (p_key == Key::DOWN) {
-			idx = (idx == max_index) ? 0 : (idx + 1);
+			index = (index == max_index) ? 0 : (index + 1);
 		} else if (p_key == Key::PAGEUP) {
-			idx = (idx == 0) ? idx : MAX(idx - 10, 0);
+			index = (index == 0) ? index : MAX(index - 10, 0);
 		} else if (p_key == Key::PAGEDOWN) {
-			idx = (idx == max_index) ? idx : MIN(idx + 10, max_index);
+			index = (index == max_index) ? index : MIN(index + 10, max_index);
 		}
 	} else {
 		int column_count = grid->get_line_max_child_count();
 
 		if (p_key == Key::LEFT) {
-			idx = (idx == 0) ? max_index : (idx - 1);
+			index = (index == 0) ? max_index : (index - 1);
 		} else if (p_key == Key::RIGHT) {
-			idx = (idx == max_index) ? 0 : (idx + 1);
+			index = (index == max_index) ? 0 : (index + 1);
 		} else if (p_key == Key::UP) {
-			idx = (idx == 0) ? max_index : MAX(idx - column_count, 0);
+			index = (index == 0) ? max_index : MAX(index - column_count, 0);
 		} else if (p_key == Key::DOWN) {
-			idx = (idx == max_index) ? 0 : MIN(idx + column_count, max_index);
+			index = (index == max_index) ? 0 : MIN(index + column_count, max_index);
 		} else if (p_key == Key::PAGEUP) {
-			idx = (idx == 0) ? idx : MAX(idx - (3 * column_count), 0);
+			index = (index == 0) ? index : MAX(index - (3 * column_count), 0);
 		} else if (p_key == Key::PAGEDOWN) {
-			idx = (idx == max_index) ? idx : MIN(idx + (3 * column_count), max_index);
+			index = (index == max_index) ? index : MIN(index + (3 * column_count), max_index);
 		}
 	}
 
-	_select_item(idx);
+	_select_item(index);
 }
 
 void QuickOpenResultContainer::_select_item(int p_index) {
@@ -1043,13 +1043,13 @@ CanvasItem *QuickOpenResultContainer::_get_result_root() {
 	}
 }
 
-void QuickOpenResultContainer::_layout_result_item(QuickOpenResultItem *item) {
-	item->set_display_mode(content_display_mode);
-	Node *parent = item->get_parent();
+void QuickOpenResultContainer::_layout_result_item(QuickOpenResultItem *p_item) {
+	p_item->set_display_mode(content_display_mode);
+	Node *parent = p_item->get_parent();
 	if (parent) {
-		parent->remove_child(item);
+		parent->remove_child(p_item);
 	}
-	_get_result_root()->add_child(item);
+	_get_result_root()->add_child(p_item);
 }
 
 void QuickOpenResultContainer::_set_display_mode(QuickOpenDisplayMode p_display_mode) {

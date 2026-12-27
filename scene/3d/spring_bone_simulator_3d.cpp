@@ -122,35 +122,35 @@ bool SpringBoneSimulator3D::_set(const StringName &p_path, const Variant &p_valu
 		} else if (what == "joint_count") {
 			set_joint_count(which, p_value);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "rotation_axis") {
-				set_joint_rotation_axis(which, idx, static_cast<RotationAxis>((int)p_value));
+				set_joint_rotation_axis(which, index, static_cast<RotationAxis>((int)p_value));
 			} else if (prop == "rotation_axis_vector") {
-				set_joint_rotation_axis_vector(which, idx, p_value);
+				set_joint_rotation_axis_vector(which, index, p_value);
 			} else if (prop == "radius") {
-				set_joint_radius(which, idx, p_value);
+				set_joint_radius(which, index, p_value);
 			} else if (prop == "stiffness") {
-				set_joint_stiffness(which, idx, p_value);
+				set_joint_stiffness(which, index, p_value);
 			} else if (prop == "drag") {
-				set_joint_drag(which, idx, p_value);
+				set_joint_drag(which, index, p_value);
 			} else if (prop == "gravity") {
-				set_joint_gravity(which, idx, p_value);
+				set_joint_gravity(which, index, p_value);
 			} else if (prop == "gravity_direction") {
-				set_joint_gravity_direction(which, idx, p_value);
+				set_joint_gravity_direction(which, index, p_value);
 			} else {
 				return false;
 			}
 		} else if (what == "exclude_collision_count") {
 			set_exclude_collision_count(which, p_value);
 		} else if (what == "exclude_collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			set_exclude_collision_path(which, idx, p_value);
+			int index = path.get_slicec('/', 3).to_int();
+			set_exclude_collision_path(which, index, p_value);
 		} else if (what == "collision_count") {
 			set_collision_count(which, p_value);
 		} else if (what == "collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			set_collision_path(which, idx, p_value);
+			int index = path.get_slicec('/', 3).to_int();
+			set_collision_path(which, index, p_value);
 		} else {
 			return false;
 		}
@@ -242,39 +242,39 @@ bool SpringBoneSimulator3D::_get(const StringName &p_path, Variant &r_ret) const
 		} else if (what == "joint_count") {
 			r_ret = get_joint_count(which);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "bone_name") {
-				r_ret = get_joint_bone_name(which, idx);
+				r_ret = get_joint_bone_name(which, index);
 			} else if (prop == "bone") {
-				r_ret = get_joint_bone(which, idx);
+				r_ret = get_joint_bone(which, index);
 			} else if (prop == "rotation_axis") {
-				r_ret = (int)get_joint_rotation_axis(which, idx);
+				r_ret = (int)get_joint_rotation_axis(which, index);
 			} else if (prop == "rotation_axis_vector") {
-				r_ret = get_joint_rotation_axis_vector(which, idx);
+				r_ret = get_joint_rotation_axis_vector(which, index);
 			} else if (prop == "radius") {
-				r_ret = get_joint_radius(which, idx);
+				r_ret = get_joint_radius(which, index);
 			} else if (prop == "stiffness") {
-				r_ret = get_joint_stiffness(which, idx);
+				r_ret = get_joint_stiffness(which, index);
 			} else if (prop == "drag") {
-				r_ret = get_joint_drag(which, idx);
+				r_ret = get_joint_drag(which, index);
 			} else if (prop == "gravity") {
-				r_ret = get_joint_gravity(which, idx);
+				r_ret = get_joint_gravity(which, index);
 			} else if (prop == "gravity_direction") {
-				r_ret = get_joint_gravity_direction(which, idx);
+				r_ret = get_joint_gravity_direction(which, index);
 			} else {
 				return false;
 			}
 		} else if (what == "exclude_collision_count") {
 			r_ret = get_exclude_collision_count(which);
 		} else if (what == "exclude_collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			r_ret = get_exclude_collision_path(which, idx);
+			int index = path.get_slicec('/', 3).to_int();
+			r_ret = get_exclude_collision_path(which, index);
 		} else if (what == "collision_count") {
 			r_ret = get_collision_count(which);
 		} else if (what == "collisions") {
-			int idx = path.get_slicec('/', 3).to_int();
-			r_ret = get_collision_path(which, idx);
+			int index = path.get_slicec('/', 3).to_int();
+			r_ret = get_collision_path(which, index);
 		} else {
 			return false;
 		}
@@ -1749,72 +1749,72 @@ void SpringBoneSimulator3D::reset() {
 	}
 }
 
-void SpringBoneSimulator3D::_init_joints(Skeleton3D *p_skeleton, SpringBone3DSetting *setting) {
-	if (setting->center_from == CENTER_FROM_WORLD_ORIGIN) {
-		setting->cached_center = p_skeleton->get_global_transform_interpolated();
-	} else if (setting->center_from == CENTER_FROM_NODE) {
-		if (setting->center_node == NodePath()) {
-			setting->cached_center = Transform3D();
+void SpringBoneSimulator3D::_init_joints(Skeleton3D *p_skeleton, SpringBone3DSetting *p_setting) {
+	if (p_setting->center_from == CENTER_FROM_WORLD_ORIGIN) {
+		p_setting->cached_center = p_skeleton->get_global_transform_interpolated();
+	} else if (p_setting->center_from == CENTER_FROM_NODE) {
+		if (p_setting->center_node == NodePath()) {
+			p_setting->cached_center = Transform3D();
 		} else {
-			Node3D *nd = Object::cast_to<Node3D>(get_node_or_null(setting->center_node));
+			Node3D *nd = Object::cast_to<Node3D>(get_node_or_null(p_setting->center_node));
 			if (!nd) {
-				setting->cached_center = Transform3D();
+				p_setting->cached_center = Transform3D();
 			} else {
-				setting->cached_center = nd->get_global_transform_interpolated().affine_inverse() * p_skeleton->get_global_transform_interpolated();
+				p_setting->cached_center = nd->get_global_transform_interpolated().affine_inverse() * p_skeleton->get_global_transform_interpolated();
 			}
 		}
 	} else {
-		if (setting->center_bone >= 0) {
-			setting->cached_center = p_skeleton->get_bone_global_pose(setting->center_bone);
+		if (p_setting->center_bone >= 0) {
+			p_setting->cached_center = p_skeleton->get_bone_global_pose(p_setting->center_bone);
 		} else {
-			setting->cached_center = Transform3D();
+			p_setting->cached_center = Transform3D();
 		}
 	}
-	setting->cached_inverted_center = setting->cached_center.affine_inverse();
+	p_setting->cached_inverted_center = p_setting->cached_center.affine_inverse();
 
-	if (!setting->simulation_dirty) {
+	if (!p_setting->simulation_dirty) {
 		if (mutable_bone_axes) {
-			_update_bone_axis(p_skeleton, setting);
+			_update_bone_axis(p_skeleton, p_setting);
 		}
 		return;
 	}
-	for (uint32_t i = 0; i < setting->joints.size(); i++) {
-		if (setting->joints[i]->verlet) {
-			memdelete(setting->joints[i]->verlet);
-			setting->joints[i]->verlet = nullptr;
+	for (uint32_t i = 0; i < p_setting->joints.size(); i++) {
+		if (p_setting->joints[i]->verlet) {
+			memdelete(p_setting->joints[i]->verlet);
+			p_setting->joints[i]->verlet = nullptr;
 		}
-		if (i < setting->joints.size() - 1) {
-			Vector3 axis = p_skeleton->get_bone_rest(setting->joints[i + 1]->bone).origin;
+		if (i < p_setting->joints.size() - 1) {
+			Vector3 axis = p_skeleton->get_bone_rest(p_setting->joints[i + 1]->bone).origin;
 			if (axis.is_zero_approx()) {
 				continue;
 			}
-			setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
-			setting->joints[i]->verlet->current_tail = setting->cached_center.xform(p_skeleton->get_bone_global_pose(setting->joints[i]->bone).xform(axis));
-			setting->joints[i]->verlet->prev_tail = setting->joints[i]->verlet->current_tail;
-			setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
-			setting->joints[i]->verlet->length = axis.length();
-			setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
-		} else if (setting->extend_end_bone && setting->end_bone_length > 0) {
-			Vector3 axis = get_end_bone_axis(setting->end_bone, setting->end_bone_direction);
+			p_setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
+			p_setting->joints[i]->verlet->current_tail = p_setting->cached_center.xform(p_skeleton->get_bone_global_pose(p_setting->joints[i]->bone).xform(axis));
+			p_setting->joints[i]->verlet->prev_tail = p_setting->joints[i]->verlet->current_tail;
+			p_setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(p_setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
+			p_setting->joints[i]->verlet->length = axis.length();
+			p_setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
+		} else if (p_setting->extend_end_bone && p_setting->end_bone_length > 0) {
+			Vector3 axis = get_end_bone_axis(p_setting->end_bone, p_setting->end_bone_direction);
 			if (axis.is_zero_approx()) {
 				continue;
 			}
-			setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
-			setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
-			setting->joints[i]->verlet->length = setting->end_bone_length;
-			setting->joints[i]->verlet->current_tail = setting->cached_center.xform(p_skeleton->get_bone_global_pose(setting->joints[i]->bone).xform(axis * setting->end_bone_length));
-			setting->joints[i]->verlet->prev_tail = setting->joints[i]->verlet->current_tail;
-			setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
+			p_setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
+			p_setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(p_setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
+			p_setting->joints[i]->verlet->length = p_setting->end_bone_length;
+			p_setting->joints[i]->verlet->current_tail = p_setting->cached_center.xform(p_skeleton->get_bone_global_pose(p_setting->joints[i]->bone).xform(axis * p_setting->end_bone_length));
+			p_setting->joints[i]->verlet->prev_tail = p_setting->joints[i]->verlet->current_tail;
+			p_setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
 		}
 	}
 	if (mutable_bone_axes) {
-		_update_bone_axis(p_skeleton, setting);
+		_update_bone_axis(p_skeleton, p_setting);
 #ifdef TOOLS_ENABLED
 	} else {
 		_make_gizmo_dirty();
 #endif // TOOLS_ENABLED
 	}
-	setting->simulation_dirty = false;
+	p_setting->simulation_dirty = false;
 }
 
 void SpringBoneSimulator3D::_process_joints(double p_delta, Skeleton3D *p_skeleton, LocalVector<SpringBone3DJointSetting *> &p_joints, const LocalVector<ObjectID> &p_collisions, const Transform3D &p_center_transform, const Transform3D &p_inverted_center_transform, const Quaternion &p_inverted_center_rotation) {

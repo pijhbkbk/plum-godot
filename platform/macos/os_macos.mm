@@ -79,7 +79,7 @@ void OS_MacOS::add_frame_delay(bool p_can_draw, bool p_wake_for_events) {
 			CFRelease(wait_timer);
 		}
 		wait_timer = CFRunLoopTimerCreateWithHandler(kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + (double(delay) / 1000000.0), 0, 0, 0,
-				^(CFRunLoopTimerRef timer) {
+				^(CFRunLoopTimerRef p_timer) {
 					CFRunLoopTimerInvalidate(wait_timer);
 					CFRelease(wait_timer);
 					wait_timer = nil;
@@ -131,26 +131,26 @@ bool OS_MacOS::request_permission(const String &p_name) {
 }
 
 Vector<String> OS_MacOS::get_granted_permissions() const {
-	Vector<String> ret;
+	Vector<String> granted_permissions;
 
 	if (CGPreflightScreenCaptureAccess()) {
-		ret.push_back("macos.permission.RECORD_SCREEN");
+		granted_permissions.push_back("macos.permission.RECORD_SCREEN");
 	}
 
 	if (is_sandboxed()) {
 		NSArray *bookmarks = [[NSUserDefaults standardUserDefaults] arrayForKey:@"sec_bookmarks"];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				String url_string = String::utf8([[url path] UTF8String]);
-				ret.push_back(url_string);
+				granted_permissions.push_back(url_string);
 			}
 		}
 	}
 
-	return ret;
+	return granted_permissions;
 }
 
 void OS_MacOS::revoke_granted_permissions() {
@@ -195,10 +195,10 @@ void OS_MacOS::wait_for_debugger(uint32_t p_msec) {
 
 	NSTimer *timer = [NSTimer timerWithTimeInterval:0.100
 											repeats:YES
-											  block:^(NSTimer *t) {
+											  block:^(NSTimer *p_timer) {
 												  if (is_debugger_attached() || CFAbsoluteTimeGetCurrent() > start + wait_time) {
 													  [NSApp stopModalWithCode:NSModalResponseContinue];
-													  [t invalidate];
+													  [p_timer invalidate];
 												  }
 											  }];
 
@@ -225,9 +225,9 @@ void OS_MacOS::finalize() {
 		NSArray *bookmarks = [[NSUserDefaults standardUserDefaults] arrayForKey:@"sec_bookmarks"];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				[url stopAccessingSecurityScopedResource];
 			}
 		}
@@ -284,11 +284,11 @@ void OS_MacOS::load_shell_environment() const {
 			return; // Already started from terminal, or other the instance with the shell environment, do nothing.
 		}
 		String pipe;
-		List<String> args;
-		args.push_back("-c");
-		args.push_back(". /etc/zshrc;. /etc/zprofile;. ~/.zshenv;. ~/.zshrc;. ~/.zprofile;env");
-		Error err = OS::get_singleton()->execute("zsh", args, &pipe);
-		if (err == OK) {
+		List<String> arguments;
+		arguments.push_back("-c");
+		arguments.push_back(". /etc/zshrc;. /etc/zprofile;. ~/.zshenv;. ~/.zshrc;. ~/.zprofile;env");
+		Error error = OS::get_singleton()->execute("zsh", arguments, &pipe);
+		if (error == OK) {
 			Vector<String> env_vars = pipe.split("\n");
 			for (const String &E : env_vars) {
 				Vector<String> tags = E.split("=", 2);
@@ -440,67 +440,67 @@ String OS_MacOS::get_cache_path() const {
 }
 
 String OS_MacOS::get_temp_path() const {
-	static String ret;
-	if (ret.is_empty()) {
+	static String temporary_path;
+	if (temporary_path.is_empty()) {
 		NSURL *url = [NSURL fileURLWithPath:NSTemporaryDirectory()
 								isDirectory:YES];
 		if (url) {
-			ret = String::utf8([url.path UTF8String]);
-			ret = ret.trim_prefix("file://");
+			temporary_path = String::utf8([url.path UTF8String]);
+			temporary_path = temporary_path.trim_prefix("file://");
 		}
 	}
-	return ret;
+	return temporary_path;
 }
 
 String OS_MacOS::get_bundle_resource_dir() const {
-	String ret;
+	String bundle_resource_dir;
 
 	NSBundle *main = [NSBundle mainBundle];
 	if (main) {
 		NSString *resource_path = [main resourcePath];
-		ret.append_utf8([resource_path UTF8String]);
+		bundle_resource_dir.append_utf8([resource_path UTF8String]);
 	}
-	return ret;
+	return bundle_resource_dir;
 }
 
 String OS_MacOS::get_bundle_or_executable_path() const {
-	String ret;
+	String bundle_or_executable_path;
 
 	NSBundle *main = [NSBundle mainBundle];
 	if (main) {
 		NSString *resource_path = [main bundlePath];
-		ret.append_utf8([resource_path UTF8String]);
+		bundle_or_executable_path.append_utf8([resource_path UTF8String]);
 	}
-	if (ret.is_empty()) {
-		ret = get_executable_path();
+	if (bundle_or_executable_path.is_empty()) {
+		bundle_or_executable_path = get_executable_path();
 	}
-	return ret;
+	return bundle_or_executable_path;
 }
 
 String OS_MacOS::get_bundle_icon_path() const {
-	String ret;
+	String bundle_icon_path;
 
 	NSBundle *main = [NSBundle mainBundle];
 	if (main) {
 		NSString *icon_path = [[main infoDictionary] objectForKey:@"CFBundleIconFile"];
 		if (icon_path) {
-			ret.append_utf8([icon_path UTF8String]);
+			bundle_icon_path.append_utf8([icon_path UTF8String]);
 		}
 	}
-	return ret;
+	return bundle_icon_path;
 }
 
 String OS_MacOS::get_bundle_icon_name() const {
-	String ret;
+	String bundle_icon_name;
 
 	NSBundle *main = [NSBundle mainBundle];
 	if (main) {
 		NSString *icon_name = [[main infoDictionary] objectForKey:@"CFBundleIconName"];
 		if (icon_name) {
-			ret.append_utf8([icon_name UTF8String]);
+			bundle_icon_name.append_utf8([icon_name UTF8String]);
 		}
 	}
-	return ret;
+	return bundle_icon_name;
 }
 
 // Get properly capitalized engine name for system paths
@@ -536,15 +536,15 @@ String OS_MacOS::get_system_dir(SystemDir p_dir, bool p_shared_storage) const {
 		}
 	}
 
-	String ret;
+	String system_directory;
 	if (found) {
 		NSArray *paths = NSSearchPathForDirectoriesInDomains(id, NSUserDomainMask, YES);
 		if (paths && [paths count] >= 1) {
-			ret.append_utf8([[paths firstObject] UTF8String]);
+			system_directory.append_utf8([[paths firstObject] UTF8String]);
 		}
 	}
 
-	return ret;
+	return system_directory;
 }
 
 Error OS_MacOS::shell_show_in_file_manager(String p_path, bool p_open_folder) {
@@ -612,11 +612,11 @@ Vector<String> OS_MacOS::get_system_fonts() const {
 		CFRelease(fonts);
 	}
 
-	Vector<String> ret;
+	Vector<String> system_fonts;
 	for (const String &E : font_names) {
-		ret.push_back(E);
+		system_fonts.push_back(E);
 	}
-	return ret;
+	return system_fonts;
 }
 
 String OS_MacOS::_get_default_fontname(const String &p_font_name) const {
@@ -682,7 +682,7 @@ CGFloat OS_MacOS::_stretch_to_ct(int p_stretch) const {
 }
 
 Vector<String> OS_MacOS::get_system_font_path_for_text(const String &p_font_name, const String &p_text, const String &p_locale, const String &p_script, int p_weight, int p_stretch, bool p_italic) const {
-	Vector<String> ret;
+	Vector<String> system_font_path_for_text;
 	String font_name = _get_default_fontname(p_font_name);
 
 	CFStringRef name = CFStringCreateWithCString(kCFAllocatorDefault, font_name.utf8().get_data(), kCFStringEncodingUTF8);
@@ -728,7 +728,7 @@ Vector<String> OS_MacOS::get_system_font_path_for_text(const String &p_font_name
 					CFURLRef url = (CFURLRef)CTFontDescriptorCopyAttribute(fallback_font, kCTFontURLAttribute);
 					if (url) {
 						NSString *font_path = [NSString stringWithString:[(__bridge NSURL *)url path]];
-						ret.push_back(String::utf8([font_path UTF8String]));
+						system_font_path_for_text.push_back(String::utf8([font_path UTF8String]));
 						CFRelease(url);
 					}
 					CFRelease(fallback_font);
@@ -748,11 +748,11 @@ Vector<String> OS_MacOS::get_system_font_path_for_text(const String &p_font_name
 	CFRelease(font_weight);
 	CFRelease(name);
 
-	return ret;
+	return system_font_path_for_text;
 }
 
 String OS_MacOS::get_system_font_path(const String &p_font_name, int p_weight, int p_stretch, bool p_italic) const {
-	String ret;
+	String system_font_path;
 	String font_name = _get_default_fontname(p_font_name);
 
 	CFStringRef name = CFStringCreateWithCString(kCFAllocatorDefault, font_name.utf8().get_data(), kCFStringEncodingUTF8);
@@ -791,7 +791,7 @@ String OS_MacOS::get_system_font_path(const String &p_font_name, int p_weight, i
 		CFURLRef url = (CFURLRef)CTFontDescriptorCopyAttribute(font, kCTFontURLAttribute);
 		if (url) {
 			NSString *font_path = [NSString stringWithString:[(__bridge NSURL *)url path]];
-			ret = String::utf8([font_path UTF8String]);
+			system_font_path = String::utf8([font_path UTF8String]);
 			CFRelease(url);
 		}
 		CFRelease(font);
@@ -804,14 +804,14 @@ String OS_MacOS::get_system_font_path(const String &p_font_name, int p_weight, i
 	CFRelease(font_weight);
 	CFRelease(name);
 
-	return ret;
+	return system_font_path;
 }
 
 String OS_MacOS::get_executable_path() const {
 	char pathbuf[PROC_PIDPATHINFO_MAXSIZE];
 	int pid = getpid();
-	pid_t ret = proc_pidpath(pid, pathbuf, sizeof(pathbuf));
-	if (ret <= 0) {
+	pid_t executable_path = proc_pidpath(pid, pathbuf, sizeof(pathbuf));
+	if (executable_path <= 0) {
 		return OS::get_executable_path();
 	} else {
 		return String::utf8(pathbuf);
@@ -837,12 +837,12 @@ Error OS_MacOS::create_process(const String &p_path, const List<String> &p_argum
 
 		[[NSWorkspace sharedWorkspace] openApplicationAtURL:url
 											  configuration:configuration
-										  completionHandler:^(NSRunningApplication *app, NSError *error) {
-											  if (error) {
+										  completionHandler:^(NSRunningApplication *p_application, NSError *p_error) {
+											  if (p_error) {
 												  err = ERR_CANT_FORK;
-												  NSLog(@"Failed to execute: %@", error.localizedDescription);
+												  NSLog(@"Failed to execute: %@", p_error.localizedDescription);
 											  } else {
-												  pid = [app processIdentifier];
+												  pid = [p_application processIdentifier];
 												  err = OK;
 											  }
 											  dispatch_semaphore_signal(lock);
@@ -922,10 +922,10 @@ Error OS_MacOS::open_with_program(const String &p_program_path, const List<Strin
 	[[NSWorkspace sharedWorkspace] openURLs:urls_to_open
 					   withApplicationAtURL:app_url
 							  configuration:configuration
-						  completionHandler:^(NSRunningApplication *app, NSError *error) {
-							  if (error) {
+						  completionHandler:^(NSRunningApplication *p_application, NSError *p_error) {
+							  if (p_error) {
 								  err = ERR_CANT_FORK;
-								  NSLog(@"Failed to open paths: %@", error.localizedDescription);
+								  NSLog(@"Failed to open paths: %@", p_error.localizedDescription);
 							  } else {
 								  err = OK;
 							  }
@@ -1057,9 +1057,9 @@ OS_MacOS::OS_MacOS(const char *p_execpath, int p_argc, char **p_argv) {
 		NSMutableArray *new_bookmarks = [[NSMutableArray alloc] init];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				if ([url startAccessingSecurityScopedResource]) {
 					[new_bookmarks addObject:bookmark];
 				}
@@ -1087,19 +1087,19 @@ void OS_MacOS_NSApp::run() {
 
 static bool sig_received = false;
 
-static void handle_interrupt(int sig) {
-	if (sig == SIGINT) {
+static void handle_interrupt(int p_signal_number) {
+	if (p_signal_number == SIGINT) {
 		sig_received = true;
 	}
 }
 
 void OS_MacOS_NSApp::start_main() {
-	Error err;
+	Error error;
 	@autoreleasepool {
-		err = Main::setup(execpath, argc, argv);
+		error = Main::setup(execpath, argc, argv);
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		main_started = true;
 
 		int ret;
@@ -1114,7 +1114,7 @@ void OS_MacOS_NSApp::start_main() {
 				DisplayServer *ds = DisplayServer::get_singleton();
 				DisplayServerMacOS *ds_mac = Object::cast_to<DisplayServerMacOS>(ds);
 
-				pre_wait_observer = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+				pre_wait_observer = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef p_observer, CFRunLoopActivity p_activity) {
 					@autoreleasepool {
 						@try {
 							GodotProfileFrameMark;
@@ -1148,7 +1148,7 @@ void OS_MacOS_NSApp::start_main() {
 		} else {
 			set_exit_code(EXIT_FAILURE);
 		}
-	} else if (err == ERR_HELP) { // Returned by --help and --version, so success.
+	} else if (error == ERR_HELP) { // Returned by --help and --version, so success.
 		set_exit_code(EXIT_SUCCESS);
 	} else {
 		set_exit_code(EXIT_FAILURE);
@@ -1217,9 +1217,9 @@ void OS_MacOS_Headless::run() {
 	CFRunLoopGetCurrent();
 
 	@autoreleasepool {
-		Error err = Main::setup(execpath, argc, argv);
-		if (err != OK) {
-			if (err == ERR_HELP) {
+		Error error = Main::setup(execpath, argc, argv);
+		if (error != OK) {
+			if (error == ERR_HELP) {
 				return set_exit_code(EXIT_SUCCESS);
 			}
 			return set_exit_code(EXIT_FAILURE);
@@ -1281,9 +1281,9 @@ void OS_MacOS_Embedded::run() {
 	CFRunLoopGetCurrent();
 
 	@autoreleasepool {
-		Error err = Main::setup(execpath, argc, argv);
-		if (err != OK) {
-			if (err == ERR_HELP) {
+		Error error = Main::setup(execpath, argc, argv);
+		if (error != OK) {
+			if (error == ERR_HELP) {
 				return set_exit_code(EXIT_SUCCESS);
 			}
 			return set_exit_code(EXIT_FAILURE);

@@ -54,7 +54,7 @@ public:
 	static String get_environment_blend_mode_name(XrEnvironmentBlendMode p_blend_mode);
 	static String make_xr_version_string(XrVersion p_version);
 	static String get_handle_as_hex_string(void *p_handle);
-	static String string_from_xruuid(const XrUuid &xr_uuid);
+	static String string_from_xruuid(const XrUuid &p_xr_uuid);
 	static XrUuid xruuid_from_string(const String &p_uuid);
 
 	// Copied from OpenXR xr_linear.h private header, so we can still link against
@@ -65,7 +65,7 @@ public:
 		float m[16];
 	} XrMatrix4x4f;
 
-	static void XrMatrix4x4f_CreateProjection(XrMatrix4x4f *result, const float tanAngleLeft, const float tanAngleRight,
-			const float tanAngleUp, const float tanAngleDown, const float nearZ, const float farZ);
-	static void XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *result, const XrFovf fov, const float nearZ, const float farZ);
+	static void XrMatrix4x4f_CreateProjection(XrMatrix4x4f *r_matrix, const float p_tan_angle_left, const float p_tan_angle_right,
+			const float p_tan_angle_up, const float p_tan_angle_down, const float p_near_z, const float p_far_z);
+	static void XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *r_matrix, const XrFovf p_fov, const float p_near_z, const float p_far_z);
 };

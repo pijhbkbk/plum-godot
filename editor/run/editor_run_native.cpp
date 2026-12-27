@@ -93,7 +93,7 @@ Error EditorRunNative::start_run_native(int p_id) {
 	ERR_FAIL_COND_V(p_id < 0, FAILED);
 
 	const int platform = EditorExport::decode_platform_from_id(p_id);
-	const int idx = EditorExport::decode_device_from_id(p_id);
+	const int index = EditorExport::decode_device_from_id(p_id);
 	resume_id = p_id;
 
 	if (!EditorNode::get_singleton()->ensure_main_scene(true)) {
@@ -109,7 +109,7 @@ Error EditorRunNative::start_run_native(int p_id) {
 		return ERR_UNAVAILABLE;
 	}
 
-	String architecture = eep->get_device_architecture(idx);
+	String architecture = eep->get_device_architecture(index);
 	if (!run_confirmed && !architecture.is_empty()) {
 		String preset_arch = "architectures/" + architecture;
 		bool is_arch_enabled = preset->get(preset_arch);
@@ -124,7 +124,7 @@ Error EditorRunNative::start_run_native(int p_id) {
 
 	preset->update_value_overrides();
 
-	if (eep->is_option_runnable(idx)) {
+	if (eep->is_option_runnable(index)) {
 		emit_signal(SNAME("native_run"), preset);
 	}
 
@@ -149,14 +149,14 @@ Error EditorRunNative::start_run_native(int p_id) {
 	}
 
 	eep->clear_messages();
-	Error err = eep->run(preset, idx, flags);
+	Error error = eep->run(preset, index, flags);
 	result_dialog_log->clear();
-	if (eep->fill_log_messages(result_dialog_log, err)) {
+	if (eep->fill_log_messages(result_dialog_log, error)) {
 		if (eep->get_worst_message_type() >= EditorExportPlatform::EXPORT_MESSAGE_ERROR) {
 			result_dialog->popup_centered_ratio(0.5);
 		}
 	}
-	return err;
+	return error;
 }
 
 void EditorRunNative::resume_run_native() {

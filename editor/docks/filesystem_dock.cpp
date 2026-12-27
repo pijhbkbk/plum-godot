@@ -126,7 +126,7 @@ bool FileSystemList::edit_selected() {
 
 	Rect2 rect;
 	Rect2 popup_rect;
-	Vector2 ofs;
+	Vector2 offset;
 
 	Vector2 icon_size = get_fixed_icon_size() * get_icon_scale();
 
@@ -140,8 +140,8 @@ bool FileSystemList::edit_selected() {
 			if (get_h_scroll_bar()->is_visible()) {
 				rect.position.x -= get_h_scroll_bar()->get_value();
 			}
-			ofs = Vector2(0, Math::floor((MAX(line_editor->get_minimum_size().height, rect.size.height) - rect.size.height) / 2));
-			popup_rect.position = rect.position - ofs;
+			offset = Vector2(0, Math::floor((MAX(line_editor->get_minimum_size().height, rect.size.height) - rect.size.height) / 2));
+			popup_rect.position = rect.position - offset;
 			popup_rect.size = rect.size;
 
 			// Adjust for icon position and size.
@@ -991,13 +991,13 @@ bool FileSystemDock::_is_file_type_disabled_by_feature_profile(const StringName 
 	return false;
 }
 
-void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *matches, int p_max_items) {
-	if (matches->size() > p_max_items) {
+void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *r_matches, int p_max_items) {
+	if (r_matches->size() > p_max_items) {
 		return;
 	}
 
 	for (int i = 0; i < p_path->get_subdir_count(); i++) {
-		_search(p_path->get_subdir(i), matches, p_max_items);
+		_search(p_path->get_subdir(i), r_matches, p_max_items);
 	}
 
 	for (int i = 0; i < p_path->get_file_count(); i++) {
@@ -1016,8 +1016,8 @@ void FileSystemDock::_search(EditorFileSystemDirectory *p_path, List<FileInfo> *
 				continue;
 			}
 
-			matches->push_back(file_info);
-			if (matches->size() > p_max_items) {
+			r_matches->push_back(file_info);
+			if (r_matches->size() > p_max_items) {
 				return;
 			}
 		}
@@ -1342,8 +1342,8 @@ void FileSystemDock::_select_file(const String &p_path, bool p_select_in_favorit
 		if (FileAccess::exists(fpath + ".import")) {
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(fpath + ".import");
-			if (err == OK) {
+			Error error = config->load(fpath + ".import");
+			if (error == OK) {
 				if (config->has_section_key("remap", "importer")) {
 					String importer = config->get_value("remap", "importer");
 					if (importer == "keep" || importer == "skip") {
@@ -1379,9 +1379,9 @@ void FileSystemDock::_select_file(const String &p_path, bool p_select_in_favorit
 			int order;
 			bool can_threads;
 			String name;
-			Error err = ResourceFormatImporter::get_singleton()->get_import_order_threads_and_importer(fpath, order, can_threads, name);
+			Error error = ResourceFormatImporter::get_singleton()->get_import_order_threads_and_importer(fpath, order, can_threads, name);
 			bool used_advanced_settings = false;
-			if (err == OK) {
+			if (error == OK) {
 				Ref<ResourceImporter> importer = ResourceFormatImporter::get_singleton()->get_importer_by_name(name);
 				if (importer.is_valid() && importer->has_advanced_options()) {
 					importer->show_advanced_options(fpath);
@@ -1582,19 +1582,19 @@ void FileSystemDock::_try_move_item(const FileOrFolder &p_item, const String &p_
 
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
 	print_verbose("Moving " + old_path + " -> " + new_path);
-	Error err = da->rename(old_path, new_path);
-	if (err == OK) {
+	Error error = da->rename(old_path, new_path);
+	if (error == OK) {
 		// Move/Rename any corresponding import settings too.
 		if (p_item.is_file && FileAccess::exists(old_path + ".import")) {
-			err = da->rename(old_path + ".import", new_path + ".import");
-			if (err != OK) {
+			error = da->rename(old_path + ".import", new_path + ".import");
+			if (error != OK) {
 				EditorNode::get_singleton()->add_io_error(TTR("Error moving:") + "\n" + old_path + ".import\n");
 			}
 		}
 
 		if (p_item.is_file && FileAccess::exists(old_path + ".uid")) {
-			err = da->rename(old_path + ".uid", new_path + ".uid");
-			if (err != OK) {
+			error = da->rename(old_path + ".uid", new_path + ".uid");
+			if (error != OK) {
 				EditorNode::get_singleton()->add_io_error(TTR("Error moving:") + "\n" + old_path + ".uid\n");
 			}
 		}
@@ -1651,14 +1651,14 @@ void FileSystemDock::_try_duplicate_item(const FileOrFolder &p_item, const Strin
 		// Create the directory structure.
 		EditorFileSystem::get_singleton()->make_dir_recursive(p_new_path.get_base_dir());
 
-		Error err = EditorFileSystem::get_singleton()->copy_file(old_path, new_path);
-		if (err != OK) {
-			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[err]) + "\n");
+		Error error = EditorFileSystem::get_singleton()->copy_file(old_path, new_path);
+		if (error != OK) {
+			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[error]) + "\n");
 		}
 	} else {
-		Error err = EditorFileSystem::get_singleton()->copy_directory(old_path, new_path);
-		if (err != OK) {
-			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating directory:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[err]) + "\n");
+		Error error = EditorFileSystem::get_singleton()->copy_directory(old_path, new_path);
+		if (error != OK) {
+			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating directory:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[error]) + "\n");
 		}
 	}
 }
@@ -1820,8 +1820,8 @@ void FileSystemDock::_update_favorites_after_move(const HashMap<String, String> 
 void FileSystemDock::_make_scene_confirm() {
 	const String scene_path = make_scene_dialog->get_scene_path();
 
-	int idx = EditorNode::get_singleton()->new_scene();
-	EditorNode::get_editor_data().set_scene_path(idx, scene_path);
+	int index = EditorNode::get_singleton()->new_scene();
+	EditorNode::get_editor_data().set_scene_path(index, scene_path);
 	EditorNode::get_singleton()->set_edited_scene(make_scene_dialog->create_scene_root());
 	EditorNode::get_singleton()->save_scene_if_open(scene_path);
 }
@@ -1969,9 +1969,9 @@ void FileSystemDock::_rename_operation_confirm(bool p_from_tree) {
 void FileSystemDock::_duplicate_operation_confirm(const String &p_path) {
 	const String base_dir = p_path.trim_suffix("/").get_base_dir();
 	if (!DirAccess::dir_exists_absolute(base_dir)) {
-		Error err = EditorFileSystem::get_singleton()->make_dir_recursive(base_dir);
-		if (err != OK) {
-			EditorNode::get_singleton()->show_warning(vformat(TTR("Could not create base directory: %s"), TTR(error_names[err])));
+		Error error = EditorFileSystem::get_singleton()->make_dir_recursive(base_dir);
+		if (error != OK) {
+			EditorNode::get_singleton()->show_warning(vformat(TTR("Could not create base directory: %s"), TTR(error_names[error])));
 			return;
 		}
 	}
@@ -2164,7 +2164,7 @@ void FileSystemDock::_before_move(HashSet<String> &r_file_owners) const {
 	EditorNode::get_singleton()->save_scene_list(r_file_owners);
 }
 
-Vector<String> FileSystemDock::_tree_get_selected(bool remove_self_inclusion, bool p_include_unselected_cursor) const {
+Vector<String> FileSystemDock::_tree_get_selected(bool p_remove_self_inclusion, bool p_include_unselected_cursor) const {
 	// Build a list of selected items with the active one at the first position.
 	Vector<String> selected_strings;
 
@@ -2182,7 +2182,7 @@ Vector<String> FileSystemDock::_tree_get_selected(bool remove_self_inclusion, bo
 		selected = tree->get_next_selected(selected);
 	}
 
-	if (remove_self_inclusion) {
+	if (p_remove_self_inclusion) {
 		selected_strings = _remove_self_included_paths(selected_strings);
 	}
 	return selected_strings;
@@ -2215,22 +2215,22 @@ Dictionary FileSystemDock::_get_context_data_for_create(const String &p_base_dir
 	return context_data;
 }
 
-Vector<String> FileSystemDock::_remove_self_included_paths(Vector<String> selected_strings) {
+Vector<String> FileSystemDock::_remove_self_included_paths(Vector<String> p_selected_strings) {
 	// Remove paths or files that are included into another.
-	if (selected_strings.size() > 1) {
-		selected_strings.sort_custom<FileNoCaseComparator>();
+	if (p_selected_strings.size() > 1) {
+		p_selected_strings.sort_custom<FileNoCaseComparator>();
 		String last_path = "";
-		for (int i = 0; i < selected_strings.size(); i++) {
-			if (!last_path.is_empty() && selected_strings[i].begins_with(last_path)) {
-				selected_strings.remove_at(i);
+		for (int i = 0; i < p_selected_strings.size(); i++) {
+			if (!last_path.is_empty() && p_selected_strings[i].begins_with(last_path)) {
+				p_selected_strings.remove_at(i);
 				i--;
 			}
-			if (selected_strings[i].ends_with("/")) {
-				last_path = selected_strings[i];
+			if (p_selected_strings[i].ends_with("/")) {
+				last_path = p_selected_strings[i];
 			}
 		}
 	}
-	return selected_strings;
+	return p_selected_strings;
 }
 
 void FileSystemDock::_tree_rmb_option(int p_option) {
@@ -3038,9 +3038,9 @@ void FileSystemDock::create_directory(const String &p_path, const String &p_base
 		// and there's two slashes, the empty directory is safe to trim off anyways.
 		trimmed_path = trimmed_path.trim_prefix(p_base_dir).trim_prefix("/");
 	}
-	Error err = EditorFileSystem::get_singleton()->make_dir_recursive(trimmed_path, p_base_dir);
-	if (err != OK) {
-		EditorNode::get_singleton()->show_warning(vformat(TTR("Could not create folder: %s"), TTR(error_names[err])));
+	Error error = EditorFileSystem::get_singleton()->make_dir_recursive(trimmed_path, p_base_dir);
+	if (error != OK) {
+		EditorNode::get_singleton()->show_warning(vformat(TTR("Could not create folder: %s"), TTR(error_names[error])));
 	}
 }
 
@@ -3365,20 +3365,20 @@ void FileSystemDock::drop_data_fw(const Point2 &p_point, const Variant &p_data, 
 	}
 }
 
-void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favorites, const Point2 &p_point, Control *p_from) const {
-	target = String();
-	target_favorites = false;
+void FileSystemDock::_get_drag_target_folder(String &r_target, bool &r_is_favorite_target, const Point2 &p_point, Control *p_from) const {
+	r_target = String();
+	r_is_favorite_target = false;
 
 	// In the file list.
 	if (p_from == files) {
 		int pos = (p_point == Vector2(Math::INF, Math::INF)) ? -1 : files->get_item_at_position(p_point, true);
 		if (pos == -1) {
-			target = get_current_directory();
+			r_target = get_current_directory();
 			return;
 		}
 
 		String ltarget = files->get_item_metadata(pos);
-		target = ltarget.ends_with("/") ? ltarget : current_path.get_base_dir();
+		r_target = ltarget.ends_with("/") ? ltarget : current_path.get_base_dir();
 		return;
 	}
 
@@ -3390,21 +3390,21 @@ void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favori
 
 			// Check the favorites first.
 			if (ti == tree->get_root()->get_first_child() && section >= 0) {
-				target_favorites = true;
+				r_is_favorite_target = true;
 				return;
 			} else if (ti->get_parent() == tree->get_root()->get_first_child()) {
-				target_favorites = true;
+				r_is_favorite_target = true;
 				return;
 			} else {
 				String fpath = ti->get_metadata(0);
 				if (section == 0 || section == 2) {
 					if (fpath.ends_with("/")) {
 						// We drop on a folder.
-						target = fpath;
+						r_target = fpath;
 						return;
 					} else {
 						// We drop on the folder that the target file is in.
-						target = fpath.get_base_dir();
+						r_target = fpath.get_base_dir();
 						return;
 					}
 				} else {
@@ -3415,7 +3415,7 @@ void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favori
 							if (fpath.ends_with("/")) {
 								fpath = fpath.substr(0, fpath.length() - 1);
 							}
-							target = fpath.get_base_dir();
+							r_target = fpath.get_base_dir();
 							return;
 						}
 					}
@@ -3944,7 +3944,7 @@ void FileSystemDock::_tree_mouse_exited() {
 	}
 }
 
-void FileSystemDock::_reselect_items_selected_on_drag_begin(bool reset) {
+void FileSystemDock::_reselect_items_selected_on_drag_begin(bool p_reset) {
 	TreeItem *selected_item = tree->get_next_selected(tree->get_root());
 	if (selected_item) {
 		selected_item->deselect(0);
@@ -3958,7 +3958,7 @@ void FileSystemDock::_reselect_items_selected_on_drag_begin(bool reset) {
 			}
 		}
 
-		if (reset) {
+		if (p_reset) {
 			tree_items_selected_on_drag_begin.clear();
 		}
 
@@ -3970,11 +3970,11 @@ void FileSystemDock::_reselect_items_selected_on_drag_begin(bool reset) {
 
 	files->deselect_all();
 	if (!list_items_selected_on_drag_begin.is_empty()) {
-		for (const int idx : list_items_selected_on_drag_begin) {
-			files->select(idx, false);
+		for (const int index : list_items_selected_on_drag_begin) {
+			files->select(index, false);
 		}
 
-		if (reset) {
+		if (p_reset) {
 			list_items_selected_on_drag_begin.clear();
 		}
 	}

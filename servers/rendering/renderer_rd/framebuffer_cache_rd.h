@@ -55,63 +55,63 @@ class FramebufferCacheRD : public Object {
 
 	Cache *hash_table[HASH_TABLE_SIZE] = {};
 
-	static _FORCE_INLINE_ uint32_t _hash_pass(const RD::FramebufferPass &p, uint32_t h) {
-		h = hash_murmur3_one_32(p.depth_attachment, h);
-		h = hash_murmur3_one_32(p.depth_resolve_attachment, h);
+	static _FORCE_INLINE_ uint32_t _hash_pass(const RD::FramebufferPass &p, uint32_t p_hash) {
+		p_hash = hash_murmur3_one_32(p.depth_attachment, p_hash);
+		p_hash = hash_murmur3_one_32(p.depth_resolve_attachment, p_hash);
 
-		h = hash_murmur3_one_32(p.color_attachments.size(), h);
+		p_hash = hash_murmur3_one_32(p.color_attachments.size(), p_hash);
 		for (int i = 0; i < p.color_attachments.size(); i++) {
-			h = hash_murmur3_one_32(p.color_attachments[i], h);
+			p_hash = hash_murmur3_one_32(p.color_attachments[i], p_hash);
 		}
 
-		h = hash_murmur3_one_32(p.resolve_attachments.size(), h);
+		p_hash = hash_murmur3_one_32(p.resolve_attachments.size(), p_hash);
 		for (int i = 0; i < p.resolve_attachments.size(); i++) {
-			h = hash_murmur3_one_32(p.resolve_attachments[i], h);
+			p_hash = hash_murmur3_one_32(p.resolve_attachments[i], p_hash);
 		}
 
-		h = hash_murmur3_one_32(p.preserve_attachments.size(), h);
+		p_hash = hash_murmur3_one_32(p.preserve_attachments.size(), p_hash);
 		for (int i = 0; i < p.preserve_attachments.size(); i++) {
-			h = hash_murmur3_one_32(p.preserve_attachments[i], h);
+			p_hash = hash_murmur3_one_32(p.preserve_attachments[i], p_hash);
 		}
 
-		return h;
+		return p_hash;
 	}
 
-	static _FORCE_INLINE_ bool _compare_pass(const RD::FramebufferPass &a, const RD::FramebufferPass &b) {
-		if (a.depth_attachment != b.depth_attachment) {
+	static _FORCE_INLINE_ bool _compare_pass(const RD::FramebufferPass &p_left, const RD::FramebufferPass &p_right) {
+		if (p_left.depth_attachment != p_right.depth_attachment) {
 			return false;
 		}
 
-		if (a.depth_resolve_attachment != b.depth_resolve_attachment) {
+		if (p_left.depth_resolve_attachment != p_right.depth_resolve_attachment) {
 			return false;
 		}
 
-		if (a.color_attachments.size() != b.color_attachments.size()) {
+		if (p_left.color_attachments.size() != p_right.color_attachments.size()) {
 			return false;
 		}
 
-		for (int i = 0; i < a.color_attachments.size(); i++) {
-			if (a.color_attachments[i] != b.color_attachments[i]) {
+		for (int i = 0; i < p_left.color_attachments.size(); i++) {
+			if (p_left.color_attachments[i] != p_right.color_attachments[i]) {
 				return false;
 			}
 		}
 
-		if (a.resolve_attachments.size() != b.resolve_attachments.size()) {
+		if (p_left.resolve_attachments.size() != p_right.resolve_attachments.size()) {
 			return false;
 		}
 
-		for (int i = 0; i < a.resolve_attachments.size(); i++) {
-			if (a.resolve_attachments[i] != b.resolve_attachments[i]) {
+		for (int i = 0; i < p_left.resolve_attachments.size(); i++) {
+			if (p_left.resolve_attachments[i] != p_right.resolve_attachments[i]) {
 				return false;
 			}
 		}
 
-		if (a.preserve_attachments.size() != b.preserve_attachments.size()) {
+		if (p_left.preserve_attachments.size() != p_right.preserve_attachments.size()) {
 			return false;
 		}
 
-		for (int i = 0; i < a.preserve_attachments.size(); i++) {
-			if (a.preserve_attachments[i] != b.preserve_attachments[i]) {
+		for (int i = 0; i < p_left.preserve_attachments.size(); i++) {
+			if (p_left.preserve_attachments[i] != p_right.preserve_attachments[i]) {
 				return false;
 			}
 		}
@@ -119,26 +119,26 @@ class FramebufferCacheRD : public Object {
 		return true;
 	}
 
-	_FORCE_INLINE_ uint32_t _hash_rids(uint32_t h, const RID &arg) {
-		return hash_murmur3_one_64(arg.get_id(), h);
+	_FORCE_INLINE_ uint32_t _hash_rids(uint32_t p_hash, const RID &p_arg) {
+		return hash_murmur3_one_64(p_arg.get_id(), p_hash);
 	}
 
 	template <typename... Args>
-	uint32_t _hash_rids(uint32_t h, const RID &arg, Args... args) {
-		h = hash_murmur3_one_64(arg.get_id(), h);
-		return _hash_rids(h, args...);
+	uint32_t _hash_rids(uint32_t p_hash, const RID &p_arg, Args... p_arguments) {
+		p_hash = hash_murmur3_one_64(p_arg.get_id(), p_hash);
+		return _hash_rids(p_hash, p_arguments...);
 	}
 
-	_FORCE_INLINE_ bool _compare_args(uint32_t idx, const LocalVector<RID> &textures, const RID &arg) {
-		return textures[idx] == arg;
+	_FORCE_INLINE_ bool _compare_args(uint32_t p_index, const LocalVector<RID> &p_textures, const RID &p_arg) {
+		return p_textures[p_index] == p_arg;
 	}
 
 	template <typename... Args>
-	_FORCE_INLINE_ bool _compare_args(uint32_t idx, const LocalVector<RID> &textures, const RID &arg, Args... args) {
-		if (textures[idx] != arg) {
+	_FORCE_INLINE_ bool _compare_args(uint32_t p_index, const LocalVector<RID> &p_textures, const RID &p_arg, Args... p_arguments) {
+		if (p_textures[p_index] != p_arg) {
 			return false;
 		}
-		return _compare_args(idx + 1, textures, args...);
+		return _compare_args(p_index + 1, p_textures, p_arguments...);
 	}
 
 	static FramebufferCacheRD *singleton;
@@ -189,10 +189,10 @@ private:
 
 public:
 	template <typename... Args>
-	RID get_cache(Args... args) {
+	RID get_cache(Args... p_arguments) {
 		uint32_t h = hash_murmur3_one_32(1); //1 view
 		h = hash_murmur3_one_32(sizeof...(Args), h);
-		h = _hash_rids(h, args...);
+		h = _hash_rids(h, p_arguments...);
 		h = hash_murmur3_one_32(0, h); // 0 passes
 		h = hash_fmix32(h);
 
@@ -201,7 +201,7 @@ public:
 			const Cache *c = hash_table[table_idx];
 
 			while (c) {
-				if (c->hash == h && c->passes.is_empty() && c->textures.size() == sizeof...(Args) && c->views == 1 && _compare_args(0, c->textures, args...)) {
+				if (c->hash == h && c->passes.is_empty() && c->textures.size() == sizeof...(Args) && c->views == 1 && _compare_args(0, c->textures, p_arguments...)) {
 					return c->cache;
 				}
 				c = c->next;
@@ -210,14 +210,14 @@ public:
 
 		// Not in cache, create:
 
-		return _allocate_from_data(1, h, table_idx, Vector<RID>{ args... }, Vector<RD::FramebufferPass>());
+		return _allocate_from_data(1, h, table_idx, Vector<RID>{ p_arguments... }, Vector<RD::FramebufferPass>());
 	}
 
 	template <typename... Args>
-	RID get_cache_multiview(uint32_t p_views, Args... args) {
+	RID get_cache_multiview(uint32_t p_views, Args... p_arguments) {
 		uint32_t h = hash_murmur3_one_32(p_views);
 		h = hash_murmur3_one_32(sizeof...(Args), h);
-		h = _hash_rids(h, args...);
+		h = _hash_rids(h, p_arguments...);
 		h = hash_murmur3_one_32(0, h); // 0 passes
 		h = hash_fmix32(h);
 
@@ -226,7 +226,7 @@ public:
 			const Cache *c = hash_table[table_idx];
 
 			while (c) {
-				if (c->hash == h && c->passes.is_empty() && c->textures.size() == sizeof...(Args) && c->views == p_views && _compare_args(0, c->textures, args...)) {
+				if (c->hash == h && c->passes.is_empty() && c->textures.size() == sizeof...(Args) && c->views == p_views && _compare_args(0, c->textures, p_arguments...)) {
 					return c->cache;
 				}
 				c = c->next;
@@ -235,7 +235,7 @@ public:
 
 		// Not in cache, create:
 
-		return _allocate_from_data(p_views, h, table_idx, Vector<RID>{ args... }, Vector<RD::FramebufferPass>());
+		return _allocate_from_data(p_views, h, table_idx, Vector<RID>{ p_arguments... }, Vector<RD::FramebufferPass>());
 	}
 
 	RID get_cache_multipass(const Vector<RID> &p_textures, const Vector<RD::FramebufferPass> &p_passes, uint32_t p_views = 1) {

@@ -105,15 +105,15 @@ Vector<Vector<Vector2>> Geometry2D::decompose_many_polygons_in_convex(const Vect
 	}
 
 	decomp.resize(out_poly.size());
-	int idx = 0;
+	int index = 0;
 	for (TPPLPoly &tp : out_poly) {
-		decomp.write[idx].resize(tp.GetNumPoints());
+		decomp.write[index].resize(tp.GetNumPoints());
 
 		for (int64_t i = 0; i < tp.GetNumPoints(); i++) {
-			decomp.write[idx].write[i] = tp.GetPoint(i);
+			decomp.write[index].write[i] = tp.GetPoint(i);
 		}
 
-		idx++;
+		index++;
 	}
 
 	return decomp;
@@ -177,30 +177,30 @@ void Geometry2D::make_atlas(const Vector<Size2i> &p_rects, Vector<Point2i> &r_re
 		}
 
 		// Place them.
-		int ofs = 0;
+		int offset = 0;
 		int limit_h = 0;
 		for (int j = 0; j < wrects.size(); j++) {
-			if (ofs + wrects[j].s.width > w) {
-				ofs = 0;
+			if (offset + wrects[j].s.width > w) {
+				offset = 0;
 			}
 
 			int from_y = 0;
 			for (int k = 0; k < wrects[j].s.width; k++) {
-				if (hmax[ofs + k] > from_y) {
-					from_y = hmax[ofs + k];
+				if (hmax[offset + k] > from_y) {
+					from_y = hmax[offset + k];
 				}
 			}
 
-			wrects.write[j].p.x = ofs;
+			wrects.write[j].p.x = offset;
 			wrects.write[j].p.y = from_y;
 			int end_h = from_y + wrects[j].s.height;
-			int end_w = ofs + wrects[j].s.width;
-			if (ofs == 0) {
+			int end_w = offset + wrects[j].s.width;
+			if (offset == 0) {
 				limit_h = end_h;
 			}
 
 			for (int k = 0; k < wrects[j].s.width; k++) {
-				hmax.write[ofs + k] = end_h;
+				hmax.write[offset + k] = end_h;
 			}
 
 			if (end_h > max_h) {
@@ -211,8 +211,8 @@ void Geometry2D::make_atlas(const Vector<Size2i> &p_rects, Vector<Point2i> &r_re
 				max_w = end_w;
 			}
 
-			if (ofs == 0 || end_h > limit_h) { // While h limit not reached, keep stacking.
-				ofs += wrects[j].s.width;
+			if (offset == 0 || end_h > limit_h) { // While h limit not reached, keep stacking.
+				offset += wrects[j].s.width;
 			}
 		}
 

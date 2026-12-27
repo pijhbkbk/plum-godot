@@ -22,16 +22,16 @@ def main():
     args = parser.parse_args()
 
     SCHEMA = xmlschema.XMLSchema("doc/class.xsd")
-    ret = 0
+    invalid_file_count = 0
 
     for file in args.files:
         try:
             SCHEMA.validate(file)
         except xmlschema.validators.exceptions.XMLSchemaValidationError as err:
             print_error(f'Validation failed for "{file}"!\n\n{err}')
-            ret += 1
+            invalid_file_count += 1
 
-    return ret
+    return invalid_file_count
 
 
 try:

@@ -539,11 +539,11 @@ Error GDScriptParser::parse(const String &p_source_code, const String &p_script_
 
 Error GDScriptParser::parse_binary(const Vector<uint8_t> &p_binary, const String &p_script_path) {
 	GDScriptTokenizerBuffer *buffer_tokenizer = memnew(GDScriptTokenizerBuffer);
-	Error err = buffer_tokenizer->set_code_buffer(p_binary);
+	Error error = buffer_tokenizer->set_code_buffer(p_binary);
 
-	if (err) {
+	if (error) {
 		memdelete(buffer_tokenizer);
-		return err;
+		return error;
 	}
 
 	tokenizer = buffer_tokenizer;
@@ -874,8 +874,8 @@ Ref<GDScriptParserRef> GDScriptParser::get_depended_parser_for(const String &p_p
 	if (depended_parsers.has(p_path)) {
 		ref = depended_parsers[p_path];
 	} else {
-		Error err = OK;
-		ref = GDScriptCache::get_parser(p_path, GDScriptParserRef::EMPTY, err, script_path);
+		Error error = OK;
+		ref = GDScriptCache::get_parser(p_path, GDScriptParserRef::EMPTY, error, script_path);
 		if (ref.is_valid()) {
 			depended_parsers[p_path] = ref;
 		}

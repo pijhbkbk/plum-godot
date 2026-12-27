@@ -177,7 +177,7 @@ class EditorFileSystem : public Node {
 	bool is_case_sensitive = true;
 	bool use_threads = false;
 	Thread thread;
-	static void _thread_func(void *_userdata);
+	static void _thread_func(void *p_user_data);
 
 	EditorFileSystemDirectory *new_filesystem = nullptr;
 	static ScannedDirectory *first_scan_root_dir;
@@ -257,14 +257,14 @@ class EditorFileSystem : public Node {
 	HashSet<String> valid_extensions;
 	HashSet<String> import_extensions;
 
-	static int _scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &da);
+	static int _scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &p_directory_access);
 	void _process_file_system(const ScannedDirectory *p_scan_dir, EditorFileSystemDirectory *p_dir, ScanProgress &p_progress, HashSet<String> *p_processed_files);
 
 	Thread thread_sources;
 	bool scanning_changes = false;
 	SafeFlag scanning_changes_done;
 
-	static void _thread_func_sources(void *_userdata);
+	static void _thread_func_sources(void *p_user_data);
 
 	List<String> sources_changed;
 	List<ItemAction> scan_actions;
@@ -274,7 +274,7 @@ class EditorFileSystem : public Node {
 
 	void _update_extensions();
 
-	Error _reimport_file(const String &p_file, const HashMap<StringName, Variant> &p_custom_options = HashMap<StringName, Variant>(), const String &p_custom_importer = String(), Variant *generator_parameters = nullptr, bool p_update_file_system = true);
+	Error _reimport_file(const String &p_file, const HashMap<StringName, Variant> &p_custom_options = HashMap<StringName, Variant>(), const String &p_custom_importer = String(), Variant *p_generator_parameters = nullptr, bool p_update_file_system = true);
 	Error _reimport_group(const String &p_group_file, const Vector<String> &p_files);
 
 	bool _test_for_reimport(const String &p_path, const String &p_expected_import_md5);
@@ -337,9 +337,9 @@ class EditorFileSystem : public Node {
 
 	bool using_fat32_or_exfat; // Workaround for projects in FAT32 or exFAT filesystem (pendrives, most of the time)
 
-	void _find_group_files(EditorFileSystemDirectory *efd, HashMap<String, Vector<String>> &group_files, HashSet<String> &groups_to_reimport);
+	void _find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &r_group_files, HashSet<String> &p_groups_to_reimport);
 
-	void _move_group_files(EditorFileSystemDirectory *efd, const String &p_group_file, const String &p_new_location);
+	void _move_group_files(EditorFileSystemDirectory *p_directory, const String &p_group_file, const String &p_new_location);
 
 	HashSet<String> group_file_cache;
 	HashMap<String, String> file_icon_cache;
@@ -363,12 +363,12 @@ class EditorFileSystem : public Node {
 	static ResourceUID::ID _resource_saver_get_resource_id_for_path(const String &p_path, bool p_generate);
 
 	bool _scan_extensions();
-	bool _scan_import_support(const Vector<String> &reimports);
+	bool _scan_import_support(const Vector<String> &p_reimports);
 
 	Vector<Ref<EditorFileSystemImportFormatSupportQuery>> import_support_queries;
 
-	void _update_file_icon_path(EditorFileSystemDirectory::FileInfo *file_info);
-	void _update_files_icon_path(EditorFileSystemDirectory *edp = nullptr);
+	void _update_file_icon_path(EditorFileSystemDirectory::FileInfo *p_file_info);
+	void _update_files_icon_path(EditorFileSystemDirectory *p_directory = nullptr);
 	bool _remove_invalid_global_class_names(const HashSet<String> &p_existing_class_names);
 	String _get_file_by_class_name(EditorFileSystemDirectory *p_dir, const String &p_class_name, EditorFileSystemDirectory::FileInfo *&r_file_info);
 

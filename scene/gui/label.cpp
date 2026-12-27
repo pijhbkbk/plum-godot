@@ -487,15 +487,15 @@ inline void draw_glyph(const Glyph &p_gl, const RID &p_canvas, const Color &p_fo
 	}
 }
 
-inline void draw_glyph_shadow(const Glyph &p_gl, const RID &p_canvas, const Color &p_font_shadow_color, const Vector2 &p_ofs, const Vector2 &shadow_ofs) {
+inline void draw_glyph_shadow(const Glyph &p_gl, const RID &p_canvas, const Color &p_font_shadow_color, const Vector2 &p_ofs, const Vector2 &p_shadow_ofs) {
 	if (p_gl.font_rid != RID()) {
-		TS->font_draw_glyph(p_gl.font_rid, p_canvas, p_gl.font_size, p_ofs + Vector2(p_gl.x_off, p_gl.y_off) + shadow_ofs, p_gl.index, p_font_shadow_color);
+		TS->font_draw_glyph(p_gl.font_rid, p_canvas, p_gl.font_size, p_ofs + Vector2(p_gl.x_off, p_gl.y_off) + p_shadow_ofs, p_gl.index, p_font_shadow_color);
 	}
 }
 
-inline void draw_glyph_shadow_outline(const Glyph &p_gl, const RID &p_canvas, const Color &p_font_shadow_color, const Vector2 &p_ofs, int p_shadow_outline_size, const Vector2 &shadow_ofs) {
+inline void draw_glyph_shadow_outline(const Glyph &p_gl, const RID &p_canvas, const Color &p_font_shadow_color, const Vector2 &p_ofs, int p_shadow_outline_size, const Vector2 &p_shadow_ofs) {
 	if (p_gl.font_rid != RID()) {
-		TS->font_draw_glyph_outline(p_gl.font_rid, p_canvas, p_gl.font_size, p_shadow_outline_size, p_ofs + Vector2(p_gl.x_off, p_gl.y_off) + shadow_ofs, p_gl.index, p_font_shadow_color);
+		TS->font_draw_glyph_outline(p_gl.font_rid, p_canvas, p_gl.font_size, p_shadow_outline_size, p_ofs + Vector2(p_gl.x_off, p_gl.y_off) + p_shadow_ofs, p_gl.index, p_font_shadow_color);
 	}
 }
 
@@ -1002,10 +1002,10 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 	int font_size = get_rendered_font_size();
 	int font_h = font->get_height(font_size);
 
-	Vector2 ofs;
+	Vector2 offset;
 	int line_spacing;
 	int last_line;
-	get_layout_data(ofs, last_line, line_spacing);
+	get_layout_data(offset, last_line, line_spacing);
 
 	int line_index = 0;
 	for (int p = 0; p < paragraphs.size(); p++) {
@@ -1021,7 +1021,7 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 			for (int i = start; i < end; i++) {
 				RID line_rid = para.lines_rid[i];
 				Rect2 line_rect = _get_line_rect(p, i);
-				ofs.x = line_rect.position.x;
+				offset.x = line_rect.position.x;
 
 				int v_size = TS->shaped_text_get_glyph_count(line_rid);
 				const Glyph *glyphs = TS->shaped_text_get_glyphs(line_rid);
@@ -1035,7 +1035,7 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 								advance += glyphs[j + k].advance;
 							}
 							Rect2 rect;
-							rect.position = ofs + Vector2(gl_off, 0);
+							rect.position = offset + Vector2(gl_off, 0);
 							rect.size = Vector2(advance, line_rect.size.y);
 							return rect;
 						}
@@ -1049,9 +1049,9 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 					asc += diff / 2;
 					dsc += diff - (diff / 2);
 				}
-				ofs.y += asc + dsc + line_spacing;
+				offset.y += asc + dsc + line_spacing;
 			}
-			ofs.y += paragraph_spacing;
+			offset.y += paragraph_spacing;
 			line_index += para.lines_rid.size();
 		}
 	}

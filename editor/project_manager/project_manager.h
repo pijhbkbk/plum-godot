@@ -207,10 +207,10 @@ class ProjectManager : public Control {
 	void _erase_missing_projects_confirm();
 	void _update_project_buttons();
 	void _open_options_popup();
-	void _open_recovery_mode_ask(bool manual = false);
+	void _open_recovery_mode_ask(bool p_manual = false);
 	void _open_donate_page();
 
-	void _on_project_created(const String &dir, bool edit);
+	void _on_project_created(const String &p_dir, bool p_edit);
 	void _on_project_duplicated(const String &p_original_path, const String &p_duplicate_path, bool p_edit);
 	void _on_projects_updated();
 	void _on_open_options_selected(int p_option);

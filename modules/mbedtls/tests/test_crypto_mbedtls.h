@@ -37,7 +37,7 @@
 namespace TestCryptoMbedTLS {
 
 // HMACContext
-void hmac_digest_test(HashingContext::HashType ht, String expected_hex);
+void hmac_digest_test(HashingContext::HashType p_hash_type, String p_expected_hex);
 
 TEST_CASE("[CryptoMbedTLS] HMAC digest") {
 	// SHA-256
@@ -47,7 +47,7 @@ TEST_CASE("[CryptoMbedTLS] HMAC digest") {
 	hmac_digest_test(HashingContext::HashType::HASH_SHA1, "a0ac4cd68a2f4812c355983d94e8d025afe7dddf");
 }
 
-void hmac_context_digest_test(HashingContext::HashType ht, String expected_hex);
+void hmac_context_digest_test(HashingContext::HashType p_hash_type, String p_expected_hex);
 
 TEST_CASE("[HMACContext] HMAC digest") {
 	// SHA-256
@@ -58,7 +58,7 @@ TEST_CASE("[HMACContext] HMAC digest") {
 }
 
 // CryptoKey
-void crypto_key_public_only_test(const String &p_key_path, bool public_only);
+void crypto_key_public_only_test(const String &p_key_path, bool p_public_only);
 
 TEST_CASE("[Crypto] CryptoKey is_public_only") {
 	crypto_key_public_only_test(TestUtils::get_data_path("crypto/in.key"), false);
@@ -67,7 +67,7 @@ TEST_CASE("[Crypto] CryptoKey is_public_only") {
 	crypto_key_public_only_test(TestUtils::get_data_path("crypto/in.prime256v1.pub"), true);
 }
 
-void crypto_key_save_test(const String &p_in_path, const String &p_out_path, bool public_only);
+void crypto_key_save_test(const String &p_in_path, const String &p_out_path, bool p_public_only);
 
 TEST_CASE("[Crypto] CryptoKey save RSA") {
 	const String in_priv_path = TestUtils::get_data_path("crypto/in.key");
@@ -119,84 +119,84 @@ void crypto_sign_verify_test(const String &p_in_priv_path, const String &p_in_pu
 void crypto_generate_sign_verify_test(HashingContext::HashType p_hash_type, const Vector<uint8_t> &p_hash);
 
 TEST_CASE("[Crypto] RSA generate/sign/verify") {
-	const String msg("Some message to sign.");
-	crypto_generate_sign_verify_test(HashingContext::HASH_MD5, msg.md5_buffer());
-	crypto_generate_sign_verify_test(HashingContext::HASH_SHA1, msg.sha1_buffer());
-	crypto_generate_sign_verify_test(HashingContext::HASH_SHA256, msg.sha256_buffer());
+	const String message("Some message to sign.");
+	crypto_generate_sign_verify_test(HashingContext::HASH_MD5, message.md5_buffer());
+	crypto_generate_sign_verify_test(HashingContext::HASH_SHA1, message.sha1_buffer());
+	crypto_generate_sign_verify_test(HashingContext::HASH_SHA256, message.sha256_buffer());
 }
 
 TEST_CASE("[Crypto] RSA load/sign/verify") {
 	const String in_priv_path = TestUtils::get_data_path("crypto/in.key");
 	const String in_pub_path = TestUtils::get_data_path("crypto/in.pub");
-	const String msg("Some message to sign.");
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_MD5, msg.md5_buffer());
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA1, msg.sha1_buffer());
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer());
+	const String message("Some message to sign.");
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_MD5, message.md5_buffer());
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA1, message.sha1_buffer());
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer());
 }
 
 TEST_CASE("[Crypto] EC load/sign/verify") {
 	const String in_priv_path = TestUtils::get_data_path("crypto/in.prime256v1.key");
 	const String in_pub_path = TestUtils::get_data_path("crypto/in.prime256v1.pub");
-	const String msg("Some message to sign.");
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_MD5, msg.md5_buffer());
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA1, msg.sha1_buffer());
-	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer());
+	const String message("Some message to sign.");
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_MD5, message.md5_buffer());
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA1, message.sha1_buffer());
+	crypto_sign_verify_test(in_priv_path, in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer());
 }
 
 void crypto_verify_test(const String &p_in_pub_path, HashingContext::HashType p_hash_type, const Vector<uint8_t> &p_hash, const Vector<uint8_t> &p_signature, bool p_expected);
 
 TEST_CASE("[Crypto] RSA verify well-known signatures") {
 	const String in_pub_path = TestUtils::get_data_path("crypto/in.pub");
-	const String msg("This is a message to verify");
+	const String message("This is a message to verify");
 
 	const char *wk_sig_md5 = "7524b3be41d7c40e4e4f4e3c3a072e5cfe4c66f6f87fa8f11e77e72941a3c601a04281ec2200fadc5d7362807679099dc374d5d8c02f1b6f47a1a3dd2f8f5808b2b7265c04c0da01a144ddc06379994209d5e5e731719e73a90741b3435706b43f0ff28bf707a4d7e17e610ef44dbfe303b52e74118c3a6696d09bf94b92673f8a7b49a391a7c1bdfbd5a8b7e3fad747517d9fe25720072217a29c1ab06c74b97a7464574dc509dd896df129d051823c6d25a1b31a16bdad8be84e8557b31193efe55c5f4d28ef50153c5129ac7d42ea560eb2ac10874c565e0a8fc61067cfc178bad824afbbbb8a659f7ad50a35728d08c30b2ec52eb9627704f6bc4620d0ad1d3a6f28017350f2e470c1a7dd2723ef92732aa9b226d4df241231b0a2c0ac7867bee2f352f853a2812a63b7ee34eec9abb76213d306bf9726dfce483a6f9ade18dee017a1373f26b45ceb8c5754f3e0f565db1d2d2c49b286dd2aef254e05c0041b78347586020492c3199b0c865b5341c95e465fe7bcd83d0ea44bd750f863597fa2ce970ab165a97d3e2978bbbba2eef9135dbe86c53d223d4303a19353c8f9a4f1bed0ac69f53e09dad836f38cdca5d6fe46407de95413bf5e9e551ea84f8ca097b36932432eefe49be707a3999e0f4064933a2a39552b16b2466ee64d72bec3c52337f3326c2acdeee5f3ada69cb11060ab5c97eace333d29d6fcbdf06b";
 	const char *wk_sig_sha1 = "9b81157dc6dae7bdd6dfbc3e77bc3714119a9ddef5f73a1d765c9478629eea937d23c450c496e1220fcff32eaf8aadc070739ced0f22691c2b88aafc694f129773d1fd9fa5fc62d7d1c5b9feb7701ea6c451a6b51f5d980a8f13e73eea4d3ebf04da6b5d3c047413d8985fcc6dfccc77714e33e8fefe7a04e98b21c41b1bfe2f78f902ab6acf9fb50db4ff25e79374ae212537099482088b46a4769ca511c9880370698a2e69a3b6427d67e79afb4d830f2e4f85ba380663c7fe188f878f57420ab5584b01cede502dd015e642fe533d62cefb267aea77d2f55e4fe6d93b1dab8dfe2b5c70135f993b41ea1b7a3f627f0293a035bb3ad08b3118f8398a55accad7616a89645f929fafbfad7c22a4e449112b57792dd3480252865c12d1348abcdfe8a8096e254f516d6ffd5d6d40c9ed66c8a82ad2cca2dc2526aab06b1436db9984aea624051e72f949dd163a4a364902930de44deab84e3b5048c5fe67b97dcc858f3334895d68c35dd7821446676ae240a846362878d490b9385437ed0a75ad4f1cc30e4553337629e4b31cede5dfd93aa9ee5fd98d2a2875084212c9264c751350e28b32630befebc1bfb04d46a82d50f9465e76d535c9159b9a902ac3cc437c46928d6839504e66154ee711c9000d99b928753216622cb6ee52ff93e972a8069676953e8d0d3b7306c603ee8e483a94a8733ee9debe020832b14f433307";
 	const char *wk_sig_sha256 = "8bd353af89d0c1f3ce39541f2b0e80f40e1e361fbeb754db4b4a532df4821c87f93e13abe397a3e661fb69f0423c2a03bdf7d20903116122315d53baa8885fe26fd4e3f85a83dd3d5d3d526fec9039487e67938b141c7eec23cfa09fad03eeb3e4772b78e768ada24ae79126595b816b748201a6549bf4d967f6c88c830eb77b4afc23990a2b0ab0c82afd9a93d2ee4131d17382cd16dfa228e9a0fbcb22383da347bcbd1baff1efa7ac93590a910977784b37dd2824e600481fc986012d5151a502508e621568283c084c071154d4048ece461993c0831ed5979a100d76659482c0714ceb02d1e2d76d0bc8540d92409ab73bb0688d633c2ff1881f50302ac134b87f0031ed2a67412a9e09617a2b4f6c7b6dc5d82d1cba1b2634d8e70caf786fe91de11b8a57d2d506b7b84e9317687b2bf2c8418c9c7e555a7254cec2b6a1aaf7e614d94b0c170eddf7c981de92a87799c949d4091f99f1c3faee6df86fb701328c990892cec290e810ace2ea64b0f93d01888a6defb09212137ed36746b7149ff81bddaf58012e62ddc49b7f4e7d87b450df2be005f7b5f4c6d06c5e640b4f017f9091a84a91e8ddac6f09ef7349c3ec9959e1b7648d74944b4dea1773f52fbca7436f3704cb5906d9e03a59ff3e40c66eac3dcd7990bf4103dfe10c896dd6897ca3916cd0fa61ece22b54b7c752f03b267b975e72ac187d5ed007c3b26b";
 
 	// Valid
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, msg.md5_buffer(), String(wk_sig_md5).hex_decode(), true);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, msg.sha1_buffer(), String(wk_sig_sha1).hex_decode(), true);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer(), String(wk_sig_sha256).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, message.md5_buffer(), String(wk_sig_md5).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, message.sha1_buffer(), String(wk_sig_sha1).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer(), String(wk_sig_sha256).hex_decode(), true);
 
 	// Incorrect hash
 	ERR_PRINT_OFF;
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, msg.sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, message.sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
 	ERR_PRINT_ON;
 
 	// Incorrect signature
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer(), String(wk_sig_sha256).replace("a", "b").hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer(), String(wk_sig_sha256).replace("a", "b").hex_decode(), false);
 
 	// Tampered message
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, (msg + "!").md5_buffer(), String(wk_sig_md5).hex_decode(), false);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, (msg + "!").sha1_buffer(), String(wk_sig_sha1).hex_decode(), false);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, (msg + "!").sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, (message + "!").md5_buffer(), String(wk_sig_md5).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, (message + "!").sha1_buffer(), String(wk_sig_sha1).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, (message + "!").sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
 }
 
 TEST_CASE("[Crypto] EC verify well-known signatures") {
 	const String in_pub_path = TestUtils::get_data_path("crypto/in.prime256v1.pub");
-	const String msg("This is a message to verify");
+	const String message("This is a message to verify");
 
 	const char *wk_sig_md5 = "3044022047f4782bc7319d7562eb9f20e9b8a924fe9a58f0fac0710d609bbe448f368188022035d5c332388f577c5ef7c829d1c58cca817a6ade4406c931a7cfafc367895c8a";
 	const char *wk_sig_sha1 = "3044022023f1e922dc51e88960dd133bd192a405fcb7f3b71fd59d49b9943d2037be1c140220053e6ad1230b422556db3bd8dbaa05358399db24f5ad4a044be4c53dc6b2a491";
 	const char *wk_sig_sha256 = "3046022100a1b768db040dea7a79c81f10fd0b3d34d53fe941cdd46ee1a382ce27310a9826022100c038ce88b59ff6f9fbe7837f0ff5e5079adf7995ac2d86e2baf03bfa1cda5cd4";
 
 	// Valid
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, msg.md5_buffer(), String(wk_sig_md5).hex_decode(), true);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, msg.sha1_buffer(), String(wk_sig_sha1).hex_decode(), true);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer(), String(wk_sig_sha256).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, message.md5_buffer(), String(wk_sig_md5).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, message.sha1_buffer(), String(wk_sig_sha1).hex_decode(), true);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer(), String(wk_sig_sha256).hex_decode(), true);
 
 	// Incorrect hash
 	ERR_PRINT_OFF;
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, msg.sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, message.sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
 	ERR_PRINT_ON;
 
 	// Incorrect signature
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, msg.sha256_buffer(), String(wk_sig_sha256).replace("a", "b").hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, message.sha256_buffer(), String(wk_sig_sha256).replace("a", "b").hex_decode(), false);
 
 	// Tampered message
-	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, (msg + "!").md5_buffer(), String(wk_sig_md5).hex_decode(), false);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, (msg + "!").sha1_buffer(), String(wk_sig_sha1).hex_decode(), false);
-	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, (msg + "!").sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_MD5, (message + "!").md5_buffer(), String(wk_sig_md5).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA1, (message + "!").sha1_buffer(), String(wk_sig_sha1).hex_decode(), false);
+	crypto_verify_test(in_pub_path, HashingContext::HASH_SHA256, (message + "!").sha256_buffer(), String(wk_sig_sha256).hex_decode(), false);
 }
 
 void crypto_encrypt_decrypt_test(const String &p_in_priv_path, const String &p_in_pub_path, const Vector<uint8_t> &p_message);

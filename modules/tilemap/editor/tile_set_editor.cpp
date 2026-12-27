@@ -145,7 +145,7 @@ void TileSetEditor::_load_texture_files(const Vector<String> &p_paths) {
 	_update_sources_list(source_id);
 }
 
-void TileSetEditor::_update_sources_list(int force_selected_id) {
+void TileSetEditor::_update_sources_list(int p_force_selected_id) {
 	if (tile_set.is_null()) {
 		return;
 	}
@@ -160,8 +160,8 @@ void TileSetEditor::_update_sources_list(int force_selected_id) {
 	}
 
 	int to_select = TileSet::INVALID_SOURCE;
-	if (force_selected_id >= 0) {
-		to_select = force_selected_id;
+	if (p_force_selected_id >= 0) {
+		to_select = p_force_selected_id;
 	} else if (old_selected >= 0) {
 		to_select = old_selected;
 	}

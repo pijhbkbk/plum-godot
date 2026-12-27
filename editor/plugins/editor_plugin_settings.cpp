@@ -81,9 +81,9 @@ void EditorPluginSettings::update_plugins() {
 		cfg.instantiate();
 		const String &path = plugins[i];
 
-		Error err = cfg->load(path);
+		Error error = cfg->load(path);
 
-		if (err != OK) {
+		if (error != OK) {
 			WARN_PRINT("Can't load plugin config at: " + path);
 		} else {
 			Vector<String> missing_keys;
@@ -191,8 +191,8 @@ void EditorPluginSettings::_cell_button_pressed(Object *p_item, int p_column, in
 
 Vector<String> EditorPluginSettings::_get_plugins(const String &p_dir) {
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
-	Error err = da->change_dir(p_dir);
-	if (err != OK) {
+	Error error = da->change_dir(p_dir);
+	if (error != OK) {
 		return Vector<String>();
 	}
 

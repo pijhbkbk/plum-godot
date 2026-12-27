@@ -456,8 +456,8 @@ void GradientEdit::_redraw() {
 	// Draw vertical snap lines.
 	if (snap_enabled || (Input::get_singleton()->is_key_pressed(Key::CTRL) && grabbing != GRAB_NONE)) {
 		const Color line_color = Color(0.5, 0.5, 0.5, 0.5);
-		for (int idx = 1; idx < snap_count; idx++) {
-			float offset_x = idx * total_w / (float)snap_count + half_handle_width;
+		for (int index = 1; index < snap_count; index++) {
+			float offset_x = index * total_w / (float)snap_count + half_handle_width;
 			draw_line(Point2(offset_x, 0), Point2(offset_x, h), line_color);
 		}
 	}

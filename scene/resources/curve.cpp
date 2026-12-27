@@ -69,11 +69,11 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 	p_position.x = CLAMP(p_position.x, _min_domain, _max_domain);
 	p_position.y = CLAMP(p_position.y, _min_value, _max_value);
 
-	int ret = -1;
+	int point_index = -1;
 
 	if (_points.is_empty()) {
 		_points.push_back(Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-		ret = 0;
+		point_index = 0;
 
 	} else if (_points.size() == 1) {
 		// TODO Is the `else` able to handle this block already?
@@ -82,10 +82,10 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 
 		if (diff > 0) {
 			_points.push_back(Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 1;
+			point_index = 1;
 		} else {
 			_points.insert(0, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 0;
+			point_index = 0;
 		}
 
 	} else {
@@ -94,36 +94,36 @@ int Curve::_add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_
 		if (i == 0 && p_position.x < _points[0].position.x) {
 			// Insert before anything else.
 			_points.insert(0, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = 0;
+			point_index = 0;
 		} else {
 			// Insert between i and i+1.
 			++i;
 			_points.insert(i, Point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode));
-			ret = i;
+			point_index = i;
 		}
 	}
 
-	update_auto_tangents(ret);
+	update_auto_tangents(point_index);
 
 	if (p_mark_dirty) {
 		mark_dirty();
 	}
 
-	return ret;
+	return point_index;
 }
 
 int Curve::add_point(Vector2 p_position, real_t p_left_tangent, real_t p_right_tangent, TangentMode p_left_mode, TangentMode p_right_mode) {
-	int ret = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
+	int point_index = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
 	notify_property_list_changed();
 
-	return ret;
+	return point_index;
 }
 
 // TODO: Needed to make the curve editor function properly until https://github.com/godotengine/godot/issues/76985 is fixed.
 int Curve::add_point_no_update(Vector2 p_position, real_t p_left_tangent, real_t p_right_tangent, TangentMode p_left_mode, TangentMode p_right_mode) {
-	int ret = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
+	int point_index = _add_point(p_position, p_left_tangent, p_right_tangent, p_left_mode, p_right_mode);
 
-	return ret;
+	return point_index;
 }
 
 int Curve::get_index(real_t p_offset) const {
@@ -949,25 +949,25 @@ Curve2D::Interval Curve2D::_find_interval(real_t p_offset) const {
 
 	int start = 0;
 	int end = pc;
-	int idx = (end + start) / 2;
+	int index = (end + start) / 2;
 	// Binary search to find baked points.
-	while (start < idx) {
-		real_t offset = baked_dist_cache[idx];
+	while (start < index) {
+		real_t offset = baked_dist_cache[index];
 		if (p_offset <= offset) {
-			end = idx;
+			end = index;
 		} else {
-			start = idx;
+			start = index;
 		}
-		idx = (end + start) / 2;
+		index = (end + start) / 2;
 	}
 
-	real_t offset_begin = baked_dist_cache[idx];
-	real_t offset_end = baked_dist_cache[idx + 1];
+	real_t offset_begin = baked_dist_cache[index];
+	real_t offset_end = baked_dist_cache[index + 1];
 
 	real_t idx_interval = offset_end - offset_begin;
 	ERR_FAIL_COND_V_MSG(p_offset < offset_begin || p_offset > offset_end, interval, "Offset out of range.");
 
-	interval.idx = idx;
+	interval.idx = index;
 	if (idx_interval < FLT_EPSILON) {
 		interval.frac = 0.5; // For a very short interval, 0.5 is a reasonable choice.
 		ERR_FAIL_V_MSG(interval, "Zero length interval.");
@@ -981,18 +981,18 @@ Vector2 Curve2D::_sample_baked(Interval p_interval, bool p_cubic) const {
 	// Assuming p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Vector2(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const Vector2 *r = baked_point_cache.ptr();
 	int pc = baked_point_cache.size();
 
 	if (p_cubic) {
-		Vector2 pre = idx > 0 ? r[idx - 1] : r[idx];
-		Vector2 post = (idx < (pc - 2)) ? r[idx + 2] : r[idx + 1];
-		return r[idx].cubic_interpolate(r[idx + 1], pre, post, frac);
+		Vector2 pre = index > 0 ? r[index - 1] : r[index];
+		Vector2 post = (index < (pc - 2)) ? r[index + 2] : r[index + 1];
+		return r[index].cubic_interpolate(r[index + 1], pre, post, frac);
 	} else {
-		return r[idx].lerp(r[idx + 1], frac);
+		return r[index].lerp(r[index + 1], frac);
 	}
 }
 
@@ -1000,11 +1000,11 @@ Transform2D Curve2D::_sample_posture(Interval p_interval) const {
 	// Assuming that p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Transform2D(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
-	Vector2 forward_begin = baked_forward_vector_cache[idx];
-	Vector2 forward_end = baked_forward_vector_cache[idx + 1];
+	Vector2 forward_begin = baked_forward_vector_cache[index];
+	Vector2 forward_end = baked_forward_vector_cache[index + 1];
 
 	// Build frames at both ends of the interval, then interpolate.
 	const Vector2 forward = forward_begin.slerp(forward_end, frac).normalized();
@@ -1727,15 +1727,15 @@ void Curve3D::_bake() const {
 		}
 
 		// Calculate the Parallel Transport Frame.
-		for (int idx = 1; idx < point_count; idx++) {
-			Vector3 forward = forward_ptr[idx];
+		for (int index = 1; index < point_count; index++) {
+			Vector3 forward = forward_ptr[index];
 
 			Basis rotate;
 			rotate.rotate_to_align(-frame_prev.get_column(2), forward);
 			frame = rotate * frame_prev;
 			frame.orthonormalize(); // Guard against float error accumulation.
 
-			up_write[idx] = frame.get_column(1);
+			up_write[index] = frame.get_column(1);
 			frame_prev = frame;
 		}
 
@@ -1764,12 +1764,12 @@ void Curve3D::_bake() const {
 				return;
 			} else {
 				const real_t *dists = baked_dist_cache.ptr();
-				for (int idx = 1; idx < point_count; idx++) {
-					const real_t frac = dists[idx] / baked_max_ofs;
+				for (int index = 1; index < point_count; index++) {
+					const real_t frac = dists[index] / baked_max_ofs;
 					const real_t angle = Math::lerp((real_t)0.0, full_angle, frac);
-					Basis twist(forward_ptr[idx] * sign, angle);
+					Basis twist(forward_ptr[index] * sign, angle);
 
-					up_write[idx] = twist.xform(up_write[idx]);
+					up_write[index] = twist.xform(up_write[index]);
 				}
 			}
 		}
@@ -1796,25 +1796,25 @@ Curve3D::Interval Curve3D::_find_interval(real_t p_offset) const {
 
 	int start = 0;
 	int end = pc;
-	int idx = (end + start) / 2;
+	int index = (end + start) / 2;
 	// Binary search to find baked points.
-	while (start < idx) {
-		real_t offset = baked_dist_cache[idx];
+	while (start < index) {
+		real_t offset = baked_dist_cache[index];
 		if (p_offset <= offset) {
-			end = idx;
+			end = index;
 		} else {
-			start = idx;
+			start = index;
 		}
-		idx = (end + start) / 2;
+		index = (end + start) / 2;
 	}
 
-	real_t offset_begin = baked_dist_cache[idx];
-	real_t offset_end = baked_dist_cache[idx + 1];
+	real_t offset_begin = baked_dist_cache[index];
+	real_t offset_end = baked_dist_cache[index + 1];
 
 	real_t idx_interval = offset_end - offset_begin;
 	ERR_FAIL_COND_V_MSG(p_offset < offset_begin || p_offset > offset_end, interval, "Offset out of range.");
 
-	interval.idx = idx;
+	interval.idx = index;
 	if (idx_interval < FLT_EPSILON) {
 		interval.frac = 0.5; // For a very short interval, 0.5 is a reasonable choice.
 		ERR_FAIL_V_MSG(interval, "Zero length interval.");
@@ -1828,18 +1828,18 @@ Vector3 Curve3D::_sample_baked(Interval p_interval, bool p_cubic) const {
 	// Assuming p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Vector3(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const Vector3 *r = baked_point_cache.ptr();
 	int pc = baked_point_cache.size();
 
 	if (p_cubic) {
-		Vector3 pre = idx > 0 ? r[idx - 1] : r[idx];
-		Vector3 post = (idx < (pc - 2)) ? r[idx + 2] : r[idx + 1];
-		return r[idx].cubic_interpolate(r[idx + 1], pre, post, frac);
+		Vector3 pre = index > 0 ? r[index - 1] : r[index];
+		Vector3 post = (index < (pc - 2)) ? r[index + 2] : r[index + 1];
+		return r[index].cubic_interpolate(r[index + 1], pre, post, frac);
 	} else {
-		return r[idx].lerp(r[idx + 1], frac);
+		return r[index].lerp(r[index + 1], frac);
 	}
 }
 
@@ -1847,12 +1847,12 @@ real_t Curve3D::_sample_baked_tilt(Interval p_interval) const {
 	// Assuming that p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_tilt_cache.size(), 0.0, "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const real_t *r = baked_tilt_cache.ptr();
 
-	return Math::lerp(r[idx], r[idx + 1], frac);
+	return Math::lerp(r[index], r[index + 1], frac);
 }
 
 // Internal method for getting posture at a baked point. Assuming caller
@@ -1878,12 +1878,12 @@ Basis Curve3D::_sample_posture(Interval p_interval, bool p_apply_tilt) const {
 		ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_up_vector_cache.size(), Basis(), "Invalid interval");
 	}
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	// Get frames at both ends of the interval, then interpolate.
-	const Basis frame_begin = _compose_posture(idx);
-	const Basis frame_end = _compose_posture(idx + 1);
+	const Basis frame_begin = _compose_posture(index);
+	const Basis frame_end = _compose_posture(index + 1);
 	const Basis frame = frame_begin.slerp(frame_end, frac).orthonormalized();
 
 	if (!p_apply_tilt) {

@@ -92,13 +92,13 @@ def find_msbuild_tools_path_reg():
             if len(parts) < 2 or parts[0] != "installationPath":
                 continue
 
-            val = parts[1].strip()
+            installation_path = parts[1].strip()
 
-            if not val:
+            if not installation_path:
                 raise ValueError("Value of `installationPath` entry is empty")
 
             # Since VS2019, the directory is simply named "Current"
-            return os.path.join(val, "MSBuild", "Current", "Bin")
+            return os.path.join(installation_path, "MSBuild", "Current", "Bin")
 
         raise ValueError("Cannot find `installationPath` entry")
     except ValueError as e:

@@ -660,28 +660,28 @@ bool LookAtModifier3D::is_intersecting_axis(const Vector3 &p_prev, const Vector3
 }
 
 Vector3 LookAtModifier3D::get_basis_vector_from_bone_axis(const Basis &p_basis, BoneAxis p_axis) {
-	Vector3 ret;
+	Vector3 basis_vector_from_bone_axis;
 	switch (p_axis) {
 		case BONE_AXIS_PLUS_X: {
-			ret = p_basis.get_column(0);
+			basis_vector_from_bone_axis = p_basis.get_column(0);
 		} break;
 		case BONE_AXIS_MINUS_X: {
-			ret = -p_basis.get_column(0);
+			basis_vector_from_bone_axis = -p_basis.get_column(0);
 		} break;
 		case BONE_AXIS_PLUS_Y: {
-			ret = p_basis.get_column(1);
+			basis_vector_from_bone_axis = p_basis.get_column(1);
 		} break;
 		case BONE_AXIS_MINUS_Y: {
-			ret = -p_basis.get_column(1);
+			basis_vector_from_bone_axis = -p_basis.get_column(1);
 		} break;
 		case BONE_AXIS_PLUS_Z: {
-			ret = p_basis.get_column(2);
+			basis_vector_from_bone_axis = p_basis.get_column(2);
 		} break;
 		case BONE_AXIS_MINUS_Z: {
-			ret = -p_basis.get_column(2);
+			basis_vector_from_bone_axis = -p_basis.get_column(2);
 		} break;
 	}
-	return ret;
+	return basis_vector_from_bone_axis;
 }
 
 Vector3::Axis LookAtModifier3D::get_secondary_rotation_axis(BoneAxis p_forward_axis, Vector3::Axis p_primary_rotation_axis) {
@@ -691,19 +691,19 @@ Vector3::Axis LookAtModifier3D::get_secondary_rotation_axis(BoneAxis p_forward_a
 
 Vector2 LookAtModifier3D::get_projection_vector(const Vector3 &p_vector, Vector3::Axis p_axis) {
 	// NOTE: axis is swapped between 2D and 3D.
-	Vector2 ret;
+	Vector2 projection_vector;
 	switch (p_axis) {
 		case Vector3::AXIS_X: {
-			ret = Vector2(p_vector.z, p_vector.y);
+			projection_vector = Vector2(p_vector.z, p_vector.y);
 		} break;
 		case Vector3::AXIS_Y: {
-			ret = Vector2(p_vector.x, p_vector.z);
+			projection_vector = Vector2(p_vector.x, p_vector.z);
 		} break;
 		case Vector3::AXIS_Z: {
-			ret = Vector2(p_vector.y, p_vector.x);
+			projection_vector = Vector2(p_vector.y, p_vector.x);
 		} break;
 	}
-	return ret;
+	return projection_vector;
 }
 
 float LookAtModifier3D::remap_damped(float p_from, float p_to, float p_damp_threshold, float p_value) const {

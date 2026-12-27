@@ -85,10 +85,10 @@ bool ScriptDebugger::is_ignoring_error_breaks() {
 }
 
 void ScriptDebugger::debug(ScriptLanguage *p_lang, bool p_can_continue, bool p_is_error_breakpoint) {
-	ScriptLanguage *prev = break_lang;
+	ScriptLanguage *previous = break_lang;
 	break_lang = p_lang;
 	EngineDebugger::get_singleton()->debug(p_can_continue, p_is_error_breakpoint);
-	break_lang = prev;
+	break_lang = previous;
 }
 
 void ScriptDebugger::send_error(const String &p_func, const String &p_file, int p_line, const String &p_err, const String &p_descr, bool p_editor_notify, ErrorHandlerType p_type, const Vector<StackInfo> &p_stack_info) {

@@ -196,11 +196,11 @@ bool Path2DEditor::forward_gui_input(const Ref<InputEvent> &p_event) {
 			Ref<Curve2D> curve = node->get_curve();
 
 			int insertion_point = -1;
-			float mbLength = curve->get_closest_offset(xform.affine_inverse().xform(gpoint2));
+			float mb_length = curve->get_closest_offset(xform.affine_inverse().xform(gpoint2));
 			int len = curve->get_point_count();
 			for (int i = 0; i < len - 1; i++) {
-				float compareLength = curve->get_closest_offset(curve->get_point_position(i + 1));
-				if (mbLength >= curve->get_closest_offset(curve->get_point_position(i)) && mbLength <= compareLength) {
+				float compare_length = curve->get_closest_offset(curve->get_point_position(i + 1));
+				if (mb_length >= curve->get_closest_offset(curve->get_point_position(i)) && mb_length <= compare_length) {
 					insertion_point = i;
 				}
 			}
@@ -443,7 +443,7 @@ void Path2DEditor::forward_canvas_draw_over_viewport(Control *p_overlay) {
 
 	Ref<Curve2D> curve = node->get_curve();
 
-	int len = curve->get_point_count();
+	int length = curve->get_point_count();
 	Control *vpc = canvas_item_editor->get_viewport_control();
 
 	debug_handle_lines.clear();
@@ -454,12 +454,12 @@ void Path2DEditor::forward_canvas_draw_over_viewport(Control *p_overlay) {
 	Transform2D handle_curve_transform = Transform2D().scaled(curve_handle_size * 0.5);
 	Transform2D handle_point_transform = Transform2D().scaled(handle_size * 0.5);
 
-	for (int i = 0; i < len; i++) {
+	for (int i = 0; i < length; i++) {
 		Vector2 point = xform.xform(curve->get_point_position(i));
 		// Determines the point icon to be used
 		bool smooth = false;
 
-		if (i < len - 1) {
+		if (i < length - 1) {
 			Vector2 point_out = xform.xform(curve->get_point_position(i) + curve->get_point_out(i));
 			if (point != point_out) {
 				smooth = true;

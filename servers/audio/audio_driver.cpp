@@ -89,16 +89,16 @@ double AudioDriver::get_time_to_next_mix() {
 	return mix_buffer - total;
 }
 
-void AudioDriver::input_buffer_init(int driver_buffer_frames) {
+void AudioDriver::input_buffer_init(int p_driver_buffer_frames) {
 	const int input_buffer_channels = 2;
-	input_buffer.resize(driver_buffer_frames * input_buffer_channels * 4);
+	input_buffer.resize(p_driver_buffer_frames * input_buffer_channels * 4);
 	input_position = 0;
 	input_size = 0;
 }
 
-void AudioDriver::input_buffer_write(int32_t sample) {
+void AudioDriver::input_buffer_write(int32_t p_sample) {
 	if ((int)input_position < input_buffer.size()) {
-		input_buffer.write[input_position++] = sample;
+		input_buffer.write[input_position++] = p_sample;
 		if ((int)input_position >= input_buffer.size()) {
 			input_position = 0;
 		}

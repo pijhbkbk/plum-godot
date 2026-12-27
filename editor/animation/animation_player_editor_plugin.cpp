@@ -1626,7 +1626,7 @@ void AnimationPlayerEditor::_animation_tool_menu(int p_option) {
 
 void AnimationPlayerEditor::_onion_skinning_menu(int p_option) {
 	PopupMenu *menu = onion_skinning->get_popup();
-	int idx = menu->get_item_index(p_option);
+	int index = menu->get_item_index(p_option);
 
 	switch (p_option) {
 		case ONION_SKINNING_ENABLE: {
@@ -1645,12 +1645,12 @@ void AnimationPlayerEditor::_onion_skinning_menu(int p_option) {
 		case ONION_SKINNING_PAST: {
 			// Ensure at least one of past/future is checked.
 			onion.past = onion.future ? !onion.past : true;
-			menu->set_item_checked(idx, onion.past);
+			menu->set_item_checked(index, onion.past);
 		} break;
 		case ONION_SKINNING_FUTURE: {
 			// Ensure at least one of past/future is checked.
 			onion.future = onion.past ? !onion.future : true;
-			menu->set_item_checked(idx, onion.future);
+			menu->set_item_checked(index, onion.future);
 		} break;
 		case ONION_SKINNING_1_STEP: // Fall-through.
 		case ONION_SKINNING_2_STEPS:
@@ -1663,15 +1663,15 @@ void AnimationPlayerEditor::_onion_skinning_menu(int p_option) {
 		} break;
 		case ONION_SKINNING_DIFFERENCES_ONLY: {
 			onion.differences_only = !onion.differences_only;
-			menu->set_item_checked(idx, onion.differences_only);
+			menu->set_item_checked(index, onion.differences_only);
 		} break;
 		case ONION_SKINNING_FORCE_WHITE_MODULATE: {
 			onion.force_white_modulate = !onion.force_white_modulate;
-			menu->set_item_checked(idx, onion.force_white_modulate);
+			menu->set_item_checked(index, onion.force_white_modulate);
 		} break;
 		case ONION_SKINNING_INCLUDE_GIZMOS: {
 			onion.include_gizmos = !onion.include_gizmos;
-			menu->set_item_checked(idx, onion.include_gizmos);
+			menu->set_item_checked(index, onion.include_gizmos);
 		} break;
 	}
 }
@@ -2006,8 +2006,8 @@ bool AnimationPlayerEditor::_validate_tracks(const Ref<Animation> p_anim) {
 	if (p_anim.is_null()) {
 		return true; // There is a problem outside of the animation track.
 	}
-	int len = p_anim->get_track_count();
-	for (int i = 0; i < len; i++) {
+	int length = p_anim->get_track_count();
+	for (int i = 0; i < length; i++) {
 		Animation::TrackType ttype = p_anim->track_get_type(i);
 		if (ttype == Animation::TYPE_ROTATION_3D) {
 			int key_len = p_anim->track_get_key_count(i);
@@ -2371,11 +2371,11 @@ void AnimationPlayerEditorPlugin::_property_keyed(const String &p_keyed, const V
 	te->insert_value_key(p_keyed, p_advance);
 }
 
-void AnimationPlayerEditorPlugin::_transform_3d_key_request(Object *sp, const String &p_sub, const Transform3D &p_key) {
+void AnimationPlayerEditorPlugin::_transform_3d_key_request(Object *p_object, const String &p_sub, const Transform3D &p_key) {
 	if (!anim_editor->get_track_editor()->has_keying()) {
 		return;
 	}
-	Node3D *s = Object::cast_to<Node3D>(sp);
+	Node3D *s = Object::cast_to<Node3D>(p_object);
 	if (!s) {
 		return;
 	}

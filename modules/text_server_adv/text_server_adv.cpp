@@ -922,13 +922,13 @@ class DistancePixelConversion {
 	double invRange;
 
 public:
-	_FORCE_INLINE_ explicit DistancePixelConversion(double range) :
-			invRange(1 / range) {}
-	_FORCE_INLINE_ void operator()(float *pixels, const msdfgen::MultiAndTrueDistance &distance) const {
-		pixels[0] = float(invRange * distance.r + .5);
-		pixels[1] = float(invRange * distance.g + .5);
-		pixels[2] = float(invRange * distance.b + .5);
-		pixels[3] = float(invRange * distance.a + .5);
+	_FORCE_INLINE_ explicit DistancePixelConversion(double p_range) :
+			invRange(1 / p_range) {}
+	_FORCE_INLINE_ void operator()(float *pixels, const msdfgen::MultiAndTrueDistance &p_distance) const {
+		pixels[0] = float(invRange * p_distance.r + .5);
+		pixels[1] = float(invRange * p_distance.g + .5);
+		pixels[2] = float(invRange * p_distance.b + .5);
+		pixels[3] = float(invRange * p_distance.a + .5);
 	}
 };
 
@@ -939,22 +939,22 @@ struct MSDFThreadData {
 	DistancePixelConversion *distancePixelConversion;
 };
 
-static msdfgen::Point2 ft_point2(const FT_Vector &vector) {
-	return msdfgen::Point2(vector.x / ft_units_per_pixel, vector.y / ft_units_per_pixel);
+static msdfgen::Point2 ft_point2(const FT_Vector &p_vector) {
+	return msdfgen::Point2(p_vector.x / ft_units_per_pixel, p_vector.y / ft_units_per_pixel);
 }
 
-static int ft_move_to(const FT_Vector *to, void *user) {
-	MSContext *context = static_cast<MSContext *>(user);
+static int ft_move_to(const FT_Vector *p_destination, void *p_user_data) {
+	MSContext *context = static_cast<MSContext *>(p_user_data);
 	if (!(context->contour && context->contour->edges.empty())) {
 		context->contour = &context->shape->addContour();
 	}
-	context->position = ft_point2(*to);
+	context->position = ft_point2(*p_destination);
 	return 0;
 }
 
-static int ft_line_to(const FT_Vector *to, void *user) {
-	MSContext *context = static_cast<MSContext *>(user);
-	msdfgen::Point2 endpoint = ft_point2(*to);
+static int ft_line_to(const FT_Vector *p_destination, void *p_user_data) {
+	MSContext *context = static_cast<MSContext *>(p_user_data);
+	msdfgen::Point2 endpoint = ft_point2(*p_destination);
 	if (endpoint != context->position) {
 		context->contour->addEdge(new msdfgen::LinearSegment(context->position, endpoint));
 		context->position = endpoint;
@@ -962,29 +962,29 @@ static int ft_line_to(const FT_Vector *to, void *user) {
 	return 0;
 }
 
-static int ft_conic_to(const FT_Vector *control, const FT_Vector *to, void *user) {
-	MSContext *context = static_cast<MSContext *>(user);
-	context->contour->addEdge(new msdfgen::QuadraticSegment(context->position, ft_point2(*control), ft_point2(*to)));
-	context->position = ft_point2(*to);
+static int ft_conic_to(const FT_Vector *p_control, const FT_Vector *p_destination, void *p_user_data) {
+	MSContext *context = static_cast<MSContext *>(p_user_data);
+	context->contour->addEdge(new msdfgen::QuadraticSegment(context->position, ft_point2(*p_control), ft_point2(*p_destination)));
+	context->position = ft_point2(*p_destination);
 	return 0;
 }
 
-static int ft_cubic_to(const FT_Vector *control1, const FT_Vector *control2, const FT_Vector *to, void *user) {
-	MSContext *context = static_cast<MSContext *>(user);
-	context->contour->addEdge(new msdfgen::CubicSegment(context->position, ft_point2(*control1), ft_point2(*control2), ft_point2(*to)));
-	context->position = ft_point2(*to);
+static int ft_cubic_to(const FT_Vector *p_control1, const FT_Vector *p_control2, const FT_Vector *p_destination, void *p_user_data) {
+	MSContext *context = static_cast<MSContext *>(p_user_data);
+	context->contour->addEdge(new msdfgen::CubicSegment(context->position, ft_point2(*p_control1), ft_point2(*p_control2), ft_point2(*p_destination)));
+	context->position = ft_point2(*p_destination);
 	return 0;
 }
 
 void TextServerAdvanced::_generateMTSDF_threaded(void *p_td, uint32_t p_y) {
 	MSDFThreadData *td = static_cast<MSDFThreadData *>(p_td);
 
-	msdfgen::ShapeDistanceFinder<msdfgen::OverlappingContourCombiner<msdfgen::MultiAndTrueDistanceSelector>> distanceFinder(*td->shape);
+	msdfgen::ShapeDistanceFinder<msdfgen::OverlappingContourCombiner<msdfgen::MultiAndTrueDistanceSelector>> distance_finder(*td->shape);
 	int row = td->shape->inverseYAxis ? td->output->height() - p_y - 1 : p_y;
 	for (int col = 0; col < td->output->width(); ++col) {
 		int x = (p_y % 2) ? td->output->width() - col - 1 : col;
 		msdfgen::Point2 p = td->projection->unproject(msdfgen::Point2(x + .5, p_y + .5));
-		msdfgen::MultiAndTrueDistance distance = distanceFinder.distance(p);
+		msdfgen::MultiAndTrueDistance distance = distance_finder.distance(p);
 		td->distancePixelConversion->operator()(td->output->operator()(x, row), distance);
 	}
 }
@@ -1051,7 +1051,7 @@ _FORCE_INLINE_ TextServerAdvanced::FontGlyph TextServerAdvanced::rasterize_msdf(
 		edgeColoringSimple(shape, 3.0); // Max. angle.
 		msdfgen::Bitmap<float, 4> image(w, h); // Texture size.
 
-		DistancePixelConversion distancePixelConversion(p_pixel_range);
+		DistancePixelConversion distance_pixel_conversion(p_pixel_range);
 		msdfgen::Projection projection(msdfgen::Vector2(1.0, 1.0), msdfgen::Vector2(-bounds.l, -bounds.b));
 		msdfgen::MSDFGeneratorConfig config(true, msdfgen::ErrorCorrectionConfig());
 
@@ -1059,7 +1059,7 @@ _FORCE_INLINE_ TextServerAdvanced::FontGlyph TextServerAdvanced::rasterize_msdf(
 		td.output = &image;
 		td.shape = &shape;
 		td.projection = &projection;
-		td.distancePixelConversion = &distancePixelConversion;
+		td.distancePixelConversion = &distance_pixel_conversion;
 
 		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&TextServerAdvanced::_generateMTSDF_threaded, &td, h, -1, true, String("FontServerRasterizeMSDF"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
@@ -4200,23 +4200,23 @@ void TextServerAdvanced::_font_render_range(const RID &p_font_rid, const Vector2
 	ERR_FAIL_COND(!_ensure_cache_for_size(fd, size, ffsd));
 	for (int64_t i = p_start; i <= p_end; i++) {
 #ifdef MODULE_FREETYPE_ENABLED
-		int32_t idx = FT_Get_Char_Index(fd->face, i);
+		int32_t index = FT_Get_Char_Index(fd->face, i);
 		if (fd->face) {
 			FontGlyph fgl;
 			if (fd->msdf) {
-				_ensure_glyph(fd, size, (int32_t)idx, fgl);
+				_ensure_glyph(fd, size, (int32_t)index, fgl);
 			} else {
 				for (int aa = 0; aa < ((fd->antialiasing == FONT_ANTIALIASING_LCD) ? FONT_LCD_SUBPIXEL_LAYOUT_MAX : 1); aa++) {
 					if ((fd->subpixel_positioning == SUBPIXEL_POSITIONING_ONE_QUARTER) || (fd->subpixel_positioning == SUBPIXEL_POSITIONING_AUTO && size.x <= SUBPIXEL_POSITIONING_ONE_QUARTER_MAX_SIZE * 64)) {
-						_ensure_glyph(fd, size, (int32_t)idx | (0 << 27) | (aa << 24), fgl);
-						_ensure_glyph(fd, size, (int32_t)idx | (1 << 27) | (aa << 24), fgl);
-						_ensure_glyph(fd, size, (int32_t)idx | (2 << 27) | (aa << 24), fgl);
-						_ensure_glyph(fd, size, (int32_t)idx | (3 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (0 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (1 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (2 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (3 << 27) | (aa << 24), fgl);
 					} else if ((fd->subpixel_positioning == SUBPIXEL_POSITIONING_ONE_HALF) || (fd->subpixel_positioning == SUBPIXEL_POSITIONING_AUTO && size.x <= SUBPIXEL_POSITIONING_ONE_HALF_MAX_SIZE * 64)) {
-						_ensure_glyph(fd, size, (int32_t)idx | (1 << 27) | (aa << 24), fgl);
-						_ensure_glyph(fd, size, (int32_t)idx | (0 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (1 << 27) | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (0 << 27) | (aa << 24), fgl);
 					} else {
-						_ensure_glyph(fd, size, (int32_t)idx | (aa << 24), fgl);
+						_ensure_glyph(fd, size, (int32_t)index | (aa << 24), fgl);
 					}
 				}
 			}
@@ -4234,23 +4234,23 @@ void TextServerAdvanced::_font_render_glyph(const RID &p_font_rid, const Vector2
 	FontForSizeAdvanced *ffsd = nullptr;
 	ERR_FAIL_COND(!_ensure_cache_for_size(fd, size, ffsd));
 #ifdef MODULE_FREETYPE_ENABLED
-	int32_t idx = p_index & 0xffffff; // Remove subpixel shifts.
+	int32_t index = p_index & 0xffffff; // Remove subpixel shifts.
 	if (fd->face) {
 		FontGlyph fgl;
 		if (fd->msdf) {
-			_ensure_glyph(fd, size, (int32_t)idx, fgl);
+			_ensure_glyph(fd, size, (int32_t)index, fgl);
 		} else {
 			for (int aa = 0; aa < ((fd->antialiasing == FONT_ANTIALIASING_LCD) ? FONT_LCD_SUBPIXEL_LAYOUT_MAX : 1); aa++) {
 				if ((fd->subpixel_positioning == SUBPIXEL_POSITIONING_ONE_QUARTER) || (fd->subpixel_positioning == SUBPIXEL_POSITIONING_AUTO && size.x <= SUBPIXEL_POSITIONING_ONE_QUARTER_MAX_SIZE * 64)) {
-					_ensure_glyph(fd, size, (int32_t)idx | (0 << 27) | (aa << 24), fgl);
-					_ensure_glyph(fd, size, (int32_t)idx | (1 << 27) | (aa << 24), fgl);
-					_ensure_glyph(fd, size, (int32_t)idx | (2 << 27) | (aa << 24), fgl);
-					_ensure_glyph(fd, size, (int32_t)idx | (3 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (0 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (1 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (2 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (3 << 27) | (aa << 24), fgl);
 				} else if ((fd->subpixel_positioning == SUBPIXEL_POSITIONING_ONE_HALF) || (fd->subpixel_positioning == SUBPIXEL_POSITIONING_AUTO && size.x <= SUBPIXEL_POSITIONING_ONE_HALF_MAX_SIZE * 64)) {
-					_ensure_glyph(fd, size, (int32_t)idx | (1 << 27) | (aa << 24), fgl);
-					_ensure_glyph(fd, size, (int32_t)idx | (0 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (1 << 27) | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (0 << 27) | (aa << 24), fgl);
 				} else {
-					_ensure_glyph(fd, size, (int32_t)idx | (aa << 24), fgl);
+					_ensure_glyph(fd, size, (int32_t)index | (aa << 24), fgl);
 				}
 			}
 		}
@@ -6502,7 +6502,7 @@ void TextServerAdvanced::_update_chars(ShapedTextDataAdvanced *p_sd) const {
 
 		const UChar *data = p_sd->utf16.get_data();
 		UErrorCode err = U_ZERO_ERROR;
-		int prev = -1;
+		int previous = -1;
 		int i = 0;
 
 		Vector<ShapedTextDataAdvanced::Span> &spans = p_sd->spans;
@@ -6532,18 +6532,18 @@ void TextServerAdvanced::_update_chars(ShapedTextDataAdvanced *p_sd) const {
 			if (U_SUCCESS(err)) {
 				while (ubrk_next(bi) != UBRK_DONE) {
 					int pos = _convert_pos(p_sd, ubrk_current(bi)) + r_start + p_sd->start;
-					if (prev != pos) {
+					if (previous != pos) {
 						p_sd->chars.push_back(pos);
 					}
-					prev = pos;
+					previous = pos;
 				}
 				ubrk_close(bi);
 			} else {
 				for (int j = r_start; j < r_end; j++) {
-					if (prev != j) {
+					if (previous != j) {
 						p_sd->chars.push_back(j + 1 + p_sd->start);
 					}
-					prev = j;
+					previous = j;
 				}
 			}
 			i++;
@@ -8062,15 +8062,15 @@ String TextServerAdvanced::_string_to_upper(const String &p_string, const String
 
 	Vector<char16_t> upper;
 	UErrorCode err = U_ZERO_ERROR;
-	int32_t len = u_strToUpper(nullptr, 0, utf16.get_data(), -1, lang.ascii().get_data(), &err);
+	int32_t length = u_strToUpper(nullptr, 0, utf16.get_data(), -1, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(err != U_BUFFER_OVERFLOW_ERROR, p_string, u_errorName(err));
-	upper.resize(len);
+	upper.resize(length);
 	err = U_ZERO_ERROR;
-	u_strToUpper(upper.ptrw(), len, utf16.get_data(), -1, lang.ascii().get_data(), &err);
+	u_strToUpper(upper.ptrw(), length, utf16.get_data(), -1, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(U_FAILURE(err), p_string, u_errorName(err));
 
 	// Convert back to UTF-32.
-	return String::utf16(upper.ptr(), len);
+	return String::utf16(upper.ptr(), length);
 }
 
 String TextServerAdvanced::_string_to_lower(const String &p_string, const String &p_language) const {
@@ -8089,15 +8089,15 @@ String TextServerAdvanced::_string_to_lower(const String &p_string, const String
 
 	Vector<char16_t> lower;
 	UErrorCode err = U_ZERO_ERROR;
-	int32_t len = u_strToLower(nullptr, 0, utf16.get_data(), -1, lang.ascii().get_data(), &err);
+	int32_t length = u_strToLower(nullptr, 0, utf16.get_data(), -1, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(err != U_BUFFER_OVERFLOW_ERROR, p_string, u_errorName(err));
-	lower.resize(len);
+	lower.resize(length);
 	err = U_ZERO_ERROR;
-	u_strToLower(lower.ptrw(), len, utf16.get_data(), -1, lang.ascii().get_data(), &err);
+	u_strToLower(lower.ptrw(), length, utf16.get_data(), -1, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(U_FAILURE(err), p_string, u_errorName(err));
 
 	// Convert back to UTF-32.
-	return String::utf16(lower.ptr(), len);
+	return String::utf16(lower.ptr(), length);
 }
 
 String TextServerAdvanced::_string_to_title(const String &p_string, const String &p_language) const {
@@ -8117,15 +8117,15 @@ String TextServerAdvanced::_string_to_title(const String &p_string, const String
 
 	Vector<char16_t> upper;
 	UErrorCode err = U_ZERO_ERROR;
-	int32_t len = u_strToTitle(nullptr, 0, utf16.get_data(), -1, nullptr, lang.ascii().get_data(), &err);
+	int32_t length = u_strToTitle(nullptr, 0, utf16.get_data(), -1, nullptr, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(err != U_BUFFER_OVERFLOW_ERROR, p_string, u_errorName(err));
-	upper.resize(len);
+	upper.resize(length);
 	err = U_ZERO_ERROR;
-	u_strToTitle(upper.ptrw(), len, utf16.get_data(), -1, nullptr, lang.ascii().get_data(), &err);
+	u_strToTitle(upper.ptrw(), length, utf16.get_data(), -1, nullptr, lang.ascii().get_data(), &err);
 	ERR_FAIL_COND_V_MSG(U_FAILURE(err), p_string, u_errorName(err));
 
 	// Convert back to UTF-32.
-	return String::utf16(upper.ptr(), len);
+	return String::utf16(upper.ptr(), length);
 }
 
 PackedInt32Array TextServerAdvanced::_string_get_word_breaks(const String &p_string, const String &p_language, int64_t p_chars_per_line) const {

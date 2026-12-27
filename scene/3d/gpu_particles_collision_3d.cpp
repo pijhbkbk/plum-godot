@@ -147,7 +147,7 @@ GPUParticlesCollisionBox3D::~GPUParticlesCollisionBox3D() {
 ///////////////////////////////
 ///////////////////////////
 
-void GPUParticlesCollisionSDF3D::_find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &plot_meshes) {
+void GPUParticlesCollisionSDF3D::_find_meshes(const AABB &p_aabb, Node *p_at_node, List<PlotMesh> &r_plot_meshes) {
 	MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(p_at_node);
 	if (mi && mi->is_visible_in_tree()) {
 		if ((mi->get_layer_mask() & bake_mask) == 0) {
@@ -164,7 +164,7 @@ void GPUParticlesCollisionSDF3D::_find_meshes(const AABB &p_aabb, Node *p_at_nod
 				PlotMesh pm;
 				pm.local_xform = xf;
 				pm.mesh = mesh;
-				plot_meshes.push_back(pm);
+				r_plot_meshes.push_back(pm);
 			}
 		}
 	}
@@ -188,7 +188,7 @@ void GPUParticlesCollisionSDF3D::_find_meshes(const AABB &p_aabb, Node *p_at_nod
 					PlotMesh pm;
 					pm.local_xform = xf;
 					pm.mesh = mesh;
-					plot_meshes.push_back(pm);
+					r_plot_meshes.push_back(pm);
 				}
 			}
 		}
@@ -196,16 +196,16 @@ void GPUParticlesCollisionSDF3D::_find_meshes(const AABB &p_aabb, Node *p_at_nod
 
 	for (int i = 0; i < p_at_node->get_child_count(); i++) {
 		Node *child = p_at_node->get_child(i);
-		_find_meshes(p_aabb, child, plot_meshes);
+		_find_meshes(p_aabb, child, r_plot_meshes);
 	}
 }
 
-uint32_t GPUParticlesCollisionSDF3D::_create_bvh(LocalVector<BVH> &bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness) {
+uint32_t GPUParticlesCollisionSDF3D::_create_bvh(LocalVector<BVH> &r_bvh_tree, FacePos *p_faces, uint32_t p_face_count, const Face3 *p_triangles, float p_thickness) {
 	if (p_face_count == 1) {
 		return BVH::LEAF_BIT | p_faces[0].index;
 	}
 
-	uint32_t index = bvh_tree.size();
+	uint32_t index = r_bvh_tree.size();
 	{
 		BVH bvh;
 
@@ -226,20 +226,20 @@ uint32_t GPUParticlesCollisionSDF3D::_create_bvh(LocalVector<BVH> &bvh_tree, Fac
 				bvh.bounds.merge_with(aabb);
 			}
 		}
-		bvh_tree.push_back(bvh);
+		r_bvh_tree.push_back(bvh);
 	}
 
 	uint32_t middle = p_face_count / 2;
 
 	SortArray<FacePos, FaceSort> s;
-	s.compare.axis = bvh_tree[index].bounds.get_longest_axis_index();
+	s.compare.axis = r_bvh_tree[index].bounds.get_longest_axis_index();
 	s.sort(p_faces, p_face_count);
 
-	uint32_t left = _create_bvh(bvh_tree, p_faces, middle, p_triangles, p_thickness);
-	uint32_t right = _create_bvh(bvh_tree, p_faces + middle, p_face_count - middle, p_triangles, p_thickness);
+	uint32_t left = _create_bvh(r_bvh_tree, p_faces, middle, p_triangles, p_thickness);
+	uint32_t right = _create_bvh(r_bvh_tree, p_faces + middle, p_face_count - middle, p_triangles, p_thickness);
 
-	bvh_tree[index].children[0] = left;
-	bvh_tree[index].children[1] = right;
+	r_bvh_tree[index].children[0] = left;
+	r_bvh_tree[index].children[1] = right;
 
 	return index;
 }
@@ -349,29 +349,29 @@ void GPUParticlesCollisionSDF3D::_find_closest_distance(const Vector3 &p_pos, co
 	}
 }
 
-void GPUParticlesCollisionSDF3D::_compute_sdf_z(uint32_t p_z, ComputeSDFParams *params) {
-	int32_t z_ofs = p_z * params->size.y * params->size.x;
-	for (int32_t y = 0; y < params->size.y; y++) {
-		int32_t y_ofs = z_ofs + y * params->size.x;
-		for (int32_t x = 0; x < params->size.x; x++) {
+void GPUParticlesCollisionSDF3D::_compute_sdf_z(uint32_t p_z, ComputeSDFParams *p_parameters) {
+	int32_t z_ofs = p_z * p_parameters->size.y * p_parameters->size.x;
+	for (int32_t y = 0; y < p_parameters->size.y; y++) {
+		int32_t y_ofs = z_ofs + y * p_parameters->size.x;
+		for (int32_t x = 0; x < p_parameters->size.x; x++) {
 			int32_t x_ofs = y_ofs + x;
-			float &cell = params->cells[x_ofs];
+			float &cell = p_parameters->cells[x_ofs];
 
-			Vector3 pos = params->cell_offset + Vector3(x, y, p_z) * params->cell_size;
+			Vector3 pos = p_parameters->cell_offset + Vector3(x, y, p_z) * p_parameters->cell_size;
 
 			cell = 1e20;
 
-			_find_closest_distance(pos, params->bvh, 0, params->triangles, params->thickness, cell);
+			_find_closest_distance(pos, p_parameters->bvh, 0, p_parameters->triangles, p_parameters->thickness, cell);
 		}
 	}
 }
 
-void GPUParticlesCollisionSDF3D::_compute_sdf(ComputeSDFParams *params) {
-	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &GPUParticlesCollisionSDF3D::_compute_sdf_z, params, params->size.z);
+void GPUParticlesCollisionSDF3D::_compute_sdf(ComputeSDFParams *p_parameters) {
+	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &GPUParticlesCollisionSDF3D::_compute_sdf_z, p_parameters, p_parameters->size.z);
 	while (!WorkerThreadPool::get_singleton()->is_group_task_completed(group_task)) {
 		OS::get_singleton()->delay_usec(10000);
 		if (bake_step_function) {
-			bake_step_function(WorkerThreadPool::get_singleton()->get_group_processed_element_count(group_task) * 100 / params->size.z, "Baking SDF");
+			bake_step_function(WorkerThreadPool::get_singleton()->get_group_processed_element_count(group_task) * 100 / p_parameters->size.z, "Baking SDF");
 		}
 	}
 	WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);

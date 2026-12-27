@@ -237,7 +237,7 @@ class EditorAssetLibraryItemDownload : public MarginContainer {
 
 	void _close();
 	void _make_request();
-	void _http_download_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data);
+	void _http_download_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data);
 
 protected:
 	void _notification(int p_what);
@@ -352,7 +352,7 @@ class EditorAssetLibrary : public EditorDock {
 	HashMap<int, ImageQueue> image_queue;
 
 	static void _image_update(void *p_image_queue);
-	void _image_request_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data, int p_queue_id);
+	void _image_request_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data, int p_queue_id);
 	void _request_image(ObjectID p_for, int p_asset_id, const String &p_image_url, ImageType p_type, int p_image_index);
 	void _update_image_queue();
 
@@ -388,7 +388,7 @@ class EditorAssetLibrary : public EditorDock {
 
 	void _search(int p_page = 1);
 	void _api_request(const String &p_request, RequestType p_request_type, bool p_is_parallel = false);
-	void _http_request_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data, HTTPRequest *p_requester);
+	void _http_request_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data, HTTPRequest *p_requester);
 	void _request_current_config();
 	EditorAssetLibraryItemDownload *_get_asset_in_progress(const String &p_asset_id) const;
 

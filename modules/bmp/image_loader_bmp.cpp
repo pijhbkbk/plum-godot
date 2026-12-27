@@ -32,11 +32,11 @@
 
 #include "core/io/file_access_memory.h"
 
-static uint8_t get_mask_width(uint16_t mask) {
+static uint8_t get_mask_width(uint16_t p_mask) {
 	// Returns number of ones in the binary value of the parameter: mask.
 	// Uses a Simple pop_count.
 	uint8_t c = 0u;
-	for (; mask != 0u; mask &= mask - 1u) {
+	for (; p_mask != 0u; p_mask &= p_mask - 1u) {
 		c++;
 	}
 	return c;
@@ -45,15 +45,15 @@ static uint8_t get_mask_width(uint16_t mask) {
 Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 		const uint8_t *p_buffer,
 		const uint8_t *p_color_buffer,
-		const uint32_t color_table_size,
+		const uint32_t p_color_table_size,
 		const bmp_header_s &p_header) {
-	Error err = OK;
+	Error error = OK;
 
 	if (p_buffer == nullptr) {
-		err = FAILED;
+		error = FAILED;
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		size_t index = 0;
 		size_t width = (size_t)p_header.bmp_info_header.bmp_width;
 		size_t height = (size_t)p_header.bmp_info_header.bmp_height;
@@ -69,7 +69,7 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 			data_len = width * height * 4;
 		}
 		ERR_FAIL_COND_V_MSG(data_len == 0, ERR_BUG, "Couldn't parse the BMP image data.");
-		err = data.resize(data_len);
+		error = data.resize(data_len);
 
 		uint8_t *data_w = data.ptrw();
 		uint8_t *write_buffer = data_w;
@@ -160,7 +160,7 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 			line -= line_width;
 		}
 
-		if (p_color_buffer == nullptr || color_table_size == 0) { // regular pixels
+		if (p_color_buffer == nullptr || p_color_table_size == 0) { // regular pixels
 
 			p_image->set_data(width, height, false, Image::FORMAT_RGBA8, data);
 
@@ -168,14 +168,14 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 
 			// Palette data
 			Vector<uint8_t> palette_data;
-			palette_data.resize(color_table_size * 4);
+			palette_data.resize(p_color_table_size * 4);
 
 			uint8_t *palette_data_w = palette_data.ptrw();
 			uint8_t *pal = palette_data_w;
 
 			const uint8_t *cb = p_color_buffer;
 
-			for (unsigned int i = 0; i < color_table_size; ++i) {
+			for (unsigned int i = 0; i < p_color_table_size; ++i) {
 				pal[i * 4 + 0] = cb[2];
 				pal[i * 4 + 1] = cb[1];
 				pal[i * 4 + 2] = cb[0];
@@ -203,12 +203,12 @@ Error ImageLoaderBMP::convert_to_image(Ref<Image> p_image,
 			p_image->set_data(width, height, false, Image::FORMAT_RGBA8, extended_data);
 		}
 	}
-	return err;
+	return error;
 }
 
 Error ImageLoaderBMP::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
 	bmp_header_s bmp_header;
-	Error err = ERR_INVALID_DATA;
+	Error error = ERR_INVALID_DATA;
 
 	// A valid bmp file should always at least have a
 	// file header and a minimal info header
@@ -296,19 +296,19 @@ Error ImageLoaderBMP::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField
 			uint32_t bmp_buffer_size = (bmp_header.bmp_file_header.bmp_file_size - bmp_header.bmp_file_header.bmp_file_offset);
 
 			Vector<uint8_t> bmp_buffer;
-			err = bmp_buffer.resize(bmp_buffer_size);
-			if (err == OK) {
+			error = bmp_buffer.resize(bmp_buffer_size);
+			if (error == OK) {
 				uint8_t *bmp_buffer_w = bmp_buffer.ptrw();
 				f->get_buffer(bmp_buffer_w, bmp_buffer_size);
 
 				const uint8_t *bmp_buffer_r = bmp_buffer.ptr();
 				const uint8_t *bmp_color_table_r = bmp_color_table.ptr();
-				err = convert_to_image(p_image, bmp_buffer_r,
+				error = convert_to_image(p_image, bmp_buffer_r,
 						bmp_color_table_r, color_table_size, bmp_header);
 			}
 		}
 	}
-	return err;
+	return error;
 }
 
 void ImageLoaderBMP::get_recognized_extensions(List<String> *p_extensions) const {

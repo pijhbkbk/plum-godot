@@ -301,7 +301,7 @@ class SpriteFramesEditor : public EditorDock {
 	void _sync_animation();
 
 	void _select_animation(const String &p_name, bool p_update_node = true);
-	void _rename_node_animation(EditorUndoRedoManager *undo_redo, bool is_undo, const String &p_filter, const String &p_new_animation, const String &p_new_autoplay);
+	void _rename_node_animation(EditorUndoRedoManager *p_undo_redo, bool p_is_undo, const String &p_filter, const String &p_new_animation, const String &p_new_autoplay);
 
 protected:
 	void _notification(int p_what);

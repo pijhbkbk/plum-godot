@@ -187,8 +187,8 @@ class ServersDebugger::ScriptsProfiler : public EngineProfiler {
 	typedef ServersDebugger::ScriptFunctionSignature FunctionSignature;
 	typedef ServersDebugger::ScriptFunctionInfo FunctionInfo;
 	struct ProfileInfoSort {
-		bool operator()(ScriptLanguage::ProfilingInfo *A, ScriptLanguage::ProfilingInfo *B) const {
-			return A->total_time > B->total_time;
+		bool operator()(ScriptLanguage::ProfilingInfo *p_left, ScriptLanguage::ProfilingInfo *p_right) const {
+			return p_left->total_time > p_right->total_time;
 		}
 	};
 	Vector<ScriptLanguage::ProfilingInfo> info;
@@ -217,34 +217,34 @@ public:
 	}
 
 	void write_frame_data(Vector<FunctionInfo> &r_funcs, uint64_t &r_total, bool p_accumulated) {
-		int ofs = 0;
+		int offset = 0;
 		for (int i = 0; i < ScriptServer::get_language_count(); i++) {
 			if (p_accumulated) {
-				ofs += ScriptServer::get_language(i)->profiling_get_accumulated_data(&info.write[ofs], info.size() - ofs);
+				offset += ScriptServer::get_language(i)->profiling_get_accumulated_data(&info.write[offset], info.size() - offset);
 			} else {
-				ofs += ScriptServer::get_language(i)->profiling_get_frame_data(&info.write[ofs], info.size() - ofs);
+				offset += ScriptServer::get_language(i)->profiling_get_frame_data(&info.write[offset], info.size() - offset);
 			}
 		}
 
-		for (int i = 0; i < ofs; i++) {
+		for (int i = 0; i < offset; i++) {
 			ptrs.write[i] = &info.write[i];
 		}
 
 		SortArray<ScriptLanguage::ProfilingInfo *, ProfileInfoSort> sa;
-		sa.sort(ptrs.ptrw(), ofs);
+		sa.sort(ptrs.ptrw(), offset);
 
-		int to_send = MIN(ofs, max_frame_functions);
+		int to_send = MIN(offset, max_frame_functions);
 
 		// Check signatures first, and compute total time.
 		r_total = 0;
 		for (int i = 0; i < to_send; i++) {
 			if (!sig_map.has(ptrs[i]->signature)) {
-				int idx = sig_map.size();
+				int index = sig_map.size();
 				FunctionSignature sig;
 				sig.name = ptrs[i]->signature;
-				sig.id = idx;
+				sig.id = index;
 				EngineDebugger::get_singleton()->send_message("servers:function_signature", sig.serialize());
-				sig_map[ptrs[i]->signature] = idx;
+				sig_map[ptrs[i]->signature] = index;
 			}
 			r_total += ptrs[i]->self_time;
 		}

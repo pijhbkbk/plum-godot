@@ -50,7 +50,7 @@ class IncludeData:
 
 
 def validate_includes(path: Path) -> int:
-    ret = 0
+    correction_count = 0
     content = path.read_text(encoding="utf-8")
 
     for data in map(IncludeData.from_match, RE_INCLUDES.finditer(content)):
@@ -80,13 +80,13 @@ def validate_includes(path: Path) -> int:
 
         if original_data != data:
             content = content.replace(f"{original_data}", f"{data}")
-            ret += 1
+            correction_count += 1
 
-    if ret:
+    if correction_count:
         with open(path, "w", encoding="utf-8", newline="\n") as file:
             file.write(content)
 
-    return ret
+    return correction_count
 
 
 def main() -> int:
@@ -94,12 +94,12 @@ def main() -> int:
     parser.add_argument("files", nargs="+", help="A list of files to validate")
     args = parser.parse_args()
 
-    ret = 0
+    total_corrections = 0
 
     for file in map(Path, args.files):
-        ret += validate_includes(file)
+        total_corrections += validate_includes(file)
 
-    return ret
+    return total_corrections
 
 
 try:

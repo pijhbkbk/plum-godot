@@ -408,9 +408,9 @@ bool GodotCapsuleShape2D::intersect_segment(const Vector2 &p_begin, const Vector
 	for (int i = 0; i < 2; i++) {
 		Vector2 begin = p_begin;
 		Vector2 end = p_end;
-		real_t ofs = (i == 0) ? -height * 0.5 + radius : height * 0.5 - radius;
-		begin.y += ofs;
-		end.y += ofs;
+		real_t offset = (i == 0) ? -height * 0.5 + radius : height * 0.5 - radius;
+		begin.y += offset;
+		end.y += offset;
 
 		Vector2 line_vec = end - begin;
 
@@ -434,7 +434,7 @@ bool GodotCapsuleShape2D::intersect_segment(const Vector2 &p_begin, const Vector
 		}
 
 		Vector2 point = begin + line_vec * res;
-		Vector2 pointf(point.x, point.y - ofs);
+		Vector2 pointf(point.x, point.y - offset);
 		real_t pd = n.dot(pointf);
 		if (pd < d) {
 			r_point = pointf;
@@ -607,11 +607,11 @@ void GodotConvexPolygonShape2D::set_data(const Variant &p_data) {
 		const real_t *r = dvr.ptr();
 
 		for (int i = 0; i < point_count; i++) {
-			int idx = i << 2;
-			points[i].pos.x = r[idx + 0];
-			points[i].pos.y = r[idx + 1];
-			points[i].normal.x = r[idx + 2];
-			points[i].normal.y = r[idx + 3];
+			int index = i << 2;
+			points[i].pos.x = r[index + 0];
+			points[i].pos.y = r[index + 1];
+			points[i].normal.x = r[index + 2];
+			points[i].normal.y = r[index + 3];
 		}
 	}
 
@@ -890,10 +890,10 @@ void GodotConcavePolygonShape2D::set_data(const Variant &p_data) {
 
 Variant GodotConcavePolygonShape2D::get_data() const {
 	Vector<Vector2> rsegments;
-	int len = segments.size();
-	rsegments.resize(len * 2);
+	int length = segments.size();
+	rsegments.resize(length * 2);
 	Vector2 *w = rsegments.ptrw();
-	for (int i = 0; i < len; i++) {
+	for (int i = 0; i < length; i++) {
 		w[(i << 1) + 0] = points[segments[i].points[0]];
 		w[(i << 1) + 1] = points[segments[i].points[1]];
 	}

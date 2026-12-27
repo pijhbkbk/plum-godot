@@ -101,19 +101,19 @@ void main() {
 #else
 
 	vec4 sum = vec4(0.0);
-	vec3 UpVector = abs(N.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	vec3 reference_axis = abs(N.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 	mat3 T;
-	T[0] = normalize(cross(UpVector, N));
+	T[0] = normalize(cross(reference_axis, N));
 	T[1] = cross(N, T[0]);
 	T[2] = N;
 
 	for (uint sample_num = 0u; sample_num < sample_count; sample_num++) {
 		vec4 sample_direction_mip = sample_directions_mip[sample_num];
 		vec3 L = T * sample_direction_mip.xyz;
-		vec3 val = textureLod(source_cube, L, sample_direction_mip.w).rgb;
+		vec3 sample_color = textureLod(source_cube, L, sample_direction_mip.w).rgb;
 		// Mix using linear
-		val = srgb_to_linear(val);
-		sum.rgb += val * sample_direction_mip.z;
+		sample_color = srgb_to_linear(sample_color);
+		sum.rgb += sample_color * sample_direction_mip.z;
 	}
 
 	sum /= weight;

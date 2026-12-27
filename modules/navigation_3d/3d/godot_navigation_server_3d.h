@@ -61,7 +61,7 @@ class NavMeshGenerator3D;
 
 struct SetCommand3D {
 	virtual ~SetCommand3D() {}
-	virtual void exec(GodotNavigationServer3D *server) = 0;
+	virtual void exec(GodotNavigationServer3D *p_server) = 0;
 };
 
 class GodotNavigationServer3D : public NavigationServer3D {
@@ -97,7 +97,7 @@ public:
 	GodotNavigationServer3D();
 	virtual ~GodotNavigationServer3D();
 
-	void add_command(SetCommand3D *command);
+	void add_command(SetCommand3D *p_command);
 
 	virtual TypedArray<RID> get_maps() const override;
 

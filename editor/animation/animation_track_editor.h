@@ -87,9 +87,9 @@ public:
 
 protected:
 	static void _bind_methods();
-	void _fix_node_path(Variant &value);
+	void _fix_node_path(Variant &r_value);
 	void _update_obj(const Ref<Animation> &p_anim);
-	void _key_ofs_changed(const Ref<Animation> &p_anim, float from, float to);
+	void _key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination);
 	bool _set(const StringName &p_name, const Variant &p_value);
 	bool _get(const StringName &p_name, Variant &r_ret) const;
 	void _get_property_list(List<PropertyInfo> *p_list) const;
@@ -125,9 +125,9 @@ public:
 
 protected:
 	static void _bind_methods();
-	void _fix_node_path(Variant &value, NodePath &base);
+	void _fix_node_path(Variant &r_value, NodePath &p_base);
 	void _update_obj(const Ref<Animation> &p_anim);
-	void _key_ofs_changed(const Ref<Animation> &p_anim, float from, float to);
+	void _key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination);
 	bool _set(const StringName &p_name, const Variant &p_value);
 	bool _get(const StringName &p_name, Variant &r_ret) const;
 	void _get_property_list(List<PropertyInfo> *p_list) const;
@@ -340,7 +340,7 @@ class AnimationMarkerEdit : public Control {
 	void _move_selection_cancel();
 
 	void _clear_selection_for_anim(const Ref<Animation> &p_anim);
-	void _select_key(const StringName &p_name, bool is_single = false);
+	void _select_key(const StringName &p_name, bool p_is_single = false);
 	void _deselect_key(const StringName &p_name);
 
 	void _insert_marker(float p_ofs);

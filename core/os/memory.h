@@ -200,8 +200,8 @@ T *memnew_arr_template(size_t p_elements) {
 	/** overloading operator new[] cannot be done , because it may not return the real allocated address (it may pad the 'element count' before the actual array). Because of that, it must be done by hand. This is the
 	same strategy used by std::vector, and the Vector class, so it should be safe.*/
 
-	size_t len = sizeof(T) * p_elements;
-	uint8_t *mem = (uint8_t *)Memory::alloc_static(len, true);
+	size_t length = sizeof(T) * p_elements;
+	uint8_t *mem = (uint8_t *)Memory::alloc_static(length, true);
 	T *failptr = nullptr; //get rid of a warning
 	ERR_FAIL_NULL_V(mem, failptr);
 

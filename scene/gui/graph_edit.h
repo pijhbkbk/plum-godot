@@ -164,9 +164,9 @@ private:
 			return key == p_type.key;
 		}
 
-		ConnectionType(uint32_t a = 0, uint32_t b = 0) {
-			type_a = a;
-			type_b = b;
+		ConnectionType(uint32_t p_a = 0, uint32_t p_b = 0) {
+			type_a = p_a;
+			type_b = p_b;
 		}
 	};
 
@@ -412,7 +412,7 @@ public:
 	void _update_graph_frame(GraphFrame *p_frame);
 
 	// Connection related methods.
-	Error connect_node(const StringName &p_from, int p_from_port, const StringName &p_to, int p_to_port, bool keep_alive = false);
+	Error connect_node(const StringName &p_from, int p_from_port, const StringName &p_to, int p_to_port, bool p_keep_alive = false);
 	bool is_node_connected(const StringName &p_from, int p_from_port, const StringName &p_to, int p_to_port);
 	int get_connection_count(const StringName &p_node, int p_port);
 	GraphNode *get_input_connection_target(const StringName &p_node, int p_port);

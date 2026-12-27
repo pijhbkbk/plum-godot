@@ -78,14 +78,14 @@ Error ENetMultiplayerPeer::create_client(const String &p_address, int p_port, in
 	set_refuse_new_connections(false);
 	Ref<ENetConnection> host;
 	host.instantiate();
-	Error err;
+	Error error;
 	if (p_local_port) {
-		err = host->create_host_bound(bind_ip, p_local_port, 1, 0, p_in_bandwidth, p_out_bandwidth);
+		error = host->create_host_bound(bind_ip, p_local_port, 1, 0, p_in_bandwidth, p_out_bandwidth);
 	} else {
-		err = host->create_host(1, 0, p_in_bandwidth, p_out_bandwidth);
+		error = host->create_host(1, 0, p_in_bandwidth, p_out_bandwidth);
 	}
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	}
 
 	unique_id = generate_unique_id();

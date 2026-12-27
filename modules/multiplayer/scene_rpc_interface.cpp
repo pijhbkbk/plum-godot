@@ -65,8 +65,8 @@ _FORCE_INLINE_ void SceneRPCInterface::_profile_node_data(const String &p_what, 
 // Returns the packet size stripping the node path added when the node is not yet cached.
 int get_packet_len(uint32_t p_node_target, int p_packet_len) {
 	if (p_node_target & 0x80000000) {
-		int ofs = p_node_target & 0x7FFFFFFF;
-		return p_packet_len - (p_packet_len - ofs);
+		int offset = p_node_target & 0x7FFFFFFF;
+		return p_packet_len - (p_packet_len - offset);
 	} else {
 		return p_packet_len;
 	}
@@ -277,9 +277,9 @@ void SceneRPCInterface::_process_rpc(Node *p_node, const uint16_t p_rpc_method_i
 		p_offset += 1;
 	}
 
-	Vector<Variant> args;
+	Vector<Variant> arguments;
 	Vector<const Variant *> argp;
-	args.resize(argc);
+	arguments.resize(argc);
 	argp.resize(argc);
 
 #ifdef DEBUG_ENABLED
@@ -287,9 +287,9 @@ void SceneRPCInterface::_process_rpc(Node *p_node, const uint16_t p_rpc_method_i
 #endif
 
 	int out;
-	MultiplayerAPI::decode_and_decompress_variants(args, &p_packet[p_offset], p_packet_len - p_offset, out, byte_only_or_no_args, multiplayer->is_object_decoding_allowed());
+	MultiplayerAPI::decode_and_decompress_variants(arguments, &p_packet[p_offset], p_packet_len - p_offset, out, byte_only_or_no_args, multiplayer->is_object_decoding_allowed());
 	for (int i = 0; i < argc; i++) {
-		argp.write[i] = &args[i];
+		argp.write[i] = &arguments[i];
 	}
 
 	Callable::CallError ce;

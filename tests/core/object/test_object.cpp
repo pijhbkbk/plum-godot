@@ -53,7 +53,7 @@ protected:
 	}
 
 public:
-	void set_property(int value) { property_value = value; }
+	void set_property(int p_value) { property_value = p_value; }
 	int get_property() const { return property_value; }
 };
 

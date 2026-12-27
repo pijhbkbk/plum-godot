@@ -158,15 +158,15 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 				int uv_x = CLAMP(int(Math::fposmod(uv.x, (real_t)1.0) * bake_texture_size), 0, bake_texture_size - 1);
 				int uv_y = CLAMP(int(Math::fposmod(uv.y, (real_t)1.0) * bake_texture_size), 0, bake_texture_size - 1);
 
-				int ofs = uv_y * bake_texture_size + uv_x;
-				albedo_accum.r += p_material.albedo[ofs].r;
-				albedo_accum.g += p_material.albedo[ofs].g;
-				albedo_accum.b += p_material.albedo[ofs].b;
-				albedo_accum.a += p_material.albedo[ofs].a;
+				int offset = uv_y * bake_texture_size + uv_x;
+				albedo_accum.r += p_material.albedo[offset].r;
+				albedo_accum.g += p_material.albedo[offset].g;
+				albedo_accum.b += p_material.albedo[offset].b;
+				albedo_accum.a += p_material.albedo[offset].a;
 
-				emission_accum.r += p_material.emission[ofs].r;
-				emission_accum.g += p_material.emission[ofs].g;
-				emission_accum.b += p_material.emission[ofs].b;
+				emission_accum.r += p_material.emission[offset].r;
+				emission_accum.g += p_material.emission[offset].g;
+				emission_accum.b += p_material.emission[offset].b;
 
 				normal_accum += lnormal;
 
@@ -190,18 +190,18 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 			int uv_x = CLAMP(Math::fposmod(uv.x, (real_t)1.0) * bake_texture_size, 0, bake_texture_size - 1);
 			int uv_y = CLAMP(Math::fposmod(uv.y, (real_t)1.0) * bake_texture_size, 0, bake_texture_size - 1);
 
-			int ofs = uv_y * bake_texture_size + uv_x;
+			int offset = uv_y * bake_texture_size + uv_x;
 
 			alpha = 1.0 / (color_scan_cell_width * color_scan_cell_width);
 
-			albedo_accum.r = p_material.albedo[ofs].r * alpha;
-			albedo_accum.g = p_material.albedo[ofs].g * alpha;
-			albedo_accum.b = p_material.albedo[ofs].b * alpha;
-			albedo_accum.a = p_material.albedo[ofs].a * alpha;
+			albedo_accum.r = p_material.albedo[offset].r * alpha;
+			albedo_accum.g = p_material.albedo[offset].g * alpha;
+			albedo_accum.b = p_material.albedo[offset].b * alpha;
+			albedo_accum.a = p_material.albedo[offset].a * alpha;
 
-			emission_accum.r = p_material.emission[ofs].r * alpha;
-			emission_accum.g = p_material.emission[ofs].g * alpha;
-			emission_accum.b = p_material.emission[ofs].b * alpha;
+			emission_accum.r = p_material.emission[offset].r * alpha;
+			emission_accum.g = p_material.emission[offset].g * alpha;
+			emission_accum.b = p_material.emission[offset].b * alpha;
 
 			normal_accum = lnormal * alpha;
 
@@ -292,15 +292,15 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 }
 
 Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_color_mul, const Color &p_color_add) {
-	Vector<Color> ret;
+	Vector<Color> bake_texture;
 
 	if (p_image.is_null() || p_image->is_empty()) {
-		ret.resize(bake_texture_size * bake_texture_size);
+		bake_texture.resize(bake_texture_size * bake_texture_size);
 		for (int i = 0; i < bake_texture_size * bake_texture_size; i++) {
-			ret.write[i] = p_color_add;
+			bake_texture.write[i] = p_color_add;
 		}
 
-		return ret;
+		return bake_texture;
 	}
 	p_image = p_image->duplicate();
 
@@ -311,26 +311,26 @@ Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_co
 	p_image->resize(bake_texture_size, bake_texture_size, Image::INTERPOLATE_CUBIC);
 
 	const uint8_t *r = p_image->get_data().ptr();
-	ret.resize(bake_texture_size * bake_texture_size);
+	bake_texture.resize(bake_texture_size * bake_texture_size);
 
 	for (int i = 0; i < bake_texture_size * bake_texture_size; i++) {
 		Color c;
-		Color src = Color(
+		Color source = Color(
 				r[i * 4 + 0] / 255.0,
 				r[i * 4 + 1] / 255.0,
 				r[i * 4 + 2] / 255.0,
 				r[i * 4 + 3] / 255.0);
-		src = src.srgb_to_linear();
+		source = source.srgb_to_linear();
 
-		c.r = src.r * p_color_mul.r + p_color_add.r;
-		c.g = src.g * p_color_mul.g + p_color_add.g;
-		c.b = src.b * p_color_mul.b + p_color_add.b;
-		c.a = src.a;
+		c.r = source.r * p_color_mul.r + p_color_add.r;
+		c.g = source.g * p_color_mul.g + p_color_add.g;
+		c.b = source.b * p_color_mul.b + p_color_add.b;
+		c.a = source.a;
 
-		ret.write[i] = c;
+		bake_texture.write[i] = c;
 	}
 
-	return ret;
+	return bake_texture;
 }
 
 Voxelizer::MaterialCache Voxelizer::_get_material_cache(Ref<Material> p_material) {
@@ -828,7 +828,7 @@ Vector<int> Voxelizer::get_voxel_gi_level_cell_count() const {
 #define BIG_VAL 1e20
 
 /* dt of 1d function using squared distance */
-static void edt(float *f, int stride, int n) {
+static void edt(float *f, int p_stride, int n) {
 	float *d = (float *)alloca(sizeof(float) * n + sizeof(int) * n + sizeof(float) * (n + 1));
 	int *v = reinterpret_cast<int *>(&(d[n]));
 	float *z = reinterpret_cast<float *>(&v[n]);
@@ -838,10 +838,10 @@ static void edt(float *f, int stride, int n) {
 	z[0] = -BIG_VAL;
 	z[1] = +BIG_VAL;
 	for (int q = 1; q <= n - 1; q++) {
-		float s = ((f[q * stride] + square(q)) - (f[v[k] * stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+		float s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		while (s <= z[k]) {
 			k--;
-			s = ((f[q * stride] + square(q)) - (f[v[k] * stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+			s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		}
 		k++;
 		v[k] = q;
@@ -855,11 +855,11 @@ static void edt(float *f, int stride, int n) {
 		while (z[k + 1] < q) {
 			k++;
 		}
-		d[q] = square(q - v[k]) + f[v[k] * stride];
+		d[q] = square(q - v[k]) + f[v[k] * p_stride];
 	}
 
 	for (int i = 0; i < n; i++) {
-		f[i * stride] = d[i];
+		f[i * p_stride] = d[i];
 	}
 }
 
@@ -956,19 +956,19 @@ Voxelizer::BakeResult Voxelizer::get_sdf_3d_image(Vector<uint8_t> &r_image, Bake
 
 #undef BIG_VAL
 
-void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<MultiMesh> &p_multimesh, int &idx) {
+void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<MultiMesh> &p_multimesh, int &r_instance_index) {
 	if (p_level == cell_subdiv - 1) {
 		Vector3 center = p_aabb.get_center();
 		Transform3D xform;
 		xform.origin = center;
 		xform.basis.scale(p_aabb.size * 0.5);
-		p_multimesh->set_instance_transform(idx, xform);
+		p_multimesh->set_instance_transform(r_instance_index, xform);
 		Color col;
 		col = Color(bake_cells[p_idx].albedo[0], bake_cells[p_idx].albedo[1], bake_cells[p_idx].albedo[2]);
 		//Color col = Color(bake_cells[p_idx].emission[0], bake_cells[p_idx].emission[1], bake_cells[p_idx].emission[2]);
-		p_multimesh->set_instance_color(idx, col);
+		p_multimesh->set_instance_color(r_instance_index, col);
 
-		idx++;
+		r_instance_index++;
 
 	} else {
 		for (int i = 0; i < 8; i++) {
@@ -991,7 +991,7 @@ void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<Mult
 				aabb.position.z += aabb.size.z;
 			}
 
-			_debug_mesh(bake_cells[p_idx].children[i], p_level + 1, aabb, p_multimesh, idx);
+			_debug_mesh(bake_cells[p_idx].children[i], p_level + 1, aabb, p_multimesh, r_instance_index);
 		}
 	}
 }
@@ -1065,8 +1065,8 @@ Ref<MultiMesh> Voxelizer::create_debug_multimesh() {
 
 	mm->set_mesh(mesh);
 
-	int idx = 0;
-	_debug_mesh(0, 0, po2_bounds, mm, idx);
+	int index = 0;
+	_debug_mesh(0, 0, po2_bounds, mm, index);
 
 	return mm;
 }

@@ -15,30 +15,30 @@ namespace GodotTools.IdeMessaging
     // ReSharper disable once UnusedType.Global
     public sealed class Client : IDisposable
     {
-        private readonly ILogger logger;
+        private readonly ILogger _logger;
 
-        private readonly string identity;
+        private readonly string _identity;
 
         private string MetaFilePath { get; }
-        private DateTime? metaFileModifiedTime;
-        private GodotIdeMetadata godotIdeMetadata;
-        private readonly FileSystemWatcher fsWatcher;
+        private DateTime? _metadataFileModifiedTime;
+        private GodotIdeMetadata _godotIdeMetadata;
+        private readonly FileSystemWatcher _fileSystemWatcher;
 
-        public string GodotEditorExecutablePath => godotIdeMetadata.EditorExecutablePath;
+        public string GodotEditorExecutablePath => _godotIdeMetadata.EditorExecutablePath;
 
-        private readonly IMessageHandler messageHandler;
+        private readonly IMessageHandler _messageHandler;
 
         private Peer? peer;
-        private readonly SemaphoreSlim connectionSem = new SemaphoreSlim(1);
+        private readonly SemaphoreSlim _connectionSemaphore = new SemaphoreSlim(1);
 
-        private readonly Queue<NotifyAwaiter<bool>> clientConnectedAwaiters = new Queue<NotifyAwaiter<bool>>();
-        private readonly Queue<NotifyAwaiter<bool>> clientDisconnectedAwaiters = new Queue<NotifyAwaiter<bool>>();
+        private readonly Queue<NotifyAwaiter<bool>> _clientConnectedAwaiters = new Queue<NotifyAwaiter<bool>>();
+        private readonly Queue<NotifyAwaiter<bool>> _clientDisconnectedAwaiters = new Queue<NotifyAwaiter<bool>>();
 
         // ReSharper disable once UnusedMember.Global
         public async Task<bool> AwaitConnected()
         {
             var awaiter = new NotifyAwaiter<bool>();
-            clientConnectedAwaiters.Enqueue(awaiter);
+            _clientConnectedAwaiters.Enqueue(awaiter);
             return await awaiter;
         }
 
@@ -46,7 +46,7 @@ namespace GodotTools.IdeMessaging
         public async Task<bool> AwaitDisconnected()
         {
             var awaiter = new NotifyAwaiter<bool>();
-            clientDisconnectedAwaiters.Enqueue(awaiter);
+            _clientDisconnectedAwaiters.Enqueue(awaiter);
             return await awaiter;
         }
 
@@ -97,7 +97,7 @@ namespace GodotTools.IdeMessaging
             if (IsDisposed)
                 return;
 
-            using (await connectionSem.UseAsync())
+            using (await _connectionSemaphore.UseAsync())
             {
                 if (IsDisposed) // lock may not be fair
                     return;
@@ -113,15 +113,15 @@ namespace GodotTools.IdeMessaging
             if (disposing)
             {
                 peer?.Dispose();
-                fsWatcher.Dispose();
+                _fileSystemWatcher.Dispose();
             }
         }
 
         public Client(string identity, string godotProjectDir, IMessageHandler messageHandler, ILogger logger)
         {
-            this.identity = identity;
-            this.messageHandler = messageHandler;
-            this.logger = logger;
+            this._identity = identity;
+            this._messageHandler = messageHandler;
+            this._logger = logger;
 
             string projectMetadataDir = Path.Combine(godotProjectDir, ".godot", "mono", "metadata");
             // FileSystemWatcher requires an existing directory
@@ -141,7 +141,7 @@ namespace GodotTools.IdeMessaging
 
             MetaFilePath = Path.Combine(projectMetadataDir, GodotIdeMetadata.DefaultFileName);
 
-            fsWatcher = new FileSystemWatcher(projectMetadataDir, GodotIdeMetadata.DefaultFileName);
+            _fileSystemWatcher = new FileSystemWatcher(projectMetadataDir, GodotIdeMetadata.DefaultFileName);
         }
 
         private async void OnMetaFileChanged(object sender, FileSystemEventArgs e)
@@ -149,7 +149,7 @@ namespace GodotTools.IdeMessaging
             if (IsDisposed)
                 return;
 
-            using (await connectionSem.UseAsync())
+            using (await _connectionSemaphore.UseAsync())
             {
                 if (IsDisposed)
                     return;
@@ -159,16 +159,16 @@ namespace GodotTools.IdeMessaging
 
                 var lastWriteTime = File.GetLastWriteTime(MetaFilePath);
 
-                if (lastWriteTime == metaFileModifiedTime)
+                if (lastWriteTime == _metadataFileModifiedTime)
                     return;
 
-                metaFileModifiedTime = lastWriteTime;
+                _metadataFileModifiedTime = lastWriteTime;
 
                 var metadata = ReadMetadataFile();
 
-                if (metadata != null && metadata != godotIdeMetadata)
+                if (metadata != null && metadata != _godotIdeMetadata)
                 {
-                    godotIdeMetadata = metadata.Value;
+                    _godotIdeMetadata = metadata.Value;
                     _ = Task.Run(ConnectToServer);
                 }
             }
@@ -181,13 +181,13 @@ namespace GodotTools.IdeMessaging
 
             if (IsConnected)
             {
-                using (await connectionSem.UseAsync())
+                using (await _connectionSemaphore.UseAsync())
                     peer?.Dispose();
             }
 
             // The file may have been re-created
 
-            using (await connectionSem.UseAsync())
+            using (await _connectionSemaphore.UseAsync())
             {
                 if (IsDisposed)
                     return;
@@ -197,16 +197,16 @@ namespace GodotTools.IdeMessaging
 
                 var lastWriteTime = File.GetLastWriteTime(MetaFilePath);
 
-                if (lastWriteTime == metaFileModifiedTime)
+                if (lastWriteTime == _metadataFileModifiedTime)
                     return;
 
-                metaFileModifiedTime = lastWriteTime;
+                _metadataFileModifiedTime = lastWriteTime;
 
                 var metadata = ReadMetadataFile();
 
                 if (metadata != null)
                 {
-                    godotIdeMetadata = metadata.Value;
+                    _godotIdeMetadata = metadata.Value;
                     _ = Task.Run(ConnectToServer);
                 }
             }
@@ -236,43 +236,43 @@ namespace GodotTools.IdeMessaging
 
         private async Task AcceptClient(TcpClient tcpClient)
         {
-            logger.LogDebug("Accept client...");
+            _logger.LogDebug("Accept client...");
 
-            using (peer = new Peer(tcpClient, new ClientHandshake(), messageHandler, logger))
+            using (peer = new Peer(tcpClient, new ClientHandshake(), _messageHandler, _logger))
             {
                 // ReSharper disable AccessToDisposedClosure
                 peer.Connected += () =>
                 {
-                    logger.LogInfo("Connection open with Ide Client");
+                    _logger.LogInfo("Connection open with Ide Client");
 
-                    while (clientConnectedAwaiters.Count > 0)
-                        clientConnectedAwaiters.Dequeue().SetResult(true);
+                    while (_clientConnectedAwaiters.Count > 0)
+                        _clientConnectedAwaiters.Dequeue().SetResult(true);
                 };
 
                 peer.Disconnected += () =>
                 {
-                    while (clientDisconnectedAwaiters.Count > 0)
-                        clientDisconnectedAwaiters.Dequeue().SetResult(true);
+                    while (_clientDisconnectedAwaiters.Count > 0)
+                        _clientDisconnectedAwaiters.Dequeue().SetResult(true);
                 };
                 // ReSharper restore AccessToDisposedClosure
 
                 try
                 {
-                    if (!await peer.DoHandshake(identity))
+                    if (!await peer.DoHandshake(_identity))
                     {
-                        logger.LogError("Handshake failed");
+                        _logger.LogError("Handshake failed");
                         return;
                     }
                 }
                 catch (Exception e)
                 {
-                    logger.LogError("Handshake failed with unhandled exception: ", e);
+                    _logger.LogError("Handshake failed with unhandled exception: ", e);
                     return;
                 }
 
                 await peer.Process();
 
-                logger.LogInfo("Connection closed with Ide Client");
+                _logger.LogInfo("Connection closed with Ide Client");
             }
         }
 
@@ -282,18 +282,18 @@ namespace GodotTools.IdeMessaging
 
             try
             {
-                logger.LogInfo("Connecting to Godot Ide Server");
+                _logger.LogInfo("Connecting to Godot Ide Server");
 
-                await tcpClient.ConnectAsync(IPAddress.Loopback, godotIdeMetadata.Port);
+                await tcpClient.ConnectAsync(IPAddress.Loopback, _godotIdeMetadata.Port);
 
-                logger.LogInfo("Connection open with Godot Ide Server");
+                _logger.LogInfo("Connection open with Godot Ide Server");
 
                 await AcceptClient(tcpClient);
             }
             catch (SocketException e)
             {
                 if (e.SocketErrorCode == SocketError.ConnectionRefused)
-                    logger.LogError("The connection to the Godot Ide Server was refused");
+                    _logger.LogError("The connection to the Godot Ide Server was refused");
                 else
                     throw;
             }
@@ -302,12 +302,12 @@ namespace GodotTools.IdeMessaging
         // ReSharper disable once UnusedMember.Global
         public async void Start()
         {
-            fsWatcher.Created += OnMetaFileChanged;
-            fsWatcher.Changed += OnMetaFileChanged;
-            fsWatcher.Deleted += OnMetaFileDeleted;
-            fsWatcher.EnableRaisingEvents = true;
+            _fileSystemWatcher.Created += OnMetaFileChanged;
+            _fileSystemWatcher.Changed += OnMetaFileChanged;
+            _fileSystemWatcher.Deleted += OnMetaFileDeleted;
+            _fileSystemWatcher.EnableRaisingEvents = true;
 
-            using (await connectionSem.UseAsync())
+            using (await _connectionSemaphore.UseAsync())
             {
                 if (IsDisposed)
                     return;
@@ -317,7 +317,7 @@ namespace GodotTools.IdeMessaging
 
                 if (!File.Exists(MetaFilePath))
                 {
-                    logger.LogInfo("There is no Godot Ide Server running");
+                    _logger.LogInfo("There is no Godot Ide Server running");
                     return;
                 }
 
@@ -325,12 +325,12 @@ namespace GodotTools.IdeMessaging
 
                 if (metadata != null)
                 {
-                    godotIdeMetadata = metadata.Value;
+                    _godotIdeMetadata = metadata.Value;
                     _ = Task.Run(ConnectToServer);
                 }
                 else
                 {
-                    logger.LogError("Failed to read Godot Ide metadata file");
+                    _logger.LogError("Failed to read Godot Ide metadata file");
                 }
             }
         }
@@ -340,7 +340,7 @@ namespace GodotTools.IdeMessaging
         {
             if (!IsConnected)
             {
-                logger.LogError("Cannot write request. Not connected to the Godot Ide Server.");
+                _logger.LogError("Cannot write request. Not connected to the Godot Ide Server.");
                 return null;
             }
 
@@ -353,7 +353,7 @@ namespace GodotTools.IdeMessaging
         {
             if (!IsConnected)
             {
-                logger.LogError("Cannot write request. Not connected to the Godot Ide Server.");
+                _logger.LogError("Cannot write request. Not connected to the Godot Ide Server.");
                 return null;
             }
 

@@ -616,19 +616,19 @@ void TabContainer::add_child_notify(Node *p_child) {
 	c->hide();
 
 	tab_bar->add_tab(p_child->get_meta("_tab_name", p_child->get_name()));
-	int idx = tab_bar->get_tab_count() - 1;
-	c->set_meta("_tab_index", idx);
+	int index = tab_bar->get_tab_count() - 1;
+	c->set_meta("_tab_index", index);
 
-	if (idx < pending_tabs.size()) {
-		const CachedTab &tab = pending_tabs[idx];
+	if (index < pending_tabs.size()) {
+		const CachedTab &tab = pending_tabs[index];
 		if (tab.has_title) {
-			set_tab_title(idx, tab.title);
+			set_tab_title(index, tab.title);
 		}
-		set_tab_icon(idx, tab.icon);
-		set_tab_disabled(idx, tab.disabled);
-		set_tab_hidden(idx, tab.hidden);
+		set_tab_icon(index, tab.icon);
+		set_tab_disabled(index, tab.disabled);
+		set_tab_hidden(index, tab.hidden);
 
-		if (idx == pending_tabs.size() - 1) {
+		if (index == pending_tabs.size() - 1) {
 			// Last tab was assigned.
 			pending_tabs.clear();
 		}
@@ -685,12 +685,12 @@ void TabContainer::remove_child_notify(Node *p_child) {
 		return;
 	}
 
-	int idx = get_tab_idx_from_control(c);
+	int index = get_tab_idx_from_control(c);
 
 	// As the child hasn't been removed yet, keep track of it so when the "tab_changed" signal is fired it can be ignored.
 	children_removing.push_back(c);
 
-	tab_bar->remove_tab(idx);
+	tab_bar->remove_tab(index);
 	_refresh_tab_indices();
 
 	children_removing.erase(c);
@@ -789,7 +789,7 @@ int TabContainer::get_tab_idx_from_control(Control *p_child) const {
 	ERR_FAIL_COND_V(p_child->get_parent() != this, -1);
 	ERR_THREAD_GUARD_V(-1);
 
-	int idx = 0;
+	int index = 0;
 	for (Node *child : iterate_children()) {
 		Control *control = _as_tab_control(child);
 		if (!control) {
@@ -797,9 +797,9 @@ int TabContainer::get_tab_idx_from_control(Control *p_child) const {
 		}
 
 		if (control == p_child) {
-			return idx;
+			return index;
 		}
-		idx++;
+		index++;
 	}
 	return -1;
 }

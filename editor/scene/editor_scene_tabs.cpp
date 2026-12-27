@@ -408,15 +408,15 @@ Dictionary EditorSceneTabs::_get_context_data(int p_current_tab) {
 }
 
 void EditorSceneTabs::_global_menu_scene(const Variant &p_tag) {
-	int idx = (int)p_tag;
-	scene_tabs->set_current_tab(idx);
+	int index = (int)p_tag;
+	scene_tabs->set_current_tab(index);
 }
 
 void EditorSceneTabs::_global_menu_new_window(const Variant &p_tag) {
 	if (OS::get_singleton()->get_main_loop()) {
-		List<String> args;
-		args.push_back("-p");
-		OS::get_singleton()->create_instance(args);
+		List<String> arguments;
+		arguments.push_back("-p");
+		OS::get_singleton()->create_instance(arguments);
 	}
 }
 

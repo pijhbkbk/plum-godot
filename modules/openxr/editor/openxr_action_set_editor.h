@@ -83,7 +83,7 @@ protected:
 	// used for undo/redo
 	void _do_set_name(const String &p_new_text);
 	void _do_set_localized_name(const String &p_new_text);
-	void _do_set_priority(int64_t value);
+	void _do_set_priority(int64_t p_value);
 	void _do_add_action_editor(OpenXRActionEditor *p_action_editor);
 	void _do_remove_action_editor(OpenXRActionEditor *p_action_editor);
 

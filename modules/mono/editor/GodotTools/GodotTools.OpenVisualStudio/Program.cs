@@ -224,17 +224,17 @@ namespace GodotTools.OpenVisualStudio
             public static void Register()
             {
                 IOleMessageFilter newFilter = new MessageFilter();
-                int ret = CoRegisterMessageFilter(newFilter, out _oldFilter);
-                if (ret != 0)
-                    Console.Error.WriteLine($"CoRegisterMessageFilter failed with error code: {ret}");
+                int hresult = CoRegisterMessageFilter(newFilter, out _oldFilter);
+                if (hresult != 0)
+                    Console.Error.WriteLine($"CoRegisterMessageFilter failed with error code: {hresult}");
             }
 
             // Done with the filter, close it
             public static void Revoke()
             {
-                int ret = CoRegisterMessageFilter(_oldFilter, out _);
-                if (ret != 0)
-                    Console.Error.WriteLine($"CoRegisterMessageFilter failed with error code: {ret}");
+                int hresult = CoRegisterMessageFilter(_oldFilter, out _);
+                if (hresult != 0)
+                    Console.Error.WriteLine($"CoRegisterMessageFilter failed with error code: {hresult}");
             }
 
             //

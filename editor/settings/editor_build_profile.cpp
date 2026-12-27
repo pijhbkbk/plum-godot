@@ -567,15 +567,15 @@ Error EditorBuildProfile::save_to_file(const String &p_path) {
 }
 
 Error EditorBuildProfile::load_from_file(const String &p_path) {
-	Error err;
-	String text = FileAccess::get_file_as_string(p_path, &err);
-	if (err != OK) {
-		return err;
+	Error error;
+	String text = FileAccess::get_file_as_string(p_path, &error);
+	if (error != OK) {
+		return error;
 	}
 
 	JSON json;
-	err = json.parse(text);
-	if (err != OK) {
+	error = json.parse(text);
+	if (error != OK) {
 		ERR_PRINT("Error parsing '" + p_path + "' on line " + itos(json.get_error_line()) + ": " + json.get_error_message());
 		return ERR_PARSE_ERROR;
 	}
@@ -787,8 +787,8 @@ void EditorBuildProfileManager::_profile_action(int p_action) {
 
 		case ACTION_SAVE: {
 			if (!profile_path.is_empty() && FileAccess::exists(profile_path)) {
-				Error err = edited->save_to_file(profile_path);
-				if (err != OK) {
+				Error error = edited->save_to_file(profile_path);
+				if (error != OK) {
 					EditorNode::get_singleton()->show_warning(TTRC("File saving failed."));
 				}
 				break;
@@ -1158,8 +1158,8 @@ void EditorBuildProfileManager::_action_confirm() {
 
 		case ACTION_CLEAR_CACHE: {
 			String cache_path = EditorPaths::get_singleton()->get_project_settings_dir().path_join("used_class_cache");
-			Error err = DirAccess::remove_absolute(cache_path);
-			if (err != OK) {
+			Error error = DirAccess::remove_absolute(cache_path);
+			if (error != OK) {
 				ERR_FAIL_MSG(vformat("Cannot remove cache file: '%s'.", cache_path));
 			} else {
 				profile_actions[ACTION_CLEAR_CACHE]->set_disabled(true);
@@ -1353,9 +1353,9 @@ void EditorBuildProfileManager::_set_profile_path(const String &p_path) {
 bool EditorBuildProfileManager::_import_profile(const String &p_path) {
 	Ref<EditorBuildProfile> profile;
 	profile.instantiate();
-	Error err = profile->load_from_file(p_path);
+	Error error = profile->load_from_file(p_path);
 	String basefile = p_path.get_file();
-	if (err != OK) {
+	if (error != OK) {
 		// Avoid throwing an error if this is called when the dialog is still hidden, like in the ready notification.
 		if (is_visible()) {
 			EditorNode::get_singleton()->show_warning(vformat(TTR("File '%s' format is invalid, import aborted."), basefile));
@@ -1374,8 +1374,8 @@ bool EditorBuildProfileManager::_import_profile(const String &p_path) {
 
 void EditorBuildProfileManager::_export_profile(const String &p_path) {
 	ERR_FAIL_COND(edited.is_null());
-	Error err = edited->save_to_file(p_path);
-	if (err != OK) {
+	Error error = edited->save_to_file(p_path);
+	if (error != OK) {
 		EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving profile to path: '%s'."), p_path));
 	} else {
 		_set_profile_path(p_path);

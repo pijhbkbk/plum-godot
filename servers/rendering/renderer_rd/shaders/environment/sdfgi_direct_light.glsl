@@ -108,10 +108,10 @@ layout(push_constant, std430) uniform Params {
 params;
 
 vec2 octahedron_wrap(vec2 v) {
-	vec2 signVal;
-	signVal.x = v.x >= 0.0 ? 1.0 : -1.0;
-	signVal.y = v.y >= 0.0 ? 1.0 : -1.0;
-	return (1.0 - abs(v.yx)) * signVal;
+	vec2 component_sign;
+	component_sign.x = v.x >= 0.0 ? 1.0 : -1.0;
+	component_sign.y = v.y >= 0.0 ? 1.0 : -1.0;
+	return (1.0 - abs(v.yx)) * component_sign;
 }
 
 vec2 octahedron_encode(vec3 n) {
@@ -466,31 +466,31 @@ void main() {
 		const float N = 9.0f;
 		const float LN2 = 0.6931471805599453094172321215;
 
-		float cRed = clamp(light_total.r, 0.0, 65408.0);
-		float cGreen = clamp(light_total.g, 0.0, 65408.0);
-		float cBlue = clamp(light_total.b, 0.0, 65408.0);
+		float clamped_red = clamp(light_total.r, 0.0, 65408.0);
+		float clamped_green = clamp(light_total.g, 0.0, 65408.0);
+		float clamped_blue = clamp(light_total.b, 0.0, 65408.0);
 
-		float cMax = max(cRed, max(cGreen, cBlue));
+		float clamped_max = max(clamped_red, max(clamped_green, clamped_blue));
 
-		float expp = max(-B - 1.0f, floor(log(cMax) / LN2)) + 1.0f + B;
+		float expp = max(-B - 1.0f, floor(log(clamped_max) / LN2)) + 1.0f + B;
 
-		float sMax = floor((cMax / pow(2.0f, expp - B - N)) + 0.5f);
+		float rounded_max = floor((clamped_max / pow(2.0f, expp - B - N)) + 0.5f);
 
 		float exps = expp + 1.0f;
 
-		if (0.0 <= sMax && sMax < pow2to9) {
+		if (0.0 <= rounded_max && rounded_max < pow2to9) {
 			exps = expp;
 		}
 
-		float sRed = floor((cRed / pow(2.0f, exps - B - N)) + 0.5f);
-		float sGreen = floor((cGreen / pow(2.0f, exps - B - N)) + 0.5f);
-		float sBlue = floor((cBlue / pow(2.0f, exps - B - N)) + 0.5f);
+		float rounded_red = floor((clamped_red / pow(2.0f, exps - B - N)) + 0.5f);
+		float rounded_green = floor((clamped_green / pow(2.0f, exps - B - N)) + 0.5f);
+		float rounded_blue = floor((clamped_blue / pow(2.0f, exps - B - N)) + 0.5f);
 #ifdef MODE_PROCESS_STATIC
 		//since its self-save, use RGBE8985
-		light_total_rgbe = ((uint(sRed) & 0x1FF) >> 1) | ((uint(sGreen) & 0x1FF) << 8) | (((uint(sBlue) & 0x1FF) >> 1) << 17) | ((uint(exps) & 0x1F) << 25);
+		light_total_rgbe = ((uint(rounded_red) & 0x1FF) >> 1) | ((uint(rounded_green) & 0x1FF) << 8) | (((uint(rounded_blue) & 0x1FF) >> 1) << 17) | ((uint(exps) & 0x1F) << 25);
 
 #else
-		light_total_rgbe = (uint(sRed) & 0x1FF) | ((uint(sGreen) & 0x1FF) << 9) | ((uint(sBlue) & 0x1FF) << 18) | ((uint(exps) & 0x1F) << 27);
+		light_total_rgbe = (uint(rounded_red) & 0x1FF) | ((uint(rounded_green) & 0x1FF) << 9) | ((uint(rounded_blue) & 0x1FF) << 18) | ((uint(exps) & 0x1F) << 27);
 #endif
 	}
 

@@ -340,13 +340,13 @@ void test(TestType p_type) {
 		ScriptServer::add_global_class(c["class"], c["base"], c["language"], c["path"], c["is_abstract"], c["is_tool"]);
 	}
 
-	Vector<uint8_t> buf;
+	Vector<uint8_t> buffer;
 	uint64_t flen = fa->get_length();
-	buf.resize(flen + 1);
-	fa->get_buffer(buf.ptrw(), flen);
-	buf.write[flen] = 0;
+	buffer.resize(flen + 1);
+	fa->get_buffer(buffer.ptrw(), flen);
+	buffer.write[flen] = 0;
 
-	String code = String::utf8((const char *)&buf[0]);
+	String code = String::utf8((const char *)&buffer[0]);
 
 	Vector<String> lines;
 	int last = 0;
@@ -363,7 +363,7 @@ void test(TestType p_type) {
 			break;
 		case TEST_TOKENIZER_BUFFER:
 			if (test.ends_with(".gdc")) {
-				test_tokenizer_buffer(buf, lines);
+				test_tokenizer_buffer(buffer, lines);
 			} else {
 				test_tokenizer_buffer(code, lines);
 			}

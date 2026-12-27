@@ -279,8 +279,8 @@ void Array::assign(const Array &p_array) {
 
 void Array::push_back(const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "push_back");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "push_back");
 	ERR_FAIL_NULL(value);
 	_p->array.push_back(*value);
 }
@@ -316,14 +316,14 @@ Error Array::resize(int p_new_size) {
 	ERR_FAIL_COND_V_MSG(_p->read_only, ERR_LOCKED, "Array is in read-only state.");
 	Variant::Type &variant_type = _p->typed.variant_type;
 	int old_size = _p->array.size();
-	Error err = _p->array.resize_initialized(p_new_size);
-	if (!err && variant_type != Variant::NIL && variant_type != Variant::OBJECT) {
+	Error error = _p->array.resize_initialized(p_new_size);
+	if (!error && variant_type != Variant::NIL && variant_type != Variant::OBJECT) {
 		Variant *write = _p->array.ptrw();
 		for (int i = old_size; i < p_new_size; i++) {
 			VariantInternal::initialize(&write[i], variant_type);
 		}
 	}
-	return err;
+	return error;
 }
 
 Error Array::reserve(int p_new_size) {
@@ -333,8 +333,8 @@ Error Array::reserve(int p_new_size) {
 
 Error Array::insert(int p_pos, const Variant &p_value) {
 	ERR_FAIL_COND_V_MSG(_p->read_only, ERR_LOCKED, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "insert");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "insert");
 	ERR_FAIL_NULL_V(value, ERR_INVALID_PARAMETER);
 
 	if (p_pos < 0) {
@@ -349,16 +349,16 @@ Error Array::insert(int p_pos, const Variant &p_value) {
 
 void Array::fill(const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "fill");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "fill");
 	ERR_FAIL_NULL(value);
 	_p->array.fill(*value);
 }
 
 void Array::erase(const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "erase");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "erase");
 	ERR_FAIL_NULL(value);
 	_p->array.erase(*value);
 }
@@ -382,8 +382,8 @@ int Array::find(const Variant &p_value, int p_from) const {
 	if (_p->array.is_empty()) {
 		return -1;
 	}
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "find");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "find");
 	ERR_FAIL_NULL_V(value, -1);
 
 	int ret = -1;
@@ -434,8 +434,8 @@ int Array::rfind(const Variant &p_value, int p_from) const {
 	if (_p->array.is_empty()) {
 		return -1;
 	}
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "rfind");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "rfind");
 	ERR_FAIL_NULL_V(value, -1);
 
 	if (p_from < 0) {
@@ -495,8 +495,8 @@ int Array::count(const Variant &p_value) const {
 	if (_p->array.is_empty()) {
 		return 0;
 	}
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "count");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "count");
 	ERR_FAIL_NULL_V(value, 0);
 
 	int amount = 0;
@@ -510,8 +510,8 @@ int Array::count(const Variant &p_value) const {
 }
 
 bool Array::has(const Variant &p_value) const {
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "use 'has' with");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "use 'has' with");
 	ERR_FAIL_NULL_V(value, false);
 
 	return find(*value) != -1;
@@ -532,8 +532,8 @@ void Array::remove_at(int p_pos) {
 
 void Array::set(int p_idx, const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "set");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "set");
 	ERR_FAIL_NULL(value);
 
 	_p->array.write[p_idx] = *value;
@@ -771,15 +771,15 @@ void Array::shuffle() {
 }
 
 int Array::bsearch(const Variant &p_value, bool p_before) const {
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "binary search using");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "binary search using");
 	ERR_FAIL_NULL_V(value, -1);
 	return _p->array.span().bisect<_ArrayVariantSort>(*value, p_before);
 }
 
 int Array::bsearch_custom(const Variant &p_value, const Callable &p_callable, bool p_before) const {
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "binary search with a custom comparator using");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "binary search with a custom comparator using");
 	ERR_FAIL_NULL_V(value, -1);
 	return _p->array.bsearch_custom<CallableComparator>(*value, p_before, p_callable);
 }
@@ -791,8 +791,8 @@ void Array::reverse() {
 
 void Array::push_front(const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
-	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "push_front");
+	Variant converted_value;
+	const Variant *value = _p->typed.validate(p_value, converted_value, "push_front");
 	ERR_FAIL_NULL(value);
 	_p->array.insert(0, *value);
 }
@@ -801,9 +801,9 @@ Variant Array::pop_back() {
 	ERR_FAIL_COND_V_MSG(_p->read_only, Variant(), "Array is in read-only state.");
 	if (!_p->array.is_empty()) {
 		const int n = _p->array.size() - 1;
-		const Variant ret = _p->array.get(n);
+		const Variant removed_value = _p->array.get(n);
 		_p->array.resize(n);
-		return ret;
+		return removed_value;
 	}
 	return Variant();
 }
@@ -811,9 +811,9 @@ Variant Array::pop_back() {
 Variant Array::pop_front() {
 	ERR_FAIL_COND_V_MSG(_p->read_only, Variant(), "Array is in read-only state.");
 	if (!_p->array.is_empty()) {
-		const Variant ret = _p->array.get(0);
+		const Variant removed_value = _p->array.get(0);
 		_p->array.remove_at(0);
-		return ret;
+		return removed_value;
 	}
 	return Variant();
 }
@@ -839,9 +839,9 @@ Variant Array::pop_at(int p_pos) {
 					p_pos,
 					_p->array.size()));
 
-	const Variant ret = _p->array.get(p_pos);
+	const Variant removed_value = _p->array.get(p_pos);
 	_p->array.remove_at(p_pos);
-	return ret;
+	return removed_value;
 }
 
 Variant Array::min() const {

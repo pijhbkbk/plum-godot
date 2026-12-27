@@ -389,12 +389,12 @@ void AnimationPlayer::queue(const StringName &p_name) {
 }
 
 TypedArray<StringName> AnimationPlayer::get_queue() {
-	TypedArray<StringName> ret;
+	TypedArray<StringName> queued_animations;
 	for (const StringName &E : playback_queue) {
-		ret.push_back(E);
+		queued_animations.push_back(E);
 	}
 
-	return ret;
+	return queued_animations;
 }
 
 void AnimationPlayer::clear_queue() {

@@ -151,20 +151,20 @@ void Polygon2D::_notification(int p_what) {
 			Vector<int> bones;
 			Vector<float> weights;
 
-			int len = polygon.size();
+			int length = polygon.size();
 			if ((invert || polygons.is_empty()) && internal_vertices > 0) {
 				//if no polygons are around, internal vertices must not be drawn, else let them be
-				len -= internal_vertices;
+				length -= internal_vertices;
 			}
 
-			if (len <= 0) {
+			if (length <= 0) {
 				return;
 			}
-			points.resize(len);
+			points.resize(length);
 
 			{
 				const Vector2 *polyr = polygon.ptr();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					points.write[i] = polyr[i] + offset;
 				}
 			}
@@ -175,7 +175,7 @@ void Polygon2D::_notification(int p_what) {
 				real_t highest_y = -1e20;
 				real_t sum = 0.0;
 
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					if (i == 0) {
 						bounds.position = points[i];
 					} else {
@@ -185,7 +185,7 @@ void Polygon2D::_notification(int p_what) {
 						highest_idx = i;
 						highest_y = points[i].y;
 					}
-					int ni = (i + 1) % len;
+					int ni = (i + 1) % length;
 					sum += (points[ni].x - points[i].x) * (points[ni].y + points[i].y);
 				}
 
@@ -217,7 +217,7 @@ void Polygon2D::_notification(int p_what) {
 					points.write[highest_idx + i + 1] = ep[i];
 				}
 
-				len = points.size();
+				length = points.size();
 			}
 
 			if (texture.is_valid()) {
@@ -225,17 +225,17 @@ void Polygon2D::_notification(int p_what) {
 				texmat.scale(tex_scale);
 				Size2 tex_size = texture->get_size();
 
-				uvs.resize(len);
+				uvs.resize(length);
 
 				if (points.size() == uv.size()) {
 					const Vector2 *uvr = uv.ptr();
 
-					for (int i = 0; i < len; i++) {
+					for (int i = 0; i < length; i++) {
 						uvs.write[i] = texmat.xform(uvr[i]) / tex_size;
 					}
 
 				} else {
-					for (int i = 0; i < len; i++) {
+					for (int i = 0; i < length; i++) {
 						uvs.write[i] = texmat.xform(points[i]) / tex_size;
 					}
 				}
@@ -243,7 +243,7 @@ void Polygon2D::_notification(int p_what) {
 
 			if (skeleton_node && !invert && bone_weights.size()) {
 				//a skeleton is set! fill indices and weights
-				int vc = len;
+				int vc = length;
 				bones.resize(vc * 4);
 				weights.resize(vc * 4);
 
@@ -307,15 +307,15 @@ void Polygon2D::_notification(int p_what) {
 			}
 
 			Vector<Color> colors;
-			colors.resize(len);
+			colors.resize(length);
 
 			if (vertex_colors.size() == points.size()) {
 				const Color *color_r = vertex_colors.ptr();
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					colors.write[i] = color_r[i];
 				}
 			} else {
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					colors.write[i] = color;
 				}
 			}
@@ -360,7 +360,7 @@ void Polygon2D::_notification(int p_what) {
 			bool has_color = colors.size() == points.size();
 			bool has_bones = skeleton_node != nullptr;
 
-			bool needs_clear = len != last_len;
+			bool needs_clear = length != last_len;
 			needs_clear |= index_array.size() != last_index_count;
 			needs_clear |= has_uv != last_has_uv;
 			needs_clear |= has_color != last_has_color;
@@ -406,8 +406,8 @@ void Polygon2D::_notification(int p_what) {
 					sd.mesh_to_skeleton_xform.origin.y = mesh_to_sk2d.get_origin().y;
 				}
 
-				Error err = RS::get_singleton()->mesh_create_surface_data_from_arrays(&sd, RSE::PRIMITIVE_TRIANGLES, arr, Array(), Dictionary(), RSE::ARRAY_FLAG_USE_2D_VERTICES);
-				if (err != OK) {
+				Error error = RS::get_singleton()->mesh_create_surface_data_from_arrays(&sd, RSE::PRIMITIVE_TRIANGLES, arr, Array(), Dictionary(), RSE::ARRAY_FLAG_USE_2D_VERTICES);
+				if (error != OK) {
 					return;
 				}
 
@@ -424,7 +424,7 @@ void Polygon2D::_notification(int p_what) {
 				}
 			}
 
-			last_len = len;
+			last_len = length;
 			last_index_count = index_array.size();
 			last_has_uv = has_uv;
 			last_has_color = has_color;

@@ -43,10 +43,10 @@ public:
 	virtual int get_slider_count() const { return 3; }
 	virtual float get_slider_step() const = 0;
 	virtual float get_spinbox_arrow_step() const { return get_slider_step(); }
-	virtual String get_slider_label(int idx) const = 0;
-	virtual float get_slider_max(int idx) const = 0;
+	virtual String get_slider_label(int p_index) const = 0;
+	virtual float get_slider_max(int p_index) const = 0;
 	virtual bool get_allow_greater() const { return false; }
-	virtual float get_slider_value(int idx) const = 0;
+	virtual float get_slider_value(int p_index) const = 0;
 
 	virtual float get_alpha_slider_max() const { return 255.0; }
 	virtual float get_alpha_slider_value() const { return color_picker->get_pick_color().a * 255.0; }
@@ -72,9 +72,9 @@ public:
 	virtual String get_name() const override { return "HSV"; }
 
 	virtual float get_slider_step() const override { return 1.0; }
-	virtual String get_slider_label(int idx) const override;
-	virtual float get_slider_max(int idx) const override;
-	virtual float get_slider_value(int idx) const override;
+	virtual String get_slider_label(int p_index) const override;
+	virtual float get_slider_max(int p_index) const override;
+	virtual float get_slider_value(int p_index) const override;
 
 	virtual Color get_color() const override;
 
@@ -94,10 +94,10 @@ public:
 	virtual String get_name() const override { return "RGB"; }
 
 	virtual float get_slider_step() const override { return 1; }
-	virtual String get_slider_label(int idx) const override;
-	virtual float get_slider_max(int idx) const override { return 255; }
+	virtual String get_slider_label(int p_index) const override;
+	virtual float get_slider_max(int p_index) const override { return 255; }
 	virtual bool get_allow_greater() const override { return true; }
-	virtual float get_slider_value(int idx) const override;
+	virtual float get_slider_value(int p_index) const override;
 
 	virtual Color get_color() const override;
 
@@ -119,10 +119,10 @@ public:
 
 	virtual float get_slider_step() const override { return 0.001; }
 	virtual float get_spinbox_arrow_step() const override { return 0.01; }
-	virtual String get_slider_label(int idx) const override;
-	virtual float get_slider_max(int idx) const override;
+	virtual String get_slider_label(int p_index) const override;
+	virtual float get_slider_max(int p_index) const override;
 	virtual bool get_allow_greater() const override { return true; }
-	virtual float get_slider_value(int idx) const override;
+	virtual float get_slider_value(int p_index) const override;
 
 	virtual float get_alpha_slider_max() const override;
 	virtual float get_alpha_slider_value() const override;
@@ -148,9 +148,9 @@ public:
 	virtual String get_name() const override { return "OKHSL"; }
 
 	virtual float get_slider_step() const override { return 1.0; }
-	virtual String get_slider_label(int idx) const override;
-	virtual float get_slider_max(int idx) const override;
-	virtual float get_slider_value(int idx) const override;
+	virtual String get_slider_label(int p_index) const override;
+	virtual float get_slider_max(int p_index) const override;
+	virtual float get_slider_value(int p_index) const override;
 
 	virtual Color get_color() const override;
 

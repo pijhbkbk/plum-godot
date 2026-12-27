@@ -146,7 +146,7 @@ private:
 	int current_edited_scene = -1;
 	int last_created_scene = 1;
 
-	bool _find_updated_instances(Node *p_root, Node *p_node, HashSet<String> &checked_paths);
+	bool _find_updated_instances(Node *p_root, Node *p_node, HashSet<String> &r_checked_paths);
 
 	HashMap<StringName, String> _script_class_icon_paths;
 	HashMap<String, StringName> _script_class_file_to_path;

@@ -1127,9 +1127,9 @@ HorizontalAlignment LineEdit::get_horizontal_alignment() const {
 }
 
 Variant LineEdit::get_drag_data(const Point2 &p_point) {
-	Variant ret = Control::get_drag_data(p_point);
-	if (ret != Variant()) {
-		return ret;
+	Variant drag_data = Control::get_drag_data(p_point);
+	if (drag_data != Variant()) {
+		return drag_data;
 	}
 
 	if (selection.drag_attempt && selection.enabled) {
@@ -1539,11 +1539,11 @@ void LineEdit::_notification(int p_what) {
 			}
 
 			// Draw selections rects.
-			Vector2 ofs = Point2(x_ofs + scroll_offset, y_ofs);
+			Vector2 offset = Point2(x_ofs + scroll_offset, y_ofs);
 			if (selection.enabled) {
 				Vector<Vector2> sel = TS->shaped_text_get_selection(text_rid, selection.begin, selection.end);
 				for (int i = 0; i < sel.size(); i++) {
-					Rect2 rect = Rect2(sel[i].x + ofs.x, ofs.y, sel[i].y - sel[i].x, text_height);
+					Rect2 rect = Rect2(sel[i].x + offset.x, offset.y, sel[i].y - sel[i].x, text_height);
 					if (rect.position.x + rect.size.x <= x_ofs || rect.position.x > ofs_max) {
 						continue;
 					}
@@ -1562,11 +1562,11 @@ void LineEdit::_notification(int p_what) {
 			int gl_size = TS->shaped_text_get_glyph_count(text_rid);
 
 			// Draw text.
-			ofs.y += TS->shaped_text_get_ascent(text_rid);
+			offset.y += TS->shaped_text_get_ascent(text_rid);
 			Color font_outline_color = theme_cache.font_outline_color;
 			int outline_size = theme_cache.font_outline_size;
 			if (outline_size > 0 && font_outline_color.a > 0) {
-				Vector2 oofs = ofs;
+				Vector2 oofs = offset;
 				for (int i = 0; i < gl_size; i++) {
 					for (int j = 0; j < glyphs[i].repeat; j++) {
 						const float glyph_end = oofs.x + glyphs[i].advance;
@@ -1585,23 +1585,23 @@ void LineEdit::_notification(int p_what) {
 			for (int i = 0; i < gl_size; i++) {
 				bool selected = selection.enabled && glyphs[i].start >= selection.begin && glyphs[i].end <= selection.end;
 				for (int j = 0; j < glyphs[i].repeat; j++) {
-					const float glyph_end = ofs.x + glyphs[i].advance;
-					if (Math::ceil(ofs.x) >= x_ofs && ((glyph_end <= ofs_max) || Math::is_equal_approx(glyph_end, ofs_max))) {
+					const float glyph_end = offset.x + glyphs[i].advance;
+					if (Math::ceil(offset.x) >= x_ofs && ((glyph_end <= ofs_max) || Math::is_equal_approx(glyph_end, ofs_max))) {
 						if (glyphs[i].font_rid != RID()) {
-							TS->font_draw_glyph(glyphs[i].font_rid, ci, glyphs[i].font_size, ofs + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, selected ? font_selected_color : font_color);
+							TS->font_draw_glyph(glyphs[i].font_rid, ci, glyphs[i].font_size, offset + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, selected ? font_selected_color : font_color);
 						} else if (((glyphs[i].flags & TextServer::GRAPHEME_IS_VIRTUAL) != TextServer::GRAPHEME_IS_VIRTUAL) && ((glyphs[i].flags & TextServer::GRAPHEME_IS_EMBEDDED_OBJECT) != TextServer::GRAPHEME_IS_EMBEDDED_OBJECT)) {
-							TS->draw_hex_code_box(ci, glyphs[i].font_size, ofs + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, selected ? font_selected_color : font_color);
+							TS->draw_hex_code_box(ci, glyphs[i].font_size, offset + Vector2(glyphs[i].x_off, glyphs[i].y_off), glyphs[i].index, selected ? font_selected_color : font_color);
 						}
 					}
-					ofs.x += glyphs[i].advance;
+					offset.x += glyphs[i].advance;
 				}
-				if (ofs.x >= ofs_max) {
+				if (offset.x >= ofs_max) {
 					break;
 				}
 			}
 
 			// Draw carets.
-			ofs.x = x_ofs + scroll_offset;
+			offset.x = x_ofs + scroll_offset;
 			if ((caret_can_draw && draw_caret) || drag_caret_force_displayed) {
 				// Prevent carets from disappearing at theme scales below 1.0 (if the caret width is 1).
 				const int caret_width = theme_cache.caret_width * MAX(1, theme_cache.base_scale);
@@ -1647,26 +1647,26 @@ void LineEdit::_notification(int p_what) {
 						if (caret.l_caret != Rect2() && caret.l_dir == TextServer::DIRECTION_AUTO) {
 							// Draw extra marker on top of mid caret.
 							Rect2 trect = Rect2(caret.l_caret.position.x - 2.5 * caret_width, caret.l_caret.position.y, 6 * caret_width, caret_width);
-							trect.position += ofs;
+							trect.position += offset;
 							RenderingServer::get_singleton()->canvas_item_add_rect(ci, trect, caret_color);
 						} else if (caret.l_caret != Rect2() && caret.t_caret != Rect2() && caret.l_dir != caret.t_dir) {
 							// Draw extra direction marker on top of split caret.
 							float d = (caret.l_dir == TextServer::DIRECTION_LTR) ? 0.5 : -3;
 							Rect2 trect = Rect2(caret.l_caret.position.x + d * caret_width, caret.l_caret.position.y + caret.l_caret.size.y - caret_width, 3 * caret_width, caret_width);
-							trect.position += ofs;
+							trect.position += offset;
 							RenderingServer::get_singleton()->canvas_item_add_rect(ci, trect, caret_color);
 
 							d = (caret.t_dir == TextServer::DIRECTION_LTR) ? 0.5 : -3;
 							trect = Rect2(caret.t_caret.position.x + d * caret_width, caret.t_caret.position.y, 3 * caret_width, caret_width);
-							trect.position += ofs;
+							trect.position += offset;
 							RenderingServer::get_singleton()->canvas_item_add_rect(ci, trect, caret_color);
 						}
 
-						caret.l_caret.position += ofs;
+						caret.l_caret.position += offset;
 						caret.l_caret.size.x = caret_width;
 						RenderingServer::get_singleton()->canvas_item_add_rect(ci, caret.l_caret, caret_color);
 
-						caret.t_caret.position += ofs;
+						caret.t_caret.position += offset;
 						caret.t_caret.size.x = caret_width;
 
 						RenderingServer::get_singleton()->canvas_item_add_rect(ci, caret.t_caret, caret_color);
@@ -1677,7 +1677,7 @@ void LineEdit::_notification(int p_what) {
 						// IME intermediate text range.
 						Vector<Vector2> sel = TS->shaped_text_get_selection(text_rid, caret_column, caret_column + ime_text.length());
 						for (int i = 0; i < sel.size(); i++) {
-							Rect2 rect = Rect2(sel[i].x + ofs.x, ofs.y, sel[i].y - sel[i].x, text_height);
+							Rect2 rect = Rect2(sel[i].x + offset.x, offset.y, sel[i].y - sel[i].x, text_height);
 							if (rect.position.x + rect.size.x <= x_ofs || rect.position.x > ofs_max) {
 								continue;
 							}
@@ -1696,7 +1696,7 @@ void LineEdit::_notification(int p_what) {
 						if (ime_selection.y > 0) {
 							Vector<Vector2> sel = TS->shaped_text_get_selection(text_rid, caret_column + ime_selection.x, caret_column + ime_selection.x + ime_selection.y);
 							for (int i = 0; i < sel.size(); i++) {
-								Rect2 rect = Rect2(sel[i].x + ofs.x, ofs.y, sel[i].y - sel[i].x, text_height);
+								Rect2 rect = Rect2(sel[i].x + offset.x, offset.y, sel[i].y - sel[i].x, text_height);
 								if (rect.position.x + rect.size.x <= x_ofs || rect.position.x > ofs_max) {
 									continue;
 								}
@@ -1963,14 +1963,14 @@ void LineEdit::set_caret_at_pixel_pos(int p_x) {
 		}
 	}
 
-	int ofs = std::ceil(TS->shaped_text_hit_test_position(text_rid, p_x - x_ofs - scroll_offset));
-	if (ofs == -1) {
+	int offset = std::ceil(TS->shaped_text_hit_test_position(text_rid, p_x - x_ofs - scroll_offset));
+	if (offset == -1) {
 		return;
 	}
 	if (!caret_mid_grapheme_enabled) {
-		ofs = TS->shaped_text_closest_character_pos(text_rid, ofs);
+		offset = TS->shaped_text_closest_character_pos(text_rid, offset);
 	}
-	set_caret_column(ofs);
+	set_caret_column(offset);
 }
 
 Vector2 LineEdit::get_caret_pixel_pos() {
@@ -2029,7 +2029,7 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 		}
 	}
 
-	Vector2 ret;
+	Vector2 caret_pixel_pos;
 	CaretInfo caret;
 	// Get position of the start of caret.
 	if (!ime_text.is_empty() && ime_selection.x != 0) {
@@ -2039,9 +2039,9 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 	}
 
 	if ((caret.l_caret != Rect2() && (caret.l_dir == TextServer::DIRECTION_AUTO || caret.l_dir == (TextServer::Direction)input_direction)) || (caret.t_caret == Rect2())) {
-		ret.x = x_ofs + caret.l_caret.position.x + scroll_offset;
+		caret_pixel_pos.x = x_ofs + caret.l_caret.position.x + scroll_offset;
 	} else {
-		ret.x = x_ofs + caret.t_caret.position.x + scroll_offset;
+		caret_pixel_pos.x = x_ofs + caret.t_caret.position.x + scroll_offset;
 	}
 
 	// Get position of the end of caret.
@@ -2052,15 +2052,15 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 			caret = TS->shaped_text_get_carets(text_rid, caret_column + ime_text.size());
 		}
 		if ((caret.l_caret != Rect2() && (caret.l_dir == TextServer::DIRECTION_AUTO || caret.l_dir == (TextServer::Direction)input_direction)) || (caret.t_caret == Rect2())) {
-			ret.y = x_ofs + caret.l_caret.position.x + scroll_offset;
+			caret_pixel_pos.y = x_ofs + caret.l_caret.position.x + scroll_offset;
 		} else {
-			ret.y = x_ofs + caret.t_caret.position.x + scroll_offset;
+			caret_pixel_pos.y = x_ofs + caret.t_caret.position.x + scroll_offset;
 		}
 	} else {
-		ret.y = ret.x;
+		caret_pixel_pos.y = caret_pixel_pos.x;
 	}
 
-	return ret;
+	return caret_pixel_pos;
 }
 
 void LineEdit::set_caret_mid_grapheme_enabled(const bool p_enabled) {

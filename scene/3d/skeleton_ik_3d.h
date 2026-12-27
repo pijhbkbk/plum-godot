@@ -102,12 +102,12 @@ private:
 	static void solve_simple_forwards(Chain &r_chain, bool p_solve_magnet, Vector3 p_origin_pos);
 
 public:
-	static Task *create_simple_task(Skeleton3D *p_sk, BoneId root_bone, BoneId tip_bone, const Transform3D &goal_transform);
+	static Task *create_simple_task(Skeleton3D *p_sk, BoneId p_root_bone, BoneId p_tip_bone, const Transform3D &p_goal_transform);
 	static void free_task(Task *p_task);
 	// The goal of chain should be always in local space
 	static void set_goal(Task *p_task, const Transform3D &p_goal);
 	static void make_goal(Task *p_task, const Transform3D &p_inverse_transf);
-	static void solve(Task *p_task, bool override_tip_basis, bool p_use_magnet, const Vector3 &p_magnet_position);
+	static void solve(Task *p_task, bool p_override_tip_basis, bool p_use_magnet, const Vector3 &p_magnet_position);
 
 	static void _update_chain(const Skeleton3D *p_skeleton, ChainItem *p_chain_item);
 };

@@ -254,16 +254,16 @@ void Skeleton3D::_update_process_order() const {
 	}
 
 	Bone *bonesptr = bones.ptr();
-	int len = bones.size();
+	int length = bones.size();
 
 	parentless_bones.clear();
 
-	for (int i = 0; i < len; i++) {
+	for (int i = 0; i < length; i++) {
 		bonesptr[i].child_bones.clear();
 	}
 
-	for (int i = 0; i < len; i++) {
-		if (bonesptr[i].parent >= len) {
+	for (int i = 0; i < length; i++) {
+		if (bonesptr[i].parent >= length) {
 			// Validate this just in case.
 			ERR_PRINT("Bone " + itos(i) + " has invalid parent: " + itos(bonesptr[i].parent));
 			bonesptr[i].parent = -1;
@@ -1053,7 +1053,7 @@ Ref<Skin> Skeleton3D::create_skin_from_rest_transforms() {
 
 	// Pose changed, rebuild cache of inverses.
 	const Bone *bonesptr = bones.ptr();
-	uint32_t len = bones.size();
+	uint32_t length = bones.size();
 
 	// Calculate global rests and invert them.
 	LocalVector<int> bones_to_process;
@@ -1077,7 +1077,7 @@ Ref<Skin> Skeleton3D::create_skin_from_rest_transforms() {
 		}
 	}
 
-	for (uint32_t i = 0; i < len; i++) {
+	for (uint32_t i = 0; i < length; i++) {
 		// The inverse is what is actually required.
 		skin->set_bind_bone(i, i);
 		skin->set_bind_pose(i, skin->get_bind_pose(i).affine_inverse());

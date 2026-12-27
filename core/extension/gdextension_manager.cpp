@@ -138,9 +138,9 @@ GDExtensionManager::LoadStatus GDExtensionManager::load_extension_with_loader(co
 
 	Ref<GDExtension> extension;
 	extension.instantiate();
-	Error err = extension->open_library(p_path, p_loader);
-	if (err != OK) {
-		if (err == ERR_SKIP) {
+	Error error = extension->open_library(p_path, p_loader);
+	if (error != OK) {
+		if (error == ERR_SKIP) {
 			return LOAD_STATUS_NOT_LOADED;
 		}
 		return LOAD_STATUS_FAILED;
@@ -193,9 +193,9 @@ GDExtensionManager::LoadStatus GDExtensionManager::reload_extension(const String
 		extension->close_library();
 	}
 
-	Error err = extension->open_library(p_path, extension->loader);
-	if (err != OK) {
-		if (err == ERR_SKIP) {
+	Error error = extension->open_library(p_path, extension->loader);
+	if (error != OK) {
+		if (error == ERR_SKIP) {
 			return LOAD_STATUS_NOT_LOADED;
 		}
 		return LOAD_STATUS_FAILED;
@@ -241,11 +241,11 @@ bool GDExtensionManager::is_extension_loaded(const String &p_path) const {
 }
 
 Vector<String> GDExtensionManager::get_loaded_extensions() const {
-	Vector<String> ret;
+	Vector<String> loaded_extensions;
 	for (const KeyValue<String, Ref<GDExtension>> &E : gdextension_map) {
-		ret.push_back(E.key);
+		loaded_extensions.push_back(E.key);
 	}
-	return ret;
+	return loaded_extensions;
 }
 Ref<GDExtension> GDExtensionManager::get_extension(const String &p_path) {
 	HashMap<String, Ref<GDExtension>>::Iterator E = gdextension_map.find(p_path);

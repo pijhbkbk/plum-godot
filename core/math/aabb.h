@@ -270,7 +270,7 @@ Vector3 AABB::get_endpoint(int p_point) const {
 
 bool AABB::intersects_convex_shape(const Plane *p_planes, int p_plane_count, const Vector3 *p_points, int p_point_count) const {
 	Vector3 half_extents = size * 0.5f;
-	Vector3 ofs = position + half_extents;
+	Vector3 offset = position + half_extents;
 
 	for (int i = 0; i < p_plane_count; i++) {
 		const Plane &p = p_planes[i];
@@ -278,7 +278,7 @@ bool AABB::intersects_convex_shape(const Plane *p_planes, int p_plane_count, con
 				(p.normal.x > 0) ? -half_extents.x : half_extents.x,
 				(p.normal.y > 0) ? -half_extents.y : half_extents.y,
 				(p.normal.z > 0) ? -half_extents.z : half_extents.z);
-		point += ofs;
+		point += offset;
 		if (p.is_point_over(point)) {
 			return false;
 		}
@@ -291,10 +291,10 @@ bool AABB::intersects_convex_shape(const Plane *p_planes, int p_plane_count, con
 
 	for (int k = 0; k < 3; k++) {
 		for (int i = 0; i < p_point_count; i++) {
-			if (p_points[i][k] > ofs[k] + half_extents[k]) {
+			if (p_points[i][k] > offset[k] + half_extents[k]) {
 				bad_point_counts_positive[k]++;
 			}
-			if (p_points[i][k] < ofs[k] - half_extents[k]) {
+			if (p_points[i][k] < offset[k] - half_extents[k]) {
 				bad_point_counts_negative[k]++;
 			}
 		}
@@ -312,7 +312,7 @@ bool AABB::intersects_convex_shape(const Plane *p_planes, int p_plane_count, con
 
 bool AABB::inside_convex_shape(const Plane *p_planes, int p_plane_count) const {
 	Vector3 half_extents = size * 0.5f;
-	Vector3 ofs = position + half_extents;
+	Vector3 offset = position + half_extents;
 
 	for (int i = 0; i < p_plane_count; i++) {
 		const Plane &p = p_planes[i];
@@ -320,7 +320,7 @@ bool AABB::inside_convex_shape(const Plane *p_planes, int p_plane_count) const {
 				(p.normal.x < 0) ? -half_extents.x : half_extents.x,
 				(p.normal.y < 0) ? -half_extents.y : half_extents.y,
 				(p.normal.z < 0) ? -half_extents.z : half_extents.z);
-		point += ofs;
+		point += offset;
 		if (p.is_point_over(point)) {
 			return false;
 		}

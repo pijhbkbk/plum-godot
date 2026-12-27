@@ -250,81 +250,81 @@ Error ImageLoaderTGA::convert_to_image(Ref<Image> p_image, const uint8_t *p_buff
 	return OK;
 }
 
-Error ImageLoaderTGA::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
+Error ImageLoaderTGA::load_image(Ref<Image> p_image, Ref<FileAccess> p_file, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
 	Vector<uint8_t> src_image;
-	uint64_t src_image_len = f->get_length();
+	uint64_t src_image_len = p_file->get_length();
 	ERR_FAIL_COND_V(src_image_len == 0, ERR_FILE_CORRUPT);
 	ERR_FAIL_COND_V(src_image_len < (int64_t)sizeof(tga_header_s), ERR_FILE_CORRUPT);
 	src_image.resize(src_image_len);
 
-	Error err = OK;
+	Error error = OK;
 
 	tga_header_s tga_header;
-	tga_header.id_length = f->get_8();
-	tga_header.color_map_type = f->get_8();
-	tga_header.image_type = static_cast<tga_type_e>(f->get_8());
+	tga_header.id_length = p_file->get_8();
+	tga_header.color_map_type = p_file->get_8();
+	tga_header.image_type = static_cast<tga_type_e>(p_file->get_8());
 
-	tga_header.first_color_entry = f->get_16();
-	tga_header.color_map_length = f->get_16();
-	tga_header.color_map_depth = f->get_8();
+	tga_header.first_color_entry = p_file->get_16();
+	tga_header.color_map_length = p_file->get_16();
+	tga_header.color_map_depth = p_file->get_8();
 
-	tga_header.x_origin = f->get_16();
-	tga_header.y_origin = f->get_16();
-	tga_header.image_width = f->get_16();
-	tga_header.image_height = f->get_16();
-	tga_header.pixel_depth = f->get_8();
-	tga_header.image_descriptor = f->get_8();
+	tga_header.x_origin = p_file->get_16();
+	tga_header.y_origin = p_file->get_16();
+	tga_header.image_width = p_file->get_16();
+	tga_header.image_height = p_file->get_16();
+	tga_header.pixel_depth = p_file->get_8();
+	tga_header.image_descriptor = p_file->get_8();
 
 	bool is_encoded = (tga_header.image_type == TGA_TYPE_RLE_INDEXED || tga_header.image_type == TGA_TYPE_RLE_RGB || tga_header.image_type == TGA_TYPE_RLE_MONOCHROME);
 	bool has_color_map = (tga_header.image_type == TGA_TYPE_RLE_INDEXED || tga_header.image_type == TGA_TYPE_INDEXED);
 	bool is_monochrome = (tga_header.image_type == TGA_TYPE_RLE_MONOCHROME || tga_header.image_type == TGA_TYPE_MONOCHROME);
 
 	if (tga_header.image_type == TGA_TYPE_NO_DATA) {
-		err = FAILED;
+		error = FAILED;
 	}
 
 	uint64_t color_map_size;
 	if (has_color_map) {
 		if (tga_header.color_map_length > 256 || (tga_header.color_map_depth != 24) || tga_header.color_map_type != 1) {
-			err = FAILED;
+			error = FAILED;
 		}
 		color_map_size = tga_header.color_map_length * (tga_header.color_map_depth >> 3);
 	} else {
 		if (tga_header.color_map_type) {
-			err = FAILED;
+			error = FAILED;
 		}
 		color_map_size = 0;
 	}
 
-	if ((src_image_len - f->get_position()) < (tga_header.id_length + color_map_size)) {
-		err = FAILED; // TGA data appears to be truncated (fewer bytes than expected).
+	if ((src_image_len - p_file->get_position()) < (tga_header.id_length + color_map_size)) {
+		error = FAILED; // TGA data appears to be truncated (fewer bytes than expected).
 	}
 
 	if (tga_header.image_width <= 0 || tga_header.image_height <= 0) {
-		err = FAILED;
+		error = FAILED;
 	}
 
 	if (!(tga_header.pixel_depth == 8 || tga_header.pixel_depth == 16 || tga_header.pixel_depth == 24 || tga_header.pixel_depth == 32)) {
-		err = FAILED;
+		error = FAILED;
 	}
 
-	if (err == OK) {
-		f->seek(f->get_position() + tga_header.id_length);
+	if (error == OK) {
+		p_file->seek(p_file->get_position() + tga_header.id_length);
 
 		Vector<uint8_t> palette;
 
 		if (has_color_map) {
-			err = palette.resize(color_map_size);
-			if (err == OK) {
+			error = palette.resize(color_map_size);
+			if (error == OK) {
 				uint8_t *palette_w = palette.ptrw();
-				f->get_buffer(&palette_w[0], color_map_size);
+				p_file->get_buffer(&palette_w[0], color_map_size);
 			} else {
 				return OK;
 			}
 		}
 
 		uint8_t *src_image_w = src_image.ptrw();
-		f->get_buffer(&src_image_w[0], src_image_len - f->get_position());
+		p_file->get_buffer(&src_image_w[0], src_image_len - p_file->get_position());
 
 		const uint8_t *src_image_r = src_image.ptr();
 
@@ -339,9 +339,9 @@ Error ImageLoaderTGA::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField
 		const uint8_t *buffer = nullptr;
 
 		if (is_encoded) {
-			err = decode_tga_rle(src_image_r, pixel_size, uncompressed_buffer_w, buffer_size, src_image_len);
+			error = decode_tga_rle(src_image_r, pixel_size, uncompressed_buffer_w, buffer_size, src_image_len);
 
-			if (err == OK) {
+			if (error == OK) {
 				uncompressed_buffer_r = uncompressed_buffer.ptr();
 				buffer = uncompressed_buffer_r;
 			}
@@ -350,13 +350,13 @@ Error ImageLoaderTGA::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField
 			buffer_size = src_image_len;
 		};
 
-		if (err == OK) {
+		if (error == OK) {
 			const uint8_t *palette_r = palette.ptr();
-			err = convert_to_image(p_image, buffer, tga_header, palette_r, is_monochrome, buffer_size);
+			error = convert_to_image(p_image, buffer, tga_header, palette_r, is_monochrome, buffer_size);
 		}
 	}
 
-	return err;
+	return error;
 }
 
 void ImageLoaderTGA::get_recognized_extensions(List<String> *p_extensions) const {

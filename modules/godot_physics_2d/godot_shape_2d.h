@@ -342,11 +342,11 @@ public:
 		return (p_xform.xform(he) - p_circle).normalized();
 	}
 
-	_FORCE_INLINE_ Vector2 get_box_axis(const Transform2D &p_xform, const Transform2D &p_xform_inv, const GodotRectangleShape2D *p_B, const Transform2D &p_B_xform, const Transform2D &p_B_xform_inv) const {
+	_FORCE_INLINE_ Vector2 get_box_axis(const Transform2D &p_xform, const Transform2D &p_xform_inv, const GodotRectangleShape2D *p_shape_b, const Transform2D &p_b_xform, const Transform2D &p_b_xform_inv) const {
 		Vector2 a, b;
 
 		{
-			Vector2 local_v = p_xform_inv.xform(p_B_xform.get_origin());
+			Vector2 local_v = p_xform_inv.xform(p_b_xform.get_origin());
 
 			Vector2 he(
 					(local_v.x < 0) ? -half_extents.x : half_extents.x,
@@ -355,13 +355,13 @@ public:
 			a = p_xform.xform(he);
 		}
 		{
-			Vector2 local_v = p_B_xform_inv.xform(p_xform.get_origin());
+			Vector2 local_v = p_b_xform_inv.xform(p_xform.get_origin());
 
 			Vector2 he(
-					(local_v.x < 0) ? -p_B->half_extents.x : p_B->half_extents.x,
-					(local_v.y < 0) ? -p_B->half_extents.y : p_B->half_extents.y);
+					(local_v.x < 0) ? -p_shape_b->half_extents.x : p_shape_b->half_extents.x,
+					(local_v.y < 0) ? -p_shape_b->half_extents.y : p_shape_b->half_extents.y);
 
-			b = p_B_xform.xform(he);
+			b = p_b_xform.xform(he);
 		}
 
 		return (a - b).normalized();
@@ -494,14 +494,14 @@ class GodotConcavePolygonShape2D : public GodotConcaveShape2D {
 	int bvh_depth = 0;
 
 	struct BVH_CompareX {
-		_FORCE_INLINE_ bool operator()(const BVH &a, const BVH &b) const {
-			return (a.aabb.position.x + a.aabb.size.x * 0.5) < (b.aabb.position.x + b.aabb.size.x * 0.5);
+		_FORCE_INLINE_ bool operator()(const BVH &p_left, const BVH &p_right) const {
+			return (p_left.aabb.position.x + p_left.aabb.size.x * 0.5) < (p_right.aabb.position.x + p_right.aabb.size.x * 0.5);
 		}
 	};
 
 	struct BVH_CompareY {
-		_FORCE_INLINE_ bool operator()(const BVH &a, const BVH &b) const {
-			return (a.aabb.position.y + a.aabb.size.y * 0.5) < (b.aabb.position.y + b.aabb.size.y * 0.5);
+		_FORCE_INLINE_ bool operator()(const BVH &p_left, const BVH &p_right) const {
+			return (p_left.aabb.position.y + p_left.aabb.size.y * 0.5) < (p_right.aabb.position.y + p_right.aabb.size.y * 0.5);
 		}
 	};
 

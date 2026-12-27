@@ -190,9 +190,9 @@ Error StreamPeerGZIP::finish() {
 	}
 	int consumed = 0;
 	int to_write = 0;
-	Error err = _process(buffer.ptrw(), buffer.size(), nullptr, 0, consumed, to_write, true); // compress
-	if (err != OK) {
-		return err;
+	Error error = _process(buffer.ptrw(), buffer.size(), nullptr, 0, consumed, to_write, true); // compress
+	if (error != OK) {
+		return error;
 	}
 	int wrote = rb.write(buffer.ptr(), to_write);
 	ERR_FAIL_COND_V(wrote != to_write, ERR_OUT_OF_MEMORY);

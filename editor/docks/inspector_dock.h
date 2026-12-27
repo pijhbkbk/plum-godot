@@ -111,7 +111,7 @@ class InspectorDock : public EditorDock {
 	void _new_resource();
 	void _load_resource(const String &p_type = "");
 	void _resource_file_selected(const String &p_file);
-	void _save_resource(bool save_as);
+	void _save_resource(bool p_save_as);
 	void _unref_resource();
 	void _copy_resource();
 	void _paste_resource();

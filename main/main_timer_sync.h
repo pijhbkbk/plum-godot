@@ -37,7 +37,7 @@ struct MainFrameTime {
 	int physics_steps; // number of times to iterate the physics engine
 	double interpolation_fraction; // fraction through the current physics tick
 
-	void clamp_process_step(double min_process_step, double max_process_step);
+	void clamp_process_step(double p_min_process_step, double p_max_process_step);
 };
 
 class MainTimerSync {

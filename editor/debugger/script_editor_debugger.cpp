@@ -81,18 +81,18 @@ using CameraOverride = EditorDebuggerNode::CameraOverride;
 void ScriptEditorDebugger::_put_msg(const String &p_message, const Array &p_data, uint64_t p_thread_id) {
 	ERR_FAIL_COND(p_thread_id == Thread::UNASSIGNED_ID);
 	if (is_session_active()) {
-		Array msg = { p_message, p_thread_id, p_data };
-		Error err = peer->put_message(msg);
+		Array message = { p_message, p_thread_id, p_data };
+		Error err = peer->put_message(message);
 		ERR_FAIL_COND_MSG(err != OK, vformat("Failed to send message %d", err));
 	}
 }
 
 void ScriptEditorDebugger::debug_copy() {
-	String msg = reason->get_text();
-	if (msg.is_empty()) {
+	String message = reason->get_text();
+	if (message.is_empty()) {
 		return;
 	}
-	DisplayServer::get_singleton()->clipboard_set(msg);
+	DisplayServer::get_singleton()->clipboard_set(message);
 }
 
 void ScriptEditorDebugger::debug_skip_breakpoints() {
@@ -103,8 +103,8 @@ void ScriptEditorDebugger::debug_skip_breakpoints() {
 		skip_breakpoints->set_button_icon(get_editor_theme_icon(SNAME("DebugSkipBreakpointsOff")));
 	}
 
-	Array msg = { skip_breakpoints_value };
-	_put_msg("set_skip_breakpoints", msg, debugging_thread_id != Thread::UNASSIGNED_ID ? debugging_thread_id : Thread::MAIN_ID);
+	Array message = { skip_breakpoints_value };
+	_put_msg("set_skip_breakpoints", message, debugging_thread_id != Thread::UNASSIGNED_ID ? debugging_thread_id : Thread::MAIN_ID);
 }
 
 void ScriptEditorDebugger::debug_ignore_error_breaks() {
@@ -115,8 +115,8 @@ void ScriptEditorDebugger::debug_ignore_error_breaks() {
 		ignore_error_breaks->set_button_icon(get_theme_icon(SNAME("Notification"), SNAME("EditorIcons")));
 	}
 
-	Array msg = { ignore_error_breaks_value };
-	_put_msg("set_ignore_error_breaks", msg);
+	Array message = { ignore_error_breaks_value };
+	_put_msg("set_ignore_error_breaks", message);
 }
 
 void ScriptEditorDebugger::debug_out() {
@@ -186,17 +186,17 @@ void ScriptEditorDebugger::clear_style() {
 }
 
 void ScriptEditorDebugger::save_node(ObjectID p_id, const String &p_file) {
-	Array msg = { p_id, p_file };
-	_put_msg("scene:save_node", msg);
+	Array message = { p_id, p_file };
+	_put_msg("scene:save_node", message);
 }
 
 void ScriptEditorDebugger::_file_selected(const String &p_file) {
 	switch (file_dialog_purpose) {
 		case SAVE_MONITORS_CSV: {
-			Error err;
-			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
+			Error error;
+			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &error);
 
-			if (err != OK) {
+			if (error != OK) {
 				ERR_PRINT("Failed to open " + p_file);
 				return;
 			}
@@ -238,10 +238,10 @@ void ScriptEditorDebugger::_file_selected(const String &p_file) {
 			}
 		} break;
 		case SAVE_VRAM_CSV: {
-			Error err;
-			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
+			Error error;
+			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &error);
 
-			if (err != OK) {
+			if (error != OK) {
 				ERR_PRINT("Failed to open " + p_file);
 				return;
 			}
@@ -279,38 +279,38 @@ const SceneDebuggerTree *ScriptEditorDebugger::get_remote_tree() {
 }
 
 void ScriptEditorDebugger::request_remote_evaluate(const String &p_expression, int p_stack_frame) {
-	Array msg = { p_expression, p_stack_frame };
-	_put_msg("evaluate", msg);
+	Array message = { p_expression, p_stack_frame };
+	_put_msg("evaluate", message);
 }
 
 void ScriptEditorDebugger::update_remote_object(ObjectID p_obj_id, const String &p_prop, const Variant &p_value, const String &p_field) {
-	Array msg = { p_obj_id, p_prop };
+	Array message = { p_obj_id, p_prop };
 
 	Ref<Resource> res = p_value;
 	if (res.is_valid() && !res->get_path().is_empty()) {
-		msg.append(res->get_path());
+		message.append(res->get_path());
 	} else {
-		msg.append(p_value);
+		message.append(p_value);
 	}
 
 	if (p_field.is_empty()) {
-		_put_msg("scene:set_object_property", msg);
+		_put_msg("scene:set_object_property", message);
 	} else {
-		msg.push_back(p_field);
-		_put_msg("scene:set_object_property_field", msg);
+		message.push_back(p_field);
+		_put_msg("scene:set_object_property_field", message);
 	}
 }
 
 void ScriptEditorDebugger::change_canvas_item_objects(const Dictionary &p_states) {
 	ERR_FAIL_COND(p_states.is_empty());
-	Array msg = { p_states.duplicate() };
-	_put_msg("scene:change_canvas_item_states", msg);
+	Array message = { p_states.duplicate() };
+	_put_msg("scene:change_canvas_item_states", message);
 }
 
 void ScriptEditorDebugger::request_remote_objects(const TypedArray<uint64_t> &p_obj_ids, bool p_update_selection) {
 	ERR_FAIL_COND(p_obj_ids.is_empty());
-	Array msg = { p_obj_ids.duplicate(), p_update_selection };
-	_put_msg("scene:inspect_objects", msg);
+	Array message = { p_obj_ids.duplicate(), p_update_selection };
+	_put_msg("scene:inspect_objects", message);
 }
 
 void ScriptEditorDebugger::clear_inspector(bool p_send_msg) {
@@ -1205,8 +1205,8 @@ void ScriptEditorDebugger::_notification(int p_what) {
 						transform.scale_basis(Size2(zoom, zoom));
 						transform.columns[2] = -offset * zoom;
 
-						Array msg = { transform };
-						_put_msg("scene:transform_camera_2d", msg);
+						Array message = { transform };
+						_put_msg("scene:transform_camera_2d", message);
 					}
 
 					// Node3D Editor
@@ -1214,17 +1214,17 @@ void ScriptEditorDebugger::_notification(int p_what) {
 						Node3DEditorViewport *viewport = Node3DEditor::get_singleton()->get_last_used_viewport();
 						const Camera3D *cam = viewport->get_camera_3d();
 
-						Array msg = { cam->get_camera_transform() };
+						Array message = { cam->get_camera_transform() };
 						if (cam->get_projection() == Camera3D::PROJECTION_ORTHOGONAL) {
-							msg.push_back(false);
-							msg.push_back(cam->get_size());
+							message.push_back(false);
+							message.push_back(cam->get_size());
 						} else {
-							msg.push_back(true);
-							msg.push_back(cam->get_fov());
+							message.push_back(true);
+							message.push_back(cam->get_fov());
 						}
-						msg.push_back(cam->get_near());
-						msg.push_back(cam->get_far());
-						_put_msg("scene:transform_camera_3d", msg);
+						message.push_back(cam->get_near());
+						message.push_back(cam->get_far());
+						_put_msg("scene:transform_camera_3d", message);
 					}
 				}
 
@@ -1289,8 +1289,8 @@ void ScriptEditorDebugger::_breakpoint_tree_clicked() {
 	}
 }
 
-String ScriptEditorDebugger::_format_frame_text(const ScriptLanguage::StackInfo *info) {
-	String text = info->file.get_file() + ":" + itos(info->line) + " @ " + info->func;
+String ScriptEditorDebugger::_format_frame_text(const ScriptLanguage::StackInfo *p_info) {
+	String text = p_info->file.get_file() + ":" + itos(p_info->line) + " @ " + p_info->func;
 	if (!text.ends_with(")")) {
 		text += "()";
 	}
@@ -1458,8 +1458,8 @@ String ScriptEditorDebugger::get_var_value(const String &p_var) const {
 }
 
 void ScriptEditorDebugger::_resources_reimported(const PackedStringArray &p_resources) {
-	Array msg = { p_resources };
-	_put_msg("scene:reload_cached_files", msg);
+	Array message = { p_resources };
+	_put_msg("scene:reload_cached_files", message);
 }
 
 int ScriptEditorDebugger::_get_node_path_cache(const NodePath &p_path) {
@@ -1471,8 +1471,8 @@ int ScriptEditorDebugger::_get_node_path_cache(const NodePath &p_path) {
 	last_path_id++;
 
 	node_path_cache[p_path] = last_path_id;
-	Array msg = { p_path, last_path_id };
-	_put_msg("scene:live_node_path", msg);
+	Array message = { p_path, last_path_id };
+	_put_msg("scene:live_node_path", message);
 
 	return last_path_id;
 }
@@ -1487,8 +1487,8 @@ int ScriptEditorDebugger::_get_res_path_cache(const String &p_path) {
 	last_path_id++;
 
 	res_path_cache[p_path] = last_path_id;
-	Array msg = { p_path, last_path_id };
-	_put_msg("scene:live_res_path", msg);
+	Array message = { p_path, last_path_id };
+	_put_msg("scene:live_res_path", message);
 
 	return last_path_id;
 }
@@ -1511,12 +1511,12 @@ void ScriptEditorDebugger::_method_changed(Object *p_base, const StringName &p_n
 		NodePath path = EditorNode::get_singleton()->get_edited_scene()->get_path_to(node);
 		int pathid = _get_node_path_cache(path);
 
-		Array msg = { pathid, p_name };
+		Array message = { pathid, p_name };
 		for (int i = 0; i < p_argcount; i++) {
 			//no pointers, sorry
-			msg.push_back(*p_args[i]);
+			message.push_back(*p_args[i]);
 		}
-		_put_msg("scene:live_node_call", msg);
+		_put_msg("scene:live_node_call", message);
 
 		return;
 	}
@@ -1527,12 +1527,12 @@ void ScriptEditorDebugger::_method_changed(Object *p_base, const StringName &p_n
 		String respath = res->get_path();
 		int pathid = _get_res_path_cache(respath);
 
-		Array msg = { pathid, p_name };
+		Array message = { pathid, p_name };
 		for (int i = 0; i < p_argcount; i++) {
 			//no pointers, sorry
-			msg.push_back(*p_args[i]);
+			message.push_back(*p_args[i]);
 		}
-		_put_msg("scene:live_res_call", msg);
+		_put_msg("scene:live_res_call", message);
 
 		return;
 	}
@@ -1552,12 +1552,12 @@ void ScriptEditorDebugger::_property_changed(Object *p_base, const StringName &p
 		if (p_value.is_ref_counted()) {
 			Ref<Resource> res = p_value;
 			if (res.is_valid() && !res->get_path().is_empty()) {
-				Array msg = { pathid, p_property, res->get_path() };
-				_put_msg("scene:live_node_prop_res", msg);
+				Array message = { pathid, p_property, res->get_path() };
+				_put_msg("scene:live_node_prop_res", message);
 			}
 		} else {
-			Array msg = { pathid, p_property, p_value };
-			_put_msg("scene:live_node_prop", msg);
+			Array message = { pathid, p_property, p_value };
+			_put_msg("scene:live_node_prop", message);
 		}
 
 		return;
@@ -1572,12 +1572,12 @@ void ScriptEditorDebugger::_property_changed(Object *p_base, const StringName &p
 		if (p_value.is_ref_counted()) {
 			Ref<Resource> res2 = p_value;
 			if (res2.is_valid() && !res2->get_path().is_empty()) {
-				Array msg = { pathid, p_property, res2->get_path() };
-				_put_msg("scene:live_res_prop_res", msg);
+				Array message = { pathid, p_property, res2->get_path() };
+				_put_msg("scene:live_res_prop_res", message);
 			}
 		} else {
-			Array msg = { pathid, p_property, p_value };
-			_put_msg("scene:live_res_prop", msg);
+			Array message = { pathid, p_property, p_value };
+			_put_msg("scene:live_res_prop", message);
 		}
 
 		return;
@@ -1622,8 +1622,8 @@ int ScriptEditorDebugger::get_stack_script_frame() const {
 bool ScriptEditorDebugger::request_stack_dump(const int &p_frame) {
 	ERR_FAIL_COND_V(!is_session_active() || p_frame < 0, false);
 
-	Array msg = { p_frame };
-	_put_msg("get_stack_frame_vars", msg, debugging_thread_id);
+	Array message = { p_frame };
+	_put_msg("get_stack_frame_vars", message, debugging_thread_id);
 	return true;
 }
 
@@ -1666,62 +1666,62 @@ void ScriptEditorDebugger::_live_edit_clear() {
 void ScriptEditorDebugger::update_live_edit_root() {
 	NodePath np = EditorNode::get_editor_data().get_edited_scene_live_edit_root();
 
-	Array msg = { np };
+	Array message = { np };
 	if (EditorNode::get_singleton()->get_edited_scene()) {
-		msg.push_back(EditorNode::get_singleton()->get_edited_scene()->get_scene_file_path());
+		message.push_back(EditorNode::get_singleton()->get_edited_scene()->get_scene_file_path());
 	} else {
-		msg.push_back("");
+		message.push_back("");
 	}
-	_put_msg("scene:live_set_root", msg);
+	_put_msg("scene:live_set_root", message);
 	live_edit_root->set_text(String(np));
 }
 
 void ScriptEditorDebugger::live_debug_create_node(const NodePath &p_parent, const String &p_type, const String &p_name) {
 	if (live_debug) {
-		Array msg = { p_parent, p_type, p_name };
-		_put_msg("scene:live_create_node", msg);
+		Array message = { p_parent, p_type, p_name };
+		_put_msg("scene:live_create_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_instantiate_node(const NodePath &p_parent, const String &p_path, const String &p_name) {
 	if (live_debug) {
-		Array msg = { p_parent, p_path, p_name };
-		_put_msg("scene:live_instantiate_node", msg);
+		Array message = { p_parent, p_path, p_name };
+		_put_msg("scene:live_instantiate_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_remove_node(const NodePath &p_at) {
 	if (live_debug) {
-		Array msg = { p_at };
-		_put_msg("scene:live_remove_node", msg);
+		Array message = { p_at };
+		_put_msg("scene:live_remove_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_remove_and_keep_node(const NodePath &p_at, ObjectID p_keep_id) {
 	if (live_debug) {
-		Array msg = { p_at, p_keep_id };
-		_put_msg("scene:live_remove_and_keep_node", msg);
+		Array message = { p_at, p_keep_id };
+		_put_msg("scene:live_remove_and_keep_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_restore_node(ObjectID p_id, const NodePath &p_at, int p_at_pos) {
 	if (live_debug) {
-		Array msg = { p_id, p_at, p_at_pos };
-		_put_msg("scene:live_restore_node", msg);
+		Array message = { p_id, p_at, p_at_pos };
+		_put_msg("scene:live_restore_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_duplicate_node(const NodePath &p_at, const String &p_new_name) {
 	if (live_debug) {
-		Array msg = { p_at, p_new_name };
-		_put_msg("scene:live_duplicate_node", msg);
+		Array message = { p_at, p_new_name };
+		_put_msg("scene:live_duplicate_node", message);
 	}
 }
 
 void ScriptEditorDebugger::live_debug_reparent_node(const NodePath &p_at, const NodePath &p_new_place, const String &p_new_name, int p_at_pos) {
 	if (live_debug) {
-		Array msg = { p_at, p_new_place, p_new_name, p_at_pos };
-		_put_msg("scene:live_reparent_node", msg);
+		Array message = { p_at, p_new_place, p_new_name, p_at_pos };
+		_put_msg("scene:live_reparent_node", message);
 	}
 }
 
@@ -1730,8 +1730,8 @@ bool ScriptEditorDebugger::get_debug_mute_audio() const {
 }
 
 void ScriptEditorDebugger::_send_debug_mute_audio_msg(bool p_mute) {
-	Array msg = { p_mute };
-	_put_msg("scene:debug_mute_audio", msg);
+	Array message = { p_mute };
+	_put_msg("scene:debug_mute_audio", message);
 }
 
 void ScriptEditorDebugger::set_debug_mute_audio(bool p_mute) {
@@ -1751,8 +1751,8 @@ void ScriptEditorDebugger::_mute_audio_on_break(bool p_mute) {
 }
 
 void ScriptEditorDebugger::set_debug_collisions(bool p_enable) {
-	Array msg = { p_enable };
-	_put_msg("scene:set_debug_collisions", msg);
+	Array message = { p_enable };
+	_put_msg("scene:set_debug_collisions", message);
 }
 
 CameraOverride ScriptEditorDebugger::get_camera_override() const {
@@ -1760,18 +1760,18 @@ CameraOverride ScriptEditorDebugger::get_camera_override() const {
 }
 
 void ScriptEditorDebugger::set_camera_override(CameraOverride p_override) {
-	Array msg = {
+	Array message = {
 		p_override != CameraOverride::OVERRIDE_NONE,
 		p_override == CameraOverride::OVERRIDE_EDITORS
 	};
-	_put_msg("scene:override_cameras", msg);
+	_put_msg("scene:override_cameras", message);
 
 	camera_override = p_override;
 }
 
 void ScriptEditorDebugger::set_breakpoint(const String &p_path, int p_line, bool p_enabled) {
-	Array msg = { p_path, p_line, p_enabled };
-	_put_msg("breakpoint", msg, debugging_thread_id != Thread::UNASSIGNED_ID ? debugging_thread_id : Thread::MAIN_ID);
+	Array message = { p_path, p_line, p_enabled };
+	_put_msg("breakpoint", message, debugging_thread_id != Thread::UNASSIGNED_ID ? debugging_thread_id : Thread::MAIN_ID);
 
 	TreeItem *path_item = breakpoints_tree->search_item_text(p_path);
 	if (path_item == nullptr) {
@@ -1782,11 +1782,11 @@ void ScriptEditorDebugger::set_breakpoint(const String &p_path, int p_line, bool
 		path_item->set_text(0, p_path);
 	}
 
-	int idx = 0;
+	int index = 0;
 	TreeItem *breakpoint_item;
 	for (breakpoint_item = path_item->get_first_child(); breakpoint_item; breakpoint_item = breakpoint_item->get_next()) {
 		if ((int)breakpoint_item->get_meta("line") < p_line) {
-			idx++;
+			index++;
 			continue;
 		}
 
@@ -1799,7 +1799,7 @@ void ScriptEditorDebugger::set_breakpoint(const String &p_path, int p_line, bool
 		if (!p_enabled) {
 			return;
 		}
-		breakpoint_item = breakpoints_tree->create_item(path_item, idx);
+		breakpoint_item = breakpoints_tree->create_item(path_item, index);
 		breakpoint_item->set_meta("line", p_line);
 		breakpoint_item->set_text(0, vformat(TTR("Line %d"), p_line));
 		return;

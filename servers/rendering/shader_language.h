@@ -402,8 +402,8 @@ public:
 		virtual bool is_indexed() const { return false; }
 		virtual Vector<Scalar> get_values() const { return Vector<Scalar>(); }
 
-		Node(Type t) :
-				type(t) {}
+		Node(Type p_t) :
+				type(p_t) {}
 		virtual ~Node() {}
 	};
 
@@ -788,8 +788,8 @@ public:
 	};
 
 	struct UniformOrderComparator {
-		_FORCE_INLINE_ bool operator()(const Pair<StringName, int> &A, const Pair<StringName, int> &B) const {
-			return A.second < B.second;
+		_FORCE_INLINE_ bool operator()(const Pair<StringName, int> &p_left, const Pair<StringName, int> &p_right) const {
+			return p_left.second < p_right.second;
 		}
 	};
 
@@ -1210,7 +1210,7 @@ private:
 	bool is_supported_frag_only_funcs = false;
 	bool is_discard_supported = false;
 
-	bool _get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &identifier);
+	bool _get_completable_identifier(BlockNode *p_block, CompletionType p_type, StringName &r_identifier);
 	static const BuiltinFuncDef builtin_func_defs[];
 	static const BuiltinFuncOutArgs builtin_func_out_args[];
 	static const BuiltinFuncConstArgs builtin_func_const_args[];
@@ -1221,7 +1221,7 @@ private:
 
 	Error _validate_precision(DataType p_type, DataPrecision p_precision);
 	bool _compare_datatypes(DataType p_datatype_a, String p_datatype_name_a, int p_array_size_a, DataType p_datatype_b, String p_datatype_name_b, int p_array_size_b);
-	bool _compare_datatypes_in_nodes(Node *a, Node *b);
+	bool _compare_datatypes_in_nodes(Node *p_left, Node *p_right);
 
 	bool _validate_function_call(BlockNode *p_block, const FunctionInfo &p_function_info, OperatorNode *p_func, DataType *r_ret_type, StringName *r_ret_type_str, bool *r_is_custom_function = nullptr);
 	bool _parse_function_arguments(BlockNode *p_block, const FunctionInfo &p_function_info, OperatorNode *p_func, int *r_complete_arg = nullptr);

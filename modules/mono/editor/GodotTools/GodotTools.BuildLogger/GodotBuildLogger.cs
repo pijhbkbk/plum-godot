@@ -58,26 +58,26 @@ namespace GodotTools.BuildLogger
                 throw;
             }
 
-            eventSource.ProjectStarted += eventSource_ProjectStarted;
-            eventSource.ProjectFinished += eventSource_ProjectFinished;
-            eventSource.MessageRaised += eventSource_MessageRaised;
-            eventSource.WarningRaised += eventSource_WarningRaised;
-            eventSource.ErrorRaised += eventSource_ErrorRaised;
+            eventSource.ProjectStarted += OnProjectStarted;
+            eventSource.ProjectFinished += OnProjectFinished;
+            eventSource.MessageRaised += OnMessageRaised;
+            eventSource.WarningRaised += OnWarningRaised;
+            eventSource.ErrorRaised += OnErrorRaised;
         }
 
-        private void eventSource_ProjectStarted(object sender, ProjectStartedEventArgs e)
+        private void OnProjectStarted(object sender, ProjectStartedEventArgs e)
         {
             WriteLine(e.Message);
             _indent++;
         }
 
-        private void eventSource_ProjectFinished(object sender, ProjectFinishedEventArgs e)
+        private void OnProjectFinished(object sender, ProjectFinishedEventArgs e)
         {
             _indent--;
             WriteLine(e.Message);
         }
 
-        private void eventSource_ErrorRaised(object sender, BuildErrorEventArgs e)
+        private void OnErrorRaised(object sender, BuildErrorEventArgs e)
         {
             string line = $"{e.File}({e.LineNumber},{e.ColumnNumber}): error {e.Code}: {e.Message}";
 
@@ -92,7 +92,7 @@ namespace GodotTools.BuildLogger
             _issuesStreamWriter.WriteLine(errorLine);
         }
 
-        private void eventSource_WarningRaised(object sender, BuildWarningEventArgs e)
+        private void OnWarningRaised(object sender, BuildWarningEventArgs e)
         {
             string line = $"{e.File}({e.LineNumber},{e.ColumnNumber}): warning {e.Code}: {e.Message}";
 
@@ -107,7 +107,7 @@ namespace GodotTools.BuildLogger
             _issuesStreamWriter.WriteLine(warningLine);
         }
 
-        private void eventSource_MessageRaised(object sender, BuildMessageEventArgs e)
+        private void OnMessageRaised(object sender, BuildMessageEventArgs e)
         {
             // BuildMessageEventArgs adds Importance to BuildEventArgs
             // Let's take account of the verbosity setting we've been passed in deciding whether to log the message

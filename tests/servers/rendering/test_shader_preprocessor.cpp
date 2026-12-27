@@ -39,19 +39,19 @@ TEST_FORCE_LINK(test_shader_preprocessor)
 namespace TestShaderPreprocessor {
 
 void erase_all_empty(Vector<String> &p_vec) {
-	int idx = p_vec.find(" ");
-	while (idx >= 0) {
-		p_vec.remove_at(idx);
-		idx = p_vec.find(" ");
+	int index = p_vec.find(" ");
+	while (index >= 0) {
+		p_vec.remove_at(index);
+		index = p_vec.find(" ");
 	}
 }
 
-bool is_variable_char(unsigned char c) {
-	return std::isalnum(c) || c == '_';
+bool is_variable_char(unsigned char p_c) {
+	return std::isalnum(p_c) || p_c == '_';
 }
 
-bool is_operator_char(unsigned char c) {
-	return (c == '*') || (c == '+') || (c == '-') || (c == '/') || ((c >= '<') && (c <= '>'));
+bool is_operator_char(unsigned char p_c) {
+	return (p_c == '*') || (p_c == '+') || (p_c == '-') || (p_c == '/') || ((p_c >= '<') && (p_c <= '>'));
 }
 
 // Remove unnecessary spaces from a line.

@@ -55,55 +55,55 @@ class UniformSetCacheRD : public Object {
 
 	Cache *hash_table[HASH_TABLE_SIZE] = {};
 
-	static _FORCE_INLINE_ uint32_t _hash_uniform(const RD::Uniform &u, uint32_t h) {
-		h = hash_murmur3_one_32(u.uniform_type, h);
-		h = hash_murmur3_one_32(u.binding, h);
-		uint32_t rsize = u.get_id_count();
+	static _FORCE_INLINE_ uint32_t _hash_uniform(const RD::Uniform &p_uniform, uint32_t p_hash) {
+		p_hash = hash_murmur3_one_32(p_uniform.uniform_type, p_hash);
+		p_hash = hash_murmur3_one_32(p_uniform.binding, p_hash);
+		uint32_t rsize = p_uniform.get_id_count();
 		for (uint32_t j = 0; j < rsize; j++) {
-			h = hash_murmur3_one_64(u.get_id(j).get_id(), h);
+			p_hash = hash_murmur3_one_64(p_uniform.get_id(j).get_id(), p_hash);
 		}
-		return hash_fmix32(h);
+		return hash_fmix32(p_hash);
 	}
 
-	static _FORCE_INLINE_ bool _compare_uniform(const RD::Uniform &a, const RD::Uniform &b) {
-		if (a.binding != b.binding) {
+	static _FORCE_INLINE_ bool _compare_uniform(const RD::Uniform &p_left, const RD::Uniform &p_right) {
+		if (p_left.binding != p_right.binding) {
 			return false;
 		}
-		if (a.uniform_type != b.uniform_type) {
+		if (p_left.uniform_type != p_right.uniform_type) {
 			return false;
 		}
-		uint32_t rsize = a.get_id_count();
-		if (rsize != b.get_id_count()) {
+		uint32_t rsize = p_left.get_id_count();
+		if (rsize != p_right.get_id_count()) {
 			return false;
 		}
 		for (uint32_t j = 0; j < rsize; j++) {
-			if (a.get_id(j) != b.get_id(j)) {
+			if (p_left.get_id(j) != p_right.get_id(j)) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	_FORCE_INLINE_ uint32_t _hash_args(uint32_t h, const RD::Uniform &arg) {
-		return _hash_uniform(arg, h);
+	_FORCE_INLINE_ uint32_t _hash_args(uint32_t p_hash, const RD::Uniform &p_arg) {
+		return _hash_uniform(p_arg, p_hash);
 	}
 
 	template <typename... Args>
-	uint32_t _hash_args(uint32_t h, const RD::Uniform &arg, Args... args) {
-		h = _hash_uniform(arg, h);
-		return _hash_args(h, args...);
+	uint32_t _hash_args(uint32_t p_hash, const RD::Uniform &p_arg, Args... p_arguments) {
+		p_hash = _hash_uniform(p_arg, p_hash);
+		return _hash_args(p_hash, p_arguments...);
 	}
 
-	_FORCE_INLINE_ bool _compare_args(uint32_t idx, const LocalVector<RD::Uniform> &uniforms, const RD::Uniform &arg) {
-		return _compare_uniform(uniforms[idx], arg);
+	_FORCE_INLINE_ bool _compare_args(uint32_t p_index, const LocalVector<RD::Uniform> &p_uniforms, const RD::Uniform &p_arg) {
+		return _compare_uniform(p_uniforms[p_index], p_arg);
 	}
 
 	template <typename... Args>
-	_FORCE_INLINE_ bool _compare_args(uint32_t idx, const LocalVector<RD::Uniform> &uniforms, const RD::Uniform &arg, Args... args) {
-		if (!_compare_uniform(uniforms[idx], arg)) {
+	_FORCE_INLINE_ bool _compare_args(uint32_t p_index, const LocalVector<RD::Uniform> &p_uniforms, const RD::Uniform &p_arg, Args... p_arguments) {
+		if (!_compare_uniform(p_uniforms[p_index], p_arg)) {
 			return false;
 		}
-		return _compare_args(idx + 1, uniforms, args...);
+		return _compare_args(p_index + 1, p_uniforms, p_arguments...);
 	}
 
 	static UniformSetCacheRD *singleton;
@@ -146,17 +146,17 @@ private:
 
 public:
 	template <typename... Args>
-	RID get_cache(RID p_shader, uint32_t p_set, Args... args) {
+	RID get_cache(RID p_shader, uint32_t p_set, Args... p_arguments) {
 		uint32_t h = hash_murmur3_one_64(p_shader.get_id());
 		h = hash_murmur3_one_32(p_set, h);
-		h = _hash_args(h, args...);
+		h = _hash_args(h, p_arguments...);
 
 		uint32_t table_idx = h % HASH_TABLE_SIZE;
 		{
 			const Cache *c = hash_table[table_idx];
 
 			while (c) {
-				if (c->hash == h && c->set == p_set && c->shader == p_shader && sizeof...(Args) == c->uniforms.size() && _compare_args(0, c->uniforms, args...)) {
+				if (c->hash == h && c->set == p_set && c->shader == p_shader && sizeof...(Args) == c->uniforms.size() && _compare_args(0, c->uniforms, p_arguments...)) {
 					return c->cache;
 				}
 				c = c->next;
@@ -165,7 +165,7 @@ public:
 
 		// Not in cache, create:
 
-		return _allocate_from_uniforms(p_shader, p_set, h, table_idx, Vector<RD::Uniform>{ args... });
+		return _allocate_from_uniforms(p_shader, p_set, h, table_idx, Vector<RD::Uniform>{ p_arguments... });
 	}
 
 	template <typename... Args>

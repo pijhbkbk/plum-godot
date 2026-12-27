@@ -77,24 +77,24 @@ public class GodotLib {
 
 	/**
 	 * Invoked on the GL thread to complete setup for the Godot native layer logic.
-	 * @param p_cmdline Command line arguments used to configure Godot native layer components.
+	 * @param commandLine Command line arguments used to configure Godot native layer components.
 	 */
-	public static native boolean setup(String[] p_cmdline, GodotTTS tts);
+	public static native boolean setup(String[] commandLine, GodotTTS tts);
 
 	/**
 	 * Invoked on the GL thread when the underlying Android surface has changed size.
-	 * @param p_surface
-	 * @param p_width
-	 * @param p_height
+	 * @param surface
+	 * @param width
+	 * @param height
 	 * @see org.godotengine.godot.gl.GLSurfaceView.Renderer#onSurfaceChanged(GL10, int, int)
 	 */
-	public static native void resize(Surface p_surface, int p_width, int p_height);
+	public static native void resize(Surface surface, int width, int height);
 
 	/**
 	 * Invoked on the render thread when the underlying Android surface is created or recreated.
-	 * @param p_surface
+	 * @param surface
 	 */
-	public static native void newcontext(Surface p_surface);
+	public static native void newcontext(Surface surface);
 
 	/**
 	 * Forward {@link Activity#onBackPressed()} event.
@@ -170,27 +170,27 @@ public class GodotLib {
 	/**
 	 * Forward regular key events.
 	 */
-	public static native void key(int p_physical_keycode, int p_unicode, int p_key_label, boolean p_pressed, boolean p_echo);
+	public static native void key(int physicalKeyCode, int unicode, int keyLabel, boolean pressed, boolean echo);
 
 	/**
 	 * Forward game device's key events.
 	 */
-	public static native void joybutton(int p_device, int p_but, boolean p_pressed);
+	public static native void joybutton(int deviceId, int button, boolean pressed);
 
 	/**
 	 * Forward joystick devices axis motion events.
 	 */
-	public static native void joyaxis(int p_device, int p_axis, float p_value);
+	public static native void joyaxis(int deviceId, int axis, float value);
 
 	/**
 	 * Forward joystick devices hat motion events.
 	 */
-	public static native void joyhat(int p_device, int p_hat_x, int p_hat_y);
+	public static native void joyhat(int deviceId, int hatX, int hatY);
 
 	/**
 	 * Fires when a joystick device is added or removed.
 	 */
-	public static native void joyconnectionchanged(int p_device, boolean p_connected, String p_name);
+	public static native void joyconnectionchanged(int deviceId, boolean connected, String name);
 
 	/**
 	 * Invoked when the Android app resumes.
@@ -206,10 +206,10 @@ public class GodotLib {
 
 	/**
 	 * Used to access Godot global properties.
-	 * @param p_key Property key
+	 * @param key Property key
 	 * @return String value of the property
 	 */
-	public static native String getGlobal(String p_key);
+	public static native String getGlobal(String key);
 
 	/**
 	 * Used to get info about the current rendering system.
@@ -221,7 +221,7 @@ public class GodotLib {
 	 *         [3] Source where the rendering driver was chosen from.
 	 *         [4] Source where the rendering method was chosen from.
 	 */
-	public static native String[] getRendererInfo(boolean p_vulkan_requirements_met);
+	public static native String[] getRendererInfo(boolean vulkanRequirementsMet);
 
 	/**
 	 * Used to access Godot's editor settings.
@@ -255,38 +255,38 @@ public class GodotLib {
 	public static native void setEditorProjectMetadata(String section, String key, Object data);
 
 	/**
-	 * Invoke method |p_method| on the Godot object specified by |p_id|
-	 * @param p_id Id of the Godot object to invoke
-	 * @param p_method Name of the method to invoke
-	 * @param p_params Parameters to use for method invocation
+	 * Invoke method |methodName| on the Godot object specified by |objectId|
+	 * @param objectId Id of the Godot object to invoke
+	 * @param methodName Name of the method to invoke
+	 * @param arguments Parameters to use for method invocation
 	 *
 	 * @deprecated Use {@link Callable#call(long, String, Object...)} instead.
 	 */
 	@Deprecated
-	public static void callobject(long p_id, String p_method, Object[] p_params) {
-		Callable.call(p_id, p_method, p_params);
+	public static void callobject(long objectId, String methodName, Object[] arguments) {
+		Callable.call(objectId, methodName, arguments);
 	}
 
 	/**
-	 * Invoke method |p_method| on the Godot object specified by |p_id| during idle time.
-	 * @param p_id Id of the Godot object to invoke
-	 * @param p_method Name of the method to invoke
-	 * @param p_params Parameters to use for method invocation
+	 * Invoke method |methodName| on the Godot object specified by |objectId| during idle time.
+	 * @param objectId Id of the Godot object to invoke
+	 * @param methodName Name of the method to invoke
+	 * @param arguments Parameters to use for method invocation
 	 *
 	 * @deprecated Use {@link Callable#callDeferred(long, String, Object...)} instead.
 	 */
 	@Deprecated
-	public static void calldeferred(long p_id, String p_method, Object[] p_params) {
-		Callable.callDeferred(p_id, p_method, p_params);
+	public static void calldeferred(long objectId, String methodName, Object[] arguments) {
+		Callable.callDeferred(objectId, methodName, arguments);
 	}
 
 	/**
 	 * Forward the results from a permission request.
 	 * @see Activity#onRequestPermissionsResult(int, String[], int[])
-	 * @param p_permission Request permission
-	 * @param p_result True if the permission was granted, false otherwise
+	 * @param permission Request permission
+	 * @param granted True if the permission was granted, false otherwise
 	 */
-	public static native void requestPermissionResult(String p_permission, boolean p_result);
+	public static native void requestPermissionResult(String permission, boolean granted);
 
 	/**
 	 * Invoked on the theme light/dark mode change.
@@ -301,12 +301,12 @@ public class GodotLib {
 	/**
 	 * Invoked on the file picker closed.
 	 */
-	public static native void filePickerCallback(boolean p_ok, String[] p_selected_paths);
+	public static native void filePickerCallback(boolean accepted, String[] selectedPaths);
 
 	/**
 	 * Invoked on the GL thread to configure the height of the virtual keyboard.
 	 */
-	public static native void setVirtualKeyboardHeight(int p_height);
+	public static native void setVirtualKeyboardHeight(int height);
 
 	/**
 	 * Invoked on the GL thread when the {@link GodotRenderer} has been resumed.

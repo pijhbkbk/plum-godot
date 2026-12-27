@@ -645,9 +645,9 @@ void GodotSoftBody3D::generate_bending_constraints(int p_distance) {
 		for (Link &link : links) {
 			const int ia = (int)(link.n[0] - &nodes[0]);
 			const int ib = (int)(link.n[1] - &nodes[0]);
-			int idx = ib * n + ia;
+			int index = ib * n + ia;
 			int idx_inv = ia * n + ib;
-			adj[idx] = 1;
+			adj[index] = 1;
 			adj[idx_inv] = 1;
 		}
 
@@ -1133,15 +1133,15 @@ void GodotSoftBody3D::solve_constraints(real_t p_delta) {
 	update_normals_and_centroids();
 }
 
-void GodotSoftBody3D::solve_links(real_t kst, real_t ti) {
+void GodotSoftBody3D::solve_links(real_t p_kst, real_t p_ti) {
 	for (Link &link : links) {
 		if (link.c0 > 0) {
 			Node &node_a = *link.n[0];
 			Node &node_b = *link.n[1];
 			const Vector3 del = node_b.x - node_a.x;
-			const real_t len = del.length_squared();
-			if (link.c1 + len > CMP_EPSILON) {
-				const real_t k = ((link.c1 - len) / (link.c0 * (link.c1 + len))) * kst;
+			const real_t length = del.length_squared();
+			if (link.c1 + length > CMP_EPSILON) {
+				const real_t k = ((link.c1 - length) / (link.c0 * (link.c1 + length))) * p_kst;
 				node_a.x -= del * (k * node_a.im);
 				node_b.x += del * (k * node_b.im);
 			}

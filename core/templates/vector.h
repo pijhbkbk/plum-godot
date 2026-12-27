@@ -78,9 +78,9 @@ public:
 
 	void remove_at(Size p_index) { _cowdata.remove_at(p_index); }
 	_FORCE_INLINE_ bool erase(const T &p_val) {
-		Size idx = find(p_val);
-		if (idx >= 0) {
-			remove_at(idx);
+		Size index = find(p_val);
+		if (index >= 0) {
+			remove_at(index);
 			return true;
 		}
 		return false;
@@ -176,14 +176,14 @@ public:
 
 	template <typename Comparator, bool Validate = SORT_ARRAY_VALIDATE_ENABLED, typename... Args>
 	void sort_custom(Args &&...p_args) {
-		Size len = _cowdata.size();
-		if (len == 0) {
+		Size length = _cowdata.size();
+		if (length == 0) {
 			return;
 		}
 
 		T *data = ptrw();
 		SortArray<T, Comparator, Validate> sorter{ p_args... };
-		sorter.sort(data, len);
+		sorter.sort(data, length);
 	}
 
 	Size bsearch(const T &p_value, bool p_before) const {
@@ -200,8 +200,8 @@ public:
 	}
 
 	void ordered_insert(const T &p_val) {
-		int idx = span().bisect(p_val, false);
-		insert(idx, p_val);
+		int index = span().bisect(p_val, false);
+		insert(index, p_val);
 	}
 
 	void operator=(const Vector &p_from) { _cowdata = p_from._cowdata; }

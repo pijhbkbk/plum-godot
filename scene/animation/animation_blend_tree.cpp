@@ -68,9 +68,9 @@ void AnimationNodeAnimation::get_parameter_list(LocalVector<PropertyInfo> *r_lis
 }
 
 Variant AnimationNodeAnimation::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 	if (p_parameter == backward) {
 		return false;
@@ -465,9 +465,9 @@ void AnimationNodeOneShot::get_parameter_list(LocalVector<PropertyInfo> *r_list)
 }
 
 Variant AnimationNodeOneShot::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	if (p_parameter == request) {
@@ -841,9 +841,9 @@ void AnimationNodeAdd2::get_parameter_list(LocalVector<PropertyInfo> *r_list) co
 }
 
 Variant AnimationNodeAdd2::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 0.0;
@@ -882,9 +882,9 @@ void AnimationNodeAdd3::get_parameter_list(LocalVector<PropertyInfo> *r_list) co
 }
 
 Variant AnimationNodeAdd3::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 0.0;
@@ -926,9 +926,9 @@ void AnimationNodeBlend2::get_parameter_list(LocalVector<PropertyInfo> *r_list) 
 }
 
 Variant AnimationNodeBlend2::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 0.0; // For blend amount.
@@ -967,9 +967,9 @@ void AnimationNodeBlend3::get_parameter_list(LocalVector<PropertyInfo> *r_list) 
 }
 
 Variant AnimationNodeBlend3::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 0.0; // For blend amount.
@@ -1007,9 +1007,9 @@ void AnimationNodeSub2::get_parameter_list(LocalVector<PropertyInfo> *r_list) co
 }
 
 Variant AnimationNodeSub2::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 0.0;
@@ -1048,9 +1048,9 @@ void AnimationNodeTimeScale::get_parameter_list(LocalVector<PropertyInfo> *r_lis
 }
 
 Variant AnimationNodeTimeScale::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return 1.0; // Initial timescale.
@@ -1084,9 +1084,9 @@ void AnimationNodeTimeSeek::get_parameter_list(LocalVector<PropertyInfo> *r_list
 }
 
 Variant AnimationNodeTimeSeek::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	return -1.0; // Initial seek request.
@@ -1211,9 +1211,9 @@ void AnimationNodeTransition::get_parameter_list(LocalVector<PropertyInfo> *r_li
 }
 
 Variant AnimationNodeTransition::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	if (p_parameter == prev_xfading) {
@@ -1839,12 +1839,12 @@ bool AnimationNodeBlendTree::_get(const StringName &p_name, Variant &r_ret) cons
 		Array conns;
 		conns.resize(nc.size() * 3);
 
-		int idx = 0;
+		int index = 0;
 		for (const NodeConnection &E : nc) {
-			conns[idx * 3 + 0] = E.input_node;
-			conns[idx * 3 + 1] = E.input_index;
-			conns[idx * 3 + 2] = E.output_node;
-			idx++;
+			conns[index * 3 + 0] = E.input_node;
+			conns[index * 3 + 1] = E.input_index;
+			conns[index * 3 + 2] = E.output_node;
+			index++;
 		}
 
 		r_ret = conns;

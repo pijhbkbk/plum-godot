@@ -147,16 +147,16 @@ Vector<int> TileMap::_get_tile_map_data_using_compatibility_format(int p_layer) 
 
 	// Save in highest format.
 
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<Vector2i, CellData> &E : tile_map_layer_data) {
-		uint8_t *ptr = (uint8_t *)&w[idx];
+		uint8_t *ptr = (uint8_t *)&w[index];
 		encode_uint16((int16_t)(E.key.x), &ptr[0]);
 		encode_uint16((int16_t)(E.key.y), &ptr[2]);
 		encode_uint16(E.value.cell.source_id, &ptr[4]);
 		encode_uint16(E.value.cell.coord_x, &ptr[6]);
 		encode_uint16(E.value.cell.coord_y, &ptr[8]);
 		encode_uint16(E.value.cell.alternative_tile, &ptr[10]);
-		idx += 3;
+		index += 3;
 	}
 
 	return tile_data;

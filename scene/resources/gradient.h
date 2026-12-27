@@ -130,11 +130,11 @@ public:
 	void remove_point(int p_index);
 	void reverse();
 
-	void set_offset(int pos, const float offset);
-	float get_offset(int pos);
+	void set_offset(int p_pos, const float p_offset);
+	float get_offset(int p_pos);
 
-	void set_color(int pos, const Color &color);
-	Color get_color(int pos);
+	void set_color(int p_pos, const Color &p_color);
+	Color get_color(int p_pos);
 
 	void set_offsets(const Vector<float> &p_offsets);
 	Vector<float> get_offsets() const;

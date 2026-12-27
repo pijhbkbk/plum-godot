@@ -141,12 +141,12 @@ int AudioStreamSynchronized::get_stream_count() const {
 	return stream_count;
 }
 
-void AudioStreamSynchronized::_validate_property(PropertyInfo &property) const {
-	String prop = property.name;
+void AudioStreamSynchronized::_validate_property(PropertyInfo &r_property) const {
+	String prop = r_property.name;
 	if (prop != "stream_count" && prop.begins_with("stream_")) {
 		int stream = prop.get_slicec('/', 0).get_slicec('_', 1).to_int();
 		if (stream >= stream_count) {
-			property.usage = PROPERTY_USAGE_INTERNAL;
+			r_property.usage = PROPERTY_USAGE_INTERNAL;
 		}
 	}
 }

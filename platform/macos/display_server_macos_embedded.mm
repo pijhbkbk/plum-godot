@@ -375,9 +375,9 @@ void DisplayServerMacOSEmbedded::_dispatch_input_events(const Ref<InputEvent> &p
 
 void DisplayServerMacOSEmbedded::send_input_event(const Ref<InputEvent> &p_event, DisplayServerEnums::WindowID p_id) const {
 	if (p_id != DisplayServerEnums::INVALID_WINDOW_ID) {
-		const Callable *cb = input_event_callbacks.getptr(p_id);
-		if (cb) {
-			_window_callback(*cb, p_event);
+		const Callable *callback = input_event_callbacks.getptr(p_id);
+		if (callback) {
+			_window_callback(*callback, p_event);
 		}
 	} else {
 		for (const KeyValue<DisplayServerEnums::WindowID, Callable> &E : input_event_callbacks) {
@@ -387,16 +387,16 @@ void DisplayServerMacOSEmbedded::send_input_event(const Ref<InputEvent> &p_event
 }
 
 void DisplayServerMacOSEmbedded::send_input_text(const String &p_text, DisplayServerEnums::WindowID p_id) const {
-	const Callable *cb = input_text_callbacks.getptr(p_id);
-	if (cb) {
-		_window_callback(*cb, p_text);
+	const Callable *callback = input_text_callbacks.getptr(p_id);
+	if (callback) {
+		_window_callback(*callback, p_text);
 	}
 }
 
 void DisplayServerMacOSEmbedded::send_window_event_by_id(DisplayServerEnums::WindowEvent p_event, DisplayServerEnums::WindowID p_id) const {
-	const Callable *cb = window_event_callbacks.getptr(p_id);
-	if (cb) {
-		_window_callback(*cb, int(p_event));
+	const Callable *callback = window_event_callbacks.getptr(p_id);
+	if (callback) {
+		_window_callback(*callback, int(p_event));
 	}
 }
 
@@ -599,8 +599,8 @@ void DisplayServerMacOSEmbedded::_window_set_size(const Size2i p_size, DisplaySe
 #endif
 	[CATransaction commit];
 
-	Callable *cb = window_resize_callbacks.getptr(p_window);
-	if (cb) {
+	Callable *callback = window_resize_callbacks.getptr(p_window);
+	if (callback) {
 		Variant resize_rect = Rect2i(Point2i(), render_size);
 		_window_callback(window_resize_callbacks[p_window], resize_rect);
 	}

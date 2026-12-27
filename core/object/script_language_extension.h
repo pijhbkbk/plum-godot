@@ -936,26 +936,26 @@ public:
 	virtual int get_method_argument_count(const StringName &p_method, bool *r_is_valid = nullptr) const override {
 		if (native_info->get_method_argument_count_func) {
 			GDExtensionBool is_valid = 0;
-			GDExtensionInt ret = native_info->get_method_argument_count_func(instance, (GDExtensionStringNamePtr)&p_method, &is_valid);
+			GDExtensionInt method_argument_count = native_info->get_method_argument_count_func(instance, (GDExtensionStringNamePtr)&p_method, &is_valid);
 			if (r_is_valid) {
 				*r_is_valid = is_valid != 0;
 			}
-			return ret;
+			return method_argument_count;
 		}
 		// Fallback to default.
 		return ScriptInstance::get_method_argument_count(p_method, r_is_valid);
 	}
 
 	virtual Variant callp(const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error) override {
-		Variant ret;
+		Variant call_result;
 		if (native_info->call_func) {
 			GDExtensionCallError ce;
-			native_info->call_func(instance, (GDExtensionConstStringNamePtr)&p_method, (GDExtensionConstVariantPtr *)p_args, p_argcount, (GDExtensionVariantPtr)&ret, &ce);
+			native_info->call_func(instance, (GDExtensionConstStringNamePtr)&p_method, (GDExtensionConstVariantPtr *)p_args, p_argcount, (GDExtensionVariantPtr)&call_result, &ce);
 			r_error.error = Callable::CallError::Error(ce.error);
 			r_error.argument = ce.argument;
 			r_error.expected = ce.expected;
 		}
-		return ret;
+		return call_result;
 	}
 
 	virtual void notification(int p_notification, bool p_reversed = false) override {
@@ -1010,9 +1010,9 @@ public:
 
 	virtual void property_set_fallback(const StringName &p_name, const Variant &p_value, bool *r_valid) override {
 		if (native_info->set_fallback_func) {
-			bool ret = native_info->set_fallback_func(instance, (GDExtensionConstStringNamePtr)&p_name, (GDExtensionConstVariantPtr)&p_value);
+			bool was_handled = native_info->set_fallback_func(instance, (GDExtensionConstStringNamePtr)&p_name, (GDExtensionConstVariantPtr)&p_value);
 			if (r_valid) {
-				*r_valid = ret;
+				*r_valid = was_handled;
 			}
 		}
 	}

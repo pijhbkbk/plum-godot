@@ -210,9 +210,9 @@ void AudioServer::_mix_step() {
 			float fadeout_coefficient = 1;
 			static_assert(AuSC::LOOKAHEAD_BUFFER_SIZE == 64, "Update fadeout_base and comment here if you change AuSC::LOOKAHEAD_BUFFER_SIZE.");
 			// 0.94 ^ 64 = 0.01906. There might still be a pop but it'll be way better than if we didn't do this.
-			for (unsigned int idx = mixed_frames; idx < buffer_size; idx++) {
+			for (unsigned int index = mixed_frames; index < buffer_size; index++) {
 				fadeout_coefficient *= fadeout_base;
-				buf[idx] *= fadeout_coefficient;
+				buf[index] *= fadeout_coefficient;
 			}
 			AudioStreamPlaybackListNode::PlaybackState new_state;
 			new_state = AudioStreamPlaybackListNode::AWAITING_DELETION;
@@ -231,12 +231,12 @@ void AudioServer::_mix_step() {
 		AudioStreamPlaybackBusDetails bus_details = *bus_details_ptr;
 
 		// Mix to any active buses.
-		for (int idx = 0; idx < AuSC::MAX_BUSES_PER_PLAYBACK; idx++) {
-			if (!bus_details.bus_active[idx]) {
+		for (int index = 0; index < AuSC::MAX_BUSES_PER_PLAYBACK; index++) {
+			if (!bus_details.bus_active[index]) {
 				continue;
 			}
 			// This is the AudioServer-internal index of the bus we're mixing to in this step of the loop. Not to be confused with `idx` which is an index into `AudioStreamPlaybackBusDetails` member var arrays.
-			int bus_idx = thread_find_bus_index(bus_details.bus[idx]);
+			int bus_idx = thread_find_bus_index(bus_details.bus[index]);
 
 			// It's important to know whether or not this bus was active in the previous mix step of this stream. If it was, we need to perform volume interpolation to avoid pops.
 			int prev_bus_idx = -1;
@@ -245,7 +245,7 @@ void AudioServer::_mix_step() {
 					continue;
 				}
 				// If the StringNames of the buses match, we've found the previous bus index. This indicates that this playback mixed to `prev_bus_details->bus[prev_bus_index]` in the previous mix step, which gives us a way to look up the playback's previous volume.
-				if (playback->prev_bus_details->bus[search_idx].hash() == bus_details.bus[idx].hash()) {
+				if (playback->prev_bus_details->bus[search_idx].hash() == bus_details.bus[index].hash()) {
 					prev_bus_idx = search_idx;
 					break;
 				}
@@ -257,9 +257,9 @@ void AudioServer::_mix_step() {
 				AudioFrame *channel_buf = thread_get_channel_mix_buffer(bus_idx, channel_idx);
 				// TODO: This `fading_out` check could be replaced with with an exponential fadeout of the samples from the lookahead buffer for more punchy results.
 				if (fading_out) {
-					bus_details.volume[idx][channel_idx] = AudioFrame(0, 0);
+					bus_details.volume[index][channel_idx] = AudioFrame(0, 0);
 				}
-				AudioFrame channel_vol = bus_details.volume[idx][channel_idx];
+				AudioFrame channel_vol = bus_details.volume[index][channel_idx];
 
 				// If this bus was not active in the previous mix step, we want to start playback at the full volume to avoid crushing transients.
 				AudioFrame prev_channel_vol = channel_vol;
@@ -272,15 +272,15 @@ void AudioServer::_mix_step() {
 		}
 
 		// Now go through and fade-out any buses that were being played to previously that we missed by going through current data.
-		for (int idx = 0; idx < AuSC::MAX_BUSES_PER_PLAYBACK; idx++) {
-			if (!playback->prev_bus_details->bus_active[idx]) {
+		for (int index = 0; index < AuSC::MAX_BUSES_PER_PLAYBACK; index++) {
+			if (!playback->prev_bus_details->bus_active[index]) {
 				continue;
 			}
-			int bus_idx = thread_find_bus_index(playback->prev_bus_details->bus[idx]);
+			int bus_idx = thread_find_bus_index(playback->prev_bus_details->bus[index]);
 
 			int current_bus_idx = -1;
 			for (int search_idx = 0; search_idx < AuSC::MAX_BUSES_PER_PLAYBACK; search_idx++) {
-				if (bus_details.bus[search_idx] == playback->prev_bus_details->bus[idx]) {
+				if (bus_details.bus[search_idx] == playback->prev_bus_details->bus[index]) {
 					current_bus_idx = search_idx;
 				}
 			}
@@ -291,7 +291,7 @@ void AudioServer::_mix_step() {
 
 			for (int channel_idx = 0; channel_idx < channel_count; channel_idx++) {
 				AudioFrame *channel_buf = thread_get_channel_mix_buffer(bus_idx, channel_idx);
-				AudioFrame prev_channel_vol = playback->prev_bus_details->volume[idx][channel_idx];
+				AudioFrame prev_channel_vol = playback->prev_bus_details->volume[index][channel_idx];
 				// Fade out to silence. This could be replaced with an exponential fadeout of the samples from the lookahead buffer for more punchy results.
 				_mix_step_for_channel(channel_buf, buf, prev_channel_vol, AudioFrame(0, 0), playback->attenuation_filter_cutoff_hz.get(), playback->highshelf_gain.get(), &playback->filter_process[channel_idx * 2], &playback->filter_process[channel_idx * 2 + 1]);
 			}
@@ -1058,7 +1058,7 @@ void AudioServer::start_playback_stream(Ref<AudioStreamPlayback> p_playback, con
 	playback_node->stream_playback->start(p_start_time);
 
 	AudioStreamPlaybackBusDetails *new_bus_details = new AudioStreamPlaybackBusDetails();
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<StringName, Vector<AudioFrame>> pair : p_bus_volumes) {
 		if (pair.value.size() < channel_count || pair.value.size() != AuSC::MAX_CHANNELS_PER_BUS) {
 			delete playback_node;
@@ -1066,12 +1066,12 @@ void AudioServer::start_playback_stream(Ref<AudioStreamPlayback> p_playback, con
 			ERR_FAIL();
 		}
 
-		new_bus_details->bus_active[idx] = true;
-		new_bus_details->bus[idx] = pair.key;
+		new_bus_details->bus_active[index] = true;
+		new_bus_details->bus[index] = pair.key;
 		for (int channel_idx = 0; channel_idx < AuSC::MAX_CHANNELS_PER_BUS; channel_idx++) {
-			new_bus_details->volume[idx][channel_idx] = pair.value[channel_idx];
+			new_bus_details->volume[index][channel_idx] = pair.value[channel_idx];
 		}
-		idx++;
+		index++;
 	}
 	playback_node->bus_details.store(new_bus_details);
 	playback_node->prev_bus_details = new AudioStreamPlaybackBusDetails();
@@ -1152,9 +1152,9 @@ void AudioServer::set_playback_bus_volumes_linear(Ref<AudioStreamPlayback> p_pla
 	}
 	AudioStreamPlaybackBusDetails *old_bus_details, *new_bus_details = new AudioStreamPlaybackBusDetails();
 
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<StringName, Vector<AudioFrame>> pair : p_bus_volumes) {
-		if (idx >= AuSC::MAX_BUSES_PER_PLAYBACK) {
+		if (index >= AuSC::MAX_BUSES_PER_PLAYBACK) {
 			break;
 		}
 		if (pair.value.size() < channel_count || pair.value.size() != AuSC::MAX_CHANNELS_PER_BUS) {
@@ -1162,12 +1162,12 @@ void AudioServer::set_playback_bus_volumes_linear(Ref<AudioStreamPlayback> p_pla
 			ERR_FAIL();
 		}
 
-		new_bus_details->bus_active[idx] = true;
-		new_bus_details->bus[idx] = pair.key;
+		new_bus_details->bus_active[index] = true;
+		new_bus_details->bus[index] = pair.key;
 		for (int channel_idx = 0; channel_idx < AuSC::MAX_CHANNELS_PER_BUS; channel_idx++) {
-			new_bus_details->volume[idx][channel_idx] = pair.value[channel_idx];
+			new_bus_details->volume[index][channel_idx] = pair.value[channel_idx];
 		}
-		idx++;
+		index++;
 	}
 
 	do {
@@ -1738,30 +1738,30 @@ int AudioServer::get_input_buffer_length_frames() {
 }
 
 PackedVector2Array AudioServer::get_input_frames(int p_frames) {
-	PackedVector2Array ret;
+	PackedVector2Array input_frames;
 	AudioDriver *ad = AudioDriver::get_singleton();
 	ad->lock();
 	int input_position = ad->get_input_position();
-	Vector<int32_t> buf = ad->get_input_buffer();
+	Vector<int32_t> buffer = ad->get_input_buffer();
 	if (input_position < input_buffer_ofs) {
-		input_position += buf.size();
+		input_position += buffer.size();
 	}
 	if ((input_buffer_ofs + p_frames * 2 <= input_position) && (p_frames >= 0)) {
-		ret.resize(p_frames);
+		input_frames.resize(p_frames);
 		for (int i = 0; i < p_frames; i++) {
-			float l = (buf[input_buffer_ofs++] >> 16) / 32768.f;
-			if (input_buffer_ofs >= buf.size()) {
+			float l = (buffer[input_buffer_ofs++] >> 16) / 32768.f;
+			if (input_buffer_ofs >= buffer.size()) {
 				input_buffer_ofs = 0;
 			}
-			float r = (buf[input_buffer_ofs++] >> 16) / 32768.f;
-			if (input_buffer_ofs >= buf.size()) {
+			float r = (buffer[input_buffer_ofs++] >> 16) / 32768.f;
+			if (input_buffer_ofs >= buffer.size()) {
 				input_buffer_ofs = 0;
 			}
-			ret.write[i] = Vector2(l, r);
+			input_frames.write[i] = Vector2(l, r);
 		}
 	}
 	ad->unlock();
-	return ret;
+	return input_frames;
 }
 
 void AudioServer::set_enable_tagging_used_audio_streams(bool p_enable) {

@@ -114,8 +114,8 @@ void init_autoloads() {
 void init_language(const String &p_base_path) {
 	// Setup project settings since it's needed by the languages to get the global scripts.
 	// This also sets up the base resource path.
-	Error err = ProjectSettings::get_singleton()->setup(p_base_path, String(), true);
-	if (err) {
+	Error error = ProjectSettings::get_singleton()->setup(p_base_path, String(), true);
+	if (error) {
 		print_line("Could not load project settings.");
 		// Keep going since some scripts still work without this.
 	}
@@ -254,10 +254,10 @@ bool GDScriptTestRunner::generate_outputs() {
 }
 
 bool GDScriptTestRunner::make_tests_for_dir(const String &p_dir) {
-	Error err = OK;
-	Ref<DirAccess> dir(DirAccess::open(p_dir, &err));
+	Error error = OK;
+	Ref<DirAccess> dir(DirAccess::open(p_dir, &error));
 
-	if (err != OK) {
+	if (error != OK) {
 		return false;
 	}
 
@@ -340,10 +340,10 @@ bool GDScriptTestRunner::make_tests() {
 }
 
 static bool generate_class_index_recursive(const String &p_dir) {
-	Error err = OK;
-	Ref<DirAccess> dir(DirAccess::open(p_dir, &err));
+	Error error = OK;
+	Ref<DirAccess> dir(DirAccess::open(p_dir, &error));
 
-	if (err != OK) {
+	if (error != OK) {
 		return false;
 	}
 
@@ -703,9 +703,9 @@ bool GDScriptTest::generate_output() {
 		return false;
 	}
 
-	Error err = OK;
-	Ref<FileAccess> out_file = FileAccess::open(output_file, FileAccess::WRITE, &err);
-	if (err != OK) {
+	Error error = OK;
+	Ref<FileAccess> out_file = FileAccess::open(output_file, FileAccess::WRITE, &error);
+	if (error != OK) {
 		return false;
 	}
 

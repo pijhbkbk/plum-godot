@@ -43,8 +43,8 @@
 	return self;
 }
 
-- (void)speechSynthesizer:(AVSpeechSynthesizer *)av_synth willSpeakRangeOfSpeechString:(NSRange)characterRange utterance:(AVSpeechUtterance *)utterance {
-	NSString *string = [utterance speechString];
+- (void)speechSynthesizer:(AVSpeechSynthesizer *)p_synthesizer willSpeakRangeOfSpeechString:(NSRange)characterRange utterance:(AVSpeechUtterance *)p_utterance {
+	NSString *string = [p_utterance speechString];
 
 	// Convert from UTF-16 to UTF-32 position.
 	int pos = 0;
@@ -56,19 +56,19 @@
 		pos++;
 	}
 
-	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_BOUNDARY, ids[utterance], pos);
+	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_BOUNDARY, ids[p_utterance], pos);
 }
 
-- (void)speechSynthesizer:(AVSpeechSynthesizer *)av_synth didCancelSpeechUtterance:(AVSpeechUtterance *)utterance {
-	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_CANCELED, ids[utterance]);
-	ids.erase(utterance);
+- (void)speechSynthesizer:(AVSpeechSynthesizer *)p_synthesizer didCancelSpeechUtterance:(AVSpeechUtterance *)p_utterance {
+	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_CANCELED, ids[p_utterance]);
+	ids.erase(p_utterance);
 	speaking = false;
 	[self update];
 }
 
-- (void)speechSynthesizer:(AVSpeechSynthesizer *)av_synth didFinishSpeechUtterance:(AVSpeechUtterance *)utterance {
-	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_ENDED, ids[utterance]);
-	ids.erase(utterance);
+- (void)speechSynthesizer:(AVSpeechSynthesizer *)p_synthesizer didFinishSpeechUtterance:(AVSpeechUtterance *)p_utterance {
+	DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_ENDED, ids[p_utterance]);
+	ids.erase(p_utterance);
 	speaking = false;
 	[self update];
 }
@@ -127,23 +127,23 @@
 	return [av_synth isPaused];
 }
 
-- (void)speak:(const String &)text voice:(const String &)voice volume:(int)volume pitch:(float)pitch rate:(float)rate utterance_id:(int64_t)utterance_id interrupt:(bool)interrupt {
-	if (interrupt) {
+- (void)speak:(const String &)p_text voice:(const String &)p_voice volume:(int)p_volume pitch:(float)p_pitch rate:(float)p_rate utterance_id:(int64_t)p_utterance_id interrupt:(bool)p_interrupt {
+	if (p_interrupt) {
 		[self stopSpeaking];
 	}
 
-	if (text.is_empty()) {
-		DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_CANCELED, utterance_id);
+	if (p_text.is_empty()) {
+		DisplayServer::get_singleton()->tts_post_utterance_event(DisplayServerEnums::TTS_UTTERANCE_CANCELED, p_utterance_id);
 		return;
 	}
 
 	TTSUtterance message;
-	message.text = text;
-	message.voice = voice;
-	message.volume = CLAMP(volume, 0, 100);
-	message.pitch = CLAMP(pitch, 0.f, 2.f);
-	message.rate = CLAMP(rate, 0.1f, 10.f);
-	message.id = utterance_id;
+	message.text = p_text;
+	message.voice = p_voice;
+	message.volume = CLAMP(p_volume, 0, 100);
+	message.pitch = CLAMP(p_pitch, 0.f, 2.f);
+	message.rate = CLAMP(p_rate, 0.1f, 10.f);
+	message.id = p_utterance_id;
 	queue.push_back(message);
 
 	if ([self isPaused]) {
@@ -156,13 +156,13 @@
 - (Array)getVoices {
 	Array list;
 	for (AVSpeechSynthesisVoice *voice in [AVSpeechSynthesisVoice speechVoices]) {
-		NSString *voiceIdentifierString = [voice identifier];
-		NSString *voiceLocaleIdentifier = [voice language];
-		NSString *voiceName = [voice name];
+		NSString *voice_identifier = [voice identifier];
+		NSString *voice_locale_identifier = [voice language];
+		NSString *voice_name = [voice name];
 		Dictionary voice_d;
-		voice_d["name"] = String::utf8([voiceName UTF8String]);
-		voice_d["id"] = String::utf8([voiceIdentifierString UTF8String]);
-		voice_d["language"] = String::utf8([voiceLocaleIdentifier UTF8String]);
+		voice_d["name"] = String::utf8([voice_name UTF8String]);
+		voice_d["id"] = String::utf8([voice_identifier UTF8String]);
+		voice_d["language"] = String::utf8([voice_locale_identifier UTF8String]);
 		list.push_back(voice_d);
 	}
 	return list;

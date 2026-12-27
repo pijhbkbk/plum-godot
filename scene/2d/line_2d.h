@@ -67,50 +67,50 @@ public:
 	void set_points(const Vector<Vector2> &p_points);
 	Vector<Vector2> get_points() const;
 
-	void set_point_position(int i, Vector2 pos);
-	Vector2 get_point_position(int i) const;
+	void set_point_position(int p_point_index, Vector2 p_pos);
+	Vector2 get_point_position(int p_point_index) const;
 
 	int get_point_count() const;
 
 	void clear_points();
 
-	void add_point(Vector2 pos, int atpos = -1);
-	void remove_point(int i);
+	void add_point(Vector2 p_pos, int p_atpos = -1);
+	void remove_point(int p_point_index);
 
 	void set_closed(bool p_closed);
 	bool is_closed() const;
 
-	void set_width(float width);
+	void set_width(float p_width);
 	float get_width() const;
 
-	void set_curve(const Ref<Curve> &curve);
+	void set_curve(const Ref<Curve> &p_curve);
 	Ref<Curve> get_curve() const;
 
-	void set_default_color(Color color);
+	void set_default_color(Color p_color);
 	Color get_default_color() const;
 
-	void set_gradient(const Ref<Gradient> &gradient);
+	void set_gradient(const Ref<Gradient> &p_gradient);
 	Ref<Gradient> get_gradient() const;
 
-	void set_texture(const Ref<Texture2D> &texture);
+	void set_texture(const Ref<Texture2D> &p_texture);
 	Ref<Texture2D> get_texture() const;
 
-	void set_texture_mode(const LineTextureMode mode);
+	void set_texture_mode(const LineTextureMode p_mode);
 	LineTextureMode get_texture_mode() const;
 
-	void set_joint_mode(LineJointMode mode);
+	void set_joint_mode(LineJointMode p_mode);
 	LineJointMode get_joint_mode() const;
 
-	void set_begin_cap_mode(LineCapMode mode);
+	void set_begin_cap_mode(LineCapMode p_mode);
 	LineCapMode get_begin_cap_mode() const;
 
-	void set_end_cap_mode(LineCapMode mode);
+	void set_end_cap_mode(LineCapMode p_mode);
 	LineCapMode get_end_cap_mode() const;
 
-	void set_sharp_limit(float limit);
+	void set_sharp_limit(float p_limit);
 	float get_sharp_limit() const;
 
-	void set_round_precision(int precision);
+	void set_round_precision(int p_precision);
 	int get_round_precision() const;
 
 	void set_antialiased(bool p_antialiased);

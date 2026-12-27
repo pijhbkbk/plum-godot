@@ -297,8 +297,8 @@ void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
 
 	Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	String template_path = EditorPaths::get_singleton()->get_export_templates_dir().path_join(version);
-	Error err = d->make_dir_recursive(template_path);
-	if (err != OK) {
+	Error error = d->make_dir_recursive(template_path);
+	if (error != OK) {
 		EditorNode::get_singleton()->show_warning(TTR("Error creating path for extracting templates:") + "\n" + template_path);
 		unzClose(pkg);
 		return;
@@ -1025,12 +1025,12 @@ void ExportTemplateManager::_process_download_queue() {
 		}
 		downloader_index++;
 
-		Error err = downloader->download_template(item->get_text(0), _get_current_mirror_url());
-		if (err == OK) {
+		Error error = downloader->download_template(item->get_text(0), _get_current_mirror_url());
+		if (error == OK) {
 			meta->download_status = DownloadStatus::IN_PROGRESS;
 			meta->downloader = downloader;
 		} else {
-			_item_download_failed(item, vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+			_item_download_failed(item, vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 		}
 	}
 
@@ -1523,25 +1523,25 @@ Error ExportTemplateManager::install_android_template_from_file(const String &p_
 	unzFile pkg = unzOpen2(p_file.utf8().get_data(), &io);
 	ERR_FAIL_NULL_V_MSG(pkg, ERR_CANT_OPEN, "Android sources not in ZIP format.");
 
-	int ret = unzGoToFirstFile(pkg);
+	int archive_status = unzGoToFirstFile(pkg);
 	int total_files = 0;
 	// Count files to unzip.
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		total_files++;
-		ret = unzGoToNextFile(pkg);
+		archive_status = unzGoToNextFile(pkg);
 	}
-	ret = unzGoToFirstFile(pkg);
+	archive_status = unzGoToFirstFile(pkg);
 
 	ProgressDialog::get_singleton()->add_task("uncompress_src", TTR("Uncompressing Android Build Sources"), total_files);
 
 	HashSet<String> dirs_tested;
-	int idx = 0;
-	while (ret == UNZ_OK) {
+	int index = 0;
+	while (archive_status == UNZ_OK) {
 		// Get file path.
 		unz_file_info info;
 		char fpath[16384];
-		ret = unzGetCurrentFileInfo(pkg, &info, fpath, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(pkg, &info, fpath, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -1575,10 +1575,10 @@ Error ExportTemplateManager::install_android_template_from_file(const String &p_
 			}
 		}
 
-		ProgressDialog::get_singleton()->task_step("uncompress_src", path, idx);
+		ProgressDialog::get_singleton()->task_step("uncompress_src", path, index);
 
-		idx++;
-		ret = unzGoToNextFile(pkg);
+		index++;
+		archive_status = unzGoToNextFile(pkg);
 	}
 
 	ProgressDialog::get_singleton()->end_task("uncompress_src");
@@ -1835,9 +1835,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 			// Request the last 64 KB of the file to read the Central Directory.
 			const String tail_range = vformat("Range: bytes=%d-%d", MAX(0, file_size - 0x10000), file_size - 1);
 
-			Error err = request(url, PackedStringArray{ tail_range }, HTTPClient::METHOD_GET);
-			if (err != OK) {
-				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+			Error error = request(url, PackedStringArray{ tail_range }, HTTPClient::METHOD_GET);
+			if (error != OK) {
+				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 			}
 		} break;
 
@@ -1902,9 +1902,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 			_clear_partial_download();
 			current_step = Step::DOWNLOADING;
 
-			Error err = _request_file_fragment();
-			if (err != OK) {
-				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+			Error error = _request_file_fragment();
+			if (error != OK) {
+				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 			}
 		} break;
 
@@ -1916,9 +1916,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 					request_start_partial_size = 0;
 					_clear_partial_download();
 
-					Error err = _request_file_fragment();
-					if (err != OK) {
-						_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+					Error error = _request_file_fragment();
+					if (error != OK) {
+						_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 					}
 					return;
 				}
@@ -2020,9 +2020,9 @@ bool TemplateDownloader::_retry_file_fragment(const String &p_reason) {
 	}
 
 	retry_count++;
-	Error err = _request_file_fragment();
-	if (err != OK) {
-		_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+	Error error = _request_file_fragment();
+	if (error != OK) {
+		_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 		return false;
 	}
 	return true;

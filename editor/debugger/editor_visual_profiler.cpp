@@ -251,13 +251,13 @@ void EditorVisualProfiler::_update_plot() {
 
 			for (int j = current; j < next; j++) {
 				//wrap
-				int idx = last_metric + 1 + j;
-				while (idx >= frame_metrics.size()) {
-					idx -= frame_metrics.size();
+				int index = last_metric + 1 + j;
+				while (index >= frame_metrics.size()) {
+					index -= frame_metrics.size();
 				}
 
-				int area_count = frame_metrics[idx].areas.size();
-				const Metric::Area *areas = frame_metrics[idx].areas.ptr();
+				int area_count = frame_metrics[index].areas.size();
+				const Metric::Area *areas = frame_metrics[index].areas.ptr();
 				int prev_cpu = 0;
 				int prev_gpu = 0;
 				for (int k = 1; k < area_count; k++) {
@@ -685,12 +685,12 @@ int EditorVisualProfiler::_get_cursor_index() const {
 
 	int diff = (frame_metrics[last_metric].frame_number - cursor_metric_edit->get_value());
 
-	int idx = last_metric - diff;
-	while (idx < 0) {
-		idx += frame_metrics.size();
+	int index = last_metric - diff;
+	while (index < 0) {
+		index += frame_metrics.size();
 	}
 
-	return idx;
+	return index;
 }
 
 void EditorVisualProfiler::disable_seeking() {

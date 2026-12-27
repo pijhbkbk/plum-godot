@@ -303,14 +303,14 @@ static const char *APK_AAB_DEBUG_SRC_DIR = "src/debug";
 static const char *APK_AAB_RELEASE_SRC_DIR = "src/release";
 
 #ifndef ANDROID_ENABLED
-void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
+void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *p_user_data) {
 	if (!EditorSettings::get_singleton()) {
 		// Some methods called here query editor settings, so we need it to be ready first.
 		// If it's not ready yet, just wait for the next iteration.
 		return;
 	}
 
-	EditorExportPlatformAndroid *ea = static_cast<EditorExportPlatformAndroid *>(ud);
+	EditorExportPlatformAndroid *ea = static_cast<EditorExportPlatformAndroid *>(p_user_data);
 
 	while (!ea->quit_request.is_set()) {
 #ifndef DISABLE_DEPRECATED
@@ -346,10 +346,10 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 		// to regenerate the doc cache.
 		if (ea->has_runnable_preset.is_set() && FileAccess::exists(adb) && EditorNode::get_singleton()->is_editor_ready()) {
 			String devices;
-			List<String> args;
-			args.push_back("devices");
+			List<String> arguments;
+			arguments.push_back("devices");
 			int ec;
-			OS::get_singleton()->execute(adb, args, &devices, &ec);
+			OS::get_singleton()->execute(adb, arguments, &devices, &ec);
 
 			Vector<String> ds = devices.split("\n");
 			Vector<String> ldevices;
@@ -394,15 +394,15 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 
 					if (d.description.is_empty()) {
 						//in the oven, request!
-						args.clear();
-						args.push_back("-s");
-						args.push_back(d.id);
-						args.push_back("shell");
-						args.push_back("getprop");
+						arguments.clear();
+						arguments.push_back("-s");
+						arguments.push_back(d.id);
+						arguments.push_back("shell");
+						arguments.push_back("getprop");
 						int ec2;
 						String dp;
 
-						OS::get_singleton()->execute(adb, args, &dp, &ec2);
+						OS::get_singleton()->execute(adb, arguments, &dp, &ec2);
 
 						Vector<String> props = dp.split("\n");
 						String vendor;
@@ -456,8 +456,8 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 
 		uint64_t sleep = 200;
 		uint64_t wait = 3000000;
-		uint64_t time = OS::get_singleton()->get_ticks_usec();
-		while (OS::get_singleton()->get_ticks_usec() - time < wait) {
+		uint64_t ticks_usec = OS::get_singleton()->get_ticks_usec();
+		while (OS::get_singleton()->get_ticks_usec() - ticks_usec < wait) {
 			OS::get_singleton()->delay_usec(1000 * sleep);
 			if (ea->quit_request.is_set()) {
 				break;
@@ -471,9 +471,9 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 			return; //adb not configured
 		}
 
-		List<String> args;
-		args.push_back("kill-server");
-		OS::get_singleton()->execute(adb, args);
+		List<String> arguments;
+		arguments.push_back("kill-server");
+		OS::get_singleton()->execute(adb, arguments);
 	}
 }
 
@@ -776,9 +776,9 @@ Vector<PluginConfigAndroid> EditorExportPlatformAndroid::get_enabled_plugins(con
 }
 #endif // DISABLE_DEPRECATED
 
-Error EditorExportPlatformAndroid::store_in_apk(APKExportData *ed, const String &p_path, const Vector<uint8_t> &p_data, int compression_method) {
+Error EditorExportPlatformAndroid::store_in_apk(APKExportData *p_export_data, const String &p_path, const Vector<uint8_t> &p_data, int p_compression_method) {
 	zip_fileinfo zipfi = get_zip_fileinfo();
-	zipOpenNewFileInZip(ed->apk,
+	zipOpenNewFileInZip(p_export_data->apk,
 			p_path.utf8().get_data(),
 			&zipfi,
 			nullptr,
@@ -786,11 +786,11 @@ Error EditorExportPlatformAndroid::store_in_apk(APKExportData *ed, const String 
 			nullptr,
 			0,
 			nullptr,
-			compression_method,
+			p_compression_method,
 			Z_DEFAULT_COMPRESSION);
 
-	zipWriteInFileInZip(ed->apk, p_data.ptr(), p_data.size());
-	zipCloseFileInZip(ed->apk);
+	zipWriteInFileInZip(p_export_data->apk, p_data.ptr(), p_data.size());
+	zipCloseFileInZip(p_export_data->apk);
 
 	return OK;
 }
@@ -1169,7 +1169,7 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 
 	Vector<String> string_table;
 
-	uint32_t ofs = 8;
+	uint32_t offset = 8;
 
 	uint32_t string_count = 0;
 	uint32_t string_flags = 0;
@@ -1203,13 +1203,13 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 	_get_manifest_info(p_preset, p_give_internet, perms, features, manifest_metadata);
 	bool has_read_write_storage_permission = _has_read_write_storage_permission(perms);
 
-	while (ofs < (uint32_t)p_manifest.size()) {
-		uint32_t chunk = decode_uint32(&p_manifest[ofs]);
-		uint32_t size = decode_uint32(&p_manifest[ofs + 4]);
+	while (offset < (uint32_t)p_manifest.size()) {
+		uint32_t chunk = decode_uint32(&p_manifest[offset]);
+		uint32_t size = decode_uint32(&p_manifest[offset + 4]);
 
 		switch (chunk) {
 			case CHUNK_STRINGS: {
-				int iofs = ofs + 8;
+				int iofs = offset + 8;
 
 				string_count = decode_uint32(&p_manifest[iofs]);
 				string_flags = decode_uint32(&p_manifest[iofs + 8]);
@@ -1242,15 +1242,15 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 					}
 				}
 
-				for (uint32_t i = string_end; i < (ofs + size); i++) {
+				for (uint32_t i = string_end; i < (offset + size); i++) {
 					stable_extra.push_back(p_manifest[i]);
 				}
 
-				string_table_ends = ofs + size;
+				string_table_ends = offset + size;
 
 			} break;
 			case CHUNK_XML_START_TAG: {
-				int iofs = ofs + 8;
+				int iofs = offset + 8;
 				uint32_t name = decode_uint32(&p_manifest[iofs + 12]);
 
 				String tname = string_table[name];
@@ -1340,7 +1340,7 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 
 			} break;
 			case CHUNK_XML_END_TAG: {
-				int iofs = ofs + 8;
+				int iofs = offset + 8;
 				uint32_t name = decode_uint32(&p_manifest[iofs + 12]);
 				String tname = string_table[name];
 
@@ -1349,8 +1349,8 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 					Vector<uint8_t> manifest_end;
 					uint32_t manifest_cur_size = p_manifest.size();
 
-					manifest_end.resize(p_manifest.size() - ofs);
-					memcpy(manifest_end.ptrw(), &p_manifest[ofs], manifest_end.size());
+					manifest_end.resize(p_manifest.size() - offset);
+					memcpy(manifest_end.ptrw(), &p_manifest[offset], manifest_end.size());
 
 					int32_t attr_name_string = string_table.find("name");
 					ERR_FAIL_COND_MSG(attr_name_string == -1, "Template does not have 'name' attribute.");
@@ -1423,63 +1423,63 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 							p_manifest.resize(manifest_cur_size);
 
 							// start tag
-							encode_uint16(0x102, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(tag_size, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_uses_feature_string, &p_manifest.write[ofs + 20]); // name
-							encode_uint16(20, &p_manifest.write[ofs + 24]); // attr_start
-							encode_uint16(20, &p_manifest.write[ofs + 26]); // attr_size
-							encode_uint16(attr_count, &p_manifest.write[ofs + 28]); // num_attrs
-							encode_uint16(0, &p_manifest.write[ofs + 30]); // id_index
-							encode_uint16(0, &p_manifest.write[ofs + 32]); // class_index
-							encode_uint16(0, &p_manifest.write[ofs + 34]); // style_index
+							encode_uint16(0x102, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(tag_size, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_uses_feature_string, &p_manifest.write[offset + 20]); // name
+							encode_uint16(20, &p_manifest.write[offset + 24]); // attr_start
+							encode_uint16(20, &p_manifest.write[offset + 26]); // attr_size
+							encode_uint16(attr_count, &p_manifest.write[offset + 28]); // num_attrs
+							encode_uint16(0, &p_manifest.write[offset + 30]); // id_index
+							encode_uint16(0, &p_manifest.write[offset + 32]); // class_index
+							encode_uint16(0, &p_manifest.write[offset + 34]); // style_index
 
 							// android:name attribute
-							encode_uint32(ns_android_string, &p_manifest.write[ofs + 36]); // ns
-							encode_uint32(attr_name_string, &p_manifest.write[ofs + 40]); // 'name'
-							encode_uint32(feature_string, &p_manifest.write[ofs + 44]); // raw_value
-							encode_uint16(8, &p_manifest.write[ofs + 48]); // typedvalue_size
-							p_manifest.write[ofs + 50] = 0; // typedvalue_always0
-							p_manifest.write[ofs + 51] = 0x03; // typedvalue_type (string)
-							encode_uint32(feature_string, &p_manifest.write[ofs + 52]); // typedvalue reference
+							encode_uint32(ns_android_string, &p_manifest.write[offset + 36]); // ns
+							encode_uint32(attr_name_string, &p_manifest.write[offset + 40]); // 'name'
+							encode_uint32(feature_string, &p_manifest.write[offset + 44]); // raw_value
+							encode_uint16(8, &p_manifest.write[offset + 48]); // typedvalue_size
+							p_manifest.write[offset + 50] = 0; // typedvalue_always0
+							p_manifest.write[offset + 51] = 0x03; // typedvalue_type (string)
+							encode_uint32(feature_string, &p_manifest.write[offset + 52]); // typedvalue reference
 
 							// android:required attribute
-							encode_uint32(ns_android_string, &p_manifest.write[ofs + 56]); // ns
-							encode_uint32(attr_required_string, &p_manifest.write[ofs + 60]); // 'name'
-							encode_uint32(required_value, &p_manifest.write[ofs + 64]); // raw_value
-							encode_uint16(8, &p_manifest.write[ofs + 68]); // typedvalue_size
-							p_manifest.write[ofs + 70] = 0; // typedvalue_always0
-							p_manifest.write[ofs + 71] = 0x03; // typedvalue_type (string)
-							encode_uint32(required_value, &p_manifest.write[ofs + 72]); // typedvalue reference
+							encode_uint32(ns_android_string, &p_manifest.write[offset + 56]); // ns
+							encode_uint32(attr_required_string, &p_manifest.write[offset + 60]); // 'name'
+							encode_uint32(required_value, &p_manifest.write[offset + 64]); // raw_value
+							encode_uint16(8, &p_manifest.write[offset + 68]); // typedvalue_size
+							p_manifest.write[offset + 70] = 0; // typedvalue_always0
+							p_manifest.write[offset + 71] = 0x03; // typedvalue_type (string)
+							encode_uint32(required_value, &p_manifest.write[offset + 72]); // typedvalue reference
 
-							ofs += 76;
+							offset += 76;
 
 							if (has_version_attribute) {
 								// android:version attribute
-								encode_uint32(ns_android_string, &p_manifest.write[ofs]); // ns
-								encode_uint32(attr_version_string, &p_manifest.write[ofs + 4]); // 'name'
-								encode_uint32(version_value, &p_manifest.write[ofs + 8]); // raw_value
-								encode_uint16(8, &p_manifest.write[ofs + 12]); // typedvalue_size
-								p_manifest.write[ofs + 14] = 0; // typedvalue_always0
-								p_manifest.write[ofs + 15] = 0x03; // typedvalue_type (string)
-								encode_uint32(version_value, &p_manifest.write[ofs + 16]); // typedvalue reference
+								encode_uint32(ns_android_string, &p_manifest.write[offset]); // ns
+								encode_uint32(attr_version_string, &p_manifest.write[offset + 4]); // 'name'
+								encode_uint32(version_value, &p_manifest.write[offset + 8]); // raw_value
+								encode_uint16(8, &p_manifest.write[offset + 12]); // typedvalue_size
+								p_manifest.write[offset + 14] = 0; // typedvalue_always0
+								p_manifest.write[offset + 15] = 0x03; // typedvalue_type (string)
+								encode_uint32(version_value, &p_manifest.write[offset + 16]); // typedvalue reference
 
-								ofs += 20;
+								offset += 20;
 							}
 
 							// end tag
-							encode_uint16(0x103, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(24, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_uses_feature_string, &p_manifest.write[ofs + 20]); // name
+							encode_uint16(0x103, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(24, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_uses_feature_string, &p_manifest.write[offset + 20]); // name
 
-							ofs += 24;
+							offset += 24;
 						}
 
 						// Updating manifest permissions
@@ -1503,41 +1503,41 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 							}
 
 							// start tag
-							encode_uint16(0x102, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(56, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_uses_permission_string, &p_manifest.write[ofs + 20]); // name
-							encode_uint16(20, &p_manifest.write[ofs + 24]); // attr_start
-							encode_uint16(20, &p_manifest.write[ofs + 26]); // attr_size
-							encode_uint16(1, &p_manifest.write[ofs + 28]); // num_attrs
-							encode_uint16(0, &p_manifest.write[ofs + 30]); // id_index
-							encode_uint16(0, &p_manifest.write[ofs + 32]); // class_index
-							encode_uint16(0, &p_manifest.write[ofs + 34]); // style_index
+							encode_uint16(0x102, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(56, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_uses_permission_string, &p_manifest.write[offset + 20]); // name
+							encode_uint16(20, &p_manifest.write[offset + 24]); // attr_start
+							encode_uint16(20, &p_manifest.write[offset + 26]); // attr_size
+							encode_uint16(1, &p_manifest.write[offset + 28]); // num_attrs
+							encode_uint16(0, &p_manifest.write[offset + 30]); // id_index
+							encode_uint16(0, &p_manifest.write[offset + 32]); // class_index
+							encode_uint16(0, &p_manifest.write[offset + 34]); // style_index
 
 							// attribute
-							encode_uint32(ns_android_string, &p_manifest.write[ofs + 36]); // ns
-							encode_uint32(attr_name_string, &p_manifest.write[ofs + 40]); // 'name'
-							encode_uint32(perm_string, &p_manifest.write[ofs + 44]); // raw_value
-							encode_uint16(8, &p_manifest.write[ofs + 48]); // typedvalue_size
-							p_manifest.write[ofs + 50] = 0; // typedvalue_always0
-							p_manifest.write[ofs + 51] = 0x03; // typedvalue_type (string)
-							encode_uint32(perm_string, &p_manifest.write[ofs + 52]); // typedvalue reference
+							encode_uint32(ns_android_string, &p_manifest.write[offset + 36]); // ns
+							encode_uint32(attr_name_string, &p_manifest.write[offset + 40]); // 'name'
+							encode_uint32(perm_string, &p_manifest.write[offset + 44]); // raw_value
+							encode_uint16(8, &p_manifest.write[offset + 48]); // typedvalue_size
+							p_manifest.write[offset + 50] = 0; // typedvalue_always0
+							p_manifest.write[offset + 51] = 0x03; // typedvalue_type (string)
+							encode_uint32(perm_string, &p_manifest.write[offset + 52]); // typedvalue reference
 
-							ofs += 56;
+							offset += 56;
 
 							// end tag
-							encode_uint16(0x103, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(24, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_uses_permission_string, &p_manifest.write[ofs + 20]); // name
+							encode_uint16(0x103, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(24, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_uses_permission_string, &p_manifest.write[offset + 20]); // name
 
-							ofs += 24;
+							offset += 24;
 						}
 					}
 
@@ -1579,60 +1579,60 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 							p_manifest.resize(manifest_cur_size);
 
 							// start tag
-							encode_uint16(0x102, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(tag_size, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_meta_data_string, &p_manifest.write[ofs + 20]); // name
-							encode_uint16(20, &p_manifest.write[ofs + 24]); // attr_start
-							encode_uint16(20, &p_manifest.write[ofs + 26]); // attr_size
-							encode_uint16(attr_count, &p_manifest.write[ofs + 28]); // num_attrs
-							encode_uint16(0, &p_manifest.write[ofs + 30]); // id_index
-							encode_uint16(0, &p_manifest.write[ofs + 32]); // class_index
-							encode_uint16(0, &p_manifest.write[ofs + 34]); // style_index
+							encode_uint16(0x102, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(tag_size, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_meta_data_string, &p_manifest.write[offset + 20]); // name
+							encode_uint16(20, &p_manifest.write[offset + 24]); // attr_start
+							encode_uint16(20, &p_manifest.write[offset + 26]); // attr_size
+							encode_uint16(attr_count, &p_manifest.write[offset + 28]); // num_attrs
+							encode_uint16(0, &p_manifest.write[offset + 30]); // id_index
+							encode_uint16(0, &p_manifest.write[offset + 32]); // class_index
+							encode_uint16(0, &p_manifest.write[offset + 34]); // style_index
 
 							// android:name attribute
-							encode_uint32(ns_android_string, &p_manifest.write[ofs + 36]); // ns
-							encode_uint32(attr_name_string, &p_manifest.write[ofs + 40]); // 'name'
-							encode_uint32(meta_data_name_string, &p_manifest.write[ofs + 44]); // raw_value
-							encode_uint16(8, &p_manifest.write[ofs + 48]); // typedvalue_size
-							p_manifest.write[ofs + 50] = 0; // typedvalue_always0
-							p_manifest.write[ofs + 51] = 0x03; // typedvalue_type (string)
-							encode_uint32(meta_data_name_string, &p_manifest.write[ofs + 52]); // typedvalue reference
+							encode_uint32(ns_android_string, &p_manifest.write[offset + 36]); // ns
+							encode_uint32(attr_name_string, &p_manifest.write[offset + 40]); // 'name'
+							encode_uint32(meta_data_name_string, &p_manifest.write[offset + 44]); // raw_value
+							encode_uint16(8, &p_manifest.write[offset + 48]); // typedvalue_size
+							p_manifest.write[offset + 50] = 0; // typedvalue_always0
+							p_manifest.write[offset + 51] = 0x03; // typedvalue_type (string)
+							encode_uint32(meta_data_name_string, &p_manifest.write[offset + 52]); // typedvalue reference
 
 							// android:value attribute
-							encode_uint32(ns_android_string, &p_manifest.write[ofs + 56]); // ns
-							encode_uint32(attr_value_string, &p_manifest.write[ofs + 60]); // 'value'
-							encode_uint32(meta_data_value_string, &p_manifest.write[ofs + 64]); // raw_value
-							encode_uint16(8, &p_manifest.write[ofs + 68]); // typedvalue_size
-							p_manifest.write[ofs + 70] = 0; // typedvalue_always0
-							p_manifest.write[ofs + 71] = 0x03; // typedvalue_type (string)
-							encode_uint32(meta_data_value_string, &p_manifest.write[ofs + 72]); // typedvalue reference
+							encode_uint32(ns_android_string, &p_manifest.write[offset + 56]); // ns
+							encode_uint32(attr_value_string, &p_manifest.write[offset + 60]); // 'value'
+							encode_uint32(meta_data_value_string, &p_manifest.write[offset + 64]); // raw_value
+							encode_uint16(8, &p_manifest.write[offset + 68]); // typedvalue_size
+							p_manifest.write[offset + 70] = 0; // typedvalue_always0
+							p_manifest.write[offset + 71] = 0x03; // typedvalue_type (string)
+							encode_uint32(meta_data_value_string, &p_manifest.write[offset + 72]); // typedvalue reference
 
-							ofs += 76;
+							offset += 76;
 
 							// end tag
-							encode_uint16(0x103, &p_manifest.write[ofs]); // type
-							encode_uint16(16, &p_manifest.write[ofs + 2]); // headersize
-							encode_uint32(24, &p_manifest.write[ofs + 4]); // size
-							encode_uint32(0, &p_manifest.write[ofs + 8]); // lineno
-							encode_uint32(-1, &p_manifest.write[ofs + 12]); // comment
-							encode_uint32(-1, &p_manifest.write[ofs + 16]); // ns
-							encode_uint32(attr_meta_data_string, &p_manifest.write[ofs + 20]); // name
+							encode_uint16(0x103, &p_manifest.write[offset]); // type
+							encode_uint16(16, &p_manifest.write[offset + 2]); // headersize
+							encode_uint32(24, &p_manifest.write[offset + 4]); // size
+							encode_uint32(0, &p_manifest.write[offset + 8]); // lineno
+							encode_uint32(-1, &p_manifest.write[offset + 12]); // comment
+							encode_uint32(-1, &p_manifest.write[offset + 16]); // ns
+							encode_uint32(attr_meta_data_string, &p_manifest.write[offset + 20]); // name
 
-							ofs += 24;
+							offset += 24;
 						}
 					}
 
 					// copy footer back in
-					memcpy(&p_manifest.write[ofs], manifest_end.ptr(), manifest_end.size());
+					memcpy(&p_manifest.write[offset], manifest_end.ptr(), manifest_end.size());
 				}
 			} break;
 		}
 
-		ofs += size;
+		offset += size;
 	}
 
 	// Create new android manifest binary.
@@ -1644,14 +1644,14 @@ void EditorExportPlatformAndroid::_fix_manifest(const Ref<EditorExportPreset> &p
 		ret.write[i] = p_manifest[i];
 	}
 
-	ofs = 0;
+	offset = 0;
 	for (int i = 0; i < string_table.size(); i++) {
-		encode_uint32(ofs, &ret.write[string_table_begins + i * 4]);
-		ofs += string_table[i].length() * 2 + 2 + 2;
+		encode_uint32(offset, &ret.write[string_table_begins + i * 4]);
+		offset += string_table[i].length() * 2 + 2 + 2;
 	}
 
-	ret.resize(ret.size() + ofs);
-	string_data_offset = ret.size() - ofs;
+	ret.resize(ret.size() + offset);
+	string_data_offset = ret.size() - offset;
 	uint8_t *chars = &ret.write[string_data_offset];
 	for (int i = 0; i < string_table.size(); i++) {
 		String s = string_table[i];
@@ -1704,7 +1704,7 @@ String EditorExportPlatformAndroid::_get_keystore_path(const Ref<EditorExportPre
 
 String EditorExportPlatformAndroid::_parse_string(const uint8_t *p_bytes, bool p_utf8) {
 	uint32_t offset = 0;
-	uint32_t len = 0;
+	uint32_t length = 0;
 
 	if (p_utf8) {
 		uint8_t byte = p_bytes[offset];
@@ -1716,33 +1716,33 @@ String EditorExportPlatformAndroid::_parse_string(const uint8_t *p_bytes, bool p
 		byte = p_bytes[offset];
 		offset++;
 		if (byte & 0x80) {
-			len = byte & 0x7F;
-			len = (len << 8) + p_bytes[offset];
+			length = byte & 0x7F;
+			length = (length << 8) + p_bytes[offset];
 			offset++;
 		} else {
-			len = byte;
+			length = byte;
 		}
 	} else {
-		len = decode_uint16(&p_bytes[offset]);
+		length = decode_uint16(&p_bytes[offset]);
 		offset += 2;
-		if (len & 0x8000) {
-			len &= 0x7FFF;
-			len = (len << 16) + decode_uint16(&p_bytes[offset]);
+		if (length & 0x8000) {
+			length &= 0x7FFF;
+			length = (length << 16) + decode_uint16(&p_bytes[offset]);
 			offset += 2;
 		}
 	}
 
 	if (p_utf8) {
 		Vector<uint8_t> str8;
-		str8.resize(len + 1);
-		for (uint32_t i = 0; i < len; i++) {
+		str8.resize(length + 1);
+		for (uint32_t i = 0; i < length; i++) {
 			str8.write[i] = p_bytes[offset + i];
 		}
-		str8.write[len] = 0;
-		return String::utf8((const char *)str8.ptr(), len);
+		str8.write[length] = 0;
+		return String::utf8((const char *)str8.ptr(), length);
 	} else {
 		String str;
-		for (uint32_t i = 0; i < len; i++) {
+		for (uint32_t i = 0; i < length; i++) {
 			char32_t c = decode_uint16(&p_bytes[offset + i * 2]);
 			if (c == 0) {
 				break;
@@ -1845,12 +1845,12 @@ void EditorExportPlatformAndroid::_fix_resources(const Ref<EditorExportPreset> &
 	//printf("end\n");
 }
 
-void EditorExportPlatformAndroid::_process_launcher_icons(const String &p_file_name, const Ref<Image> &p_source_image, int dimension, Vector<uint8_t> &p_data) {
+void EditorExportPlatformAndroid::_process_launcher_icons(const String &p_file_name, const Ref<Image> &p_source_image, int p_dimension, Vector<uint8_t> &p_data) {
 	Ref<Image> working_image = p_source_image;
 
-	if (p_source_image->get_width() != dimension || p_source_image->get_height() != dimension) {
+	if (p_source_image->get_width() != p_dimension || p_source_image->get_height() != p_dimension) {
 		working_image = p_source_image->duplicate();
-		working_image->resize(dimension, dimension, Image::Interpolation::INTERPOLATE_LANCZOS);
+		working_image->resize(p_dimension, p_dimension, Image::Interpolation::INTERPOLATE_LANCZOS);
 	}
 
 	Vector<uint8_t> buffer = working_image->save_webp_to_buffer();
@@ -1858,21 +1858,21 @@ void EditorExportPlatformAndroid::_process_launcher_icons(const String &p_file_n
 	memcpy(p_data.ptrw(), buffer.ptr(), p_data.size());
 }
 
-void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &splash_icon, Ref<Image> &splash_branding_image) {
+void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image) {
 	String project_icon_path = get_project_setting(p_preset, "application/config/icon");
 
-	Error err = OK;
+	Error error = OK;
 
 	// Regular icon: user selection -> project icon -> default.
 	String path = static_cast<String>(p_preset->get(LAUNCHER_ICON_OPTION)).strip_edges();
 	print_verbose("Loading regular icon from " + path);
 	if (!path.is_empty()) {
-		icon = _load_icon_or_splash_image(path, &err);
+		icon = _load_icon_or_splash_image(path, &error);
 	}
-	if (path.is_empty() || err != OK || icon.is_null() || icon->is_empty()) {
+	if (path.is_empty() || error != OK || icon.is_null() || icon->is_empty()) {
 		print_verbose("- falling back to project icon: " + project_icon_path);
 		if (!project_icon_path.is_empty()) {
-			icon = _load_icon_or_splash_image(project_icon_path, &err);
+			icon = _load_icon_or_splash_image(project_icon_path, &error);
 		} else {
 			ERR_PRINT("No project icon specified. Please specify one in the Project Settings under Application -> Config -> Icon");
 		}
@@ -1882,9 +1882,9 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_FOREGROUND_OPTION)).strip_edges();
 	print_verbose("Loading adaptive foreground icon from " + path);
 	if (!path.is_empty()) {
-		foreground = _load_icon_or_splash_image(path, &err);
+		foreground = _load_icon_or_splash_image(path, &error);
 	}
-	if (path.is_empty() || err != OK || foreground.is_null() || foreground->is_empty()) {
+	if (path.is_empty() || error != OK || foreground.is_null() || foreground->is_empty()) {
 		print_verbose("- falling back to using the regular icon");
 		foreground = icon;
 	}
@@ -1893,14 +1893,14 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_BACKGROUND_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading adaptive background icon from " + path);
-		background = _load_icon_or_splash_image(path, &err);
+		background = _load_icon_or_splash_image(path, &error);
 	}
 
 	// Adaptive monochrome: user selection -> default.
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_MONOCHROME_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading adaptive monochrome icon from " + path);
-		monochrome = _load_icon_or_splash_image(path, &err);
+		monochrome = _load_icon_or_splash_image(path, &error);
 	}
 
 	// Splash icon: user selection -> adaptive foreground icon (user selection -> regular icon).
@@ -1910,12 +1910,12 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 		print_verbose("Loading splash screen icon from " + path);
 		bool loaded_ok = false;
 		if (!path.is_empty()) {
-			splash_icon = _load_icon_or_splash_image(path, &err);
-			loaded_ok = (err == OK && splash_icon.is_valid() && !splash_icon->is_empty());
+			r_splash_icon = _load_icon_or_splash_image(path, &error);
+			loaded_ok = (error == OK && r_splash_icon.is_valid() && !r_splash_icon->is_empty());
 		}
 		if (!loaded_ok) {
 			print_verbose("- falling back to using the adaptive foreground icon");
-			splash_icon = foreground;
+			r_splash_icon = foreground;
 		}
 	}
 
@@ -1925,7 +1925,7 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	path = static_cast<String>(p_preset->get(ANDROID_SPLASH_BRANDING_IMAGE_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading splash screen branding image from " + path);
-		splash_branding_image = _load_icon_or_splash_image(path, &err);
+		r_splash_branding_image = _load_icon_or_splash_image(path, &error);
 	}
 }
 
@@ -2413,7 +2413,7 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 		CLEANUP_AND_RETURN(err);
 	}
 
-	List<String> args;
+	List<String> arguments;
 	int rv;
 	String output;
 
@@ -2427,17 +2427,17 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 
 		print_line("Uninstalling previous version: " + devices[p_device - 1].name);
 
-		args.push_back("-s");
-		args.push_back(devices[p_device - 1].id);
-		args.push_back("uninstall");
+		arguments.push_back("-s");
+		arguments.push_back(devices[p_device - 1].id);
+		arguments.push_back("uninstall");
 		if ((bool)EDITOR_GET("export/android/force_system_user") && devices[p_device - 1].api_level >= 17) {
-			args.push_back("--user");
-			args.push_back("0");
+			arguments.push_back("--user");
+			arguments.push_back("0");
 		}
-		args.push_back(get_package_name(p_preset, package_name));
+		arguments.push_back(get_package_name(p_preset, package_name));
 
 		output.clear();
-		err = OS::get_singleton()->execute(adb, args, &output, &rv, true);
+		err = OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 		print_verbose(output);
 	}
 
@@ -2446,19 +2446,19 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 		CLEANUP_AND_RETURN(ERR_SKIP);
 	}
 
-	args.clear();
-	args.push_back("-s");
-	args.push_back(devices[p_device - 1].id);
-	args.push_back("install");
+	arguments.clear();
+	arguments.push_back("-s");
+	arguments.push_back(devices[p_device - 1].id);
+	arguments.push_back("install");
 	if ((bool)EDITOR_GET("export/android/force_system_user") && devices[p_device - 1].api_level >= 17) {
-		args.push_back("--user");
-		args.push_back("0");
+		arguments.push_back("--user");
+		arguments.push_back("0");
 	}
-	args.push_back("-r");
-	args.push_back(tmp_export_path);
+	arguments.push_back("-r");
+	arguments.push_back(tmp_export_path);
 
 	output.clear();
-	err = OS::get_singleton()->execute(adb, args, &output, &rv, true);
+	err = OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 	print_verbose(output);
 	if (err || rv != 0) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), vformat(TTR("Could not install to device: %s"), output));
@@ -2467,30 +2467,30 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 
 	if (use_remote) {
 		if (use_reverse) {
-			static const char *const msg = "--- Debugging over USB ---";
-			EditorNode::get_singleton()->get_log()->add_message(msg, EditorLog::MSG_TYPE_EDITOR);
-			print_line(String(msg).to_upper());
+			static const char *const message = "--- Debugging over USB ---";
+			EditorNode::get_singleton()->get_log()->add_message(message, EditorLog::MSG_TYPE_EDITOR);
+			print_line(String(message).to_upper());
 
-			args.clear();
-			args.push_back("-s");
-			args.push_back(devices[p_device - 1].id);
-			args.push_back("reverse");
-			args.push_back("--remove-all");
+			arguments.clear();
+			arguments.push_back("-s");
+			arguments.push_back(devices[p_device - 1].id);
+			arguments.push_back("reverse");
+			arguments.push_back("--remove-all");
 			output.clear();
-			OS::get_singleton()->execute(adb, args, &output, &rv, true);
+			OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 			print_verbose(output);
 
 			if (p_debug_flags.has_flag(DEBUG_FLAG_REMOTE_DEBUG)) {
 				int dbg_port = EDITOR_GET("network/debug/remote_port");
-				args.clear();
-				args.push_back("-s");
-				args.push_back(devices[p_device - 1].id);
-				args.push_back("reverse");
-				args.push_back("tcp:" + itos(dbg_port));
-				args.push_back("tcp:" + itos(dbg_port));
+				arguments.clear();
+				arguments.push_back("-s");
+				arguments.push_back(devices[p_device - 1].id);
+				arguments.push_back("reverse");
+				arguments.push_back("tcp:" + itos(dbg_port));
+				arguments.push_back("tcp:" + itos(dbg_port));
 
 				output.clear();
-				OS::get_singleton()->execute(adb, args, &output, &rv, true);
+				OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 				print_verbose(output);
 				print_line("Reverse result: " + itos(rv));
 			}
@@ -2498,15 +2498,15 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 			if (p_debug_flags.has_flag(DEBUG_FLAG_DUMB_CLIENT)) {
 				int fs_port = EDITOR_GET("filesystem/file_server/port");
 
-				args.clear();
-				args.push_back("-s");
-				args.push_back(devices[p_device - 1].id);
-				args.push_back("reverse");
-				args.push_back("tcp:" + itos(fs_port));
-				args.push_back("tcp:" + itos(fs_port));
+				arguments.clear();
+				arguments.push_back("-s");
+				arguments.push_back(devices[p_device - 1].id);
+				arguments.push_back("reverse");
+				arguments.push_back("tcp:" + itos(fs_port));
+				arguments.push_back("tcp:" + itos(fs_port));
 
 				output.clear();
-				err = OS::get_singleton()->execute(adb, args, &output, &rv, true);
+				err = OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 				print_verbose(output);
 				print_line("Reverse result2: " + itos(rv));
 			}
@@ -2514,9 +2514,9 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 			static const char *const api_version_msg = "--- Debugging over Wi-Fi ---";
 			static const char *const manual_override_msg = "--- Wi-Fi remote debug enabled in project settings; debugging over Wi-Fi ---";
 
-			const char *const msg = use_wifi_for_remote_debug ? manual_override_msg : api_version_msg;
-			EditorNode::get_singleton()->get_log()->add_message(msg, EditorLog::MSG_TYPE_EDITOR);
-			print_line(String(msg).to_upper());
+			const char *const message = use_wifi_for_remote_debug ? manual_override_msg : api_version_msg;
+			EditorNode::get_singleton()->get_log()->add_message(message, EditorLog::MSG_TYPE_EDITOR);
+			print_line(String(message).to_upper());
 		}
 	}
 
@@ -2529,43 +2529,43 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 		scrcpy = EDITOR_GET("export/android/scrcpy/path").operator String();
 	}
 
-	args.clear();
+	arguments.clear();
 	if (use_scrcpy) {
-		args.push_back("-s");
-		args.push_back(devices[p_device - 1].id);
+		arguments.push_back("-s");
+		arguments.push_back(devices[p_device - 1].id);
 		if (EDITOR_GET("export/android/scrcpy/virtual_display").operator bool()) {
-			args.push_back("--new-display=" + EDITOR_GET("export/android/scrcpy/screen_size").operator String());
+			arguments.push_back("--new-display=" + EDITOR_GET("export/android/scrcpy/screen_size").operator String());
 			if (EDITOR_GET("export/android/scrcpy/local_ime").operator bool()) {
-				args.push_back("--display-ime-policy=local");
+				arguments.push_back("--display-ime-policy=local");
 			}
 			if (EDITOR_GET("export/android/scrcpy/no_decorations").operator bool()) {
-				args.push_back("--no-vd-system-decorations");
+				arguments.push_back("--no-vd-system-decorations");
 			}
 		}
-		args.push_back("--start-app=+" + get_package_name(p_preset, package_name));
+		arguments.push_back("--start-app=+" + get_package_name(p_preset, package_name));
 
-		Dictionary data = OS::get_singleton()->execute_with_pipe(scrcpy, args, false);
+		Dictionary data = OS::get_singleton()->execute_with_pipe(scrcpy, arguments, false);
 		if (!data.has("pid") || data["pid"].operator int() <= 0) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), TTR("Could not start scrcpy executable. Configure scrcpy path in the Editor Settings (Export > Android > scrcpy > Path)."));
 			CLEANUP_AND_RETURN(ERR_CANT_CREATE);
 		}
 		bool connected = false;
 		uint64_t wait = 3000000;
-		uint64_t time = OS::get_singleton()->get_ticks_usec();
+		uint64_t ticks_usec = OS::get_singleton()->get_ticks_usec();
 		output.clear();
 		String err_output;
 		Ref<FileAccess> fa_out = data["stdio"];
 		Ref<FileAccess> fa_err = data["stderr"];
-		while (fa_out->is_open() && fa_err->is_open() && OS::get_singleton()->get_ticks_usec() - time < wait) {
-			PackedByteArray buf;
+		while (fa_out->is_open() && fa_err->is_open() && OS::get_singleton()->get_ticks_usec() - ticks_usec < wait) {
+			PackedByteArray buffer;
 
-			buf.resize(fa_out->get_length());
-			uint64_t size = fa_out->get_buffer(buf.ptrw(), buf.size());
-			output.append_utf8((const char *)buf.ptr(), size);
+			buffer.resize(fa_out->get_length());
+			uint64_t size = fa_out->get_buffer(buffer.ptrw(), buffer.size());
+			output.append_utf8((const char *)buffer.ptr(), size);
 
-			buf.resize(fa_err->get_length());
-			size = fa_err->get_buffer(buf.ptrw(), buf.size());
-			err_output.append_utf8((const char *)buf.ptr(), size);
+			buffer.resize(fa_err->get_length());
+			size = fa_err->get_buffer(buffer.ptrw(), buffer.size());
+			err_output.append_utf8((const char *)buffer.ptr(), size);
 
 			if (output.contains("[server] INFO: Device:")) {
 				connected = true;
@@ -2580,36 +2580,36 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 			CLEANUP_AND_RETURN(ERR_CANT_CREATE);
 		}
 	} else {
-		args.push_back("-s");
-		args.push_back(devices[p_device - 1].id);
-		args.push_back("shell");
-		args.push_back("am");
-		args.push_back("start");
+		arguments.push_back("-s");
+		arguments.push_back(devices[p_device - 1].id);
+		arguments.push_back("shell");
+		arguments.push_back("am");
+		arguments.push_back("start");
 		if ((bool)EDITOR_GET("export/android/force_system_user") && devices[p_device - 1].api_level >= 17) {
-			args.push_back("--user");
-			args.push_back("0");
+			arguments.push_back("--user");
+			arguments.push_back("0");
 		}
-		args.push_back("-a");
-		args.push_back("android.intent.action.MAIN");
+		arguments.push_back("-a");
+		arguments.push_back("android.intent.action.MAIN");
 
 		// Going with implicit launch first based on the LAUNCHER category and the app's package.
-		args.push_back("-c");
-		args.push_back("android.intent.category.LAUNCHER");
-		args.push_back(get_package_name(p_preset, package_name));
+		arguments.push_back("-c");
+		arguments.push_back("android.intent.category.LAUNCHER");
+		arguments.push_back(get_package_name(p_preset, package_name));
 
 		output.clear();
-		err = OS::get_singleton()->execute(adb, args, &output, &rv, true);
+		err = OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 		print_verbose(output);
 		if (err || rv != 0 || output.contains("Error: Activity not started")) {
 			// The implicit launch failed, let's try an explicit launch by specifying the component name before giving up.
 			const String component_name = get_package_name(p_preset, package_name) + "/com.godot.game.GodotAppLauncher";
 			print_line("Implicit launch failed... Trying explicit launch using", component_name);
-			args.erase(get_package_name(p_preset, package_name));
-			args.push_back("-n");
-			args.push_back(component_name);
+			arguments.erase(get_package_name(p_preset, package_name));
+			arguments.push_back("-n");
+			arguments.push_back(component_name);
 
 			output.clear();
-			err = OS::get_singleton()->execute(adb, args, &output, &rv, true);
+			err = OS::get_singleton()->execute(adb, arguments, &output, &rv, true);
 			print_verbose(output);
 
 			if (err || rv != 0 || output.begins_with("Error: Activity not started")) {
@@ -2630,16 +2630,16 @@ Ref<Texture2D> EditorExportPlatformAndroid::get_run_icon() const {
 
 static bool has_valid_keystore_credentials(String &r_error_str, const String &p_keystore, const String &p_username, const String &p_password, const String &p_type) {
 	String output;
-	List<String> args;
-	args.push_back("-list");
-	args.push_back("-keystore");
-	args.push_back(p_keystore);
-	args.push_back("-storepass");
-	args.push_back(p_password);
-	args.push_back("-alias");
-	args.push_back(p_username);
+	List<String> arguments;
+	arguments.push_back("-list");
+	arguments.push_back("-keystore");
+	arguments.push_back(p_keystore);
+	arguments.push_back("-storepass");
+	arguments.push_back(p_password);
+	arguments.push_back("-alias");
+	arguments.push_back(p_username);
 	String keytool_path = AndroidSDKManager::get_keytool_path();
-	Error error = OS::get_singleton()->execute(keytool_path, args, &output, nullptr, true);
+	Error error = OS::get_singleton()->execute(keytool_path, arguments, &output, nullptr, true);
 	String keytool_error = "keytool error:";
 	bool valid = output.substr(0, keytool_error.length()) != keytool_error;
 
@@ -3074,7 +3074,7 @@ void EditorExportPlatformAndroid::get_command_line_flags(const Ref<EditorExportP
 	}
 }
 
-Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &export_path, EditorProgress &ep) {
+Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &ep) {
 	int export_format = int(p_preset->get("gradle_build/export_format"));
 	if (export_format != EXPORT_FORMAT_APK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Code Signing"), TTR("Only APK signing is supported"));
@@ -3117,7 +3117,7 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 		return ERR_FILE_CANT_OPEN;
 	}
 
-	String apk_path = export_path;
+	String apk_path = p_export_path;
 	if (apk_path.is_relative_path()) {
 		apk_path = OS::get_singleton()->get_resource_dir().path_join(apk_path);
 	}
@@ -3168,16 +3168,16 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 		redacted_args.find(user)->set("<REDACTED>");
 		print_line("Signing binary using: " + String("\n") + apksigner + " " + join_list(redacted_args, String(" ")));
 	}
-	int retval;
-	err = OS::get_singleton()->execute(apksigner, args, &output, &retval, true);
+	int exit_code;
+	err = OS::get_singleton()->execute(apksigner, args, &output, &exit_code, true);
 	if (err != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start apksigner executable."));
 		return err;
 	}
 	// By design, apksigner does not output credentials in its output unless --verbose is used
 	print_line(output);
-	if (retval) {
-		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("'apksigner' returned with error #%d"), retval));
+	if (exit_code) {
+		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("'apksigner' returned with error #%d"), exit_code));
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("output: \n%s"), output));
 		return ERR_CANT_CREATE;
 	}
@@ -3203,13 +3203,13 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 	}
 
 	output.clear();
-	err = OS::get_singleton()->execute(apksigner, args, &output, &retval, true);
+	err = OS::get_singleton()->execute(apksigner, args, &output, &exit_code, true);
 	if (err != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start apksigner executable."));
 		return err;
 	}
 	print_verbose(output);
-	if (retval) {
+	if (exit_code) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("'apksigner' verification of APK failed."));
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("output: \n%s"), output));
 		return ERR_CANT_CREATE;
@@ -3323,25 +3323,25 @@ void EditorExportPlatformAndroid::_remove_copied_libs(String p_gdextension_libs_
 }
 
 String EditorExportPlatformAndroid::join_list(const List<String> &p_parts, const String &p_separator) {
-	String ret;
+	String assembled_text;
 	for (List<String>::ConstIterator itr = p_parts.begin(); itr != p_parts.end(); ++itr) {
 		if (itr != p_parts.begin()) {
-			ret += p_separator;
+			assembled_text += p_separator;
 		}
-		ret += *itr;
+		assembled_text += *itr;
 	}
-	return ret;
+	return assembled_text;
 }
 
 String EditorExportPlatformAndroid::join_abis(const Vector<EditorExportPlatformAndroid::ABI> &p_parts, const String &p_separator, bool p_use_arch) {
-	String ret;
+	String assembled_text;
 	for (int i = 0; i < p_parts.size(); ++i) {
 		if (i > 0) {
-			ret += p_separator;
+			assembled_text += p_separator;
 		}
-		ret += (p_use_arch) ? p_parts[i].arch : p_parts[i].abi;
+		assembled_text += (p_use_arch) ? p_parts[i].arch : p_parts[i].abi;
 	}
-	return ret;
+	return assembled_text;
 }
 
 String EditorExportPlatformAndroid::_get_deprecated_plugins_names(const Ref<EditorExportPreset> &p_preset) const {
@@ -3423,11 +3423,11 @@ Error EditorExportPlatformAndroid::export_project(const Ref<EditorExportPreset> 
 }
 
 Error EditorExportPlatformAndroid::_generate_sparse_pck_metadata(const Ref<EditorExportPreset> &p_preset, PackData &p_pack_data, Vector<uint8_t> &r_data) {
-	Error err;
-	Ref<FileAccess> ftmp = FileAccess::create_temp(FileAccess::WRITE_READ, "export_index", "tmp", false, &err);
-	if (err != OK) {
+	Error error;
+	Ref<FileAccess> ftmp = FileAccess::create_temp(FileAccess::WRITE_READ, "export_index", "tmp", false, &error);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Save PCK"), TTR("Could not create temporary file!"));
-		return err;
+		return error;
 	}
 	int64_t pck_start_pos = ftmp->get_position();
 	uint64_t file_base_ofs = 0;
@@ -3976,7 +3976,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 		return ERR_FILE_NOT_FOUND;
 	}
 
-	int ret = unzGoToFirstFile(pkg);
+	int archive_status = unzGoToFirstFile(pkg);
 
 	Ref<FileAccess> io2_fa;
 	zlib_filefunc_def io2 = zipio_create_io(&io2_fa);
@@ -3998,12 +3998,12 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 	Vector<uint8_t> themed_icon_xml_data;
 	int icon_xml_compression_method = -1;
 
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		//get filename
 		unz_file_info info;
 		char fname[16384];
-		ret = unzGetCurrentFileInfo(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -4134,7 +4134,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 			zipCloseFileInZip(unaligned_apk);
 		}
 
-		ret = unzGoToNextFile(pkg);
+		archive_status = unzGoToNextFile(pkg);
 	}
 
 	// Process deferred icon.xml and replace it's data with themed_icon.xml.
@@ -4237,7 +4237,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 		CLEANUP_AND_RETURN(ERR_FILE_NOT_FOUND);
 	}
 
-	ret = unzGoToFirstFile(tmp_unaligned);
+	archive_status = unzGoToFirstFile(tmp_unaligned);
 
 	io2 = zipio_create_io(&io2_fa);
 	zipFile final_apk = zipOpen2(p_path.utf8().get_data(), APPEND_STATUS_CREATE, nullptr, &io2);
@@ -4246,14 +4246,14 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 	// in raw mode, i.e. not uncompressing and recompressing, aligning them as needed,
 	// following what is done in https://github.com/android/platform_build/blob/master/tools/zipalign/ZipAlign.cpp
 	int bias = 0;
-	while (ret == UNZ_OK) {
+	while (archive_status == UNZ_OK) {
 		unz_file_info info;
 		memset(&info, 0, sizeof(info));
 
 		char fname[16384];
 		char extra[16384];
-		ret = unzGetCurrentFileInfo(tmp_unaligned, &info, fname, 16384, extra, 16384 - ZIP_ALIGNMENT, nullptr, 0);
-		if (ret != UNZ_OK) {
+		archive_status = unzGetCurrentFileInfo(tmp_unaligned, &info, fname, 16384, extra, 16384 - ZIP_ALIGNMENT, nullptr, 0);
+		if (archive_status != UNZ_OK) {
 			break;
 		}
 
@@ -4301,7 +4301,7 @@ Error EditorExportPlatformAndroid::export_project_helper(const Ref<EditorExportP
 
 		bias += padding;
 
-		ret = unzGoToNextFile(tmp_unaligned);
+		archive_status = unzGoToNextFile(tmp_unaligned);
 	}
 
 	zipClose(final_apk, nullptr);

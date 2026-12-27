@@ -304,14 +304,14 @@ void SceneTree::_process_accessibility_changes(DisplayServerEnums::WindowID p_wi
 
 void SceneTree::_flush_accessibility_changes() {
 	if (is_accessibility_enabled()) {
-		uint64_t time = OS::get_singleton()->get_ticks_msec();
+		uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
 		if (!accessibility_force_update) {
-			if (time - accessibility_last_update < 1000 / accessibility_upd_per_sec) {
+			if (ticks_msec - accessibility_last_update < 1000 / accessibility_upd_per_sec) {
 				return;
 			}
 		}
 		accessibility_force_update = false;
-		accessibility_last_update = time;
+		accessibility_last_update = ticks_msec;
 
 		// Push update to the accessibility driver.
 		AccessibilityServer::get_singleton()->update_if_active(callable_mp(this, &SceneTree::_process_accessibility_changes));
@@ -338,21 +338,21 @@ void SceneTree::_flush_ugc() {
 	ugc_locked = false;
 }
 
-void SceneTree::_update_group_order(SceneTreeGroup &g) {
-	if (!g.changed) {
+void SceneTree::_update_group_order(SceneTreeGroup &p_group) {
+	if (!p_group.changed) {
 		return;
 	}
-	if (g.nodes.is_empty()) {
+	if (p_group.nodes.is_empty()) {
 		return;
 	}
 
-	Node **gr_nodes = g.nodes.ptrw();
-	int gr_node_count = g.nodes.size();
+	Node **gr_nodes = p_group.nodes.ptrw();
+	int gr_node_count = p_group.nodes.size();
 
 	SortArray<Node *, Node::Comparator> node_sort;
 	node_sort.sort(gr_nodes, gr_node_count);
 
-	g.changed = false;
+	p_group.changed = false;
 }
 
 RequiredResult<Window> SceneTree::get_root() const {
@@ -385,12 +385,12 @@ void SceneTree::call_group_flagsp(uint32_t p_call_flags, const StringName &p_gro
 				return;
 			}
 
-			Vector<Variant> args;
+			Vector<Variant> arguments;
 			for (int i = 0; i < p_argcount; i++) {
-				args.push_back(*p_args[i]);
+				arguments.push_back(*p_args[i]);
 			}
 
-			unique_group_calls[ug] = args;
+			unique_group_calls[ug] = arguments;
 			return;
 		}
 
@@ -1574,26 +1574,26 @@ int64_t SceneTree::get_frame() const {
 
 TypedArray<Node> SceneTree::_get_nodes_in_group(const StringName &p_group) {
 	_THREAD_SAFE_METHOD_
-	TypedArray<Node> ret;
+	TypedArray<Node> nodes_in_group;
 	HashMap<StringName, SceneTreeGroup>::Iterator E = group_map.find(p_group);
 	if (!E) {
-		return ret;
+		return nodes_in_group;
 	}
 
 	_update_group_order(E->value); //update order just in case
 	int nc = E->value.nodes.size();
 	if (nc == 0) {
-		return ret;
+		return nodes_in_group;
 	}
 
-	ret.resize(nc);
+	nodes_in_group.resize(nc);
 
 	Node **ptr = E->value.nodes.ptrw();
 	for (int i = 0; i < nc; i++) {
-		ret[i] = ptr[i];
+		nodes_in_group[i] = ptr[i];
 	}
 
-	return ret;
+	return nodes_in_group;
 }
 
 bool SceneTree::has_group(const StringName &p_identifier) const {
@@ -1813,16 +1813,16 @@ void SceneTree::remove_tween(const Ref<Tween> &p_tween) {
 
 TypedArray<Tween> SceneTree::get_processed_tweens() {
 	_THREAD_SAFE_METHOD_
-	TypedArray<Tween> ret;
-	ret.resize(tweens.size());
+	TypedArray<Tween> processed_tweens;
+	processed_tweens.resize(tweens.size());
 
 	int i = 0;
 	for (const Ref<Tween> &tween : tweens) {
-		ret[i] = tween;
+		processed_tweens[i] = tween;
 		i++;
 	}
 
-	return ret;
+	return processed_tweens;
 }
 
 void SceneTree::play_theme_sound(const Ref<AudioStream> &p_stream) {

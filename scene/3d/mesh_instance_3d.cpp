@@ -71,13 +71,13 @@ bool MeshInstance3D::_set(const StringName &p_name, const Variant &p_value) {
 	}
 
 	if (p_name.string().begins_with("surface_material_override/")) {
-		int idx = p_name.string().get_slicec('/', 1).to_int();
+		int index = p_name.string().get_slicec('/', 1).to_int();
 
-		if (idx >= surface_override_materials.size() || idx < 0) {
+		if (index >= surface_override_materials.size() || index < 0) {
 			return false;
 		}
 
-		set_surface_override_material(idx, p_value);
+		set_surface_override_material(index, p_value);
 		return true;
 	}
 

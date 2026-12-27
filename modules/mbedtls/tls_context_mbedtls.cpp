@@ -36,10 +36,10 @@
 #include "editor/settings/editor_settings.h"
 #endif // TOOLS_ENABLED
 
-static void my_debug(void *ctx, int level,
-		const char *file, int line,
-		const char *str) {
-	printf("%s:%04d: %s", file, line, str);
+static void my_debug(void *p_context, int p_level,
+		const char *p_file, int p_line,
+		const char *p_string) {
+	printf("%s:%04d: %s", p_file, p_line, p_string);
 	fflush(stdout);
 }
 

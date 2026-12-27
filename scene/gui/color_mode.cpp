@@ -148,8 +148,8 @@ float ColorModeHSV::get_slider_max(int idx) const {
 	return slider_max[idx];
 }
 
-float ColorModeHSV::get_slider_value(int idx) const {
-	switch (idx) {
+float ColorModeHSV::get_slider_value(int p_index) const {
+	switch (p_index) {
 		case 0: {
 			if (color_picker->color_normalized.get_s() > 0) {
 				return color_picker->color_normalized.get_h() * 360.0;
@@ -346,8 +346,8 @@ float ColorModeOKHSL::get_slider_max(int idx) const {
 	return slider_max[idx];
 }
 
-float ColorModeOKHSL::get_slider_value(int idx) const {
-	switch (idx) {
+float ColorModeOKHSL::get_slider_value(int p_index) const {
+	switch (p_index) {
 		case 0: {
 			if (color_picker->color_normalized.get_ok_hsl_s() > 0) {
 				return color_picker->color_normalized.get_ok_hsl_h() * 360.0;

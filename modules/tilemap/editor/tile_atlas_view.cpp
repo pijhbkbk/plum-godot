@@ -586,15 +586,15 @@ Vector2i TileAtlasView::get_atlas_tile_coords_at_pos(const Vector2 p_pos, bool p
 
 	// Compute index in atlas.
 	Vector2 pos = p_pos - margins;
-	Vector2i ret = (pos / (texture_region_size + separation)).floor();
+	Vector2i atlas_tile_coords_at_pos = (pos / (texture_region_size + separation)).floor();
 
 	// Clamp.
 	if (p_clamp) {
 		Vector2i size = tile_set_atlas_source->get_atlas_grid_size();
-		ret = ret.clamp(Vector2i(), size - Vector2i(1, 1));
+		atlas_tile_coords_at_pos = atlas_tile_coords_at_pos.clamp(Vector2i(), size - Vector2i(1, 1));
 	}
 
-	return ret;
+	return atlas_tile_coords_at_pos;
 }
 
 void TileAtlasView::_update_alternative_tiles_rect_cache() {

@@ -115,7 +115,7 @@ void main() {
 	uint usage_write_offset = cluster_offset + (element_index >> 5);
 	uint usage_write_bit = 1 << (element_index & 0x1F);
 
-	uint aux = 0;
+	uint previous_mask = 0;
 
 	//find the current element in the depth usage list and mark the current depth as used
 	float unit_depth = depth_interp * state.inv_z_far;
@@ -148,16 +148,16 @@ void main() {
 			z_write_bit = subgroupOr(z_write_bit); //merge all Zs
 
 			if (cluster_thread_group_index == 0) {
-				aux = atomicOr(cluster_render.data[usage_write_offset], usage_write_bit);
-				aux = atomicOr(cluster_render.data[z_write_offset], z_write_bit);
+				previous_mask = atomicOr(cluster_render.data[usage_write_offset], usage_write_bit);
+				previous_mask = atomicOr(cluster_render.data[z_write_offset], z_write_bit);
 			}
 		}
 	} else {
-		aux = atomicOr(cluster_render.data[usage_write_offset], usage_write_bit);
-		aux = atomicOr(cluster_render.data[z_write_offset], z_write_bit);
+		previous_mask = atomicOr(cluster_render.data[usage_write_offset], usage_write_bit);
+		previous_mask = atomicOr(cluster_render.data[z_write_offset], z_write_bit);
 	}
 
 #ifdef USE_ATTACHMENT
-	frag_color = vec4(float(aux));
+	frag_color = vec4(float(previous_mask));
 #endif
 }

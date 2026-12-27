@@ -9,8 +9,8 @@ if TYPE_CHECKING:
     from SCons.Script.SConscript import SConsEnvironment
 
 # To match other platforms
-STACK_SIZE = 8388608
-STACK_SIZE_SANITIZERS = 30 * 1024 * 1024
+STACK_SIZE_BYTES = 8388608
+SANITIZER_STACK_SIZE_BYTES = 30 * 1024 * 1024
 
 
 def get_name():
@@ -136,15 +136,15 @@ def configure(env: "SConsEnvironment"):
     if "osxcross" in env:  # osxcross toolchain (cctools-port wrappers)
         root = os.environ.get("OSXCROSS_ROOT", "")
         if env["arch"] == "arm64":
-            basecmd = root + "/target/bin/arm64-apple-" + env["osxcross_sdk"] + "-"
+            tool_prefix = root + "/target/bin/arm64-apple-" + env["osxcross_sdk"] + "-"
         else:
-            basecmd = root + "/target/bin/x86_64-apple-" + env["osxcross_sdk"] + "-"
+            tool_prefix = root + "/target/bin/x86_64-apple-" + env["osxcross_sdk"] + "-"
 
-        env["CC"] = ccache_path + basecmd + "cc"
-        env["CXX"] = ccache_path + basecmd + "c++"
-        env["AR"] = basecmd + "ar"
-        env["RANLIB"] = basecmd + "ranlib"
-        env["AS"] = basecmd + "as"
+        env["CC"] = ccache_path + tool_prefix + "cc"
+        env["CXX"] = ccache_path + tool_prefix + "c++"
+        env["AR"] = tool_prefix + "ar"
+        env["RANLIB"] = tool_prefix + "ranlib"
+        env["AS"] = tool_prefix + "as"
 
     elif "APPLE_LLVM_CROSS" in os.environ:  # cross-compile from Linux with clang
         # Opt-in path used by the godot-apple build containers (no osxcross).
@@ -169,13 +169,13 @@ def configure(env: "SConsEnvironment"):
 
     else:  # regular native build
         if env["macports_clang"] != "no":
-            mpprefix = os.environ.get("MACPORTS_PREFIX", "/opt/local")
-            mpclangver = env["macports_clang"]
-            env["CC"] = mpprefix + "/libexec/llvm-" + mpclangver + "/bin/clang"
-            env["CXX"] = mpprefix + "/libexec/llvm-" + mpclangver + "/bin/clang++"
-            env["AR"] = mpprefix + "/libexec/llvm-" + mpclangver + "/bin/llvm-ar"
-            env["RANLIB"] = mpprefix + "/libexec/llvm-" + mpclangver + "/bin/llvm-ranlib"
-            env["AS"] = mpprefix + "/libexec/llvm-" + mpclangver + "/bin/llvm-as"
+            macports_prefix = os.environ.get("MACPORTS_PREFIX", "/opt/local")
+            clang_version = env["macports_clang"]
+            env["CC"] = macports_prefix + "/libexec/llvm-" + clang_version + "/bin/clang"
+            env["CXX"] = macports_prefix + "/libexec/llvm-" + clang_version + "/bin/clang++"
+            env["AR"] = macports_prefix + "/libexec/llvm-" + clang_version + "/bin/llvm-ar"
+            env["RANLIB"] = macports_prefix + "/libexec/llvm-" + clang_version + "/bin/llvm-ranlib"
+            env["AS"] = macports_prefix + "/libexec/llvm-" + clang_version + "/bin/llvm-as"
         else:
             env["CC"] = ccache_path + "clang"
             env["CXX"] = ccache_path + "clang++"
@@ -223,9 +223,9 @@ def configure(env: "SConsEnvironment"):
             env.Append(LINKFLAGS=["-fsanitize=thread"])
 
         if env["library_type"] == "executable":
-            env.Append(LINKFLAGS=["-Wl,-stack_size," + hex(STACK_SIZE_SANITIZERS)])
+            env.Append(LINKFLAGS=["-Wl,-stack_size," + hex(SANITIZER_STACK_SIZE_BYTES)])
     elif env["library_type"] == "executable":
-        env.Append(LINKFLAGS=["-Wl,-stack_size," + hex(STACK_SIZE)])
+        env.Append(LINKFLAGS=["-Wl,-stack_size," + hex(STACK_SIZE_BYTES)])
 
     if env["use_coverage"]:
         env.Append(CCFLAGS=["-ftest-coverage", "-fprofile-arcs"])

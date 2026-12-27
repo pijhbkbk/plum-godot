@@ -357,11 +357,11 @@ private:
 	void _copy_normalized_to_hsv_okhsl();
 	void _copy_hsv_okhsl_to_normalized();
 
-	Color _color_apply_intensity(const Color &col) const;
+	Color _color_apply_intensity(const Color &p_color) const;
 	void _normalized_apply_intensity_to_color();
 	void _copy_color_to_normalized_and_intensity();
 
-	void create_slider(GridContainer *gc, int idx);
+	void create_slider(GridContainer *p_grid_container, int p_index);
 	void _reset_sliders_theme();
 	void _html_submitted(const String &p_html);
 	void _slider_drag_started();
@@ -382,7 +382,7 @@ private:
 	void _slider_or_spin_input(const Ref<InputEvent> &p_event);
 	void _line_edit_input(const Ref<InputEvent> &p_event);
 	void _preset_input(const Ref<InputEvent> &p_event, const Color &p_color);
-	void _recent_preset_pressed(const bool pressed, ColorPresetButton *p_preset);
+	void _recent_preset_pressed(const bool p_pressed, ColorPresetButton *p_preset);
 	void _text_changed(const String &p_new_text);
 	void _add_preset_pressed();
 	void _html_focus_exit();
@@ -435,7 +435,7 @@ public:
 #endif
 
 	GridContainer *get_slider_container();
-	HSlider *get_slider(int idx);
+	HSlider *get_slider(int p_index);
 	Vector<float> get_active_slider_values();
 
 	void add_mode(ColorMode *p_mode);

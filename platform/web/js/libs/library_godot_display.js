@@ -384,14 +384,14 @@ const GodotDisplay = {
 	godot_js_tts_get_voices: function (p_callback) {
 		const func = GodotRuntime.get_func(p_callback);
 		try {
-			const arr = [];
+			const voice_descriptions = [];
 			const voices = window.speechSynthesis.getVoices();
 			for (let i = 0; i < voices.length; i++) {
-				arr.push(`${voices[i].lang};${voices[i].name}`);
+				voice_descriptions.push(`${voices[i].lang};${voices[i].name}`);
 			}
-			const c_ptr = GodotRuntime.allocStringArray(arr);
-			func(arr.length, c_ptr);
-			GodotRuntime.freeStringArray(c_ptr, arr.length);
+			const voices_array_ptr = GodotRuntime.allocStringArray(voice_descriptions);
+			func(voice_descriptions.length, voices_array_ptr);
+			GodotRuntime.freeStringArray(voices_array_ptr, voice_descriptions.length);
 		} catch (e) {
 			// Fail graciously.
 		}
@@ -580,9 +580,9 @@ const GodotDisplay = {
 		const func = GodotRuntime.get_func(callback);
 		try {
 			navigator.clipboard.readText().then(function (result) {
-				const ptr = GodotRuntime.allocString(result);
-				func(ptr);
-				GodotRuntime.free(ptr);
+				const clipboard_text_ptr = GodotRuntime.allocString(result);
+				func(clipboard_text_ptr);
+				GodotRuntime.free(clipboard_text_ptr);
 			}).catch(function (e) {
 				// Fail graciously.
 			});

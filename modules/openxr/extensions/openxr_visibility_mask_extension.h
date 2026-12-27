@@ -65,7 +65,7 @@ public:
 	virtual void on_session_destroyed() override;
 
 	virtual void on_pre_render() override;
-	virtual bool on_event_polled(const XrEventDataBuffer &event) override;
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event) override;
 
 	bool is_available();
 	RID get_mesh();

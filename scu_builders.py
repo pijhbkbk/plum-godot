@@ -54,12 +54,12 @@ def find_files_in_folder(folder, sub_folder, include_list, extension, sought_exc
         if file.endswith(".gen.cpp"):
             continue
 
-        li = '#include "' + folder + "/" + sub_folder_slashed + file + '"'
+        include_directive = '#include "' + folder + "/" + sub_folder_slashed + file + '"'
 
         if simple_name not in sought_exceptions:
-            include_list.append(li)
+            include_list.append(include_directive)
         else:
-            found_exceptions.append(li)
+            found_exceptions.append(include_directive)
 
     return include_list, found_exceptions
 
@@ -81,14 +81,14 @@ def write_output_file(file_count, include_list, start_line, end_line, output_fol
     for i in range(start_line, end_line):
         if i < len(include_list):
             line = include_list[i]
-            li = line + "\n"
-            file_text += li
+            include_line = line + "\n"
+            file_text += include_line
 
-    num_string = ""
+    index_suffix = ""
     if file_count > 0:
-        num_string = "_" + str(file_count)
+        index_suffix = "_" + str(file_count)
 
-    short_filename = output_filename_prefix + num_string + ".gen." + extension
+    short_filename = output_filename_prefix + index_suffix + ".gen." + extension
     output_filename = output_folder + "/" + short_filename
     output_path = Path(output_filename)
 
@@ -110,11 +110,11 @@ def write_exception_output_file(file_count, exception_string, output_folder, out
 
     file_text = exception_string + "\n"
 
-    num_string = ""
+    index_suffix = ""
     if file_count > 0:
-        num_string = "_" + str(file_count)
+        index_suffix = "_" + str(file_count)
 
-    short_filename = output_filename_prefix + "_exception" + num_string + ".gen." + extension
+    short_filename = output_filename_prefix + "_exception" + index_suffix + ".gen." + extension
     output_filename = output_folder + "/" + short_filename
 
     output_path = Path(output_filename)
@@ -177,13 +177,13 @@ def process_folder(folders, sought_exceptions=[], includes_per_scu=0, extension=
 
     # Construct the filename prefix from the FIRST folder name
     # e.g. "scene_3d"
-    out_filename = find_section_name(folders[0])
+    section_name = find_section_name(folders[0])
 
     found_includes = []
     found_exceptions = []
 
     main_folder = folders[0]
-    abs_main_folder = base_folder_path + main_folder
+    absolute_main_folder = base_folder_path + main_folder
 
     # Keep a record of all folders that have been processed for SCU,
     # this enables deciding what to do when we call "add_source_files()"
@@ -196,9 +196,9 @@ def process_folder(folders, sought_exceptions=[], includes_per_scu=0, extension=
     )
 
     # sub folders
-    for d in range(1, len(folders)):
+    for folder_index in range(1, len(folders)):
         found_includes, found_exceptions = find_files_in_folder(
-            main_folder, folders[d], found_includes, extension, sought_exceptions, found_exceptions
+            main_folder, folders[folder_index], found_includes, extension, sought_exceptions, found_exceptions
         )
 
     found_includes = sorted(found_includes)
@@ -223,8 +223,8 @@ def process_folder(folders, sought_exceptions=[], includes_per_scu=0, extension=
     start_line = 0
 
     # These do not vary throughout the loop
-    output_folder = abs_main_folder + "/.scu/"
-    output_filename_prefix = "scu_" + out_filename
+    output_folder = absolute_main_folder + "/.scu/"
+    output_filename_prefix = "scu_" + section_name
 
     fresh_files = set()
 

@@ -273,11 +273,11 @@ private:
 	};
 
 	void _particles_process(Particles *p_particles, double p_delta);
-	void _particles_allocate_emission_buffer(Particles *particles);
-	void _particles_ensure_unused_emission_buffer(Particles *particles);
-	void _particles_ensure_unused_trail_buffer(Particles *particles);
-	void _particles_free_data(Particles *particles);
-	void _particles_update_buffers(Particles *particles);
+	void _particles_allocate_emission_buffer(Particles *p_particles);
+	void _particles_ensure_unused_emission_buffer(Particles *p_particles);
+	void _particles_ensure_unused_trail_buffer(Particles *p_particles);
+	void _particles_free_data(Particles *p_particles);
+	void _particles_update_buffers(Particles *p_particles);
 
 	struct ParticlesShader {
 		struct PushConstant {
@@ -372,7 +372,7 @@ private:
 		bool userdatas_used[ParticlesShader::MAX_USERDATAS] = {};
 		uint32_t userdata_count = 0;
 
-		virtual void set_code(const String &p_Code);
+		virtual void set_code(const String &p_code);
 		virtual bool is_animated() const;
 		virtual bool casts_shadows() const;
 		virtual RenderingServerTypes::ShaderNativeSourceCode get_native_source_code() const;

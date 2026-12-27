@@ -44,12 +44,12 @@ StringBuilder &StringBuilder::append(const String &p_string) {
 }
 
 StringBuilder &StringBuilder::append(const char *p_cstring) {
-	int32_t len = strlen(p_cstring);
+	int32_t length = strlen(p_cstring);
 
 	c_strings.push_back(p_cstring);
-	appended_strings.push_back(len);
+	appended_strings.push_back(length);
 
-	string_length += len;
+	string_length += length;
 
 	return *this;
 }

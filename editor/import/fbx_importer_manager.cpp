@@ -81,10 +81,10 @@ void FBXImporterManager::_validate_path(const String &p_path) {
 	} else if (!FileAccess::exists(p_path)) {
 		error = TTR("Path to FBX2glTF executable is invalid.");
 	} else {
-		List<String> args;
-		args.push_back("--version");
+		List<String> arguments;
+		arguments.push_back("--version");
 		int exitcode;
-		Error err = OS::get_singleton()->execute(p_path, args, nullptr, &exitcode);
+		Error err = OS::get_singleton()->execute(p_path, arguments, nullptr, &exitcode);
 
 		if (err == OK && exitcode == 0) {
 			success = true;

@@ -48,11 +48,11 @@ class _MockCrypto : public Crypto {
 	virtual PackedByteArray hmac_digest(HashingContext::HashType p_hash_type, const PackedByteArray &p_key, const PackedByteArray &p_msg) { return PackedByteArray(); }
 };
 
-PackedByteArray raw_to_pba(const uint8_t *arr, size_t len) {
+PackedByteArray raw_to_pba(const uint8_t *p_array, size_t p_length) {
 	PackedByteArray pba;
-	pba.resize(len);
-	for (size_t i = 0; i < len; i++) {
-		pba.set(i, arr[i]);
+	pba.resize(p_length);
+	for (size_t i = 0; i < p_length; i++) {
+		pba.set(i, p_array[i]);
 	}
 	return pba;
 }

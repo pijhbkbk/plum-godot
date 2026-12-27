@@ -6,14 +6,14 @@ Import("env")
 import editor_theme_builders
 
 # Fonts
-flist = Glob("#thirdparty/fonts/*.ttf")
-flist.extend(Glob("#thirdparty/fonts/*.otf"))
-flist.extend(Glob("#thirdparty/fonts/*.woff"))
-flist.extend(Glob("#thirdparty/fonts/*.woff2"))
-flist.sort()
+font_files = Glob("#thirdparty/fonts/*.ttf")
+font_files.extend(Glob("#thirdparty/fonts/*.otf"))
+font_files.extend(Glob("#thirdparty/fonts/*.woff"))
+font_files.extend(Glob("#thirdparty/fonts/*.woff2"))
+font_files.sort()
 env.CommandNoCache(
     "#editor/themes/builtin_fonts.gen.h",
-    flist,
+    font_files,
     env.Run(editor_theme_builders.make_fonts_header),
 )
 

@@ -419,10 +419,10 @@ Error DirAccessUnix::rename(String p_path, String p_new_path) {
 
 	int res = ::rename(p_path.utf8().get_data(), p_new_path.utf8().get_data());
 	if (res != 0 && errno == EXDEV) { // Cross-device move, use copy and remove.
-		Error err = OK;
-		err = copy(p_path, p_new_path);
-		if (err != OK) {
-			return err;
+		Error error = OK;
+		error = copy(p_path, p_new_path);
+		if (error != OK) {
+			return error;
 		}
 		return remove(p_path);
 	} else {
@@ -488,12 +488,12 @@ String DirAccessUnix::read_link(String p_file) {
 		p_file = p_file.left(-1);
 	}
 
-	char buf[PATH_MAX];
-	memset(buf, 0, PATH_MAX);
-	ssize_t len = readlink(p_file.utf8().get_data(), buf, sizeof(buf));
+	char buffer[PATH_MAX];
+	memset(buffer, 0, PATH_MAX);
+	ssize_t length = readlink(p_file.utf8().get_data(), buffer, sizeof(buffer));
 	String link;
-	if (len > 0) {
-		link.append_utf8(buf, len);
+	if (length > 0) {
+		link.append_utf8(buffer, length);
 	}
 	return link;
 }

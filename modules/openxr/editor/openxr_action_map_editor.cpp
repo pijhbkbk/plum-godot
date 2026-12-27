@@ -295,12 +295,12 @@ void OpenXRActionMapEditor::_on_interaction_profile_selected(const String &p_pat
 }
 
 void OpenXRActionMapEditor::_load_action_map(const String &p_path, bool p_create_new_if_missing) {
-	Error err = OK;
+	Error error = OK;
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
 	if (da->file_exists(p_path)) {
-		action_map = ResourceLoader::load(p_path, "", ResourceFormatLoader::CACHE_MODE_REUSE, &err);
-		if (err != OK) {
-			EditorNode::get_singleton()->show_warning(vformat(TTR("Error loading %s: %s."), edited_path, TTR(error_names[err])));
+		action_map = ResourceLoader::load(p_path, "", ResourceFormatLoader::CACHE_MODE_REUSE, &error);
+		if (error != OK) {
+			EditorNode::get_singleton()->show_warning(vformat(TTR("Error loading %s: %s."), edited_path, TTR(error_names[error])));
 
 			edited_path = "";
 			header_label->set_text("");
@@ -311,10 +311,10 @@ void OpenXRActionMapEditor::_load_action_map(const String &p_path, bool p_create
 		action_map->create_default_action_sets();
 
 		// Save it immediately
-		err = ResourceSaver::save(action_map, p_path);
-		if (err != OK) {
+		error = ResourceSaver::save(action_map, p_path);
+		if (error != OK) {
 			// Show warning but continue.
-			EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file %s: %s"), p_path, TTR(error_names[err])));
+			EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file %s: %s"), p_path, TTR(error_names[error])));
 		}
 	}
 
@@ -323,9 +323,9 @@ void OpenXRActionMapEditor::_load_action_map(const String &p_path, bool p_create
 }
 
 void OpenXRActionMapEditor::_on_save_action_map() {
-	Error err = ResourceSaver::save(action_map, edited_path);
-	if (err != OK) {
-		EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file %s: %s"), edited_path, TTR(error_names[err])));
+	Error error = ResourceSaver::save(action_map, edited_path);
+	if (error != OK) {
+		EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file %s: %s"), edited_path, TTR(error_names[error])));
 		return;
 	}
 

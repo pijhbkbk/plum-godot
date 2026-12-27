@@ -56,10 +56,10 @@ void OsLogLogger::logv(const char *p_format, va_list p_list, bool p_err) {
 	char *buf = static_buf;
 	va_list list_copy;
 	va_copy(list_copy, p_list);
-	int len = vsnprintf(buf, static_buf_size, p_format, p_list);
-	if (len >= static_buf_size) {
-		buf = (char *)Memory::alloc_static(len + 1);
-		vsnprintf(buf, len + 1, p_format, list_copy);
+	int length = vsnprintf(buf, static_buf_size, p_format, p_list);
+	if (length >= static_buf_size) {
+		buf = (char *)Memory::alloc_static(length + 1);
+		vsnprintf(buf, length + 1, p_format, list_copy);
 	}
 	va_end(list_copy);
 
@@ -67,7 +67,7 @@ void OsLogLogger::logv(const char *p_format, va_list p_list, bool p_err) {
 	os_log_type_t log_type = p_err ? OS_LOG_TYPE_ERROR : OS_LOG_TYPE_INFO;
 	os_log_with_type(log, log_type, "%{public}s", buf);
 
-	if (len >= static_buf_size) {
+	if (length >= static_buf_size) {
 		Memory::free_static(buf);
 	}
 }

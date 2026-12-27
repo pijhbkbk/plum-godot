@@ -87,10 +87,10 @@ GodotNavigationServer3D::~GodotNavigationServer3D() {
 	flush_queries();
 }
 
-void GodotNavigationServer3D::add_command(SetCommand3D *command) {
+void GodotNavigationServer3D::add_command(SetCommand3D *p_command) {
 	MutexLock lock(commands_mutex);
 
-	commands.push_back(command);
+	commands.push_back(p_command);
 }
 
 TypedArray<RID> GodotNavigationServer3D::get_maps() const {

@@ -52,10 +52,10 @@ class AudioEffectRecordInstance : public AudioEffectInstance {
 
 	void _io_thread_process();
 	void _io_store_buffer();
-	static void _thread_callback(void *_instance);
+	static void _thread_callback(void *p_instance);
 	void _init_recording();
 	void _update_buffer();
-	static void _update(void *userdata);
+	static void _update(void *p_user_data);
 
 public:
 	void init();

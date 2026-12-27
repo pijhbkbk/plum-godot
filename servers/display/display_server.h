@@ -491,7 +491,7 @@ public:
 
 	/* PROCESS */
 
-	virtual void enable_for_stealing_focus(ProcessID pid);
+	virtual void enable_for_stealing_focus(ProcessID p_process_id);
 
 	virtual Error embed_process(DisplayServerEnums::WindowID p_window, ProcessID p_pid, const Rect2i &p_rect, bool p_visible, bool p_grab_focus);
 	virtual Error request_close_embedded_process(ProcessID p_pid);

@@ -164,42 +164,42 @@
 	[self commitConfiguration];
 }
 
-- (void)captureOutput:(AVCaptureOutput *)captureOutput didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer fromConnection:(AVCaptureConnection *)connection {
+- (void)captureOutput:(AVCaptureOutput *)p_capture_output didOutputSampleBuffer:(CMSampleBufferRef)p_sample_buffer fromConnection:(AVCaptureConnection *)p_connection {
 	// This gets called every time our camera has a new image for us to process.
 	// May need to investigate in a way to throttle this if we get more images then we're rendering frames..
 
 	// For now, version 1, we're just doing the bare minimum to make this work...
-	CVImageBufferRef pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer);
-	if (pixelBuffer == nullptr) {
+	CVImageBufferRef pixel_buffer = CMSampleBufferGetImageBuffer(p_sample_buffer);
+	if (pixel_buffer == nullptr) {
 		return;
 	}
 
 	// It says that we need to lock this on the documentation pages but it's not in the samples
 	// need to lock our base address so we can access our pixel buffers, better safe then sorry?
-	CVPixelBufferLockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
+	CVPixelBufferLockBaseAddress(pixel_buffer, kCVPixelBufferLock_ReadOnly);
 
 	// Check if we have the expected number of planes (Y and CbCr).
-	size_t planeCount = CVPixelBufferGetPlaneCount(pixelBuffer);
+	size_t planeCount = CVPixelBufferGetPlaneCount(pixel_buffer);
 	if (planeCount < 2) {
 		static bool plane_count_error_logged = false;
 		if (!plane_count_error_logged) {
 			ERR_PRINT("Unexpected plane count in pixel buffer (expected 2, got " + itos(planeCount) + ")");
 			plane_count_error_logged = true;
 		}
-		CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
+		CVPixelBufferUnlockBaseAddress(pixel_buffer, kCVPixelBufferLock_ReadOnly);
 		return;
 	}
 
 	// get our buffers
-	unsigned char *dataY = (unsigned char *)CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 0);
-	unsigned char *dataCbCr = (unsigned char *)CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 1);
-	if (dataY == nullptr || dataCbCr == nullptr) {
+	unsigned char *data_y = (unsigned char *)CVPixelBufferGetBaseAddressOfPlane(pixel_buffer, 0);
+	unsigned char *data_cb_cr = (unsigned char *)CVPixelBufferGetBaseAddressOfPlane(pixel_buffer, 1);
+	if (data_y == nullptr || data_cb_cr == nullptr) {
 		static bool buffer_access_error_logged = false;
 		if (!buffer_access_error_logged) {
 			ERR_PRINT("Couldn't access pixel buffer plane data");
 			buffer_access_error_logged = true;
 		}
-		CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
+		CVPixelBufferUnlockBaseAddress(pixel_buffer, kCVPixelBufferLock_ReadOnly);
 		return;
 	}
 
@@ -207,9 +207,9 @@
 
 	{
 		// do Y
-		size_t new_width = CVPixelBufferGetWidthOfPlane(pixelBuffer, 0);
-		size_t new_height = CVPixelBufferGetHeightOfPlane(pixelBuffer, 0);
-		size_t row_stride = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0);
+		size_t new_width = CVPixelBufferGetWidthOfPlane(pixel_buffer, 0);
+		size_t new_height = CVPixelBufferGetHeightOfPlane(pixel_buffer, 0);
+		size_t row_stride = CVPixelBufferGetBytesPerRowOfPlane(pixel_buffer, 0);
 
 		if ((width[0] != new_width) || (height[0] != new_height)) {
 			width[0] = new_width;
@@ -219,12 +219,12 @@
 
 		uint8_t *w = img_data[0].ptrw();
 		if (new_width == row_stride) {
-			memcpy(w, dataY, new_width * new_height);
+			memcpy(w, data_y, new_width * new_height);
 		} else {
 			for (size_t i = 0; i < new_height; i++) {
-				memcpy(w, dataY, new_width);
+				memcpy(w, data_y, new_width);
 				w += new_width;
-				dataY += row_stride;
+				data_y += row_stride;
 			}
 		}
 
@@ -234,9 +234,9 @@
 
 	{
 		// do CbCr
-		size_t new_width = CVPixelBufferGetWidthOfPlane(pixelBuffer, 1);
-		size_t new_height = CVPixelBufferGetHeightOfPlane(pixelBuffer, 1);
-		size_t row_stride = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 1);
+		size_t new_width = CVPixelBufferGetWidthOfPlane(pixel_buffer, 1);
+		size_t new_height = CVPixelBufferGetHeightOfPlane(pixel_buffer, 1);
+		size_t row_stride = CVPixelBufferGetBytesPerRowOfPlane(pixel_buffer, 1);
 
 		if ((width[1] != new_width) || (height[1] != new_height)) {
 			width[1] = new_width;
@@ -246,12 +246,12 @@
 
 		uint8_t *w = img_data[1].ptrw();
 		if (new_width * 2 == row_stride) {
-			memcpy(w, dataCbCr, 2 * new_width * new_height);
+			memcpy(w, data_cb_cr, 2 * new_width * new_height);
 		} else {
 			for (size_t i = 0; i < new_height; i++) {
-				memcpy(w, dataCbCr, new_width * 2);
+				memcpy(w, data_cb_cr, new_width * 2);
 				w += new_width * 2;
-				dataCbCr += row_stride;
+				data_cb_cr += row_stride;
 			}
 		}
 
@@ -264,7 +264,7 @@
 	feed->set_ycbcr_images(img[0], img[1]);
 
 	// and unlock
-	CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
+	CVPixelBufferUnlockBaseAddress(pixel_buffer, kCVPixelBufferLock_ReadOnly);
 }
 
 @end
@@ -392,8 +392,8 @@ bool CameraFeedApple::activate_feed() {
 	} else if (status == AVAuthorizationStatusNotDetermined) {
 		// Request permission asynchronously.
 		[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo
-								 completionHandler:^(BOOL granted) {
-									 if (granted) {
+								 completionHandler:^(BOOL p_granted) {
+									 if (p_granted) {
 										 capture_session = [[MyCaptureSession alloc] initForFeed:this andDevice:device];
 									 }
 								 }];
@@ -432,7 +432,7 @@ void CameraFeedApple::deactivate_feed() {
 
 @implementation MyDeviceNotifications
 
-- (void)devices_changed:(NSNotification *)notification {
+- (void)devices_changed:(NSNotification *)p_notification {
 	camera_server->update_feeds();
 }
 

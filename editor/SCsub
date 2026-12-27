@@ -18,14 +18,14 @@ if env.editor_build:
     )
 
     # Register exporters
-    gen_exporters = env.CommandNoCache(
+    exporter_source = env.CommandNoCache(
         "export/register_exporters.gen.cpp",
         env.Value(env.platform_exporters),
         env.Run(editor_builders.register_exporters_builder),
     )
-    for e in env.platform_exporters:
+    for export_platform in env.platform_exporters:
         # Add all .cpp files in export folder
-        env.add_source_files(env.editor_sources, f"../platform/{e}/export/*.cpp")
+        env.add_source_files(env.editor_sources, f"../platform/{export_platform}/export/*.cpp")
 
     # Core API documentation.
     docs = []
@@ -33,15 +33,15 @@ if env.editor_build:
 
     # Module API documentation.
     module_dirs = []
-    for d in env.doc_class_path.values():
-        if d not in module_dirs:
-            module_dirs.append(d)
+    for doc_directory in env.doc_class_path.values():
+        if doc_directory not in module_dirs:
+            module_dirs.append(doc_directory)
 
-    for d in module_dirs:
-        if not os.path.isabs(d):
-            docs += Glob("#" + d + "/*.xml")  # Built-in.
+    for doc_directory in module_dirs:
+        if not os.path.isabs(doc_directory):
+            docs += Glob("#" + doc_directory + "/*.xml")  # Built-in.
         else:
-            docs += Glob(d + "/*.xml")  # Custom.
+            docs += Glob(doc_directory + "/*.xml")  # Custom.
 
     docs = sorted(docs)
     env.CommandNoCache(
@@ -71,7 +71,7 @@ if env.editor_build:
         )
 
     env.add_source_files(env.editor_sources, "*.cpp")
-    env.add_source_files(env.editor_sources, gen_exporters)
+    env.add_source_files(env.editor_sources, exporter_source)
     env.add_source_files(env.editor_sources, translation_targets.keys())
 
     SConscript("animation/SCsub")

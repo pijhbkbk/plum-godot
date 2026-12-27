@@ -131,17 +131,17 @@ void InputMap::erase_action(const StringName &p_action) {
 }
 
 TypedArray<StringName> InputMap::get_actions() {
-	TypedArray<StringName> ret;
+	TypedArray<StringName> actions;
 
-	ret.resize(input_map.size());
+	actions.resize(input_map.size());
 
 	uint32_t i = 0;
 	for (const KeyValue<StringName, Action> &kv : input_map) {
-		ret[i] = kv.key;
+		actions[i] = kv.key;
 		i++;
 	}
 
-	return ret;
+	return actions;
 }
 
 List<Ref<InputEvent>>::Element *InputMap::_find_event(Action &p_action, const Ref<InputEvent> &p_event, bool p_exact_match, bool *r_pressed, float *r_strength, float *r_raw_strength, int *r_event_index) const {
@@ -171,20 +171,20 @@ bool InputMap::has_action(const StringName &p_action) const {
 String InputMap::get_action_description(const StringName &p_action) const {
 	ERR_FAIL_COND_V_MSG(!input_map.has(p_action), String(), suggest_actions(p_action));
 
-	String ret;
+	String action_description;
 	const List<Ref<InputEvent>> &inputs = input_map[p_action].inputs;
 	for (Ref<InputEventKey> iek : inputs) {
 		if (iek.is_valid()) {
-			if (!ret.is_empty()) {
-				ret += RTR(" or ");
+			if (!action_description.is_empty()) {
+				action_description += RTR(" or ");
 			}
-			ret += iek->as_text();
+			action_description += iek->as_text();
 		}
 	}
-	if (ret.is_empty()) {
-		ret = RTR("Action has no bound inputs");
+	if (action_description.is_empty()) {
+		action_description = RTR("Action has no bound inputs");
 	}
-	return ret;
+	return action_description;
 }
 
 float InputMap::action_get_deadzone(const StringName &p_action) {
@@ -440,8 +440,8 @@ static const _BuiltinActionDisplayName _builtin_action_display_names[] = {
 
 String InputMap::get_builtin_display_name(const String &p_name) const {
 	const String name = p_name.get_slicec('.', 0);
-	constexpr int len = std_size(_builtin_action_display_names);
-	for (int i = 0; i < len; i++) {
+	constexpr int length = std_size(_builtin_action_display_names);
+	for (int i = 0; i < length; i++) {
 		if (_builtin_action_display_names[i].name == name) {
 			return _builtin_action_display_names[i].display_name;
 		}

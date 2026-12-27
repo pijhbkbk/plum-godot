@@ -60,10 +60,10 @@ void OpenXRPerformanceSettingsExtension::on_instance_created(const XrInstance p_
 	}
 }
 
-bool OpenXRPerformanceSettingsExtension::on_event_polled(const XrEventDataBuffer &event) {
-	switch (event.type) {
+bool OpenXRPerformanceSettingsExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	switch (p_event.type) {
 		case XR_TYPE_EVENT_DATA_PERF_SETTINGS_EXT: {
-			const XrEventDataPerfSettingsEXT *perf_settings_event = (XrEventDataPerfSettingsEXT *)&event;
+			const XrEventDataPerfSettingsEXT *perf_settings_event = (XrEventDataPerfSettingsEXT *)&p_event;
 
 			OpenXRInterface::PerfSettingsSubDomain sub_domain = openxr_to_sub_domain(perf_settings_event->subDomain);
 			OpenXRInterface::PerfSettingsNotificationLevel from_level = openxr_to_notification_level(perf_settings_event->fromLevel);

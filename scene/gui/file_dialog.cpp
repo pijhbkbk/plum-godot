@@ -197,12 +197,12 @@ void FileDialog::_native_dialog_cb_with_options(bool p_ok, const Vector<String> 
 					}
 				}
 			} else {
-				int idx = p_filter;
+				int index = p_filter;
 				if (filters.size() > 1) {
-					idx--;
+					index--;
 				}
-				if (idx >= 0 && idx < filters.size()) {
-					String flt = filters[idx].get_slicec(';', 0);
+				if (index >= 0 && index < filters.size()) {
+					String flt = filters[index].get_slicec(';', 0);
 					int filter_slice_count = flt.get_slice_count(",");
 					for (int j = 0; j < filter_slice_count; j++) {
 						String str = flt.get_slicec(',', j).strip_edges();
@@ -225,8 +225,8 @@ void FileDialog::_native_dialog_cb_with_options(bool p_ok, const Vector<String> 
 
 			// Add first extension of filter if no valid extension is found.
 			if (!valid) {
-				int idx = p_filter;
-				String flt = filters[idx].get_slicec(';', 0);
+				int index = p_filter;
+				String flt = filters[index].get_slicec(';', 0);
 				String ext = flt.get_slicec(',', 0).strip_edges().get_extension();
 				f += "." + ext;
 			}
@@ -353,8 +353,8 @@ void FileDialog::shortcut_input(const Ref<InputEvent> &p_event) {
 Vector<String> FileDialog::get_selected_files() const {
 	const String current_dir = dir_access->get_current_dir();
 	Vector<String> list;
-	for (int idx : file_list->get_selected_items()) {
-		list.push_back(current_dir.path_join(file_list->get_item_text(idx)));
+	for (int index : file_list->get_selected_items()) {
+		list.push_back(current_dir.path_join(file_list->get_item_text(index)));
 	}
 	return list;
 }
@@ -519,12 +519,12 @@ void FileDialog::_action_pressed() {
 				}
 			}
 		} else {
-			int idx = filter->get_selected();
+			int index = filter->get_selected();
 			if (filters.size() > 1) {
-				idx--;
+				index--;
 			}
-			if (idx >= 0 && idx < filters.size()) {
-				String flt = filters[idx].get_slicec(';', 0);
+			if (index >= 0 && index < filters.size()) {
+				String flt = filters[index].get_slicec(';', 0);
 				int filter_slice_count = flt.get_slice_count(",");
 				for (int j = 0; j < filter_slice_count; j++) {
 					String str = (flt.get_slicec(',', j).strip_edges());
@@ -693,12 +693,12 @@ void FileDialog::_file_list_item_activated(int p_item) {
 }
 
 void FileDialog::update_file_name() {
-	int idx = filter->get_selected() - 1;
-	if ((idx == -1 && filter->get_item_count() == 2) || (filter->get_item_count() > 2 && idx >= 0 && idx < filter->get_item_count() - 2)) {
-		if (idx == -1) {
-			idx += 1;
+	int index = filter->get_selected() - 1;
+	if ((index == -1 && filter->get_item_count() == 2) || (filter->get_item_count() > 2 && index >= 0 && index < filter->get_item_count() - 2)) {
+		if (index == -1) {
+			index += 1;
 		}
-		String filter_str = filters[idx];
+		String filter_str = filters[index];
 		String file_str = filename_edit->get_text();
 		String base_name = file_str.get_basename();
 		Vector<String> filter_substr = filter_str.split(";");
@@ -904,13 +904,13 @@ void FileDialog::update_file_list() {
 			}
 		}
 	} else {
-		int idx = filter->get_selected();
+		int index = filter->get_selected();
 		if (filters.size() > 1) {
-			idx--;
+			index--;
 		}
 
-		if (idx >= 0 && idx < filters.size()) {
-			String f = filters[idx].get_slicec(';', 0);
+		if (index >= 0 && index < filters.size()) {
+			String f = filters[index].get_slicec(';', 0);
 			for (int j = 0; j < f.get_slice_count(","); j++) {
 				patterns.push_back(f.get_slicec(',', j).strip_edges());
 			}
@@ -1126,8 +1126,8 @@ void FileDialog::_file_list_select_first() {
 }
 
 void FileDialog::_delete_confirm() {
-	Error err = OS::get_singleton()->move_to_trash(_get_item_path(_get_selected_file_idx()));
-	if (err == OK) {
+	Error error = OS::get_singleton()->move_to_trash(_get_item_path(_get_selected_file_idx()));
+	if (error == OK) {
 		invalidate();
 		_dir_contents_changed();
 	}
@@ -1598,8 +1598,8 @@ FileDialog::Access FileDialog::get_access() const {
 }
 
 void FileDialog::_make_dir_confirm() {
-	Error err = dir_access->make_dir(new_dir_name->get_text().strip_edges());
-	if (err == OK) {
+	Error error = dir_access->make_dir(new_dir_name->get_text().strip_edges());
+	if (error == OK) {
 		_dir_contents_changed();
 		_change_dir(new_dir_name->get_text().strip_edges());
 		update_filters();

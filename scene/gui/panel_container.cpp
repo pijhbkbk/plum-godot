@@ -98,10 +98,10 @@ void PanelContainer::_notification(int p_what) {
 
 		case NOTIFICATION_SORT_CHILDREN: {
 			Size2 size = get_size();
-			Point2 ofs;
+			Point2 offset;
 			if (theme_cache.panel_style.is_valid()) {
 				size -= theme_cache.panel_style->get_minimum_size();
-				ofs += theme_cache.panel_style->get_offset();
+				offset += theme_cache.panel_style->get_offset();
 			}
 
 			for (int i = 0; i < get_child_count(); i++) {
@@ -110,7 +110,7 @@ void PanelContainer::_notification(int p_what) {
 					continue;
 				}
 
-				fit_child_in_rect(c, Rect2(ofs, size));
+				fit_child_in_rect(c, Rect2(offset, size));
 			}
 		} break;
 	}

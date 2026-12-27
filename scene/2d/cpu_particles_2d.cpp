@@ -684,16 +684,16 @@ void CPUParticles2D::_validate_property(PropertyInfo &p_property) const {
 	}
 }
 
-static uint32_t idhash(uint32_t x) {
-	x = ((x >> uint32_t(16)) ^ x) * uint32_t(0x45d9f3b);
-	x = ((x >> uint32_t(16)) ^ x) * uint32_t(0x45d9f3b);
-	x = (x >> uint32_t(16)) ^ x;
-	return x;
+static uint32_t idhash(uint32_t p_x) {
+	p_x = ((p_x >> uint32_t(16)) ^ p_x) * uint32_t(0x45d9f3b);
+	p_x = ((p_x >> uint32_t(16)) ^ p_x) * uint32_t(0x45d9f3b);
+	p_x = (p_x >> uint32_t(16)) ^ p_x;
+	return p_x;
 }
 
-static real_t rand_from_seed(uint32_t &seed) {
+static real_t rand_from_seed(uint32_t &r_seed) {
 	int k;
-	int s = int(seed);
+	int s = int(r_seed);
 	if (s == 0) {
 		s = 305420679;
 	}
@@ -702,8 +702,8 @@ static real_t rand_from_seed(uint32_t &seed) {
 	if (s < 0) {
 		s += 2147483647;
 	}
-	seed = uint32_t(s);
-	return (seed % uint32_t(65536)) / 65535.0;
+	r_seed = uint32_t(s);
+	return (r_seed % uint32_t(65536)) / 65535.0;
 }
 
 void CPUParticles2D::_update_internal() {
@@ -1224,15 +1224,15 @@ void CPUParticles2D::_update_particle_data_buffer() {
 	}
 
 	for (int i = 0; i < pc; i++) {
-		int idx = order ? order[i] : i;
+		int index = order ? order[i] : i;
 
-		Transform2D t = r[idx].transform;
+		Transform2D t = r[index].transform;
 
 		if (!local_coords) {
 			t = inv_emission_transform * t;
 		}
 
-		if (r[idx].active) {
+		if (r[index].active) {
 			ptr[0] = t.columns[0][0];
 			ptr[1] = t.columns[1][0];
 			ptr[2] = 0;
@@ -1246,17 +1246,17 @@ void CPUParticles2D::_update_particle_data_buffer() {
 			memset(ptr, 0, sizeof(float) * 8);
 		}
 
-		Color c = r[idx].color;
+		Color c = r[index].color;
 
 		ptr[8] = c.r;
 		ptr[9] = c.g;
 		ptr[10] = c.b;
 		ptr[11] = c.a;
 
-		ptr[12] = r[idx].custom[0];
-		ptr[13] = r[idx].custom[1];
-		ptr[14] = r[idx].custom[2];
-		ptr[15] = r[idx].custom[3];
+		ptr[12] = r[index].custom[0];
+		ptr[13] = r[index].custom[1];
+		ptr[14] = r[index].custom[2];
+		ptr[15] = r[index].custom[3];
 
 		ptr += 16;
 	}
@@ -1451,11 +1451,11 @@ void CPUParticles2D::convert_from_particles(Node *p_particles) {
 	set_emission_ring_radius(proc_mat->get_emission_ring_radius());
 	set_emission_ring_inner_radius(proc_mat->get_emission_ring_inner_radius());
 
-	Ref<CurveXYZTexture> scale3D = proc_mat->get_param_texture(ParticleProcessMaterial::PARAM_SCALE);
-	if (scale3D.is_valid()) {
+	Ref<CurveXYZTexture> scale_3d = proc_mat->get_param_texture(ParticleProcessMaterial::PARAM_SCALE);
+	if (scale_3d.is_valid()) {
 		split_scale = true;
-		scale_curve_x = scale3D->get_curve_x();
-		scale_curve_y = scale3D->get_curve_y();
+		scale_curve_x = scale_3d->get_curve_x();
+		scale_curve_y = scale_3d->get_curve_y();
 	}
 	set_gravity(Vector2(proc_mat->get_gravity().x, proc_mat->get_gravity().y));
 	set_lifetime_randomness(proc_mat->get_lifetime_randomness());

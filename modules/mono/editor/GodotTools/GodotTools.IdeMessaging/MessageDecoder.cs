@@ -39,57 +39,57 @@ namespace GodotTools.IdeMessaging
             Errored
         }
 
-        private readonly DecodedMessage decodingMessage = new DecodedMessage();
+        private readonly DecodedMessage _messageBeingDecoded = new DecodedMessage();
 
         public State Decode(string messageLine, out Message? decodedMessage)
         {
             decodedMessage = null;
 
-            if (!decodingMessage.Kind.HasValue)
+            if (!_messageBeingDecoded.Kind.HasValue)
             {
                 if (!Enum.TryParse(messageLine, ignoreCase: true, out MessageKind kind))
                 {
-                    decodingMessage.Clear();
+                    _messageBeingDecoded.Clear();
                     return State.Errored;
                 }
 
-                decodingMessage.Kind = kind;
+                _messageBeingDecoded.Kind = kind;
             }
-            else if (decodingMessage.Id == null)
+            else if (_messageBeingDecoded.Id == null)
             {
-                decodingMessage.Id = messageLine;
+                _messageBeingDecoded.Id = messageLine;
             }
-            else if (decodingMessage.Status == null)
+            else if (_messageBeingDecoded.Status == null)
             {
                 if (!Enum.TryParse(messageLine, ignoreCase: true, out MessageStatus status))
                 {
-                    decodingMessage.Clear();
+                    _messageBeingDecoded.Clear();
                     return State.Errored;
                 }
 
-                decodingMessage.Status = status;
+                _messageBeingDecoded.Status = status;
             }
-            else if (decodingMessage.PendingBodyLines == null)
+            else if (_messageBeingDecoded.PendingBodyLines == null)
             {
                 if (!uint.TryParse(messageLine, out uint pendingBodyLines))
                 {
-                    decodingMessage.Clear();
+                    _messageBeingDecoded.Clear();
                     return State.Errored;
                 }
 
-                decodingMessage.PendingBodyLines = pendingBodyLines;
+                _messageBeingDecoded.PendingBodyLines = pendingBodyLines;
             }
             else
             {
-                if (decodingMessage.PendingBodyLines > 0)
+                if (_messageBeingDecoded.PendingBodyLines > 0)
                 {
-                    decodingMessage.Body.AppendLine(messageLine);
-                    decodingMessage.PendingBodyLines -= 1;
+                    _messageBeingDecoded.Body.AppendLine(messageLine);
+                    _messageBeingDecoded.PendingBodyLines -= 1;
                 }
                 else
                 {
-                    decodedMessage = decodingMessage.ToMessage();
-                    decodingMessage.Clear();
+                    decodedMessage = _messageBeingDecoded.ToMessage();
+                    _messageBeingDecoded.Clear();
                     return State.Decoded;
                 }
             }

@@ -87,8 +87,8 @@ void GridMapEditor::_menu_option(int p_option) {
 		case MENU_OPTION_Z_AXIS: {
 			int new_axis = p_option - MENU_OPTION_X_AXIS;
 			for (int i = 0; i < 3; i++) {
-				int idx = options->get_popup()->get_item_index(MENU_OPTION_X_AXIS + i);
-				options->get_popup()->set_item_checked(idx, i == new_axis);
+				int index = options->get_popup()->get_item_index(MENU_OPTION_X_AXIS + i);
+				options->get_popup()->set_item_checked(index, i == new_axis);
 			}
 			edit_axis_select = Vector3::Axis(new_axis);
 
@@ -159,8 +159,8 @@ void GridMapEditor::_menu_option(int p_option) {
 		} break;
 
 		case MENU_OPTION_PASTE_SELECTS: {
-			int idx = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
-			options->get_popup()->set_item_checked(idx, !options->get_popup()->is_item_checked(idx));
+			int index = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
+			options->get_popup()->set_item_checked(index, !options->get_popup()->is_item_checked(index));
 		} break;
 
 		case MENU_OPTION_SELECTION_DUPLICATE: {
@@ -339,7 +339,7 @@ bool GridMapEditor::_has_selection() const {
 }
 
 Array GridMapEditor::_get_selected_cells() const {
-	Array ret;
+	Array selected_cells;
 	if (node != nullptr && selection.active) {
 		for (int i = selection.begin.x; i <= selection.end.x; i++) {
 			for (int j = selection.begin.y; j <= selection.end.y; j++) {
@@ -349,12 +349,12 @@ Array GridMapEditor::_get_selected_cells() const {
 					if (itm == GridMap::INVALID_CELL_ITEM) {
 						continue;
 					}
-					ret.append(selected);
+					selected_cells.append(selected);
 				}
 			}
 		}
 	}
-	return ret;
+	return selected_cells;
 }
 
 void GridMapEditor::_update_edit_axis() {
@@ -707,7 +707,7 @@ void GridMapEditor::_clear_clipboard_data() {
 void GridMapEditor::_set_clipboard_data() {
 	_clear_clipboard_data();
 
-	Ref<MeshLibrary> meshLibrary = node->get_mesh_library();
+	Ref<MeshLibrary> mesh_library = node->get_mesh_library();
 
 	const RID scenario = get_tree()->get_root()->get_world_3d()->get_scenario();
 
@@ -720,7 +720,7 @@ void GridMapEditor::_set_clipboard_data() {
 					continue;
 				}
 
-				Ref<Mesh> mesh = meshLibrary->get_item_mesh(itm);
+				Ref<Mesh> mesh = mesh_library->get_item_mesh(itm);
 
 				ClipboardItem item;
 				item.cell_item = itm;
@@ -789,8 +789,8 @@ void GridMapEditor::_cancel_pending_move() {
 }
 
 void GridMapEditor::_do_paste() {
-	int idx = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
-	bool reselect = options->get_popup()->is_item_checked(idx);
+	int index = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
+	bool reselect = options->get_popup()->is_item_checked(index);
 
 	Basis rot;
 	rot = node->get_basis_with_orthogonal_index(paste_indicator.orientation);
@@ -1485,7 +1485,7 @@ void GridMapEditor::update_grid() {
 	updating = false;
 }
 
-void GridMapEditor::_draw_grids(const Vector3 &cell_size) {
+void GridMapEditor::_draw_grids(const Vector3 &p_cell_size) {
 	Vector3 edited_floor = node->get_meta("_editor_floor_", Vector3());
 
 	for (int i = 0; i < 3; i++) {
@@ -1500,9 +1500,9 @@ void GridMapEditor::_draw_grids(const Vector3 &cell_size) {
 		Vector3 axis;
 		axis[i] = 1;
 		Vector3 axis_n1;
-		axis_n1[(i + 1) % 3] = cell_size[(i + 1) % 3];
+		axis_n1[(i + 1) % 3] = p_cell_size[(i + 1) % 3];
 		Vector3 axis_n2;
-		axis_n2[(i + 2) % 3] = cell_size[(i + 2) % 3];
+		axis_n2[(i + 2) % 3] = p_cell_size[(i + 2) % 3];
 
 		for (int j = -GRID_CURSOR_SIZE; j <= GRID_CURSOR_SIZE; j++) {
 			for (int k = -GRID_CURSOR_SIZE; k <= GRID_CURSOR_SIZE; k++) {
@@ -2096,12 +2096,12 @@ GridMapEditor::GridMapEditor() {
 			}
 
 			for (int j = 0; j < 4; j++) {
-				Vector3 ofs;
-				ofs[i] += 0.01;
-				square[i].push_back(points[j] - ofs);
-				square[i].push_back(points[(j + 1) % 4] - ofs);
-				square[i].push_back(points[j] + ofs);
-				square[i].push_back(points[(j + 1) % 4] + ofs);
+				Vector3 offset;
+				offset[i] += 0.01;
+				square[i].push_back(points[j] - offset);
+				square[i].push_back(points[(j + 1) % 4] - offset);
+				square[i].push_back(points[j] + offset);
+				square[i].push_back(points[(j + 1) % 4] + offset);
 			}
 		}
 

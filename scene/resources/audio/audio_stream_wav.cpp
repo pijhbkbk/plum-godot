@@ -224,30 +224,30 @@ int AudioStreamPlaybackWAV::_mix_internal(AudioFrame *p_buffer, int p_frames) {
 		return 0;
 	}
 
-	uint64_t len = base->data.size();
+	uint64_t length = base->data.size();
 	switch (base->format) {
 		case AudioStreamWAV::FORMAT_8_BITS:
-			len /= 1;
+			length /= 1;
 			break;
 		case AudioStreamWAV::FORMAT_16_BITS:
-			len /= 2;
+			length /= 2;
 			break;
 		case AudioStreamWAV::FORMAT_IMA_ADPCM:
-			len *= 2;
+			length *= 2;
 			break;
 		case AudioStreamWAV::FORMAT_QOA:
-			len = qoa.desc.samples * qoa.desc.channels;
+			length = qoa.desc.samples * qoa.desc.channels;
 			break;
 	}
 
 	if (base->stereo) {
-		len /= 2;
+		length /= 2;
 	}
 
 	int64_t loop_begin = base->loop_begin;
 	int64_t loop_end = base->loop_end;
 	int64_t begin_limit = (base->loop_mode != AudioStreamWAV::LOOP_DISABLED) ? loop_begin : 0;
-	int64_t end_limit = (base->loop_mode != AudioStreamWAV::LOOP_DISABLED) ? loop_end : len - 1;
+	int64_t end_limit = (base->loop_mode != AudioStreamWAV::LOOP_DISABLED) ? loop_end : length - 1;
 	bool is_stereo = base->stereo;
 
 	int32_t todo = p_frames;
@@ -329,7 +329,7 @@ int AudioStreamPlaybackWAV::_mix_internal(AudioFrame *p_buffer, int p_frames) {
 				}
 			} else {
 				/* no loop, check for end of sample */
-				if ((uint64_t)offset >= len) {
+				if ((uint64_t)offset >= length) {
 					active = false;
 					break;
 				}
@@ -488,29 +488,29 @@ Dictionary AudioStreamWAV::get_tags() const {
 }
 
 double AudioStreamWAV::get_length() const {
-	uint64_t len = data.size();
+	uint64_t length = data.size();
 	switch (format) {
 		case AudioStreamWAV::FORMAT_8_BITS:
-			len /= 1;
+			length /= 1;
 			break;
 		case AudioStreamWAV::FORMAT_16_BITS:
-			len /= 2;
+			length /= 2;
 			break;
 		case AudioStreamWAV::FORMAT_IMA_ADPCM:
-			len *= 2;
+			length *= 2;
 			break;
 		case AudioStreamWAV::FORMAT_QOA:
 			qoa_desc desc = {};
-			qoa_decode_header(data.ptr(), len, &desc);
-			len = desc.samples * desc.channels;
+			qoa_decode_header(data.ptr(), length, &desc);
+			length = desc.samples * desc.channels;
 			break;
 	}
 
 	if (stereo) {
-		len /= 2;
+		length /= 2;
 	}
 
-	return double(len) / mix_rate;
+	return double(length) / mix_rate;
 }
 
 bool AudioStreamWAV::is_monophonic() const {

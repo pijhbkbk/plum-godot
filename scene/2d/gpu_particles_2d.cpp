@@ -577,10 +577,10 @@ void GPUParticles2D::convert_from_particles(Node *p_particles) {
 	proc_mat->set_emission_box_extents(Vector3(rect_extents.x, rect_extents.y, 0));
 
 	if (cpu_particles->get_split_scale()) {
-		Ref<CurveXYZTexture> scale3D = memnew(CurveXYZTexture);
-		scale3D->set_curve_x(cpu_particles->get_scale_curve_x());
-		scale3D->set_curve_y(cpu_particles->get_scale_curve_y());
-		proc_mat->set_param_texture(ParticleProcessMaterial::PARAM_SCALE, scale3D);
+		Ref<CurveXYZTexture> scale_3d = memnew(CurveXYZTexture);
+		scale_3d->set_curve_x(cpu_particles->get_scale_curve_x());
+		scale_3d->set_curve_y(cpu_particles->get_scale_curve_y());
+		proc_mat->set_param_texture(ParticleProcessMaterial::PARAM_SCALE, scale_3d);
 	}
 
 	Vector2 gravity = cpu_particles->get_gravity();

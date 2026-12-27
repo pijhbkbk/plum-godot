@@ -75,69 +75,69 @@ struct _CollectorCallback {
 	Vector3 normal;
 	Vector3 *prev_axis = nullptr;
 
-	_FORCE_INLINE_ void call(const Vector3 &p_point_A, const Vector3 &p_point_B, Vector3 p_normal) {
-		if (p_normal.dot(p_point_B - p_point_A) < 0) {
+	_FORCE_INLINE_ void call(const Vector3 &p_point_a, const Vector3 &p_point_b, Vector3 p_normal) {
+		if (p_normal.dot(p_point_b - p_point_a) < 0) {
 			p_normal = -p_normal;
 		}
 		if (swap) {
-			callback(p_point_B, 0, p_point_A, 0, -p_normal, userdata);
+			callback(p_point_b, 0, p_point_a, 0, -p_normal, userdata);
 		} else {
-			callback(p_point_A, 0, p_point_B, 0, p_normal, userdata);
+			callback(p_point_a, 0, p_point_b, 0, p_normal, userdata);
 		}
 	}
 };
 
 typedef void (*GenerateContactsFunc)(const Vector3 *, int, const Vector3 *, int, _CollectorCallback *);
 
-static void _generate_contacts_point_point(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_point_point(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 1);
 	ERR_FAIL_COND(p_point_count_B != 1);
 #endif
 
-	p_callback->call(*p_points_A, *p_points_B, p_callback->normal);
+	p_callback->call(*p_points_a, *p_points_b, p_callback->normal);
 }
 
-static void _generate_contacts_point_edge(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_point_edge(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 1);
 	ERR_FAIL_COND(p_point_count_B != 2);
 #endif
 
-	Vector3 closest_B = Geometry3D::get_closest_point_to_segment_uncapped(*p_points_A, p_points_B[0], p_points_B[1]);
-	p_callback->call(*p_points_A, closest_B, p_callback->normal);
+	Vector3 closest_B = Geometry3D::get_closest_point_to_segment_uncapped(*p_points_a, p_points_b[0], p_points_b[1]);
+	p_callback->call(*p_points_a, closest_B, p_callback->normal);
 }
 
-static void _generate_contacts_point_face(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_point_face(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 1);
 	ERR_FAIL_COND(p_point_count_B < 3);
 #endif
 
-	Plane plane(p_points_B[0], p_points_B[1], p_points_B[2]);
-	Vector3 closest_B = plane.project(*p_points_A);
-	p_callback->call(*p_points_A, closest_B, plane.get_normal());
+	Plane plane(p_points_b[0], p_points_b[1], p_points_b[2]);
+	Vector3 closest_B = plane.project(*p_points_a);
+	p_callback->call(*p_points_a, closest_B, plane.get_normal());
 }
 
-static void _generate_contacts_point_circle(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_point_circle(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 1);
 	ERR_FAIL_COND(p_point_count_B != 3);
 #endif
 
-	Plane plane(p_points_B[0], p_points_B[1], p_points_B[2]);
-	Vector3 closest_B = plane.project(*p_points_A);
-	p_callback->call(*p_points_A, closest_B, plane.get_normal());
+	Plane plane(p_points_b[0], p_points_b[1], p_points_b[2]);
+	Vector3 closest_B = plane.project(*p_points_a);
+	p_callback->call(*p_points_a, closest_B, plane.get_normal());
 }
 
-static void _generate_contacts_edge_edge(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_edge_edge(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 2);
 	ERR_FAIL_COND(p_point_count_B != 2); // circle is actually a 4x3 matrix
 #endif
 
-	Vector3 rel_A = p_points_A[1] - p_points_A[0];
-	Vector3 rel_B = p_points_B[1] - p_points_B[0];
+	Vector3 rel_A = p_points_a[1] - p_points_a[0];
+	Vector3 rel_B = p_points_b[1] - p_points_b[0];
 
 	Vector3 c = rel_A.cross(rel_B).cross(rel_B);
 
@@ -147,11 +147,11 @@ static void _generate_contacts_edge_edge(const Vector3 *p_points_A, int p_point_
 		//return;
 
 		Vector3 axis = rel_A.normalized(); //make an axis
-		Vector3 base_A = p_points_A[0] - axis * axis.dot(p_points_A[0]);
-		Vector3 base_B = p_points_B[0] - axis * axis.dot(p_points_B[0]);
+		Vector3 base_A = p_points_a[0] - axis * axis.dot(p_points_a[0]);
+		Vector3 base_B = p_points_b[0] - axis * axis.dot(p_points_b[0]);
 
 		//sort all 4 points in axis
-		real_t dvec[4] = { axis.dot(p_points_A[0]), axis.dot(p_points_A[1]), axis.dot(p_points_B[0]), axis.dot(p_points_B[1]) };
+		real_t dvec[4] = { axis.dot(p_points_a[0]), axis.dot(p_points_a[1]), axis.dot(p_points_b[0]), axis.dot(p_points_b[1]) };
 
 		SortArray<real_t> sa;
 		sa.sort(dvec, 4);
@@ -163,7 +163,7 @@ static void _generate_contacts_edge_edge(const Vector3 *p_points_A, int p_point_
 		return;
 	}
 
-	real_t d = (c.dot(p_points_B[0]) - p_points_A[0].dot(c)) / rel_A.dot(c);
+	real_t d = (c.dot(p_points_b[0]) - p_points_a[0].dot(c)) / rel_A.dot(c);
 
 	if (d < 0.0) {
 		d = 0.0;
@@ -171,8 +171,8 @@ static void _generate_contacts_edge_edge(const Vector3 *p_points_A, int p_point_
 		d = 1.0;
 	}
 
-	const Vector3 closest_A = p_points_A[0] + rel_A * d;
-	const Vector3 closest_B = Geometry3D::get_closest_point_to_segment_uncapped(closest_A, p_points_B[0], p_points_B[1]);
+	const Vector3 closest_A = p_points_a[0] + rel_A * d;
+	const Vector3 closest_B = Geometry3D::get_closest_point_to_segment_uncapped(closest_A, p_points_b[0], p_points_b[1]);
 	// The normal should be perpendicular to both edges.
 	Vector3 normal = rel_A.cross(rel_B);
 	real_t normal_len = normal.length();
@@ -184,15 +184,15 @@ static void _generate_contacts_edge_edge(const Vector3 *p_points_A, int p_point_
 	p_callback->call(closest_A, closest_B, normal);
 }
 
-static void _generate_contacts_edge_circle(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_edge_circle(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 2);
 	ERR_FAIL_COND(p_point_count_B != 3);
 #endif
 
-	const Vector3 &circle_B_pos = p_points_B[0];
-	Vector3 circle_B_line_1 = p_points_B[1] - circle_B_pos;
-	Vector3 circle_B_line_2 = p_points_B[2] - circle_B_pos;
+	const Vector3 &circle_B_pos = p_points_b[0];
+	Vector3 circle_B_line_1 = p_points_b[1] - circle_B_pos;
+	Vector3 circle_B_line_2 = p_points_b[2] - circle_B_pos;
 
 	real_t circle_B_radius = circle_B_line_1.length();
 	Vector3 circle_B_normal = circle_B_line_1.cross(circle_B_line_2).normalized();
@@ -204,7 +204,7 @@ static void _generate_contacts_edge_circle(const Vector3 *p_points_A, int p_poin
 	int num_points = 0;
 
 	// Project edge point in circle plane.
-	const Vector3 &edge_A_1 = p_points_A[0];
+	const Vector3 &edge_A_1 = p_points_a[0];
 	Vector3 proj_point_1 = circle_plane.project(edge_A_1);
 
 	Vector3 dist_vec = proj_point_1 - circle_B_pos;
@@ -216,7 +216,7 @@ static void _generate_contacts_edge_circle(const Vector3 *p_points_A, int p_poin
 		++num_points;
 	}
 
-	const Vector3 &edge_A_2 = p_points_A[1];
+	const Vector3 &edge_A_2 = p_points_a[1];
 	Vector3 proj_point_2 = circle_plane.project(edge_A_2);
 
 	Vector3 dist_vec_2 = proj_point_2 - circle_B_pos;
@@ -282,7 +282,7 @@ static void _generate_contacts_edge_circle(const Vector3 *p_points_A, int p_poin
 	}
 }
 
-static void _generate_contacts_face_face(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_face_face(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A < 2);
 	ERR_FAIL_COND(p_point_count_B < 3);
@@ -298,17 +298,17 @@ static void _generate_contacts_face_face(const Vector3 *p_points_A, int p_point_
 
 	// copy A points to clipbuf_src
 	for (int i = 0; i < p_point_count_A; i++) {
-		clipbuf_src[i] = p_points_A[i];
+		clipbuf_src[i] = p_points_a[i];
 	}
 
-	Plane plane_B(p_points_B[0], p_points_B[1], p_points_B[2]);
+	Plane plane_B(p_points_b[0], p_points_b[1], p_points_b[2]);
 
 	// go through all of B points
 	for (int i = 0; i < p_point_count_B; i++) {
 		int i_n = (i + 1) % p_point_count_B;
 
-		Vector3 edge0_B = p_points_B[i];
-		Vector3 edge1_B = p_points_B[i_n];
+		Vector3 edge0_B = p_points_b[i];
+		Vector3 edge1_B = p_points_b[i_n];
 
 		Vector3 clip_normal = (edge0_B - edge1_B).cross(plane_B.normal).normalized();
 		// make a clip plane
@@ -367,15 +367,15 @@ static void _generate_contacts_face_face(const Vector3 *p_points_A, int p_point_
 	}
 }
 
-static void _generate_contacts_face_circle(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_face_circle(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A < 3);
 	ERR_FAIL_COND(p_point_count_B != 3);
 #endif
 
-	const Vector3 &circle_B_pos = p_points_B[0];
-	Vector3 circle_B_line_1 = p_points_B[1] - circle_B_pos;
-	Vector3 circle_B_line_2 = p_points_B[2] - circle_B_pos;
+	const Vector3 &circle_B_pos = p_points_b[0];
+	Vector3 circle_B_line_1 = p_points_b[1] - circle_B_pos;
+	Vector3 circle_B_line_2 = p_points_b[2] - circle_B_pos;
 
 	// Clip face with circle segments.
 	static const int circle_segments = 8;
@@ -390,7 +390,7 @@ static void _generate_contacts_face_circle(const Vector3 *p_points_A, int p_poin
 		circle_points[i] = point_pos;
 	}
 
-	_generate_contacts_face_face(p_points_A, p_point_count_A, circle_points, circle_segments, p_callback);
+	_generate_contacts_face_face(p_points_a, p_point_count_A, circle_points, circle_segments, p_callback);
 
 	// Clip face with circle plane.
 	Vector3 circle_B_normal = circle_B_line_1.cross(circle_B_line_2).normalized();
@@ -404,8 +404,8 @@ static void _generate_contacts_face_circle(const Vector3 *p_points_A, int p_poin
 	for (int i = 0; i < p_point_count_A; i++) {
 		int i_n = (i + 1) % p_point_count_A;
 
-		const Vector3 &edge0_A = p_points_A[i];
-		const Vector3 &edge1_A = p_points_A[i_n];
+		const Vector3 &edge0_A = p_points_a[i];
+		const Vector3 &edge1_A = p_points_a[i_n];
 
 		real_t dist0 = circle_plane.distance_to(edge0_A);
 		real_t dist1 = circle_plane.distance_to(edge1_A);
@@ -446,22 +446,22 @@ static void _generate_contacts_face_circle(const Vector3 *p_points_A, int p_poin
 	}
 }
 
-static void _generate_contacts_circle_circle(const Vector3 *p_points_A, int p_point_count_A, const Vector3 *p_points_B, int p_point_count_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_circle_circle(const Vector3 *p_points_a, int p_point_count_A, const Vector3 *p_points_b, int p_point_count_B, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A != 3);
 	ERR_FAIL_COND(p_point_count_B != 3);
 #endif
 
-	const Vector3 &circle_A_pos = p_points_A[0];
-	Vector3 circle_A_line_1 = p_points_A[1] - circle_A_pos;
-	Vector3 circle_A_line_2 = p_points_A[2] - circle_A_pos;
+	const Vector3 &circle_A_pos = p_points_a[0];
+	Vector3 circle_A_line_1 = p_points_a[1] - circle_A_pos;
+	Vector3 circle_A_line_2 = p_points_a[2] - circle_A_pos;
 
 	real_t circle_A_radius = circle_A_line_1.length();
 	Vector3 circle_A_normal = circle_A_line_1.cross(circle_A_line_2).normalized();
 
-	const Vector3 &circle_B_pos = p_points_B[0];
-	Vector3 circle_B_line_1 = p_points_B[1] - circle_B_pos;
-	Vector3 circle_B_line_2 = p_points_B[2] - circle_B_pos;
+	const Vector3 &circle_B_pos = p_points_b[0];
+	Vector3 circle_B_line_1 = p_points_b[1] - circle_B_pos;
+	Vector3 circle_B_line_2 = p_points_b[2] - circle_B_pos;
 
 	real_t circle_B_radius = circle_B_line_1.length();
 	Vector3 circle_B_normal = circle_B_line_1.cross(circle_B_line_2).normalized();
@@ -549,7 +549,7 @@ static void _generate_contacts_circle_circle(const Vector3 *p_points_A, int p_po
 	}
 }
 
-static void _generate_contacts_from_supports(const Vector3 *p_points_A, int p_point_count_A, GodotShape3D::FeatureType p_feature_type_A, const Vector3 *p_points_B, int p_point_count_B, GodotShape3D::FeatureType p_feature_type_B, _CollectorCallback *p_callback) {
+static void _generate_contacts_from_supports(const Vector3 *p_points_a, int p_point_count_A, GodotShape3D::FeatureType p_feature_type_a, const Vector3 *p_points_b, int p_point_count_B, GodotShape3D::FeatureType p_feature_type_b, _CollectorCallback *p_callback) {
 #ifdef DEBUG_ENABLED
 	ERR_FAIL_COND(p_point_count_A < 1);
 	ERR_FAIL_COND(p_point_count_B < 1);
@@ -589,24 +589,24 @@ static void _generate_contacts_from_supports(const Vector3 *p_points_A, int p_po
 	int version_A;
 	int version_B;
 
-	if (p_feature_type_A > p_feature_type_B) {
+	if (p_feature_type_a > p_feature_type_b) {
 		//swap
 		p_callback->swap = !p_callback->swap;
 		p_callback->normal = -p_callback->normal;
 
 		pointcount_B = p_point_count_A;
 		pointcount_A = p_point_count_B;
-		points_A = p_points_B;
-		points_B = p_points_A;
-		version_A = p_feature_type_B;
-		version_B = p_feature_type_A;
+		points_A = p_points_b;
+		points_B = p_points_a;
+		version_A = p_feature_type_b;
+		version_B = p_feature_type_a;
 	} else {
 		pointcount_B = p_point_count_B;
 		pointcount_A = p_point_count_A;
-		points_A = p_points_A;
-		points_B = p_points_B;
-		version_A = p_feature_type_A;
-		version_B = p_feature_type_B;
+		points_A = p_points_a;
+		points_B = p_points_b;
+		version_A = p_feature_type_a;
+		version_B = p_feature_type_b;
 	}
 
 	GenerateContactsFunc contacts_func = generate_contacts_func_table[version_A][version_B];
@@ -690,9 +690,9 @@ public:
 		return true;
 	}
 
-	static _FORCE_INLINE_ void test_contact_points(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+	static _FORCE_INLINE_ void test_contact_points(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 		SeparatorAxisTest<ShapeA, ShapeB> *separator = (SeparatorAxisTest<ShapeA, ShapeB> *)p_userdata;
-		Vector3 axis = (p_point_B - p_point_A);
+		Vector3 axis = (p_point_b - p_point_a);
 		real_t depth = axis.length();
 
 		// Filter out bogus directions with a threshold and re-testing axis.
@@ -755,15 +755,15 @@ public:
 		callback->collided = true;
 	}
 
-	_FORCE_INLINE_ SeparatorAxisTest(const ShapeA *p_shape_A, const Transform3D &p_transform_A, const ShapeB *p_shape_B, const Transform3D &p_transform_B, _CollectorCallback *p_callback, bool p_with_margin, real_t p_margin_A = 0, real_t p_margin_B = 0) {
-		shape_A = p_shape_A;
-		shape_B = p_shape_B;
-		transform_A = &p_transform_A;
-		transform_B = &p_transform_B;
+	_FORCE_INLINE_ SeparatorAxisTest(const ShapeA *p_shape_a, const Transform3D &p_transform_a, const ShapeB *p_shape_b, const Transform3D &p_transform_b, _CollectorCallback *p_callback, bool p_with_margin, real_t p_margin_a = 0, real_t p_margin_b = 0) {
+		shape_A = p_shape_a;
+		shape_B = p_shape_b;
+		transform_A = &p_transform_a;
+		transform_B = &p_transform_b;
 		callback = p_callback;
 		with_margin = p_with_margin;
-		margin_A = p_margin_A;
-		margin_B = p_margin_B;
+		margin_A = p_margin_a;
+		margin_B = p_margin_b;
 	}
 };
 
@@ -2012,12 +2012,12 @@ static void _collision_cylinder_face(const GodotShape3D *p_a, const Transform3D 
 	separator.generate_contacts();
 }
 
-static _FORCE_INLINE_ bool is_minkowski_face(const Vector3 &A, const Vector3 &B, const Vector3 &B_x_A, const Vector3 &C, const Vector3 &D, const Vector3 &D_x_C) {
+static _FORCE_INLINE_ bool is_minkowski_face(const Vector3 &p_a, const Vector3 &p_b, const Vector3 &p_b_x_a, const Vector3 &p_c, const Vector3 &p_d, const Vector3 &p_d_x_c) {
 	// Test if arcs AB and CD intersect on the unit sphere
-	real_t CBA = C.dot(B_x_A);
-	real_t DBA = D.dot(B_x_A);
-	real_t ADC = A.dot(D_x_C);
-	real_t BDC = B.dot(D_x_C);
+	real_t CBA = p_c.dot(p_b_x_a);
+	real_t DBA = p_d.dot(p_b_x_a);
+	real_t ADC = p_a.dot(p_d_x_c);
+	real_t BDC = p_b.dot(p_d_x_c);
 
 	return (CBA * DBA < 0.0f) && (ADC * BDC < 0.0f) && (CBA * BDC > 0.0f);
 }
@@ -2274,7 +2274,7 @@ static void _collision_convex_polygon_face(const GodotShape3D *p_a, const Transf
 	separator.generate_contacts();
 }
 
-bool sat_calculate_penetration(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, GodotCollisionSolver3D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, Vector3 *r_prev_axis, real_t p_margin_a, real_t p_margin_b) {
+bool sat_calculate_penetration(const GodotShape3D *p_shape_A, const Transform3D &p_transform_a, const GodotShape3D *p_shape_B, const Transform3D &p_transform_b, GodotCollisionSolver3D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, Vector3 *r_prev_axis, real_t p_margin_a, real_t p_margin_b) {
 	PS3DE::ShapeType type_A = p_shape_A->get_type();
 
 	ERR_FAIL_COND_V(type_A == PS3DE::SHAPE_WORLD_BOUNDARY, false);
@@ -2335,8 +2335,8 @@ bool sat_calculate_penetration(const GodotShape3D *p_shape_A, const Transform3D 
 
 	const GodotShape3D *A = p_shape_A;
 	const GodotShape3D *B = p_shape_B;
-	const Transform3D *transform_A = &p_transform_A;
-	const Transform3D *transform_B = &p_transform_B;
+	const Transform3D *transform_A = &p_transform_a;
+	const Transform3D *transform_B = &p_transform_b;
 	real_t margin_A = p_margin_a;
 	real_t margin_B = p_margin_b;
 

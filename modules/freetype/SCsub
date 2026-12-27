@@ -87,10 +87,10 @@ if env["builtin_freetype"]:
     if env["platform"] == "web":
         # Forcibly undefine this macro so SIMD is not used in this file,
         # since currently unsupported in WASM
-        tmp_env = env_freetype.Clone()
-        tmp_env.disable_warnings()
-        tmp_env.Append(CPPFLAGS=["-U__OPTIMIZE__"])
-        sfnt = tmp_env.Object(sfnt)
+        sfnt_env = env_freetype.Clone()
+        sfnt_env.disable_warnings()
+        sfnt_env.Append(CPPFLAGS=["-U__OPTIMIZE__"])
+        sfnt = sfnt_env.Object(sfnt)
     thirdparty_sources += [sfnt]
 
     env_thirdparty = env_freetype.Clone()
@@ -102,13 +102,13 @@ if env["builtin_freetype"]:
     # but we don't want it to arrive *after* system libs, so manual hack
     # LIBS contains first SCons Library objects ("SCons.Node.FS.File object")
     # and then plain strings for system library. We insert between the two.
-    inserted = False
-    for idx, linklib in enumerate(env["LIBS"]):
-        if isinstance(linklib, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
+    was_inserted = False
+    for idx, library in enumerate(env["LIBS"]):
+        if isinstance(library, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
             env["LIBS"].insert(idx, lib)
-            inserted = True
+            was_inserted = True
             break
-    if not inserted:
+    if not was_inserted:
         env.Append(LIBS=[lib])
 
 

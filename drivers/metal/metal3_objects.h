@@ -90,7 +90,7 @@ using ::UniformSet;
 using RDM = ::RenderingDeviceDriverMetal;
 
 struct ResourceUsageEntry {
-	StageResourceUsage usage = ResourceUnused;
+	StageResourceUsage usage = RESOURCE_UNUSED;
 	uint32_t unused = 0;
 
 	ResourceUsageEntry() {}
@@ -326,7 +326,7 @@ private:
 
 #pragma mark - Synchronization
 
-	RDM::SyncMode sync_mode = RDM::SyncMode::Barriers;
+	RDM::SyncMode sync_mode = RDM::SyncMode::BARRIERS;
 
 	void _fence_wait(MTL::RenderCommandEncoder *p_enc);
 	void _fence_wait(MTL::ComputeCommandEncoder *p_enc);
@@ -351,8 +351,8 @@ private:
 	MTL::BlitCommandEncoder *_ensure_blit_encoder();
 
 	enum class CopySource {
-		Buffer,
-		Texture,
+		BUFFER,
+		TEXTURE,
 	};
 	void _copy_texture_buffer(CopySource p_source,
 			RDD::TextureID p_texture,
@@ -378,7 +378,7 @@ protected:
 	RenderStateBase &get_render_state_base() override { return render; }
 	uint32_t get_current_view_count() const override { return render.get_subpass().view_count; }
 	MDRenderPass *get_render_pass() const override { return render.pass; }
-	MDFrameBuffer *get_frame_buffer() const override { return render.frameBuffer; }
+	MDFrameBuffer *get_frame_buffer() const override { return render.framebuffer; }
 	const MDSubpass &get_current_subpass() const override { return render.get_subpass(); }
 	LocalVector<RDD::RenderPassClearValue> &get_clear_values() override { return render.clear_values; }
 	const Rect2i &get_render_area() const override { return render.render_area; }
@@ -390,7 +390,7 @@ protected:
 public:
 	struct RenderState : public RenderStateBase {
 		MDRenderPass *pass = nullptr;
-		MDFrameBuffer *frameBuffer = nullptr;
+		MDFrameBuffer *framebuffer = nullptr;
 		MDRenderPipeline *pipeline = nullptr;
 		LocalVector<RDD::RenderPassClearValue> clear_values;
 		MDSubpass *current_subpass = nullptr;
@@ -455,11 +455,11 @@ public:
 			dirty.set_flag(DirtyFlag::DIRTY_VERTEX);
 		}
 
-		_FORCE_INLINE_ void mark_uniforms_dirty(std::initializer_list<uint32_t> l) {
+		_FORCE_INLINE_ void mark_uniforms_dirty(std::initializer_list<uint32_t> p_uniform_indices) {
 			if (uniform_sets.is_empty()) {
 				return;
 			}
-			for (uint32_t i : l) {
+			for (uint32_t i : p_uniform_indices) {
 				if (i < uniform_sets.size() && uniform_sets[i] != nullptr) {
 					uniform_set_mask |= 1 << i;
 				}
@@ -577,7 +577,7 @@ public:
 	void render_bind_uniform_sets(VectorView<RDD::UniformSetID> p_uniform_sets, RDD::ShaderID p_shader, uint32_t p_first_set_index, uint32_t p_set_count, uint32_t p_dynamic_offsets) override;
 	void render_clear_attachments(VectorView<RDD::AttachmentClear> p_attachment_clears, VectorView<Rect2i> p_rects) override;
 	void render_begin_pass(RDD::RenderPassID p_render_pass,
-			RDD::FramebufferID p_frameBuffer,
+			RDD::FramebufferID p_frame_buffer,
 			RDD::CommandBufferType p_cmd_buffer_type,
 			const Rect2i &p_rect,
 			VectorView<RDD::RenderPassClearValue> p_clear_values) override;
@@ -650,10 +650,10 @@ public:
 } // namespace MTL3
 
 // C++ helper to get mipmap level size from texture
-_FORCE_INLINE_ static MTL::Size mipmapLevelSizeFromTexture(MTL::Texture *p_tex, NS::UInteger p_level) {
-	MTL::Size lvlSize;
-	lvlSize.width = MAX(p_tex->width() >> p_level, 1UL);
-	lvlSize.height = MAX(p_tex->height() >> p_level, 1UL);
-	lvlSize.depth = MAX(p_tex->depth() >> p_level, 1UL);
-	return lvlSize;
+_FORCE_INLINE_ static MTL::Size mipmap_level_size_from_texture(MTL::Texture *p_tex, NS::UInteger p_level) {
+	MTL::Size mip_size;
+	mip_size.width = MAX(p_tex->width() >> p_level, 1UL);
+	mip_size.height = MAX(p_tex->height() >> p_level, 1UL);
+	mip_size.depth = MAX(p_tex->depth() >> p_level, 1UL);
+	return mip_size;
 }

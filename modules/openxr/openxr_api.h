@@ -346,8 +346,8 @@ private:
 		const XrCompositionLayerBaseHeader *composition_layer;
 		int sort_order;
 
-		_FORCE_INLINE_ bool operator()(const OrderedCompositionLayer &a, const OrderedCompositionLayer &b) const {
-			return a.sort_order < b.sort_order || (a.sort_order == b.sort_order && uint64_t(a.composition_layer) < uint64_t(b.composition_layer));
+		_FORCE_INLINE_ bool operator()(const OrderedCompositionLayer &p_left, const OrderedCompositionLayer &p_right) const {
+			return p_left.sort_order < p_right.sort_order || (p_left.sort_order == p_right.sort_order && uint64_t(p_left.composition_layer) < uint64_t(p_right.composition_layer));
 		}
 	};
 
@@ -467,7 +467,7 @@ public:
 
 	XrResult try_get_instance_proc_addr(const char *p_name, PFN_xrVoidFunction *p_addr);
 	XrResult get_instance_proc_addr(const char *p_name, PFN_xrVoidFunction *p_addr);
-	String get_error_string(XrResult result) const;
+	String get_error_string(XrResult p_result) const;
 	String get_swapchain_format_name(int64_t p_swapchain_format) const;
 	void set_object_name(XrObjectType p_object_type, uint64_t p_object_handle, const String &p_object_name);
 	void begin_debug_label_region(const String &p_label_name);
@@ -546,7 +546,7 @@ public:
 	void end_frame();
 
 	// Rendering
-	void set_projection_view_swapchain_rt(uint32_t p_view, XrSwapchain p_swapchain, uint32_t image_array_index, Size2i p_size);
+	void set_projection_view_swapchain_rt(uint32_t p_view, XrSwapchain p_swapchain, uint32_t p_image_array_index, Size2i p_size);
 
 	// Display refresh rate
 	float get_display_refresh_rate() const;
@@ -555,7 +555,7 @@ public:
 
 	// Render Target size multiplier
 	double get_render_target_size_multiplier() const;
-	void set_render_target_size_multiplier(double multiplier);
+	void set_render_target_size_multiplier(double p_multiplier);
 
 	Rect2i get_render_region() const;
 	void set_render_region(const Rect2i &p_render_region);

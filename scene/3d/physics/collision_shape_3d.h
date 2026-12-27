@@ -52,7 +52,7 @@ class CollisionShape3D : public Node3D {
 #endif // DEBUG_ENABLED
 
 #ifndef DISABLE_DEPRECATED
-	void resource_changed(Ref<Resource> res);
+	void resource_changed(Ref<Resource> p_resource);
 #endif
 	bool disabled = false;
 

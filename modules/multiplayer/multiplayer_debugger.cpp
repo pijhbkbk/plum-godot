@@ -93,8 +93,8 @@ int MultiplayerDebugger::BandwidthProfiler::bandwidth_usage(const Vector<Bandwid
 	ERR_FAIL_COND_V(p_buffer.is_empty(), 0);
 	int total_bandwidth = 0;
 
-	uint64_t timestamp = OS::get_singleton()->get_ticks_msec();
-	uint64_t final_timestamp = timestamp - 1000;
+	uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
+	uint64_t final_timestamp = ticks_msec - 1000;
 
 	int i = (p_pointer + p_buffer.size() - 1) % p_buffer.size();
 
@@ -280,14 +280,14 @@ bool MultiplayerDebugger::ReplicationFrame::deserialize(const Array &p_arr) {
 	uint32_t size = p_arr[0];
 	ERR_FAIL_COND_V(size % 7, false);
 	ERR_FAIL_COND_V((uint32_t)p_arr.size() != size + 1, false);
-	int idx = 1;
+	int index = 1;
 	for (uint32_t i = 0; i < size / 7; i++) {
 		SyncInfo info;
-		if (!info.read_from_array(p_arr, idx)) {
+		if (!info.read_from_array(p_arr, index)) {
 			return false;
 		}
 		infos[info.synchronizer] = info;
-		idx += 7;
+		index += 7;
 	}
 	return true;
 }

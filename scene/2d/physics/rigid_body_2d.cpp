@@ -222,8 +222,8 @@ void RigidBody2D::_body_state_changed(PhysicsDirectBodyState2D *p_state) {
 			}
 
 			ShapePair sp(col_shape, local_shape);
-			int idx = E->value.shapes.find(sp);
-			if (idx == -1) {
+			int index = E->value.shapes.find(sp);
+			if (index == -1) {
 				toadd[toadd_count].rid = col_rid;
 				toadd[toadd_count].local_shape = local_shape;
 				toadd[toadd_count].id = col_obj;
@@ -232,7 +232,7 @@ void RigidBody2D::_body_state_changed(PhysicsDirectBodyState2D *p_state) {
 				continue;
 			}
 
-			E->value.shapes[idx].tagged = true;
+			E->value.shapes[index].tagged = true;
 		}
 
 		//put the ones to remove
@@ -583,19 +583,19 @@ RigidBody2D::CCDMode RigidBody2D::get_continuous_collision_detection_mode() cons
 TypedArray<Node2D> RigidBody2D::get_colliding_bodies() const {
 	ERR_FAIL_NULL_V(contact_monitor, TypedArray<Node2D>());
 
-	TypedArray<Node2D> ret;
-	ret.resize(contact_monitor->body_map.size());
-	int idx = 0;
+	TypedArray<Node2D> colliding_bodies;
+	colliding_bodies.resize(contact_monitor->body_map.size());
+	int index = 0;
 	for (const KeyValue<ObjectID, BodyState> &E : contact_monitor->body_map) {
 		Object *obj = ObjectDB::get_instance(E.key);
 		if (!obj) {
-			ret.resize(ret.size() - 1); //ops
+			colliding_bodies.resize(colliding_bodies.size() - 1); //ops
 		} else {
-			ret[idx++] = obj;
+			colliding_bodies[index++] = obj;
 		}
 	}
 
-	return ret;
+	return colliding_bodies;
 }
 
 void RigidBody2D::set_contact_monitor(bool p_enabled) {

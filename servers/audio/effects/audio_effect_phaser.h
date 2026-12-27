@@ -46,13 +46,13 @@ class AudioEffectPhaserInstance : public AudioEffectInstance {
 		float a, h;
 
 	public:
-		_ALWAYS_INLINE_ void delay(float d) {
-			a = (1.f - d) / (1.f + d);
+		_ALWAYS_INLINE_ void delay(float p_d) {
+			a = (1.f - p_d) / (1.f + p_d);
 		}
 
-		_ALWAYS_INLINE_ float update(float s) {
-			float y = s * -a + h;
-			h = y * a + s;
+		_ALWAYS_INLINE_ float update(float p_s) {
+			float y = p_s * -a + h;
+			h = y * a + p_s;
 			return y;
 		}
 

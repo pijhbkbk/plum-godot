@@ -58,7 +58,7 @@ protected:
 	GDVIRTUAL0RC(int, _get_channels);
 	GDVIRTUAL0RC(int, _get_mix_rate);
 
-	int mix_audio(int num_frames, PackedFloat32Array buffer = {}, int offset = 0);
+	int mix_audio(int p_num_frames, PackedFloat32Array p_buffer = {}, int p_offset = 0);
 
 public:
 	VideoStreamPlayback();

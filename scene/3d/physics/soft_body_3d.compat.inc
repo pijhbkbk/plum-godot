@@ -34,8 +34,8 @@
 
 #include "core/object/class_db.h"
 
-void SoftBody3D::_pin_point_bind_compat_94684(int p_point_index, bool pin, const NodePath &p_spatial_attachment_path) {
-	pin_point(p_point_index, pin, p_spatial_attachment_path, -1);
+void SoftBody3D::_pin_point_bind_compat_94684(int p_point_index, bool p_pin, const NodePath &p_spatial_attachment_path) {
+	pin_point(p_point_index, p_pin, p_spatial_attachment_path, -1);
 }
 
 void SoftBody3D::_bind_compatibility_methods() {

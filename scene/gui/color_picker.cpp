@@ -66,21 +66,21 @@
 #include "core/os/os.h"
 #endif
 
-static inline bool is_color_overbright(const Color &color) {
-	return (color.r > 1.0) || (color.g > 1.0) || (color.b > 1.0);
+static inline bool is_color_overbright(const Color &p_color) {
+	return (p_color.r > 1.0) || (p_color.g > 1.0) || (p_color.b > 1.0);
 }
 
-static inline bool is_color_valid_hex(const Color &color) {
-	return !is_color_overbright(color) && color.r >= 0 && color.g >= 0 && color.b >= 0;
+static inline bool is_color_valid_hex(const Color &p_color) {
+	return !is_color_overbright(p_color) && p_color.r >= 0 && p_color.g >= 0 && p_color.b >= 0;
 }
 
-static inline String color_to_string(const Color &color, bool show_alpha = true, bool force_value_format = false) {
-	if (!force_value_format && !is_color_overbright(color)) {
-		return "#" + color.to_html(show_alpha);
+static inline String color_to_string(const Color &p_color, bool p_show_alpha = true, bool p_force_value_format = false) {
+	if (!p_force_value_format && !is_color_overbright(p_color)) {
+		return "#" + p_color.to_html(p_show_alpha);
 	}
-	String t = "(" + String::num(color.r, 3) + ", " + String::num(color.g, 3) + ", " + String::num(color.b, 3);
-	if (show_alpha) {
-		t += ", " + String::num(color.a, 3) + ")";
+	String t = "(" + String::num(p_color.r, 3) + ", " + String::num(p_color.g, 3) + ", " + String::num(p_color.b, 3);
+	if (p_show_alpha) {
+		t += ", " + String::num(p_color.a, 3) + ")";
 	} else {
 		t += ")";
 	}
@@ -457,21 +457,21 @@ void ColorPicker::add_shape(ColorPickerShape *p_shape) {
 	shapes.push_back(p_shape);
 }
 
-void ColorPicker::create_slider(GridContainer *gc, int idx) {
+void ColorPicker::create_slider(GridContainer *p_grid_container, int p_index) {
 	Label *lbl = memnew(Label);
 	lbl->set_v_size_flags(SIZE_SHRINK_CENTER);
 	lbl->set_auto_translate_mode(AUTO_TRANSLATE_MODE_DISABLED);
-	gc->add_child(lbl);
+	p_grid_container->add_child(lbl);
 
 	HSlider *slider = memnew(HSlider);
 	slider->set_v_size_flags(SIZE_SHRINK_CENTER);
 	slider->set_focus_mode(FOCUS_ACCESSIBILITY);
-	gc->add_child(slider);
+	p_grid_container->add_child(slider);
 
 	SpinBox *val = memnew(SpinBox);
 	slider->share(val);
 	val->set_select_all_on_focus(true);
-	gc->add_child(val);
+	p_grid_container->add_child(val);
 
 	LineEdit *vle = val->get_line_edit();
 	vle->connect(SceneStringName(text_changed), callable_mp(this, &ColorPicker::_text_changed));
@@ -485,22 +485,22 @@ void ColorPicker::create_slider(GridContainer *gc, int idx) {
 	slider->connect("drag_started", callable_mp(this, &ColorPicker::_slider_drag_started));
 	slider->connect(SceneStringName(value_changed), callable_mp(this, &ColorPicker::_slider_value_changed).unbind(1));
 	slider->connect("drag_ended", callable_mp(this, &ColorPicker::_slider_drag_ended).unbind(1));
-	if (idx < MODE_SLIDER_COUNT) {
-		slider->connect(SceneStringName(draw), callable_mp(this, &ColorPicker::_slider_draw).bind(idx));
-	} else if (idx == SLIDER_ALPHA) {
+	if (p_index < MODE_SLIDER_COUNT) {
+		slider->connect(SceneStringName(draw), callable_mp(this, &ColorPicker::_slider_draw).bind(p_index));
+	} else if (p_index == SLIDER_ALPHA) {
 		slider->connect(SceneStringName(draw), callable_mp(this, &ColorPicker::_alpha_slider_draw));
 	}
 	slider->connect(SceneStringName(gui_input), callable_mp(this, &ColorPicker::_slider_or_spin_input));
 
-	if (idx < MODE_SLIDER_COUNT) {
-		sliders[idx] = slider;
-		values[idx] = val;
-		labels[idx] = lbl;
-	} else if (idx == SLIDER_INTENSITY) {
+	if (p_index < MODE_SLIDER_COUNT) {
+		sliders[p_index] = slider;
+		values[p_index] = val;
+		labels[p_index] = lbl;
+	} else if (p_index == SLIDER_INTENSITY) {
 		intensity_slider = slider;
 		intensity_value = val;
 		intensity_label = lbl;
-	} else if (idx == SLIDER_ALPHA) {
+	} else if (p_index == SLIDER_ALPHA) {
 		alpha_slider = slider;
 		alpha_value = val;
 		alpha_label = lbl;
@@ -587,17 +587,17 @@ void ColorPicker::_copy_hsv_okhsl_to_normalized() {
 	}
 }
 
-Color ColorPicker::_color_apply_intensity(const Color &col) const {
+Color ColorPicker::_color_apply_intensity(const Color &p_color) const {
 	if (intensity == 0.0f) {
-		return col;
+		return p_color;
 	}
-	Color linear_color = col.srgb_to_linear();
+	Color linear_color = p_color.srgb_to_linear();
 	Color result;
 	float multiplier = Math::pow(2, intensity);
 	for (int i = 0; i < 3; i++) {
 		result[i] = linear_color[i] * multiplier;
 	}
-	result.a = col.a;
+	result.a = p_color.a;
 	return result.linear_to_srgb();
 }
 
@@ -675,8 +675,8 @@ void ColorPicker::_html_submitted(const String &p_html) {
 	if (text_is_constructor || !is_color_valid_hex(color)) {
 		Ref<Expression> expr;
 		expr.instantiate();
-		Error err = expr->parse(p_html);
-		if (err == OK) {
+		Error error = expr->parse(p_html);
+		if (error == OK) {
 			Variant result = expr->execute(Array(), nullptr, false, true);
 			// This is basically the same as Variant::operator Color(), but remains original color if Color::from_string() fails
 			if (result.get_type() == Variant::COLOR) {

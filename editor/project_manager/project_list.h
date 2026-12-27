@@ -212,8 +212,8 @@ public:
 			tag_sort_string = String().join(sorted_tags);
 		}
 
-		_FORCE_INLINE_ bool operator==(const Item &l) const {
-			return path == l.path;
+		_FORCE_INLINE_ bool operator==(const Item &p_other) const {
+			return path == p_other.path;
 		}
 
 		String get_last_edited_string() const;
@@ -269,7 +269,7 @@ private:
 	// Project list items.
 
 	void _create_project_item_control(int p_index);
-	void _update_project_control_translatable_fields(const Item &item);
+	void _update_project_control_translatable_fields(const Item &p_item);
 	void _toggle_project(int p_index);
 	void _remove_project(int p_index, bool p_update_settings);
 
@@ -321,9 +321,9 @@ public:
 
 	// Project list items.
 
-	void add_project(const String &dir_path, bool favorite);
-	void set_project_version(const String &p_project_path, int version);
-	int refresh_project(const String &dir_path);
+	void add_project(const String &p_dir_path, bool p_favorite);
+	void set_project_version(const String &p_project_path, int p_version);
+	int refresh_project(const String &p_dir_path);
 	void ensure_project_visible(int p_index);
 	int get_index(const ProjectListItemControl *p_control) const;
 

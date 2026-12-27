@@ -286,61 +286,61 @@ void ShaderRD::_clear_version(Version *p_version) {
 	}
 }
 
-void ShaderRD::_build_variant_code(StringBuilder &builder, uint32_t p_variant, const Version *p_version, const StageTemplate &p_template) {
+void ShaderRD::_build_variant_code(StringBuilder &r_builder, uint32_t p_variant, const Version *p_version, const StageTemplate &p_template) {
 	for (const StageTemplate::Chunk &chunk : p_template.chunks) {
 		switch (chunk.type) {
 			case StageTemplate::Chunk::TYPE_VERSION_DEFINES: {
-				builder.append("\n"); //make sure defines begin at newline
-				builder.append(general_defines.get_data());
-				builder.append(variant_defines[p_variant].text.get_data());
+				r_builder.append("\n"); //make sure defines begin at newline
+				r_builder.append(general_defines.get_data());
+				r_builder.append(variant_defines[p_variant].text.get_data());
 				for (int j = 0; j < p_version->custom_defines.size(); j++) {
-					builder.append(p_version->custom_defines[j].get_data());
+					r_builder.append(p_version->custom_defines[j].get_data());
 				}
-				builder.append("\n"); //make sure defines begin at newline
+				r_builder.append("\n"); //make sure defines begin at newline
 				if (p_version->uniforms.size()) {
-					builder.append("#define MATERIAL_UNIFORMS_USED\n");
+					r_builder.append("#define MATERIAL_UNIFORMS_USED\n");
 				}
 				for (const KeyValue<StringName, CharString> &E : p_version->code_sections) {
-					builder.append(String("#define ") + String(E.key) + "_CODE_USED\n");
+					r_builder.append(String("#define ") + String(E.key) + "_CODE_USED\n");
 				}
-				builder.append(String("#define RENDER_DRIVER_") + OS::get_singleton()->get_current_rendering_driver_name().to_upper() + "\n");
-				builder.append("#define samplerExternalOES sampler2D\n");
-				builder.append("#define textureExternalOES texture2D\n");
+				r_builder.append(String("#define RENDER_DRIVER_") + OS::get_singleton()->get_current_rendering_driver_name().to_upper() + "\n");
+				r_builder.append("#define samplerExternalOES sampler2D\n");
+				r_builder.append("#define textureExternalOES texture2D\n");
 			} break;
 			case StageTemplate::Chunk::TYPE_MATERIAL_UNIFORMS: {
-				builder.append(p_version->uniforms.get_data()); //uniforms (same for vertex and fragment)
+				r_builder.append(p_version->uniforms.get_data()); //uniforms (same for vertex and fragment)
 			} break;
 			case StageTemplate::Chunk::TYPE_VERTEX_GLOBALS: {
-				builder.append(p_version->vertex_globals.get_data()); // vertex globals
+				r_builder.append(p_version->vertex_globals.get_data()); // vertex globals
 			} break;
 			case StageTemplate::Chunk::TYPE_FRAGMENT_GLOBALS: {
-				builder.append(p_version->fragment_globals.get_data()); // fragment globals
+				r_builder.append(p_version->fragment_globals.get_data()); // fragment globals
 			} break;
 			case StageTemplate::Chunk::TYPE_COMPUTE_GLOBALS: {
-				builder.append(p_version->compute_globals.get_data()); // compute globals
+				r_builder.append(p_version->compute_globals.get_data()); // compute globals
 			} break;
 			case StageTemplate::Chunk::TYPE_RAYGEN_GLOBALS: {
-				builder.append(p_version->raygen_globals.get_data()); // raygen globals
+				r_builder.append(p_version->raygen_globals.get_data()); // raygen globals
 			} break;
 			case StageTemplate::Chunk::TYPE_ANY_HIT_GLOBALS: {
-				builder.append(p_version->any_hit_globals.get_data()); // any_hit globals
+				r_builder.append(p_version->any_hit_globals.get_data()); // any_hit globals
 			} break;
 			case StageTemplate::Chunk::TYPE_CLOSEST_HIT_GLOBALS: {
-				builder.append(p_version->closest_hit_globals.get_data()); // closest_hit globals
+				r_builder.append(p_version->closest_hit_globals.get_data()); // closest_hit globals
 			} break;
 			case StageTemplate::Chunk::TYPE_MISS_GLOBALS: {
-				builder.append(p_version->miss_globals.get_data()); // miss globals
+				r_builder.append(p_version->miss_globals.get_data()); // miss globals
 			} break;
 			case StageTemplate::Chunk::TYPE_INTERSECTION_GLOBALS: {
-				builder.append(p_version->intersection_globals.get_data()); // intersection globals
+				r_builder.append(p_version->intersection_globals.get_data()); // intersection globals
 			} break;
 			case StageTemplate::Chunk::TYPE_CODE: {
 				if (p_version->code_sections.has(chunk.code)) {
-					builder.append(p_version->code_sections[chunk.code].get_data());
+					r_builder.append(p_version->code_sections[chunk.code].get_data());
 				}
 			} break;
 			case StageTemplate::Chunk::TYPE_TEXT: {
-				builder.append(chunk.text.get_data());
+				r_builder.append(chunk.text.get_data());
 			} break;
 		}
 	}
@@ -1063,8 +1063,8 @@ void ShaderRD::_initialize_cache() {
 			}
 
 			if (d->change_dir(name) != OK) {
-				Error err = d->make_dir(name);
-				if (err != OK) {
+				Error error = d->make_dir(name);
+				if (error != OK) {
 					shader_cache_user_dir_valid = false;
 					ERR_FAIL_MSG(vformat("Unable to create shader cache directory %s at %s.", name, shader_cache_user_dir));
 				}
@@ -1073,8 +1073,8 @@ void ShaderRD::_initialize_cache() {
 			}
 
 			if (d->change_dir(group_sha256[E.key]) != OK) {
-				Error err = d->make_dir(group_sha256[E.key]);
-				if (err != OK) {
+				Error error = d->make_dir(group_sha256[E.key]);
+				if (error != OK) {
 					shader_cache_user_dir_valid = false;
 					ERR_FAIL_MSG(vformat("Unable to create shader cache directory %s/%s at %s.", name, group_sha256[E.key], shader_cache_user_dir));
 				}

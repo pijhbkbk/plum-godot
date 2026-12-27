@@ -92,9 +92,9 @@ const Callable *CallableCustomBind::get_base_comparator() const {
 }
 
 int CallableCustomBind::get_argument_count(bool &r_is_valid) const {
-	int ret = callable.get_argument_count(&r_is_valid);
+	int argument_count = callable.get_argument_count(&r_is_valid);
 	if (r_is_valid) {
-		return ret - binds.size();
+		return argument_count - binds.size();
 	}
 	return 0;
 }
@@ -125,12 +125,12 @@ void CallableCustomBind::get_bound_arguments(Vector<Variant> &r_arguments) const
 	}
 
 	r_arguments.resize(new_count);
-	Variant *args = r_arguments.ptrw();
+	Variant *arguments = r_arguments.ptrw();
 	for (int i = 0; i < added_count; i++) {
-		args[i] = binds[i];
+		arguments[i] = binds[i];
 	}
 	for (int i = 0; i < sub_bound_count; i++) {
-		args[i + added_count] = sub_bound_args[i];
+		arguments[i + added_count] = sub_bound_args[i];
 	}
 }
 
@@ -139,27 +139,27 @@ int CallableCustomBind::get_unbound_arguments_count() const {
 }
 
 void CallableCustomBind::call(const Variant **p_arguments, int p_argcount, Variant &r_return_value, Callable::CallError &r_call_error) const {
-	const Variant **args = (const Variant **)alloca(sizeof(Variant *) * (binds.size() + p_argcount));
+	const Variant **arguments = (const Variant **)alloca(sizeof(Variant *) * (binds.size() + p_argcount));
 	for (int i = 0; i < p_argcount; i++) {
-		args[i] = (const Variant *)p_arguments[i];
+		arguments[i] = (const Variant *)p_arguments[i];
 	}
 	for (int i = 0; i < binds.size(); i++) {
-		args[i + p_argcount] = (const Variant *)&binds[i];
+		arguments[i + p_argcount] = (const Variant *)&binds[i];
 	}
 
-	callable.callp(args, p_argcount + binds.size(), r_return_value, r_call_error);
+	callable.callp(arguments, p_argcount + binds.size(), r_return_value, r_call_error);
 }
 
 Error CallableCustomBind::rpc(int p_peer_id, const Variant **p_arguments, int p_argcount, Callable::CallError &r_call_error) const {
-	const Variant **args = (const Variant **)alloca(sizeof(Variant *) * (binds.size() + p_argcount));
+	const Variant **arguments = (const Variant **)alloca(sizeof(Variant *) * (binds.size() + p_argcount));
 	for (int i = 0; i < p_argcount; i++) {
-		args[i] = (const Variant *)p_arguments[i];
+		arguments[i] = (const Variant *)p_arguments[i];
 	}
 	for (int i = 0; i < binds.size(); i++) {
-		args[i + p_argcount] = (const Variant *)&binds[i];
+		arguments[i + p_argcount] = (const Variant *)&binds[i];
 	}
 
-	return callable.rpcp(p_peer_id, args, p_argcount + binds.size(), r_call_error);
+	return callable.rpcp(p_peer_id, arguments, p_argcount + binds.size(), r_call_error);
 }
 
 CallableCustomBind::CallableCustomBind(const Callable &p_callable, const Vector<Variant> &p_binds) {
@@ -229,9 +229,9 @@ const Callable *CallableCustomUnbind::get_base_comparator() const {
 }
 
 int CallableCustomUnbind::get_argument_count(bool &r_is_valid) const {
-	int ret = callable.get_argument_count(&r_is_valid);
+	int argument_count = callable.get_argument_count(&r_is_valid);
 	if (r_is_valid) {
-		return ret + argcount;
+		return argument_count + argcount;
 	}
 	return 0;
 }

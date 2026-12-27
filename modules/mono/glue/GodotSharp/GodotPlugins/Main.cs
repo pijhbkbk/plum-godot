@@ -72,13 +72,13 @@ namespace GodotPlugins
             }
         }
 
-        private static readonly List<AssemblyName> SharedAssemblies = new();
-        private static readonly Assembly CoreApiAssembly = typeof(global::Godot.GodotObject).Assembly;
+        private static readonly List<AssemblyName> _sharedAssemblies = new();
+        private static readonly Assembly _coreApiAssembly = typeof(global::Godot.GodotObject).Assembly;
         private static Assembly? _editorApiAssembly;
         private static PluginLoadContextWrapper? _projectLoadContext;
         private static bool _editorHint = false;
 
-        private static readonly AssemblyLoadContext MainLoadContext =
+        private static readonly AssemblyLoadContext _mainLoadContext =
             AssemblyLoadContext.GetLoadContext(Assembly.GetExecutingAssembly()) ??
             AssemblyLoadContext.Default;
 
@@ -100,15 +100,15 @@ namespace GodotPlugins
 
                 _dllImportResolver = new GodotDllImportResolver(godotDllHandle).OnResolveDllImport;
 
-                SharedAssemblies.Add(CoreApiAssembly.GetName());
-                NativeLibrary.SetDllImportResolver(CoreApiAssembly, _dllImportResolver);
+                _sharedAssemblies.Add(_coreApiAssembly.GetName());
+                NativeLibrary.SetDllImportResolver(_coreApiAssembly, _dllImportResolver);
 
                 AlcReloadCfg.Configure(alcReloadEnabled: _editorHint);
 
                 if (_editorHint)
                 {
                     _editorApiAssembly = Assembly.Load("GodotSharpEditor");
-                    SharedAssemblies.Add(_editorApiAssembly.GetName());
+                    _sharedAssemblies.Add(_editorApiAssembly.GetName());
                     NativeLibrary.SetDllImportResolver(_editorApiAssembly, _dllImportResolver);
                 }
 
@@ -206,7 +206,7 @@ namespace GodotPlugins
 
             var sharedAssemblies = new List<string>();
 
-            foreach (var sharedAssembly in SharedAssemblies)
+            foreach (var sharedAssembly in _sharedAssemblies)
             {
                 string? sharedAssemblyName = sharedAssembly.Name;
                 if (sharedAssemblyName != null)
@@ -214,7 +214,7 @@ namespace GodotPlugins
             }
 
             return PluginLoadContextWrapper.CreateAndLoadFromAssemblyName(
-                new AssemblyName(assemblyName), assemblyPath, sharedAssemblies, MainLoadContext, isCollectible);
+                new AssemblyName(assemblyName), assemblyPath, sharedAssemblies, _mainLoadContext, isCollectible);
         }
 
         [UnmanagedCallersOnly]

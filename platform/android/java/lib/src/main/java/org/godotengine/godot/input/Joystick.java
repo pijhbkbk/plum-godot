@@ -39,7 +39,7 @@ import java.util.List;
  * POJO class to represent a Joystick input device.
  */
 class Joystick {
-	int device_id;
+	int deviceId;
 	String name;
 	List<Integer> axes = new ArrayList<>();
 	protected boolean hasAxisHat = false;

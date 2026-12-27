@@ -202,8 +202,8 @@ Vector<Ref<Texture2D>> EditorInterface::make_mesh_previews(const Vector<Ref<Mesh
 		RS::get_singleton()->instance_set_transform(inst, mesh_xform);
 
 		AABB aabb = mesh->get_aabb();
-		Vector3 ofs = aabb.get_center();
-		aabb.position -= ofs;
+		Vector3 offset = aabb.get_center();
+		aabb.position -= offset;
 		Transform3D xform;
 		xform.basis = Basis().rotated(Vector3(0, 1, 0), -Math::PI / 6);
 		xform.basis = Basis().rotated(Vector3(1, 0, 0), Math::PI / 6) * xform.basis;
@@ -213,7 +213,7 @@ Vector<Ref<Texture2D>> EditorInterface::make_mesh_previews(const Vector<Ref<Mesh
 			textures.push_back(Ref<Texture2D>());
 			continue;
 		}
-		xform.origin = -xform.basis.xform(ofs); //-ofs*m;
+		xform.origin = -xform.basis.xform(offset); //-ofs*m;
 		xform.origin.z -= rot_aabb.size.z * 2;
 		xform.invert();
 		xform = mesh_xform * xform;
@@ -665,9 +665,9 @@ void EditorInterface::_create_dialog_item_selected(bool p_is_canceled, const Cal
 
 void EditorInterface::_call_dialog_callback(const Callable &p_callback, const Variant &p_selected, const String &p_context) {
 	Callable::CallError ce;
-	Variant ret;
+	Variant call_result;
 	const Variant *args[1] = { &p_selected };
-	p_callback.callp(args, 1, ret, ce);
+	p_callback.callp(args, 1, call_result, ce);
 	if (ce.error != Callable::CallError::CALL_OK) {
 		ERR_PRINT(vformat("Error calling %s callback: %s", p_context, Variant::get_callable_error_text(p_callback, args, 1, ce)));
 	}
@@ -717,19 +717,19 @@ void EditorInterface::edit_script(const Ref<Script> &p_script, int p_line, int p
 	ScriptEditor::get_singleton()->edit(p_script, p_line - 1, p_col - 1, p_grab_focus);
 }
 
-void EditorInterface::open_scene_from_path(const String &scene_path, bool p_set_inherited) {
+void EditorInterface::open_scene_from_path(const String &p_scene_path, bool p_set_inherited) {
 	if (EditorNode::get_singleton()->is_changing_scene()) {
 		return;
 	}
-	EditorNode::get_singleton()->open_scene(scene_path, false, p_set_inherited);
+	EditorNode::get_singleton()->open_scene(p_scene_path, false, p_set_inherited);
 }
 
-void EditorInterface::reload_scene_from_path(const String &scene_path) {
+void EditorInterface::reload_scene_from_path(const String &p_scene_path) {
 	if (EditorNode::get_singleton()->is_changing_scene()) {
 		return;
 	}
 
-	EditorNode::get_singleton()->reload_scene(scene_path);
+	EditorNode::get_singleton()->reload_scene(p_scene_path);
 }
 
 void EditorInterface::set_object_edited(Object *p_object, bool p_edited) {
@@ -747,38 +747,38 @@ Node *EditorInterface::get_edited_scene_root() const {
 }
 
 PackedStringArray EditorInterface::get_open_scenes() const {
-	PackedStringArray ret;
+	PackedStringArray open_scenes;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (EditorData::EditedScene &edited_scene : scenes) {
-		ret.push_back(edited_scene.path);
+		open_scenes.push_back(edited_scene.path);
 	}
-	return ret;
+	return open_scenes;
 }
 
 PackedStringArray EditorInterface::get_unsaved_scenes() const {
-	PackedStringArray ret;
+	PackedStringArray unsaved_scenes;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (int i = 0; i < scenes.size(); i++) {
 		if (EditorNode::get_singleton()->is_scene_unsaved(i)) {
-			ret.push_back(scenes[i].path);
+			unsaved_scenes.push_back(scenes[i].path);
 		}
 	}
-	return ret;
+	return unsaved_scenes;
 }
 
 TypedArray<Node> EditorInterface::get_open_scene_roots() const {
-	TypedArray<Node> ret;
+	TypedArray<Node> open_scene_roots;
 	Vector<EditorData::EditedScene> scenes = EditorNode::get_editor_data().get_edited_scenes();
 
 	for (EditorData::EditedScene &edited_scene : scenes) {
 		if (edited_scene.root == nullptr) {
 			continue;
 		}
-		ret.push_back(edited_scene.root);
+		open_scene_roots.push_back(edited_scene.root);
 	}
-	return ret;
+	return open_scene_roots;
 }
 
 Error EditorInterface::save_scene() {
@@ -820,8 +820,8 @@ void EditorInterface::play_current_scene() {
 	EditorRunBar::get_singleton()->play_current_scene();
 }
 
-void EditorInterface::play_custom_scene(const String &scene_path) {
-	EditorRunBar::get_singleton()->play_custom_scene(scene_path);
+void EditorInterface::play_custom_scene(const String &p_scene_path) {
+	EditorRunBar::get_singleton()->play_custom_scene(p_scene_path);
 }
 
 void EditorInterface::stop_playing_scene() {

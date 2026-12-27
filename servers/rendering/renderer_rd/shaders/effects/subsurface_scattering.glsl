@@ -132,13 +132,13 @@ void do_filter(inout vec3 color_accum, inout vec3 divisor, vec2 uv, vec2 step, b
 
 void main() {
 	// Pixel being shaded
-	ivec2 ssC = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 screen_coord = ivec2(gl_GlobalInvocationID.xy);
 
-	if (any(greaterThanEqual(ssC, params.screen_size))) { //too large, do nothing
+	if (any(greaterThanEqual(screen_coord, params.screen_size))) { //too large, do nothing
 		return;
 	}
 
-	vec2 uv = (vec2(ssC) + 0.5) / vec2(params.screen_size);
+	vec2 uv = (vec2(screen_coord) + 0.5) / vec2(params.screen_size);
 
 	// Fetch color of current pixel:
 	vec4 base_color = texture(source_image, uv);
@@ -185,5 +185,5 @@ void main() {
 		base_color.rgb = color / divisor;
 	}
 
-	imageStore(dest_image, ssC, base_color);
+	imageStore(dest_image, screen_coord, base_color);
 }

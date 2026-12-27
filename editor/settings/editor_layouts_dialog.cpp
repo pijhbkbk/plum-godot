@@ -122,8 +122,8 @@ void EditorLayoutsDialog::_post_popup() {
 
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-	if (err == OK) {
+	Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+	if (error == OK) {
 		Vector<String> layouts = config->get_sections();
 
 		if (!save_mode && layouts.has("Default")) {

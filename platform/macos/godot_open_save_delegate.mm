@@ -323,12 +323,12 @@
 	return p_path;
 }
 
-- (BOOL)panel:(id)sender validateURL:(NSURL *)url error:(NSError *_Nullable *)outError {
+- (BOOL)panel:(id)p_sender validateURL:(NSURL *)p_url error:(NSError *_Nullable *)r_error {
 	if (root.is_empty()) {
 		return YES;
 	}
 
-	NSString *ns_path = url.URLByStandardizingPath.URLByResolvingSymlinksInPath.path;
+	NSString *ns_path = p_url.URLByStandardizingPath.URLByResolvingSymlinksInPath.path;
 	String path = String::utf8([ns_path UTF8String]).simplify_path();
 	if (!path.begins_with(root.simplify_path())) {
 		return NO;

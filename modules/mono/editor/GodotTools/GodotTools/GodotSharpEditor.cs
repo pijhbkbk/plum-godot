@@ -175,7 +175,7 @@ namespace GodotTools
 
         private static string _vsCodePath = string.Empty;
 
-        private static readonly string[] VsCodeNames =
+        private static readonly string[] _vsCodeNames =
         {
             "code", "code-oss", "vscode", "vscode-oss", "visual-studio-code", "visual-studio-code-oss", "codium"
         };
@@ -312,7 +312,7 @@ namespace GodotTools
                     if (string.IsNullOrEmpty(_vsCodePath) || !File.Exists(_vsCodePath))
                     {
                         // Try to search it again if it wasn't found last time or if it was removed from its location
-                        _vsCodePath = VsCodeNames.SelectFirstNotNull(OS.PathWhich, orElse: string.Empty);
+                        _vsCodePath = _vsCodeNames.SelectFirstNotNull(OS.PathWhich, orElse: string.Empty);
                     }
 
                     var args = new List<string>();
@@ -322,14 +322,14 @@ namespace GodotTools
                     if (OS.IsMacOS)
                     {
                         // The package path is '/Applications/Visual Studio Code.app'
-                        const string vscodeBundleId = "com.microsoft.VSCode";
+                        const string VsCodeBundleId = "com.microsoft.VSCode";
 
-                        macOSAppBundleInstalled = Internal.IsMacOSAppBundleInstalled(vscodeBundleId);
+                        macOSAppBundleInstalled = Internal.IsMacOSAppBundleInstalled(VsCodeBundleId);
 
                         if (macOSAppBundleInstalled)
                         {
                             args.Add("-b");
-                            args.Add(vscodeBundleId);
+                            args.Add(VsCodeBundleId);
 
                             // The reusing of existing windows made by the 'open' command might not choose a window that is
                             // editing our folder. It's better to ask for a new window and let VSCode do the window management.

@@ -136,8 +136,8 @@ class CodeSignRequirements : public CodeSignBlob {
 
 	PackedByteArray blob;
 
-	static inline size_t PAD(size_t s, size_t a) {
-		return (s % a == 0) ? 0 : (a - s % a);
+	static inline size_t PAD(size_t p_size, size_t p_alignment) {
+		return (p_size % p_alignment == 0) ? 0 : (p_alignment - p_size % p_alignment);
 	}
 
 	_FORCE_INLINE_ void _parse_certificate_slot(uint32_t &r_pos, String &r_out, uint32_t p_rq_size) const;

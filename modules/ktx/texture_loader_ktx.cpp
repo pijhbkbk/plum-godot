@@ -39,49 +39,49 @@
 #include <ktx.h>
 #include <vk_format.h>
 
-KTX_error_code ktx_read(ktxStream *stream, void *dst, const ktx_size_t count) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	(*f)->get_buffer(reinterpret_cast<uint8_t *>(dst), count);
+KTX_error_code ktx_read(ktxStream *p_stream, void *r_destination, const ktx_size_t p_count) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	(*f)->get_buffer(reinterpret_cast<uint8_t *>(r_destination), p_count);
 	return KTX_SUCCESS;
 }
 
-KTX_error_code ktx_skip(ktxStream *stream, const ktx_size_t count) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	for (ktx_size_t i = 0; i < count; ++i) {
+KTX_error_code ktx_skip(ktxStream *p_stream, const ktx_size_t p_count) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	for (ktx_size_t i = 0; i < p_count; ++i) {
 		(*f)->get_8();
 	}
 	return KTX_SUCCESS;
 }
 
-KTX_error_code ktx_write(ktxStream *stream, const void *src, const ktx_size_t size, const ktx_size_t count) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	(*f)->store_buffer(reinterpret_cast<const uint8_t *>(src), size * count);
+KTX_error_code ktx_write(ktxStream *p_stream, const void *p_source, const ktx_size_t p_size, const ktx_size_t p_count) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	(*f)->store_buffer(reinterpret_cast<const uint8_t *>(p_source), p_size * p_count);
 	return KTX_SUCCESS;
 }
 
-KTX_error_code ktx_getpos(ktxStream *stream, ktx_off_t *const offset) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	*offset = (*f)->get_position();
+KTX_error_code ktx_getpos(ktxStream *p_stream, ktx_off_t *const r_offset_bytes) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	*r_offset_bytes = (*f)->get_position();
 	return KTX_SUCCESS;
 }
 
-KTX_error_code ktx_setpos(ktxStream *stream, const ktx_off_t offset) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	(*f)->seek(offset);
+KTX_error_code ktx_setpos(ktxStream *p_stream, const ktx_off_t p_offset_bytes) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	(*f)->seek(p_offset_bytes);
 	return KTX_SUCCESS;
 }
 
-KTX_error_code ktx_getsize(ktxStream *stream, ktx_size_t *const size) {
-	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(stream->data.custom_ptr.address);
-	*size = (*f)->get_length();
+KTX_error_code ktx_getsize(ktxStream *p_stream, ktx_size_t *const r_size_bytes) {
+	Ref<FileAccess> *f = reinterpret_cast<Ref<FileAccess> *>(p_stream->data.custom_ptr.address);
+	*r_size_bytes = (*f)->get_length();
 	return KTX_SUCCESS;
 }
 
-void ktx_destruct(ktxStream *stream) {
-	(void)stream;
+void ktx_destruct(ktxStream *p_stream) {
+	(void)p_stream;
 }
 
-static Ref<Image> load_from_file_access(Ref<FileAccess> f, Error *r_error) {
+static Ref<Image> load_from_file_access(Ref<FileAccess> p_file, Error *r_error) {
 	ktxStream ktx_stream;
 	ktx_stream.read = ktx_read;
 	ktx_stream.skip = ktx_skip;
@@ -91,7 +91,7 @@ static Ref<Image> load_from_file_access(Ref<FileAccess> f, Error *r_error) {
 	ktx_stream.getsize = ktx_getsize;
 	ktx_stream.destruct = ktx_destruct;
 	ktx_stream.type = eStreamTypeCustom;
-	ktx_stream.data.custom_ptr.address = &f;
+	ktx_stream.data.custom_ptr.address = &p_file;
 	ktx_stream.data.custom_ptr.allocatorAddress = nullptr;
 	ktx_stream.data.custom_ptr.size = 0;
 	ktx_stream.readpos = 0;

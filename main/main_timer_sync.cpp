@@ -40,11 +40,11 @@
 #include "core/string/string.h"
 #endif
 
-void MainFrameTime::clamp_process_step(double min_process_step, double max_process_step) {
-	if (process_step < min_process_step) {
-		process_step = min_process_step;
-	} else if (process_step > max_process_step) {
-		process_step = max_process_step;
+void MainFrameTime::clamp_process_step(double p_min_process_step, double p_max_process_step) {
+	if (process_step < p_min_process_step) {
+		process_step = p_min_process_step;
+	} else if (process_step > p_max_process_step) {
+		process_step = p_max_process_step;
 	}
 }
 

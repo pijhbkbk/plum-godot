@@ -297,27 +297,27 @@ Error ResourceImporterImageFont::import(ResourceUID::ID p_source_id, const Strin
 
 		if (!list.is_empty()) {
 			ERR_FAIL_COND_V_MSG(list.size() > remaining, ERR_CANT_CREATE, vformat("Too many characters in range \"%s\", got %d but expected be %d.", range, list.size(), remaining));
-			for (int32_t idx : list) {
+			for (int32_t index : list) {
 				int x = pos % columns;
 				int y = pos / columns;
-				font->set_glyph_advance(0, chr_height, idx, Vector2(chr_width + chr_adv, 0));
-				font->set_glyph_offset(0, Vector2i(chr_height, 0), idx, Vector2i(0, -0.5 * chr_height) + chr_off);
-				font->set_glyph_size(0, Vector2i(chr_height, 0), idx, Vector2(chr_width, chr_height));
-				font->set_glyph_uv_rect(0, Vector2i(chr_height, 0), idx, Rect2(img_margin.position.x + chr_cell_width * x + char_margin.position.x, img_margin.position.y + chr_cell_height * y + char_margin.position.y, chr_width, chr_height));
-				font->set_glyph_texture_idx(0, Vector2i(chr_height, 0), idx, 0);
+				font->set_glyph_advance(0, chr_height, index, Vector2(chr_width + chr_adv, 0));
+				font->set_glyph_offset(0, Vector2i(chr_height, 0), index, Vector2i(0, -0.5 * chr_height) + chr_off);
+				font->set_glyph_size(0, Vector2i(chr_height, 0), index, Vector2(chr_width, chr_height));
+				font->set_glyph_uv_rect(0, Vector2i(chr_height, 0), index, Rect2(img_margin.position.x + chr_cell_width * x + char_margin.position.x, img_margin.position.y + chr_cell_height * y + char_margin.position.y, chr_width, chr_height));
+				font->set_glyph_texture_idx(0, Vector2i(chr_height, 0), index, 0);
 				pos++;
 			}
 			remaining -= list.size();
 		} else {
 			ERR_FAIL_COND_V_MSG(Math::abs(end - start) > remaining, ERR_CANT_CREATE, vformat("Too many characters in range \"%s\", got %d but expected %d.", range, Math::abs(end - start), remaining));
-			for (int32_t idx = MIN(start, end); idx <= MAX(start, end); idx++) {
+			for (int32_t index = MIN(start, end); index <= MAX(start, end); index++) {
 				int x = pos % columns;
 				int y = pos / columns;
-				font->set_glyph_advance(0, chr_height, idx, Vector2(chr_width + chr_adv, 0));
-				font->set_glyph_offset(0, Vector2i(chr_height, 0), idx, Vector2i(0, -0.5 * chr_height) + chr_off);
-				font->set_glyph_size(0, Vector2i(chr_height, 0), idx, Vector2(chr_width, chr_height));
-				font->set_glyph_uv_rect(0, Vector2i(chr_height, 0), idx, Rect2(img_margin.position.x + chr_cell_width * x + char_margin.position.x, img_margin.position.y + chr_cell_height * y + char_margin.position.y, chr_width, chr_height));
-				font->set_glyph_texture_idx(0, Vector2i(chr_height, 0), idx, 0);
+				font->set_glyph_advance(0, chr_height, index, Vector2(chr_width + chr_adv, 0));
+				font->set_glyph_offset(0, Vector2i(chr_height, 0), index, Vector2i(0, -0.5 * chr_height) + chr_off);
+				font->set_glyph_size(0, Vector2i(chr_height, 0), index, Vector2(chr_width, chr_height));
+				font->set_glyph_uv_rect(0, Vector2i(chr_height, 0), index, Rect2(img_margin.position.x + chr_cell_width * x + char_margin.position.x, img_margin.position.y + chr_cell_height * y + char_margin.position.y, chr_width, chr_height));
+				font->set_glyph_texture_idx(0, Vector2i(chr_height, 0), index, 0);
 				pos++;
 			}
 			remaining -= abs(end - start);

@@ -669,8 +669,8 @@ static Vector<uint8_t> _parse_base64_uri(const String &p_uri) {
 	return buf;
 }
 
-static inline bool _all_buffers_empty(const Vector<Vector<uint8_t>> &p_buffers, int start_idx = 0) {
-	for (int i = start_idx; i < p_buffers.size(); i++) {
+static inline bool _all_buffers_empty(const Vector<Vector<uint8_t>> &p_buffers, int p_start_idx = 0) {
+	for (int i = p_start_idx; i < p_buffers.size(); i++) {
 		if (!p_buffers[i].is_empty()) {
 			return false;
 		}
@@ -705,10 +705,10 @@ Error GLTFDocument::_encode_buffer_glb(Ref<GLTFState> p_state) {
 		}
 		const String bin_filename = p_state->filename.get_basename() + itos(i) + ".bin";
 		const String bin_path = p_state->base_path.path_join(bin_filename);
-		Error err;
-		Ref<FileAccess> file = FileAccess::open(bin_path, FileAccess::WRITE, &err);
+		Error error;
+		Ref<FileAccess> file = FileAccess::open(bin_path, FileAccess::WRITE, &error);
 		if (file.is_null()) {
-			return err;
+			return error;
 		}
 		file->create(FileAccess::ACCESS_RESOURCES);
 		file->store_buffer(buffer_data.ptr(), buffer_data.size());
@@ -744,10 +744,10 @@ Error GLTFDocument::_encode_buffer_bins(Ref<GLTFState> p_state) {
 		}
 		const String bin_filename = p_state->filename.get_basename() + itos(i) + ".bin";
 		const String bin_path = p_state->base_path.path_join(bin_filename);
-		Error err;
-		Ref<FileAccess> file = FileAccess::open(bin_path, FileAccess::WRITE, &err);
+		Error error;
+		Ref<FileAccess> file = FileAccess::open(bin_path, FileAccess::WRITE, &error);
 		if (file.is_null()) {
-			return err;
+			return error;
 		}
 		file->store_buffer(buffer_data.ptr(), buffer_data.size());
 		gltf_buffer["uri"] = bin_filename;
@@ -4577,18 +4577,18 @@ void _set_node_tree_owner(Node *p_current_node, Node *&p_scene_root) {
 		p_scene_root = p_current_node;
 		// If multiple nodes were generated under the root node, ensure they have the owner set.
 		if (unlikely(p_current_node->get_child_count() > 0)) {
-			Array args;
-			args.append(p_scene_root);
+			Array arguments;
+			arguments.append(p_scene_root);
 			for (int i = 0; i < p_current_node->get_child_count(); i++) {
 				Node *child = p_current_node->get_child(i);
-				child->propagate_call(StringName("set_owner"), args);
+				child->propagate_call(StringName("set_owner"), arguments);
 			}
 		}
 	} else {
 		// Add the node we generated and set the owner to the scene root.
-		Array args;
-		args.append(p_scene_root);
-		p_current_node->propagate_call(StringName("set_owner"), args);
+		Array arguments;
+		arguments.append(p_scene_root);
+		p_current_node->propagate_call(StringName("set_owner"), arguments);
 	}
 }
 
@@ -4845,19 +4845,19 @@ void GLTFDocument::_generate_scene_node_compat_4pt4(Ref<GLTFState> p_state, cons
 		p_scene_root = current_node;
 		// If multiple nodes were generated under the root node, ensure they have the owner set.
 		if (unlikely(current_node->get_child_count() > 0)) {
-			Array args;
-			args.append(p_scene_root);
+			Array arguments;
+			arguments.append(p_scene_root);
 			for (int i = 0; i < current_node->get_child_count(); i++) {
 				Node *child = current_node->get_child(i);
-				child->propagate_call(StringName("set_owner"), args);
+				child->propagate_call(StringName("set_owner"), arguments);
 			}
 		}
 	} else {
 		// Add the node we generated and set the owner to the scene root.
 		p_scene_parent->add_child(current_node, true);
-		Array args;
-		args.append(p_scene_root);
-		current_node->propagate_call(StringName("set_owner"), args);
+		Array arguments;
+		arguments.append(p_scene_root);
+		current_node->propagate_call(StringName("set_owner"), arguments);
 		current_node->set_transform(gltf_node->transform);
 	}
 
@@ -4955,9 +4955,9 @@ void GLTFDocument::_generate_skeleton_bone_node_compat_4pt4(Ref<GLTFState> p_sta
 		// Add the node we generated and set the owner to the scene root.
 		p_scene_parent->add_child(current_node, true);
 		if (current_node != p_scene_root) {
-			Array args;
-			args.append(p_scene_root);
-			current_node->propagate_call(StringName("set_owner"), args);
+			Array arguments;
+			arguments.append(p_scene_root);
+			current_node->propagate_call(StringName("set_owner"), arguments);
 		}
 		// Do not set transform here. Transform is already applied to our bone.
 		current_node->set_name(gltf_node->get_name());
@@ -4972,53 +4972,53 @@ void GLTFDocument::_generate_skeleton_bone_node_compat_4pt4(Ref<GLTFState> p_sta
 
 template <typename T>
 struct SceneFormatImporterGLTFInterpolate {
-	T lerp(const T &a, const T &b, float c) const {
-		return a + (b - a) * c;
+	T lerp(const T &p_a, const T &p_b, float p_c) const {
+		return p_a + (p_b - p_a) * p_c;
 	}
 
-	T catmull_rom(const T &p0, const T &p1, const T &p2, const T &p3, float t) {
-		const float t2 = t * t;
-		const float t3 = t2 * t;
+	T catmull_rom(const T &p_p0, const T &p_p1, const T &p_p2, const T &p_p3, float p_t) {
+		const float t2 = p_t * p_t;
+		const float t3 = t2 * p_t;
 
-		return 0.5f * ((2.0f * p1) + (-p0 + p2) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3);
+		return 0.5f * ((2.0f * p_p1) + (-p_p0 + p_p2) * p_t + (2.0f * p_p0 - 5.0f * p_p1 + 4.0f * p_p2 - p_p3) * t2 + (-p_p0 + 3.0f * p_p1 - 3.0f * p_p2 + p_p3) * t3);
 	}
 
-	T hermite(T start, T tan_start, T end, T tan_end, float t) {
+	T hermite(T p_start, T p_tan_start, T p_end, T p_tan_end, float p_t) {
 		/* Formula from the glTF 2.0 specification. */
-		const real_t t2 = t * t;
-		const real_t t3 = t2 * t;
+		const real_t t2 = p_t * p_t;
+		const real_t t3 = t2 * p_t;
 
 		const real_t h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
-		const real_t h10 = t3 - 2.0 * t2 + t;
+		const real_t h10 = t3 - 2.0 * t2 + p_t;
 		const real_t h01 = -2.0 * t3 + 3.0 * t2;
 		const real_t h11 = t3 - t2;
 
-		return start * h00 + tan_start * h10 + end * h01 + tan_end * h11;
+		return p_start * h00 + p_tan_start * h10 + p_end * h01 + p_tan_end * h11;
 	}
 };
 
 // thank you for existing, partial specialization
 template <>
 struct SceneFormatImporterGLTFInterpolate<Quaternion> {
-	Quaternion lerp(const Quaternion &a, const Quaternion &b, const float c) const {
+	Quaternion lerp(const Quaternion &a, const Quaternion &b, const float p_c) const {
 		ERR_FAIL_COND_V_MSG(!a.is_normalized(), Quaternion(), vformat("The quaternion \"a\" %s must be normalized.", a));
 		ERR_FAIL_COND_V_MSG(!b.is_normalized(), Quaternion(), vformat("The quaternion \"b\" %s must be normalized.", b));
 
-		return a.slerp(b, c).normalized();
+		return a.slerp(b, p_c).normalized();
 	}
 
-	Quaternion catmull_rom(const Quaternion &p0, const Quaternion &p1, const Quaternion &p2, const Quaternion &p3, const float c) {
+	Quaternion catmull_rom(const Quaternion &p_p0, const Quaternion &p1, const Quaternion &p2, const Quaternion &p_p3, const float p_c) {
 		ERR_FAIL_COND_V_MSG(!p1.is_normalized(), Quaternion(), vformat("The quaternion \"p1\" (%s) must be normalized.", p1));
 		ERR_FAIL_COND_V_MSG(!p2.is_normalized(), Quaternion(), vformat("The quaternion \"p2\" (%s) must be normalized.", p2));
 
-		return p1.slerp(p2, c).normalized();
+		return p1.slerp(p2, p_c).normalized();
 	}
 
-	Quaternion hermite(const Quaternion start, const Quaternion tan_start, const Quaternion end, const Quaternion tan_end, const float t) {
+	Quaternion hermite(const Quaternion start, const Quaternion p_tan_start, const Quaternion end, const Quaternion p_tan_end, const float p_t) {
 		ERR_FAIL_COND_V_MSG(!start.is_normalized(), Quaternion(), vformat("The start quaternion %s must be normalized.", start));
 		ERR_FAIL_COND_V_MSG(!end.is_normalized(), Quaternion(), vformat("The end quaternion %s must be normalized.", end));
 
-		return start.slerp(end, t).normalized();
+		return start.slerp(end, p_t).normalized();
 	}
 };
 
@@ -5030,62 +5030,62 @@ T GLTFDocument::_interpolate_track(const Vector<double> &p_times, const Vector<T
 		return p_values[0];
 	}
 	//could use binary search, worth it?
-	int idx = -1;
+	int index = -1;
 	for (int i = 0; i < p_times.size(); i++) {
 		if (p_times[i] > p_time) {
 			break;
 		}
-		idx++;
+		index++;
 	}
 
 	SceneFormatImporterGLTFInterpolate<T> interp;
 
 	switch (p_interp) {
 		case GLTFAnimation::INTERP_LINEAR: {
-			if (idx == -1) {
+			if (index == -1) {
 				return p_values[0];
-			} else if (idx >= p_times.size() - 1) {
+			} else if (index >= p_times.size() - 1) {
 				return p_values[p_times.size() - 1];
 			}
 
-			const float c = (p_time - p_times[idx]) / (p_times[idx + 1] - p_times[idx]);
+			const float c = (p_time - p_times[index]) / (p_times[index + 1] - p_times[index]);
 
-			return interp.lerp(p_values[idx], p_values[idx + 1], c);
+			return interp.lerp(p_values[index], p_values[index + 1], c);
 		} break;
 		case GLTFAnimation::INTERP_STEP: {
-			if (idx == -1) {
+			if (index == -1) {
 				return p_values[0];
-			} else if (idx >= p_times.size() - 1) {
+			} else if (index >= p_times.size() - 1) {
 				return p_values[p_times.size() - 1];
 			}
 
-			return p_values[idx];
+			return p_values[index];
 		} break;
 		case GLTFAnimation::INTERP_CATMULLROMSPLINE: {
-			if (idx == -1) {
+			if (index == -1) {
 				return p_values[1];
-			} else if (idx >= p_times.size() - 1) {
+			} else if (index >= p_times.size() - 1) {
 				return p_values[1 + p_times.size() - 1];
 			}
 
-			const float c = (p_time - p_times[idx]) / (p_times[idx + 1] - p_times[idx]);
+			const float c = (p_time - p_times[index]) / (p_times[index + 1] - p_times[index]);
 
-			return interp.catmull_rom(p_values[idx - 1], p_values[idx], p_values[idx + 1], p_values[idx + 3], c);
+			return interp.catmull_rom(p_values[index - 1], p_values[index], p_values[index + 1], p_values[index + 3], c);
 		} break;
 		case GLTFAnimation::INTERP_CUBIC_SPLINE: {
-			if (idx == -1) {
+			if (index == -1) {
 				return p_values[1];
-			} else if (idx >= p_times.size() - 1) {
+			} else if (index >= p_times.size() - 1) {
 				return p_values[(p_times.size() - 1) * 3 + 1];
 			}
 
-			const float td = (p_times[idx + 1] - p_times[idx]);
-			const float c = (p_time - p_times[idx]) / td;
+			const float td = (p_times[index + 1] - p_times[index]);
+			const float c = (p_time - p_times[index]) / td;
 
-			const T &from = p_values[idx * 3 + 1];
-			const T tan_from = td * p_values[idx * 3 + 2];
-			const T &to = p_values[idx * 3 + 4];
-			const T tan_to = td * p_values[idx * 3 + 3];
+			const T &from = p_values[index * 3 + 1];
+			const T tan_from = td * p_values[index * 3 + 2];
+			const T &to = p_values[index * 3 + 4];
+			const T tan_to = td * p_values[index * 3 + 3];
 
 			return interp.hermite(from, tan_from, to, tan_to, c);
 		} break;
@@ -7242,8 +7242,8 @@ Error GLTFDocument::write_to_filesystem(Ref<GLTFState> p_state, const String &p_
 	p_state->set_base_path(p_path.get_base_dir());
 	p_state->filename = p_path.get_file();
 	RETURN_IF_ERROR(_serialize(p_state));
-	Error err = _serialize_file(p_state);
-	if (err != OK) {
+	Error error = _serialize_file(p_state);
+	if (error != OK) {
 		return Error::FAILED;
 	}
 	return OK;
@@ -7407,14 +7407,14 @@ Error GLTFDocument::_parse_gltf_extensions(Ref<GLTFState> p_state) {
 		p_state->extensions_required = ext_array;
 	}
 	HashSet<String> supported_extensions = get_supported_gltf_extensions_hashset();
-	Error ret = OK;
+	Error error = OK;
 	for (int i = 0; i < p_state->extensions_required.size(); i++) {
 		if (!supported_extensions.has(p_state->extensions_required[i])) {
 			ERR_PRINT("glTF: Can't import file '" + p_state->filename + "', required extension '" + String(p_state->extensions_required[i]) + "' is not supported. Are you missing a GLTFDocumentExtension plugin?");
-			ret = ERR_UNAVAILABLE;
+			error = ERR_UNAVAILABLE;
 		}
 	}
-	return ret;
+	return error;
 }
 
 void GLTFDocument::set_root_node_mode(GLTFDocument::RootNodeMode p_root_node_mode) {

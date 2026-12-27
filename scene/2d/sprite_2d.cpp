@@ -452,13 +452,13 @@ Rect2 Sprite2D::get_rect() const {
 
 	s = s / Point2(hframes, vframes);
 
-	Point2 ofs = _get_rect_offset(s);
+	Point2 offset = _get_rect_offset(s);
 
 	if (s == Size2(0, 0)) {
 		s = Size2(1, 1);
 	}
 
-	return Rect2(ofs, s);
+	return Rect2(offset, s);
 }
 
 void Sprite2D::_validate_property(PropertyInfo &p_property) const {

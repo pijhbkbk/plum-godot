@@ -1912,9 +1912,9 @@ void GI::SDFGI::pre_process_gi(const Transform3D &p_transform, RenderDataRD *p_r
 		SDFGI::Cascade &cascade = cascades[i];
 
 		SDFGIShader::Light lights[SDFGI::MAX_DYNAMIC_LIGHTS];
-		uint32_t idx = 0;
+		uint32_t index = 0;
 		for (uint32_t j = 0; j < (uint32_t)p_render_data->sdfgi_update_data->directional_lights->size(); j++) {
-			if (idx == SDFGI::MAX_DYNAMIC_LIGHTS) {
+			if (index == SDFGI::MAX_DYNAMIC_LIGHTS) {
 				break;
 			}
 
@@ -1931,27 +1931,27 @@ void GI::SDFGI::pre_process_gi(const Transform3D &p_transform, RenderDataRD *p_r
 			Vector3 dir = -light_transform.basis.get_column(Vector3::AXIS_Z);
 			dir.y *= y_mult;
 			dir.normalize();
-			lights[idx].direction[0] = dir.x;
-			lights[idx].direction[1] = dir.y;
-			lights[idx].direction[2] = dir.z;
+			lights[index].direction[0] = dir.x;
+			lights[index].direction[1] = dir.y;
+			lights[index].direction[2] = dir.z;
 			Color color = RSG::light_storage->light_get_color(light);
 			color = color.srgb_to_linear();
-			lights[idx].color[0] = color.r;
-			lights[idx].color[1] = color.g;
-			lights[idx].color[2] = color.b;
-			lights[idx].type = RSE::LIGHT_DIRECTIONAL;
-			lights[idx].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
+			lights[index].color[0] = color.r;
+			lights[index].color[1] = color.g;
+			lights[index].color[2] = color.b;
+			lights[index].type = RSE::LIGHT_DIRECTIONAL;
+			lights[index].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
 			if (RendererSceneRenderRD::get_singleton()->is_using_physical_light_units()) {
-				lights[idx].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
+				lights[index].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
 			}
 
 			if (p_render_data->camera_attributes.is_valid()) {
-				lights[idx].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
+				lights[index].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
 			}
 
-			lights[idx].has_shadow = RSG::light_storage->light_has_shadow(light);
+			lights[index].has_shadow = RSG::light_storage->light_has_shadow(light);
 
-			idx++;
+			index++;
 		}
 
 		AABB cascade_aabb;
@@ -1959,7 +1959,7 @@ void GI::SDFGI::pre_process_gi(const Transform3D &p_transform, RenderDataRD *p_r
 		cascade_aabb.size = Vector3(1, 1, 1) * cascade_size * cascade.cell_size;
 
 		for (uint32_t j = 0; j < p_render_data->sdfgi_update_data->positional_light_count; j++) {
-			if (idx == SDFGI::MAX_DYNAMIC_LIGHTS) {
+			if (index == SDFGI::MAX_DYNAMIC_LIGHTS) {
 				break;
 			}
 
@@ -1984,79 +1984,79 @@ void GI::SDFGI::pre_process_gi(const Transform3D &p_transform, RenderDataRD *p_r
 			//faster to not do this here
 			//dir.y *= y_mult;
 			//dir.normalize();
-			lights[idx].direction[0] = dir.x;
-			lights[idx].direction[1] = dir.y;
-			lights[idx].direction[2] = dir.z;
+			lights[index].direction[0] = dir.x;
+			lights[index].direction[1] = dir.y;
+			lights[index].direction[2] = dir.z;
 			Vector3 pos = light_transform.origin;
 			pos.y *= y_mult;
-			lights[idx].position[0] = pos.x;
-			lights[idx].position[1] = pos.y;
-			lights[idx].position[2] = pos.z;
+			lights[index].position[0] = pos.x;
+			lights[index].position[1] = pos.y;
+			lights[index].position[2] = pos.z;
 			Color color = RSG::light_storage->light_get_color(light);
 			color = color.srgb_to_linear();
-			lights[idx].color[0] = color.r;
-			lights[idx].color[1] = color.g;
-			lights[idx].color[2] = color.b;
-			lights[idx].type = RSG::light_storage->light_get_type(light);
+			lights[index].color[0] = color.r;
+			lights[index].color[1] = color.g;
+			lights[index].color[2] = color.b;
+			lights[index].type = RSG::light_storage->light_get_type(light);
 
-			lights[idx].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
+			lights[index].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
 			if (RendererSceneRenderRD::get_singleton()->is_using_physical_light_units()) {
-				lights[idx].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
+				lights[index].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
 
 				// Convert from Luminous Power to Luminous Intensity
-				if (lights[idx].type == RSE::LIGHT_OMNI) {
-					lights[idx].energy *= 1.0 / (Math::PI * 4.0);
-				} else if (lights[idx].type == RSE::LIGHT_SPOT) {
+				if (lights[index].type == RSE::LIGHT_OMNI) {
+					lights[index].energy *= 1.0 / (Math::PI * 4.0);
+				} else if (lights[index].type == RSE::LIGHT_SPOT) {
 					// Spot Lights are not physically accurate, Luminous Intensity should change in relation to the cone angle.
 					// We make this assumption to keep them easy to control.
-					lights[idx].energy *= 1.0 / Math::PI;
+					lights[index].energy *= 1.0 / Math::PI;
 				}
 			}
 
 			if (p_render_data->camera_attributes.is_valid()) {
-				lights[idx].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
+				lights[index].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
 			}
 
-			lights[idx].has_shadow = RSG::light_storage->light_has_shadow(light);
-			lights[idx].attenuation = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ATTENUATION);
-			lights[idx].radius = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_RANGE);
-			lights[idx].cos_spot_angle = Math::cos(Math::deg_to_rad(RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ANGLE)));
-			lights[idx].inv_spot_attenuation = 1.0f / RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ATTENUATION);
+			lights[index].has_shadow = RSG::light_storage->light_has_shadow(light);
+			lights[index].attenuation = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ATTENUATION);
+			lights[index].radius = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_RANGE);
+			lights[index].cos_spot_angle = Math::cos(Math::deg_to_rad(RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ANGLE)));
+			lights[index].inv_spot_attenuation = 1.0f / RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ATTENUATION);
 
-			if (lights[idx].type == RSE::LIGHT_AREA) {
+			if (lights[index].type == RSE::LIGHT_AREA) {
 				Vector3 area_vec_a = light_transform.basis.get_column(0).normalized() * area_size.x;
 				Vector3 area_vec_b = light_transform.basis.get_column(1).normalized() * area_size.y;
 				Rect2 proj_rect = texture_storage->area_light_atlas_get_texture_rect(RSG::light_storage->light_area_get_texture(light));
-				lights[idx].area_width[0] = area_vec_a.x;
-				lights[idx].area_width[1] = area_vec_a.y;
-				lights[idx].area_width[2] = area_vec_a.z;
-				lights[idx].area_height[0] = area_vec_b.x;
-				lights[idx].area_height[1] = area_vec_b.y;
-				lights[idx].area_height[2] = area_vec_b.z;
-				lights[idx].area_projector_rect[0] = proj_rect.position.x;
-				lights[idx].area_projector_rect[1] = proj_rect.position.y;
-				lights[idx].area_projector_rect[2] = proj_rect.size.x;
-				lights[idx].area_projector_rect[3] = proj_rect.size.y;
+				lights[index].area_width[0] = area_vec_a.x;
+				lights[index].area_width[1] = area_vec_a.y;
+				lights[index].area_width[2] = area_vec_a.z;
+				lights[index].area_height[0] = area_vec_b.x;
+				lights[index].area_height[1] = area_vec_b.y;
+				lights[index].area_height[2] = area_vec_b.z;
+				lights[index].area_projector_rect[0] = proj_rect.position.x;
+				lights[index].area_projector_rect[1] = proj_rect.position.y;
+				lights[index].area_projector_rect[2] = proj_rect.size.x;
+				lights[index].area_projector_rect[3] = proj_rect.size.y;
 
 				Size2i texture_size = proj_rect.size * texture_storage->area_light_atlas_get_size();
-				lights[idx].cos_spot_angle = MIN(Math::floor(Math::log2(MAX(MIN(texture_size.x, texture_size.y), 1.0f))), texture_storage->area_light_atlas_get_mipmaps()) - 1.0f; // max mipmaps
-				lights[idx].inv_spot_attenuation = 1.0f / (lights[idx].radius + area_size.length() / 2.0f); // center range
+				lights[index].cos_spot_angle = MIN(Math::floor(Math::log2(MAX(MIN(texture_size.x, texture_size.y), 1.0f))), texture_storage->area_light_atlas_get_mipmaps()) - 1.0f; // max mipmaps
+				lights[index].inv_spot_attenuation = 1.0f / (lights[index].radius + area_size.length() / 2.0f); // center range
 
 				if (RSG::light_storage->light_area_get_normalize_energy(light)) {
 					// normalization to make larger lights output same amount of light as smaller lights with same energy
 					float surface_area = area_size.x * area_size.y;
-					lights[idx].energy /= surface_area;
+					lights[index].energy /= surface_area;
 				}
 			}
 
-			idx++;
+			index++;
 		}
 
-		if (idx > 0) {
-			RD::get_singleton()->buffer_update(cascade.lights_buffer, 0, idx * sizeof(SDFGIShader::Light), lights);
+		if (index > 0) {
+			RD::get_singleton()->buffer_update(cascade.lights_buffer, 0, index * sizeof(SDFGIShader::Light), lights);
 		}
 
-		cascade_dynamic_light_count[i] = idx;
+		cascade_dynamic_light_count[i] = index;
 	}
 }
 
@@ -2445,10 +2445,10 @@ void GI::SDFGI::render_static_lights(RenderDataRD *p_render_data, Ref<RenderScen
 			cascade_aabb.position = Vector3((Vector3i(1, 1, 1) * -int32_t(cascade_size >> 1) + cc.position)) * cc.cell_size;
 			cascade_aabb.size = Vector3(1, 1, 1) * cascade_size * cc.cell_size;
 
-			int idx = 0;
+			int index = 0;
 
 			for (uint32_t j = 0; j < (uint32_t)p_positional_light_cull_result[i].size(); j++) {
-				if (idx == SDFGI::MAX_STATIC_LIGHTS) {
+				if (index == SDFGI::MAX_STATIC_LIGHTS) {
 					break;
 				}
 
@@ -2468,86 +2468,86 @@ void GI::SDFGI::render_static_lights(RenderDataRD *p_render_data, Ref<RenderScen
 					continue;
 				}
 
-				lights[idx].type = RSG::light_storage->light_get_type(light);
+				lights[index].type = RSG::light_storage->light_get_type(light);
 
 				Vector3 dir = -light_transform.basis.get_column(Vector3::AXIS_Z);
 				Vector2 area_size = RSG::light_storage->light_area_get_size(light);
-				if (lights[idx].type == RSE::LIGHT_DIRECTIONAL) {
+				if (lights[index].type == RSE::LIGHT_DIRECTIONAL) {
 					dir.y *= y_mult; //only makes sense for directional
 					dir.normalize();
 				}
-				lights[idx].direction[0] = dir.x;
-				lights[idx].direction[1] = dir.y;
-				lights[idx].direction[2] = dir.z;
+				lights[index].direction[0] = dir.x;
+				lights[index].direction[1] = dir.y;
+				lights[index].direction[2] = dir.z;
 				Vector3 pos = light_transform.origin;
 				pos.y *= y_mult;
-				lights[idx].position[0] = pos.x;
-				lights[idx].position[1] = pos.y;
-				lights[idx].position[2] = pos.z;
+				lights[index].position[0] = pos.x;
+				lights[index].position[1] = pos.y;
+				lights[index].position[2] = pos.z;
 				Color color = RSG::light_storage->light_get_color(light);
 				color = color.srgb_to_linear();
-				lights[idx].color[0] = color.r;
-				lights[idx].color[1] = color.g;
-				lights[idx].color[2] = color.b;
+				lights[index].color[0] = color.r;
+				lights[index].color[1] = color.g;
+				lights[index].color[2] = color.b;
 
-				lights[idx].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
+				lights[index].energy = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ENERGY) * RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INDIRECT_ENERGY);
 				if (RendererSceneRenderRD::get_singleton()->is_using_physical_light_units()) {
-					lights[idx].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
+					lights[index].energy *= RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_INTENSITY);
 
 					// Convert from Luminous Power to Luminous Intensity
-					if (lights[idx].type == RSE::LIGHT_OMNI) {
-						lights[idx].energy *= 1.0 / (Math::PI * 4.0);
-					} else if (lights[idx].type == RSE::LIGHT_SPOT) {
+					if (lights[index].type == RSE::LIGHT_OMNI) {
+						lights[index].energy *= 1.0 / (Math::PI * 4.0);
+					} else if (lights[index].type == RSE::LIGHT_SPOT) {
 						// Spot Lights are not physically accurate, Luminous Intensity should change in relation to the cone angle.
 						// We make this assumption to keep them easy to control.
-						lights[idx].energy *= 1.0 / Math::PI;
+						lights[index].energy *= 1.0 / Math::PI;
 					}
 				}
 
 				if (p_render_data->camera_attributes.is_valid()) {
-					lights[idx].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
+					lights[index].energy *= RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
 				}
 
-				lights[idx].has_shadow = RSG::light_storage->light_has_shadow(light);
-				lights[idx].attenuation = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ATTENUATION);
-				lights[idx].radius = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_RANGE);
-				lights[idx].cos_spot_angle = Math::cos(Math::deg_to_rad(RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ANGLE)));
-				lights[idx].inv_spot_attenuation = 1.0f / RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ATTENUATION);
+				lights[index].has_shadow = RSG::light_storage->light_has_shadow(light);
+				lights[index].attenuation = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_ATTENUATION);
+				lights[index].radius = RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_RANGE);
+				lights[index].cos_spot_angle = Math::cos(Math::deg_to_rad(RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ANGLE)));
+				lights[index].inv_spot_attenuation = 1.0f / RSG::light_storage->light_get_param(light, RSE::LIGHT_PARAM_SPOT_ATTENUATION);
 
-				if (lights[idx].type == RSE::LIGHT_AREA) {
+				if (lights[index].type == RSE::LIGHT_AREA) {
 					Vector3 area_vec_a = light_transform.basis.get_column(0).normalized() * area_size.x;
 					Vector3 area_vec_b = light_transform.basis.get_column(1).normalized() * area_size.y;
 					Rect2 proj_rect = texture_storage->area_light_atlas_get_texture_rect(RSG::light_storage->light_area_get_texture(light));
-					lights[idx].area_width[0] = area_vec_a.x;
-					lights[idx].area_width[1] = area_vec_a.y;
-					lights[idx].area_width[2] = area_vec_a.z;
-					lights[idx].area_height[0] = area_vec_b.x;
-					lights[idx].area_height[1] = area_vec_b.y;
-					lights[idx].area_height[2] = area_vec_b.z;
-					lights[idx].area_projector_rect[0] = proj_rect.position.x;
-					lights[idx].area_projector_rect[1] = proj_rect.position.y;
-					lights[idx].area_projector_rect[2] = proj_rect.size.x;
-					lights[idx].area_projector_rect[3] = proj_rect.size.y;
+					lights[index].area_width[0] = area_vec_a.x;
+					lights[index].area_width[1] = area_vec_a.y;
+					lights[index].area_width[2] = area_vec_a.z;
+					lights[index].area_height[0] = area_vec_b.x;
+					lights[index].area_height[1] = area_vec_b.y;
+					lights[index].area_height[2] = area_vec_b.z;
+					lights[index].area_projector_rect[0] = proj_rect.position.x;
+					lights[index].area_projector_rect[1] = proj_rect.position.y;
+					lights[index].area_projector_rect[2] = proj_rect.size.x;
+					lights[index].area_projector_rect[3] = proj_rect.size.y;
 
 					Size2i texture_size = proj_rect.size * texture_storage->area_light_atlas_get_size();
-					lights[idx].cos_spot_angle = MIN(Math::floor(Math::log2(MAX(MIN(texture_size.x, texture_size.y), 1.0f))), texture_storage->area_light_atlas_get_mipmaps()) - 1.0f; // max mipmaps
-					lights[idx].inv_spot_attenuation = 1.0f / (lights[idx].radius + area_size.length() / 2.0f); // center range
+					lights[index].cos_spot_angle = MIN(Math::floor(Math::log2(MAX(MIN(texture_size.x, texture_size.y), 1.0f))), texture_storage->area_light_atlas_get_mipmaps()) - 1.0f; // max mipmaps
+					lights[index].inv_spot_attenuation = 1.0f / (lights[index].radius + area_size.length() / 2.0f); // center range
 
 					if (RSG::light_storage->light_area_get_normalize_energy(light)) {
 						// normalization to make larger lights output same amount of light as smaller lights with same energy
 						float surface_area = area_size.x * area_size.y;
-						lights[idx].energy /= surface_area;
+						lights[index].energy /= surface_area;
 					}
 				}
 
-				idx++;
+				index++;
 			}
 
-			if (idx > 0) {
-				RD::get_singleton()->buffer_update(cc.lights_buffer, 0, idx * sizeof(SDFGIShader::Light), lights);
+			if (index > 0) {
+				RD::get_singleton()->buffer_update(cc.lights_buffer, 0, index * sizeof(SDFGIShader::Light), lights);
 			}
 
-			light_count[i] = idx;
+			light_count[i] = index;
 		}
 	}
 

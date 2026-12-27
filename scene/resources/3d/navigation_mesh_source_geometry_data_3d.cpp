@@ -309,8 +309,8 @@ Vector<NavigationMeshSourceGeometryData3D::ProjectedObstruction> NavigationMeshS
 Array NavigationMeshSourceGeometryData3D::get_projected_obstructions() const {
 	RWLockRead read_lock(geometry_rwlock);
 
-	Array ret;
-	ret.resize(_projected_obstructions.size());
+	Array projected_obstructions;
+	projected_obstructions.resize(_projected_obstructions.size());
 
 	for (int i = 0; i < _projected_obstructions.size(); i++) {
 		const ProjectedObstruction &projected_obstruction = _projected_obstructions[i];
@@ -322,10 +322,10 @@ Array NavigationMeshSourceGeometryData3D::get_projected_obstructions() const {
 		data["height"] = projected_obstruction.height;
 		data["carve"] = projected_obstruction.carve;
 
-		ret[i] = data;
+		projected_obstructions[i] = data;
 	}
 
-	return ret;
+	return projected_obstructions;
 }
 
 bool NavigationMeshSourceGeometryData3D::_set(const StringName &p_name, const Variant &p_value) {

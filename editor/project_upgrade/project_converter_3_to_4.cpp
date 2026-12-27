@@ -44,16 +44,16 @@
 #include "editor/project_upgrade/renames_map_3_to_4.h"
 
 // Find "OS.set_property(x)", capturing x into $1.
-static String make_regex_gds_os_property_set(const String &name_set) {
-	return String("\\bOS\\.") + name_set + "\\s*\\((.*)\\)";
+static String make_regex_gds_os_property_set(const String &p_name_set) {
+	return String("\\bOS\\.") + p_name_set + "\\s*\\((.*)\\)";
 }
 // Find "OS.property = x", capturing x into $1 or $2.
-static String make_regex_gds_os_property_assign(const String &name) {
-	return String("\\bOS\\.") + name + "\\s*=\\s*([^#]+)";
+static String make_regex_gds_os_property_assign(const String &p_name) {
+	return String("\\bOS\\.") + p_name + "\\s*=\\s*([^#]+)";
 }
 // Find "OS.property" OR "OS.get_property()" / "OS.is_property()".
-static String make_regex_gds_os_property_get(const String &name, const String &get) {
-	return String("\\bOS\\.(") + get + "_)?" + name + "(\\s*\\(\\s*\\))?";
+static String make_regex_gds_os_property_get(const String &p_name, const String &p_get) {
+	return String("\\bOS\\.(") + p_get + "_)?" + p_name + "(\\s*\\(\\s*\\))?";
 }
 
 class ProjectConverter3To4::RegExContainer {
@@ -687,8 +687,8 @@ Vector<String> ProjectConverter3To4::check_for_files() {
 	return collected_files;
 }
 
-Vector<SourceLine> ProjectConverter3To4::split_lines(const String &text) {
-	Vector<String> lines = text.split("\n");
+Vector<SourceLine> ProjectConverter3To4::split_lines(const String &p_text) {
+	Vector<String> lines = p_text.split("\n");
 	Vector<SourceLine> source_lines;
 	for (String &line : lines) {
 		SourceLine source_line;
@@ -701,30 +701,30 @@ Vector<SourceLine> ProjectConverter3To4::split_lines(const String &text) {
 }
 
 // Test expected results of gdscript
-bool ProjectConverter3To4::test_conversion_gdscript_builtin(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &what, const RegExContainer &reg_container, bool builtin_script) {
+bool ProjectConverter3To4::test_conversion_gdscript_builtin(const String &name, const String &expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &what, const RegExContainer &p_regex_container, bool p_builtin_script) {
 	Vector<SourceLine> got = split_lines(name);
 
-	(this->*func)(got, reg_container, builtin_script);
+	(this->*p_func)(got, p_regex_container, p_builtin_script);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
 	return true;
 }
 
-bool ProjectConverter3To4::test_conversion_with_regex(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &), const String &what, const RegExContainer &reg_container) {
+bool ProjectConverter3To4::test_conversion_with_regex(const String &name, const String &expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &), const String &what, const RegExContainer &p_regex_container) {
 	Vector<SourceLine> got = split_lines(name);
 
-	(this->*func)(got, reg_container);
+	(this->*p_func)(got, p_regex_container);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
 	return true;
 }
 
-bool ProjectConverter3To4::test_conversion_basic(const String &name, const String &expected, const char *array[][2], LocalVector<Ref<RegEx>> &regex_cache, const String &what) {
+bool ProjectConverter3To4::test_conversion_basic(const String &name, const String &expected, const char *p_array[][2], LocalVector<Ref<RegEx>> &p_regex_cache, const String &what) {
 	Vector<SourceLine> got = split_lines(name);
 
-	rename_common(array, regex_cache, got);
+	rename_common(p_array, p_regex_cache, got);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
@@ -732,254 +732,254 @@ bool ProjectConverter3To4::test_conversion_basic(const String &name, const Strin
 }
 
 // Validate if conversions are proper.
-bool ProjectConverter3To4::test_conversion(RegExContainer &reg_container) {
+bool ProjectConverter3To4::test_conversion(RegExContainer &p_regex_container) {
 	bool valid = true;
 
-	valid = valid && test_conversion_with_regex("tool", "@tool", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", reg_container);
-	valid = valid && test_conversion_with_regex("\n    tool", "\n    tool", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", reg_container);
-	valid = valid && test_conversion_with_regex("\n\ntool", "@tool\n\n", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", reg_container);
+	valid = valid && test_conversion_with_regex("tool", "@tool", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", p_regex_container);
+	valid = valid && test_conversion_with_regex("\n    tool", "\n    tool", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", p_regex_container);
+	valid = valid && test_conversion_with_regex("\n\ntool", "@tool\n\n", &ProjectConverter3To4::fix_tool_declaration, "gdscript keyword", p_regex_container);
 
-	valid = valid && test_conversion_with_regex("pause_mode = 2", "pause_mode = 3", &ProjectConverter3To4::fix_pause_mode, "pause_mode", reg_container);
-	valid = valid && test_conversion_with_regex("pause_mode = 1", "pause_mode = 1", &ProjectConverter3To4::fix_pause_mode, "pause_mode", reg_container);
-	valid = valid && test_conversion_with_regex("pause_mode = 3", "pause_mode = 3", &ProjectConverter3To4::fix_pause_mode, "pause_mode", reg_container);
-	valid = valid && test_conversion_with_regex("somepause_mode = 2", "somepause_mode = 2", &ProjectConverter3To4::fix_pause_mode, "pause_mode", reg_container);
-	valid = valid && test_conversion_with_regex("pause_mode_ext = 2", "pause_mode_ext = 2", &ProjectConverter3To4::fix_pause_mode, "pause_mode", reg_container);
+	valid = valid && test_conversion_with_regex("pause_mode = 2", "pause_mode = 3", &ProjectConverter3To4::fix_pause_mode, "pause_mode", p_regex_container);
+	valid = valid && test_conversion_with_regex("pause_mode = 1", "pause_mode = 1", &ProjectConverter3To4::fix_pause_mode, "pause_mode", p_regex_container);
+	valid = valid && test_conversion_with_regex("pause_mode = 3", "pause_mode = 3", &ProjectConverter3To4::fix_pause_mode, "pause_mode", p_regex_container);
+	valid = valid && test_conversion_with_regex("somepause_mode = 2", "somepause_mode = 2", &ProjectConverter3To4::fix_pause_mode, "pause_mode", p_regex_container);
+	valid = valid && test_conversion_with_regex("pause_mode_ext = 2", "pause_mode_ext = 2", &ProjectConverter3To4::fix_pause_mode, "pause_mode", p_regex_container);
 
-	valid = valid && test_conversion_basic("TYPE_REAL", "TYPE_FLOAT", RenamesMap3To4::enum_renames, reg_container.enum_regexes, "enum");
+	valid = valid && test_conversion_basic("TYPE_REAL", "TYPE_FLOAT", RenamesMap3To4::enum_renames, p_regex_container.enum_regexes, "enum");
 
-	valid = valid && test_conversion_basic("can_instance", "can_instantiate", RenamesMap3To4::gdscript_function_renames, reg_container.gdscript_function_regexes, "gdscript function");
+	valid = valid && test_conversion_basic("can_instance", "can_instantiate", RenamesMap3To4::gdscript_function_renames, p_regex_container.gdscript_function_regexes, "gdscript function");
 
-	valid = valid && test_conversion_basic("CanInstance", "CanInstantiate", RenamesMap3To4::csharp_function_renames, reg_container.csharp_function_regexes, "csharp function");
+	valid = valid && test_conversion_basic("CanInstance", "CanInstantiate", RenamesMap3To4::csharp_function_renames, p_regex_container.csharp_function_regexes, "csharp function");
 
-	valid = valid && test_conversion_basic("translation", "position", RenamesMap3To4::gdscript_properties_renames, reg_container.gdscript_properties_regexes, "gdscript property");
+	valid = valid && test_conversion_basic("translation", "position", RenamesMap3To4::gdscript_properties_renames, p_regex_container.gdscript_properties_regexes, "gdscript property");
 
-	valid = valid && test_conversion_basic("Translation", "Position", RenamesMap3To4::csharp_properties_renames, reg_container.csharp_properties_regexes, "csharp property");
+	valid = valid && test_conversion_basic("Translation", "Position", RenamesMap3To4::csharp_properties_renames, p_regex_container.csharp_properties_regexes, "csharp property");
 
-	valid = valid && test_conversion_basic("NORMALMAP", "NORMAL_MAP", RenamesMap3To4::shaders_renames, reg_container.shaders_regexes, "shader");
+	valid = valid && test_conversion_basic("NORMALMAP", "NORMAL_MAP", RenamesMap3To4::shaders_renames, p_regex_container.shaders_regexes, "shader");
 
-	valid = valid && test_conversion_basic("text_entered", "text_submitted", RenamesMap3To4::gdscript_signals_renames, reg_container.gdscript_signals_regexes, "gdscript signal");
+	valid = valid && test_conversion_basic("text_entered", "text_submitted", RenamesMap3To4::gdscript_signals_renames, p_regex_container.gdscript_signals_regexes, "gdscript signal");
 
-	valid = valid && test_conversion_basic("TextEntered", "TextSubmitted", RenamesMap3To4::csharp_signals_renames, reg_container.csharp_signal_regexes, "csharp signal");
+	valid = valid && test_conversion_basic("TextEntered", "TextSubmitted", RenamesMap3To4::csharp_signals_renames, p_regex_container.csharp_signal_regexes, "csharp signal");
 
-	valid = valid && test_conversion_basic("audio/channel_disable_threshold_db", "audio/buses/channel_disable_threshold_db", RenamesMap3To4::project_settings_renames, reg_container.project_settings_regexes, "project setting");
+	valid = valid && test_conversion_basic("audio/channel_disable_threshold_db", "audio/buses/channel_disable_threshold_db", RenamesMap3To4::project_settings_renames, p_regex_container.project_settings_regexes, "project setting");
 
-	valid = valid && test_conversion_basic("\"device\":-1,\"alt\":false,\"shift\":false,\"control\":false,\"meta\":false,\"doubleclick\":false,\"scancode\":0,\"physical_scancode\":16777254,\"script\":null", "\"device\":-1,\"alt_pressed\":false,\"shift_pressed\":false,\"ctrl_pressed\":false,\"meta_pressed\":false,\"double_click\":false,\"keycode\":0,\"physical_keycode\":16777254,\"script\":null", RenamesMap3To4::input_map_renames, reg_container.input_map_regexes, "input map");
+	valid = valid && test_conversion_basic("\"device\":-1,\"alt\":false,\"shift\":false,\"control\":false,\"meta\":false,\"doubleclick\":false,\"scancode\":0,\"physical_scancode\":16777254,\"script\":null", "\"device\":-1,\"alt_pressed\":false,\"shift_pressed\":false,\"ctrl_pressed\":false,\"meta_pressed\":false,\"double_click\":false,\"keycode\":0,\"physical_keycode\":16777254,\"script\":null", RenamesMap3To4::input_map_renames, p_regex_container.input_map_regexes, "input map");
 
-	valid = valid && test_conversion_basic("Transform", "Transform3D", RenamesMap3To4::builtin_types_renames, reg_container.builtin_types_regexes, "builtin type");
+	valid = valid && test_conversion_basic("Transform", "Transform3D", RenamesMap3To4::builtin_types_renames, p_regex_container.builtin_types_regexes, "builtin type");
 
-	valid = valid && test_conversion_basic("custom_constants/margin_right", "theme_override_constants/margin_right", RenamesMap3To4::theme_override_renames, reg_container.theme_override_regexes, "theme overrides");
+	valid = valid && test_conversion_basic("custom_constants/margin_right", "theme_override_constants/margin_right", RenamesMap3To4::theme_override_renames, p_regex_container.theme_override_regexes, "theme overrides");
 
 	// Custom Renames.
 
-	valid = valid && test_conversion_with_regex("(Connect(A,B,C,D,E,F,G) != OK):", "(Connect(A, new Callable(B, C), D, E, F, G) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("(Disconnect(A,B,C) != OK):", "(Disconnect(A, new Callable(B, C)) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("(IsConnected(A,B,C) != OK):", "(IsConnected(A, new Callable(B, C)) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename", reg_container);
+	valid = valid && test_conversion_with_regex("(Connect(A,B,C,D,E,F,G) != OK):", "(Connect(A, new Callable(B, C), D, E, F, G) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("(Disconnect(A,B,C) != OK):", "(Disconnect(A, new Callable(B, C)) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("(IsConnected(A,B,C) != OK):", "(IsConnected(A, new Callable(B, C)) != OK):", &ProjectConverter3To4::rename_csharp_functions, "custom rename", p_regex_container);
 
-	valid = valid && test_conversion_with_regex("[Remote]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[RemoteSync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[Sync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[Slave]", "[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[Puppet]", "[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[PuppetSync]", "[RPC(CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[Master]", "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
-	valid = valid && test_conversion_with_regex("[MasterSync]", "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n[RPC(CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", reg_container);
+	valid = valid && test_conversion_with_regex("[Remote]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[RemoteSync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[Sync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[Slave]", "[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[Puppet]", "[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[PuppetSync]", "[RPC(CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[Master]", "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n[RPC]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
+	valid = valid && test_conversion_with_regex("[MasterSync]", "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n[RPC(CallLocal = true)]", &ProjectConverter3To4::rename_csharp_attributes, "custom rename csharp", p_regex_container);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_resizable: pass", "\tif (not get_window().unresizable): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_resizable(): pass", "\tif (not get_window().unresizable): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_resizable(Settings.resizable)", "\tget_window().unresizable = not (Settings.resizable)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.window_resizable = Settings.resizable", "\tget_window().unresizable = not (Settings.resizable)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_resizable: pass", "\tif (not get_window().unresizable): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_resizable(): pass", "\tif (not get_window().unresizable): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_resizable(Settings.resizable)", "\tget_window().unresizable = not (Settings.resizable)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.window_resizable = Settings.resizable", "\tget_window().unresizable = not (Settings.resizable)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_fullscreen: pass", "\tif ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN)): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_fullscreen(): pass", "\tif ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN)): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_fullscreen(Settings.fullscreen)", "\tget_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (Settings.fullscreen) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.window_fullscreen = Settings.fullscreen", "\tget_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (Settings.fullscreen) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_fullscreen: pass", "\tif ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN)): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_fullscreen(): pass", "\tif ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN)): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_fullscreen(Settings.fullscreen)", "\tget_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (Settings.fullscreen) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.window_fullscreen = Settings.fullscreen", "\tget_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (Settings.fullscreen) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_maximized: pass", "\tif (get_window().mode == Window.MODE_MAXIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_maximized(): pass", "\tif (get_window().mode == Window.MODE_MAXIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_maximized(Settings.maximized)", "\tget_window().mode = Window.MODE_MAXIMIZED if (Settings.maximized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.window_maximized = Settings.maximized", "\tget_window().mode = Window.MODE_MAXIMIZED if (Settings.maximized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_maximized: pass", "\tif (get_window().mode == Window.MODE_MAXIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_maximized(): pass", "\tif (get_window().mode == Window.MODE_MAXIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_maximized(Settings.maximized)", "\tget_window().mode = Window.MODE_MAXIMIZED if (Settings.maximized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.window_maximized = Settings.maximized", "\tget_window().mode = Window.MODE_MAXIMIZED if (Settings.maximized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_minimized: pass", "\tif (get_window().mode == Window.MODE_MINIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_minimized(): pass", "\tif (get_window().mode == Window.MODE_MINIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_minimized(Settings.minimized)", "\tget_window().mode = Window.MODE_MINIMIZED if (Settings.minimized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.window_minimized = Settings.minimized", "\tget_window().mode = Window.MODE_MINIMIZED if (Settings.minimized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.window_minimized: pass", "\tif (get_window().mode == Window.MODE_MINIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_minimized(): pass", "\tif (get_window().mode == Window.MODE_MINIMIZED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_minimized(Settings.minimized)", "\tget_window().mode = Window.MODE_MINIMIZED if (Settings.minimized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.window_minimized = Settings.minimized", "\tget_window().mode = Window.MODE_MINIMIZED if (Settings.minimized) else Window.MODE_WINDOWED", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.vsync_enabled: pass", "\tif (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_vsync_enabled(): pass", "\tif (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_use_vsync(Settings.vsync)", "\tDisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (Settings.vsync) else DisplayServer.VSYNC_DISABLED)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.vsync_enabled = Settings.vsync", "\tDisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (Settings.vsync) else DisplayServer.VSYNC_DISABLED)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.vsync_enabled: pass", "\tif (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_vsync_enabled(): pass", "\tif (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED): pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_use_vsync(Settings.vsync)", "\tDisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (Settings.vsync) else DisplayServer.VSYNC_DISABLED)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.vsync_enabled = Settings.vsync", "\tDisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (Settings.vsync) else DisplayServer.VSYNC_DISABLED)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.screen_orientation = OS.SCREEN_ORIENTATION_VERTICAL: pass", "\tif DisplayServer.screen_get_orientation() = DisplayServer.SCREEN_VERTICAL: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.get_screen_orientation() = OS.SCREEN_ORIENTATION_LANDSCAPE: pass", "\tif DisplayServer.screen_get_orientation() = DisplayServer.SCREEN_LANDSCAPE: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_screen_orientation(Settings.orient)", "\tDisplayServer.screen_set_orientation(Settings.orient)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.screen_orientation = Settings.orient", "\tDisplayServer.screen_set_orientation(Settings.orient)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.screen_orientation = OS.SCREEN_ORIENTATION_VERTICAL: pass", "\tif DisplayServer.screen_get_orientation() = DisplayServer.SCREEN_VERTICAL: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.get_screen_orientation() = OS.SCREEN_ORIENTATION_LANDSCAPE: pass", "\tif DisplayServer.screen_get_orientation() = DisplayServer.SCREEN_LANDSCAPE: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_screen_orientation(Settings.orient)", "\tDisplayServer.screen_set_orientation(Settings.orient)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.screen_orientation = Settings.orient", "\tDisplayServer.screen_set_orientation(Settings.orient)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_always_on_top(): pass", "\tif get_window().always_on_top: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_always_on_top(Settings.alwaystop)", "\tget_window().always_on_top = (Settings.alwaystop)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.is_window_always_on_top(): pass", "\tif get_window().always_on_top: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_window_always_on_top(Settings.alwaystop)", "\tget_window().always_on_top = (Settings.alwaystop)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tif OS.get_borderless_window(): pass", "\tif get_window().borderless: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tOS.set_borderless_window(Settings.borderless)", "\tget_window().borderless = (Settings.borderless)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tif OS.get_borderless_window(): pass", "\tif get_window().borderless: pass", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tOS.set_borderless_window(Settings.borderless)", "\tget_window().borderless = (Settings.borderless)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\tvar aa = roman(r.move_and_slide( a, b, c, d, e, f )) # Roman", "\tr.set_velocity(a)\n\tr.set_up_direction(b)\n\tr.set_floor_stop_on_slope_enabled(c)\n\tr.set_max_slides(d)\n\tr.set_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tr.move_and_slide()\n\tvar aa = roman(r.velocity) # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tmove_and_slide( a, b, c, d, e, f ) # Roman", "\tset_velocity(a)\n\tset_up_direction(b)\n\tset_floor_stop_on_slope_enabled(c)\n\tset_max_slides(d)\n\tset_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tmove_and_slide() # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tvar aa = roman(r.move_and_slide_with_snap( a, g, b, c, d, e, f )) # Roman", "\tr.set_velocity(a)\n\t# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `g`\n\tr.set_up_direction(b)\n\tr.set_floor_stop_on_slope_enabled(c)\n\tr.set_max_slides(d)\n\tr.set_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tr.move_and_slide()\n\tvar aa = roman(r.velocity) # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tmove_and_slide_with_snap( a, g, b, c, d, e, f ) # Roman", "\tset_velocity(a)\n\t# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `g`\n\tset_up_direction(b)\n\tset_floor_stop_on_slope_enabled(c)\n\tset_max_slides(d)\n\tset_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tmove_and_slide() # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tvar aa = roman(r.move_and_slide( a, b, c, d, e, f )) # Roman", "\tr.set_velocity(a)\n\tr.set_up_direction(b)\n\tr.set_floor_stop_on_slope_enabled(c)\n\tr.set_max_slides(d)\n\tr.set_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tr.move_and_slide()\n\tvar aa = roman(r.velocity) # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tmove_and_slide( a, b, c, d, e, f ) # Roman", "\tset_velocity(a)\n\tset_up_direction(b)\n\tset_floor_stop_on_slope_enabled(c)\n\tset_max_slides(d)\n\tset_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tmove_and_slide() # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tvar aa = roman(r.move_and_slide_with_snap( a, g, b, c, d, e, f )) # Roman", "\tr.set_velocity(a)\n\t# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `g`\n\tr.set_up_direction(b)\n\tr.set_floor_stop_on_slope_enabled(c)\n\tr.set_max_slides(d)\n\tr.set_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tr.move_and_slide()\n\tvar aa = roman(r.velocity) # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tmove_and_slide_with_snap( a, g, b, c, d, e, f ) # Roman", "\tset_velocity(a)\n\t# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `g`\n\tset_up_direction(b)\n\tset_floor_stop_on_slope_enabled(c)\n\tset_max_slides(d)\n\tset_floor_max_angle(e)\n\t# TODOConverter3To4 infinite_inertia were removed in Godot 4 - previous value `f`\n\tmove_and_slide() # Roman", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("remove_and_slide(a,b,c,d,e,f)", "remove_and_slide(a,b,c,d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("remove_and_slide(a,b,c,d,e,f)", "remove_and_slide(a,b,c,d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( a , b )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( a )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( a , b )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( a )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("list_dir_begin( )", "list_dir_begin() # TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("sort_custom( a , b )", "sort_custom(Callable(a, b))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("sort_custom( a , b )", "sort_custom(Callable(a, b))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("func c(var a, var b)", "func c(a, b)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func c(var a, var b)", "func c(a, b)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("draw_line(1, 2, 3, 4, 5)", "draw_line(1, 2, 3, 4)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("draw_line(1, 2, 3, 4, 5)", "draw_line(1, 2, 3, 4)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("\timage.lock()", "\tfalse # image.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\timage.unlock()", "\tfalse # image.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\troman.image.unlock()", "\tfalse # roman.image.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tmtx.lock()", "\tmtx.lock()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tmutex.unlock()", "\tmutex.unlock()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\timage.lock()", "\tfalse # image.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\timage.unlock()", "\tfalse # image.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\troman.image.unlock()", "\tfalse # roman.image.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tmtx.lock()", "\tmtx.lock()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tmutex.unlock()", "\tmutex.unlock()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_with_regex("extends CSGBox", "extends CSGBox3D", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("CSGBox", "CSGBox3D", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("Spatial", "Node3D", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("Spatial.tscn", "Spatial.tscn", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("Spatial.gd", "Spatial.gd", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("Spatial.shader", "Spatial.shader", &ProjectConverter3To4::rename_classes, "classes", reg_container);
-	valid = valid && test_conversion_with_regex("Spatial.other", "Node3D.other", &ProjectConverter3To4::rename_classes, "classes", reg_container);
+	valid = valid && test_conversion_with_regex("extends CSGBox", "extends CSGBox3D", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("CSGBox", "CSGBox3D", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("Spatial", "Node3D", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("Spatial.tscn", "Spatial.tscn", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("Spatial.gd", "Spatial.gd", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("Spatial.shader", "Spatial.shader", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
+	valid = valid && test_conversion_with_regex("Spatial.other", "Node3D.other", &ProjectConverter3To4::rename_classes, "classes", p_regex_container);
 
-	valid = valid && test_conversion_gdscript_builtin("\nonready", "\n@onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("onready", "@onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" onready", " onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\nexport", "\n@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\texport", "\t@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\texport_dialog", "\texport_dialog", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export", "@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" export", " export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\nremote func", "\n\n@rpc(\"any_peer\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\nremote func", "\n\n@rpc(\\\"any_peer\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, true);
-	valid = valid && test_conversion_gdscript_builtin("\n\nremotesync func", "\n\n@rpc(\"any_peer\", \"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\nremotesync func", "\n\n@rpc(\\\"any_peer\\\", \\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, true);
-	valid = valid && test_conversion_gdscript_builtin("\n\nsync func", "\n\n@rpc(\"any_peer\", \"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\nsync func", "\n\n@rpc(\\\"any_peer\\\", \\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, true);
-	valid = valid && test_conversion_gdscript_builtin("\n\nslave func", "\n\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\npuppet func", "\n\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\npuppetsync func", "\n\n@rpc(\"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\npuppetsync func", "\n\n@rpc(\\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, true);
-	valid = valid && test_conversion_gdscript_builtin("\n\nmaster func", "\n\nThe master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\n\nmastersync func", "\n\nThe master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n@rpc(\"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\nonready", "\n@onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("onready", "@onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" onready", " onready", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\nexport", "\n@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\texport", "\t@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\texport_dialog", "\texport_dialog", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export", "@export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" export", " export", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\nremote func", "\n\n@rpc(\"any_peer\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\nremote func", "\n\n@rpc(\\\"any_peer\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, true);
+	valid = valid && test_conversion_gdscript_builtin("\n\nremotesync func", "\n\n@rpc(\"any_peer\", \"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\nremotesync func", "\n\n@rpc(\\\"any_peer\\\", \\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, true);
+	valid = valid && test_conversion_gdscript_builtin("\n\nsync func", "\n\n@rpc(\"any_peer\", \"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\nsync func", "\n\n@rpc(\\\"any_peer\\\", \\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, true);
+	valid = valid && test_conversion_gdscript_builtin("\n\nslave func", "\n\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\npuppet func", "\n\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\npuppetsync func", "\n\n@rpc(\"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\npuppetsync func", "\n\n@rpc(\\\"call_local\\\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, true);
+	valid = valid && test_conversion_gdscript_builtin("\n\nmaster func", "\n\nThe master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n@rpc func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\n\nmastersync func", "\n\nThe master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n@rpc(\"call_local\") func", &ProjectConverter3To4::rename_gdscript_keywords, "gdscript keyword", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function, get_function", "var size: Vector2 = Vector2(): get = get_function, set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function, ", "var size: Vector2 = Vector2(): set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function", "var size: Vector2 = Vector2(): set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget , get_function", "var size: Vector2 = Vector2(): get = get_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function, get_function", "var size: Vector2 = Vector2(): get = get_function, set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function, ", "var size: Vector2 = Vector2(): set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget set_function", "var size: Vector2 = Vector2(): set = set_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var size: Vector2 = Vector2() setget , get_function", "var size: Vector2 = Vector2(): get = get_function", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("get_node(@", "get_node(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("get_node(@", "get_node(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("yield(this, \"timeout\")", "await this.timeout", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("yield(this, \\\"timeout\\\")", "await this.timeout", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, true);
+	valid = valid && test_conversion_gdscript_builtin("yield(this, \"timeout\")", "await this.timeout", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("yield(this, \\\"timeout\\\")", "await this.timeout", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, true);
 
-	valid = valid && test_conversion_gdscript_builtin(" Transform.xform(Vector3(a,b,c) + Vector3.UP) ", " Transform * (Vector3(a,b,c) + Vector3.UP) ", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" Transform.xform_inv(Vector3(a,b,c) + Vector3.UP) ", " (Vector3(a,b,c) + Vector3.UP) * Transform ", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" Transform.xform(Vector3(a,b,c) + Vector3.UP) ", " Transform * (Vector3(a,b,c) + Vector3.UP) ", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" Transform.xform_inv(Vector3(a,b,c) + Vector3.UP) ", " (Vector3(a,b,c) + Vector3.UP) * Transform ", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export (int)var spaces=1", "export var spaces: int=1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export(String, 'AnonymousPro', 'CourierPrime') var _font_name = 'AnonymousPro'", "export var _font_name = 'AnonymousPro' # (String, 'AnonymousPro', 'CourierPrime')", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false); // TODO, this is only a workaround
-	valid = valid && test_conversion_gdscript_builtin("export(PackedScene) var mob_scene", "export var mob_scene: PackedScene", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime: float = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export var lifetime: float = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export var lifetime := 3.0", "export var lifetime := 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime := 3.0", "export var lifetime := 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export (int)var spaces=1", "export var spaces: int=1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export(String, 'AnonymousPro', 'CourierPrime') var _font_name = 'AnonymousPro'", "export var _font_name = 'AnonymousPro' # (String, 'AnonymousPro', 'CourierPrime')", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false); // TODO, this is only a workaround
+	valid = valid && test_conversion_gdscript_builtin("export(PackedScene) var mob_scene", "export var mob_scene: PackedScene", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime: float = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export var lifetime: float = 3.0", "export var lifetime: float = 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export var lifetime := 3.0", "export var lifetime := 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("export(float) var lifetime := 3.0", "export var lifetime := 3.0", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("var d = parse_json(roman(sfs))", "var test_json_conv = JSON.new()\ntest_json_conv.parse(roman(sfs))\nvar d = test_json_conv.get_data()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var d = parse_json(roman(sfs))", "var test_json_conv = JSON.new()\ntest_json_conv.parse(roman(sfs))\nvar d = test_json_conv.get_data()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("to_json( AA ) szon", "JSON.new().stringify( AA ) szon", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("s to_json", "s JSON.new().stringify", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("AF to_json2", "AF to_json2", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("var rr = JSON.parse(a)", "var test_json_conv = JSON.new()\ntest_json_conv.parse(a)\nvar rr = test_json_conv.get_data()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("to_json( AA ) szon", "JSON.new().stringify( AA ) szon", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("s to_json", "s JSON.new().stringify", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("AF to_json2", "AF to_json2", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("var rr = JSON.parse(a)", "var test_json_conv = JSON.new()\ntest_json_conv.parse(a)\nvar rr = test_json_conv.get_data()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("empty()", "is_empty()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(".empty", ".empty", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("empty()", "is_empty()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(".empty", ".empty", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin(").roman(", ").roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\t.roman(", "\tsuper.roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" .roman(", " super.roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(".1", ".1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" .1", " .1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("'.'", "'.'", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("'.a'", "'.a'", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\t._input(_event)", "\tsuper._input(_event)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin(").roman(", ").roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\t.roman(", "\tsuper.roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" .roman(", " super.roman(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(".1", ".1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" .1", " .1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("'.'", "'.'", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("'.a'", "'.a'", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\t._input(_event)", "\tsuper._input(_event)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C) != OK):", "(connect(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,D) != OK):", "(connect(A, Callable(B, C).bind(D)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D]) != OK):", "(connect(A, Callable(B, C).bind(D)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D,E]) != OK):", "(connect(A, Callable(B, C).bind(D,E)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D,E],F) != OK):", "(connect(A, Callable(B, C).bind(D,E), F) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,D,E) != OK):", "(connect(A, Callable(B, C).bind(D), E) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C) != OK):", "(connect(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,D) != OK):", "(connect(A, Callable(B, C).bind(D)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D]) != OK):", "(connect(A, Callable(B, C).bind(D)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D,E]) != OK):", "(connect(A, Callable(B, C).bind(D,E)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,[D,E],F) != OK):", "(connect(A, Callable(B, C).bind(D,E), F) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(connect(A,B,C,D,E) != OK):", "(connect(A, Callable(B, C).bind(D), E) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin(".connect(A,B,C)", ".connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("abc.connect(A,B,C)", "abc.connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("\tconnect(A,B,C)", "\tconnect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin(" connect(A,B,C)", " connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("_connect(A,B,C)", "_connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("do_connect(A,B,C)", "do_connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("$connect(A,B,C)", "$connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("@connect(A,B,C)", "@connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin(".connect(A,B,C)", ".connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("abc.connect(A,B,C)", "abc.connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("\tconnect(A,B,C)", "\tconnect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin(" connect(A,B,C)", " connect(A, Callable(B, C))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("_connect(A,B,C)", "_connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("do_connect(A,B,C)", "do_connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("$connect(A,B,C)", "$connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("@connect(A,B,C)", "@connect(A,B,C)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("(start(A,B) != OK):", "(start(Callable(A, B)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("func start(A,B):", "func start(A,B):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(start(A,B,C,D,E,F,G) != OK):", "(start(Callable(A, B).bind(C), D, E, F, G) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("disconnect(A,B,C) != OK):", "disconnect(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("is_connected(A,B,C) != OK):", "is_connected(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("is_connected(A,B,C))", "is_connected(A, Callable(B, C)))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(start(A,B) != OK):", "(start(Callable(A, B)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func start(A,B):", "func start(A,B):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(start(A,B,C,D,E,F,G) != OK):", "(start(Callable(A, B).bind(C), D, E, F, G) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("disconnect(A,B,C) != OK):", "disconnect(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("is_connected(A,B,C) != OK):", "is_connected(A, Callable(B, C)) != OK):", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("is_connected(A,B,C))", "is_connected(A, Callable(B, C)))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("(tween_method(A,B,C,D,E).foo())", "(tween_method(Callable(A, B), C, D, E).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(tween_method(A,B,C,D,E,[F,G]).foo())", "(tween_method(Callable(A, B).bind(F,G), C, D, E).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(tween_callback(A,B).foo())", "(tween_callback(Callable(A, B)).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("(tween_callback(A,B,[C,D]).foo())", "(tween_callback(Callable(A, B).bind(C,D)).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(tween_method(A,B,C,D,E).foo())", "(tween_method(Callable(A, B), C, D, E).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(tween_method(A,B,C,D,E,[F,G]).foo())", "(tween_method(Callable(A, B).bind(F,G), C, D, E).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(tween_callback(A,B).foo())", "(tween_callback(Callable(A, B)).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("(tween_callback(A,B,[C,D]).foo())", "(tween_callback(Callable(A, B).bind(C,D)).foo())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("func _init(", "func _init(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("func _init(a,b,c).(d,e,f):", "func _init(a,b,c):\n\tsuper(d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("func _init(a,b,c).(a.b(),c.d()):", "func _init(a,b,c):\n\tsuper(a.b(),c.d())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("func _init(p_x:int)->void:", "func _init(p_x:int)->void:", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("func _init(a: int).(d,e,f) -> void:", "func _init(a: int) -> void:\n\tsuper(d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("q_PackedDataContainer._iter_init(variable1)", "q_PackedDataContainer._iter_init(variable1)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func _init(", "func _init(", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func _init(a,b,c).(d,e,f):", "func _init(a,b,c):\n\tsuper(d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func _init(a,b,c).(a.b(),c.d()):", "func _init(a,b,c):\n\tsuper(a.b(),c.d())", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func _init(p_x:int)->void:", "func _init(p_x:int)->void:", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("func _init(a: int).(d,e,f) -> void:", "func _init(a: int) -> void:\n\tsuper(d,e,f)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("q_PackedDataContainer._iter_init(variable1)", "q_PackedDataContainer._iter_init(variable1)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("create_from_image(aa, bb)", "create_from_image(aa) #,bb", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("q_ImageTexture.create_from_image(variable1, variable2)", "q_ImageTexture.create_from_image(variable1) #,variable2", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("create_from_image(aa, bb)", "create_from_image(aa) #,bb", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("q_ImageTexture.create_from_image(variable1, variable2)", "q_ImageTexture.create_from_image(variable1) #,variable2", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("set_cell_item(a, b, c, d ,e) # AA", "set_cell_item(Vector3(a, b, c), d, e) # AA", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("set_cell_item(a, b)", "set_cell_item(a, b)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("get_cell_item_orientation(a, b,c)", "get_cell_item_orientation(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("get_cell_item(a, b,c)", "get_cell_item(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("map_to_world(a, b,c)", "map_to_local(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("set_cell_item(a, b, c, d ,e) # AA", "set_cell_item(Vector3(a, b, c), d, e) # AA", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("set_cell_item(a, b)", "set_cell_item(a, b)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("get_cell_item_orientation(a, b,c)", "get_cell_item_orientation(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("get_cell_item(a, b,c)", "get_cell_item(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("map_to_world(a, b,c)", "map_to_local(Vector3i(a, b, c))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("PackedStringArray(req_godot).join('.')", "'.'.join(PackedStringArray(req_godot))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("=PackedStringArray(req_godot).join('.')", "='.'.join(PackedStringArray(req_godot))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("PackedStringArray(req_godot).join('.')", "'.'.join(PackedStringArray(req_godot))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("=PackedStringArray(req_godot).join('.')", "='.'.join(PackedStringArray(req_godot))", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_gdscript_builtin("apply_force(position, impulse)", "apply_force(impulse, position)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("apply_impulse(position, impulse)", "apply_impulse(impulse, position)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("draw_rect(a,b,c,d,e).abc", "draw_rect(a, b, c, d).abc# e) TODOConverter3To4 Antialiasing argument is missing", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("get_focus_owner()", "get_viewport().gui_get_focus_owner()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("button.pressed = 1", "button.button_pressed = 1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("button.pressed=1", "button.button_pressed=1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
-	valid = valid && test_conversion_gdscript_builtin("button.pressed SF", "button.pressed SF", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", reg_container, false);
+	valid = valid && test_conversion_gdscript_builtin("apply_force(position, impulse)", "apply_force(impulse, position)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("apply_impulse(position, impulse)", "apply_impulse(impulse, position)", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("draw_rect(a,b,c,d,e).abc", "draw_rect(a, b, c, d).abc# e) TODOConverter3To4 Antialiasing argument is missing", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("get_focus_owner()", "get_viewport().gui_get_focus_owner()", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("button.pressed = 1", "button.button_pressed = 1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("button.pressed=1", "button.button_pressed=1", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
+	valid = valid && test_conversion_gdscript_builtin("button.pressed SF", "button.pressed SF", &ProjectConverter3To4::rename_gdscript_functions, "custom rename", p_regex_container, false);
 
-	valid = valid && test_conversion_with_regex("Color(\"#f47d\")", "Color(\"#47df\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", reg_container);
-	valid = valid && test_conversion_with_regex("Color(\"#ff478cbf\")", "Color(\"#478cbfff\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", reg_container);
-	valid = valid && test_conversion_with_regex("Color(\"#de32bf\")", "Color(\"#de32bf\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", reg_container);
-	valid = valid && test_conversion_with_regex("AAA Color.white AF", "AAA Color.WHITE AF", &ProjectConverter3To4::rename_colors, "color constants", reg_container);
+	valid = valid && test_conversion_with_regex("Color(\"#f47d\")", "Color(\"#47df\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", p_regex_container);
+	valid = valid && test_conversion_with_regex("Color(\"#ff478cbf\")", "Color(\"#478cbfff\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", p_regex_container);
+	valid = valid && test_conversion_with_regex("Color(\"#de32bf\")", "Color(\"#de32bf\")", &ProjectConverter3To4::convert_hexadecimal_colors, "color literals", p_regex_container);
+	valid = valid && test_conversion_with_regex("AAA Color.white AF", "AAA Color.WHITE AF", &ProjectConverter3To4::rename_colors, "color constants", p_regex_container);
 
 	// Note: Do not change to *scancode*, it is applied before that conversion.
-	valid = valid && test_conversion_with_regex("\"device\":-1,\"scancode\":16777231,\"physical_scancode\":16777232", "\"device\":-1,\"scancode\":4194319,\"physical_scancode\":4194320", &ProjectConverter3To4::rename_input_map_scancode, "custom rename", reg_container);
-	valid = valid && test_conversion_with_regex("\"device\":-1,\"scancode\":65,\"physical_scancode\":66", "\"device\":-1,\"scancode\":65,\"physical_scancode\":66", &ProjectConverter3To4::rename_input_map_scancode, "custom rename", reg_container);
+	valid = valid && test_conversion_with_regex("\"device\":-1,\"scancode\":16777231,\"physical_scancode\":16777232", "\"device\":-1,\"scancode\":4194319,\"physical_scancode\":4194320", &ProjectConverter3To4::rename_input_map_scancode, "custom rename", p_regex_container);
+	valid = valid && test_conversion_with_regex("\"device\":-1,\"scancode\":65,\"physical_scancode\":66", "\"device\":-1,\"scancode\":65,\"physical_scancode\":66", &ProjectConverter3To4::rename_input_map_scancode, "custom rename", p_regex_container);
 
-	valid = valid && test_conversion_with_regex("\"device\":0,\"button_index\":5,\"pressure\":0.0,\"pressed\":false,", "\"device\":0,\"button_index\":10,\"pressure\":0.0,\"pressed\":false,", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", reg_container);
-	valid = valid && test_conversion_with_regex("\"device\":0,\"axis\":6,", "\"device\":0,\"axis\":4,", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", reg_container);
-	valid = valid && test_conversion_with_regex("InputEventJoypadButton,\"button_index\":7,\"pressure\":0.0,\"pressed\":false,\"script\":null", "InputEventJoypadMotion,\"axis\":5,\"axis_value\":1.0,\"script\":null", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", reg_container);
+	valid = valid && test_conversion_with_regex("\"device\":0,\"button_index\":5,\"pressure\":0.0,\"pressed\":false,", "\"device\":0,\"button_index\":10,\"pressure\":0.0,\"pressed\":false,", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", p_regex_container);
+	valid = valid && test_conversion_with_regex("\"device\":0,\"axis\":6,", "\"device\":0,\"axis\":4,", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", p_regex_container);
+	valid = valid && test_conversion_with_regex("InputEventJoypadButton,\"button_index\":7,\"pressure\":0.0,\"pressed\":false,\"script\":null", "InputEventJoypadMotion,\"axis\":5,\"axis_value\":1.0,\"script\":null", &ProjectConverter3To4::rename_joypad_buttons_and_axes, "custom rename", p_regex_container);
 
 	// Custom rule conversion
 	{
@@ -1296,10 +1296,10 @@ Vector<String> ProjectConverter3To4::parse_arguments(const String &line) {
 
 // Finds latest parenthesis owned by function.
 // `function(abc(a,b),DD)):` finds this parenthess `function(abc(a,b),DD => ) <= ):`
-int ProjectConverter3To4::get_end_parenthesis(const String &line) const {
+int ProjectConverter3To4::get_end_parenthesis(const String &p_line) const {
 	int current_state = 0;
-	for (int current_index = 0; line.length() > current_index; current_index++) {
-		char32_t character = line.get(current_index);
+	for (int current_index = 0; p_line.length() > current_index; current_index++) {
+		char32_t character = p_line.get(current_index);
 		if (character == '(') {
 			current_state++;
 		}
@@ -1315,19 +1315,19 @@ int ProjectConverter3To4::get_end_parenthesis(const String &line) const {
 
 // Merges multiple arguments into a single String.
 // Needed when after processing e.g. 2 arguments, later arguments are not changed in any way.
-String ProjectConverter3To4::connect_arguments(const Vector<String> &arguments, int from, int to) const {
-	if (to == -1) {
-		to = arguments.size();
+String ProjectConverter3To4::connect_arguments(const Vector<String> &p_arguments, int p_begin_index, int p_end_index_exclusive) const {
+	if (p_end_index_exclusive == -1) {
+		p_end_index_exclusive = p_arguments.size();
 	}
 
 	String value;
-	if (arguments.size() > 0 && from != 0 && from < to) {
+	if (p_arguments.size() > 0 && p_begin_index != 0 && p_begin_index < p_end_index_exclusive) {
 		value = ", ";
 	}
 
-	for (int i = from; i < to; i++) {
-		value += arguments[i];
-		if (i != to - 1) {
+	for (int i = p_begin_index; i < p_end_index_exclusive; i++) {
+		value += p_arguments[i];
+		if (i != p_end_index_exclusive - 1) {
 			value += ", ";
 		}
 	}
@@ -1335,17 +1335,17 @@ String ProjectConverter3To4::connect_arguments(const Vector<String> &arguments, 
 }
 
 // Returns the indentation (spaces and tabs) at the start of the line e.g. `\t\tmove_this` returns `\t\t`.
-String ProjectConverter3To4::get_starting_space(const String &line) const {
+String ProjectConverter3To4::get_starting_space(const String &p_line) const {
 	String empty_space;
 	int current_character = 0;
 
-	if (line.is_empty()) {
+	if (p_line.is_empty()) {
 		return empty_space;
 	}
 
-	if (line[0] == ' ') {
-		while (current_character < line.size()) {
-			if (line[current_character] == ' ') {
+	if (p_line[0] == ' ') {
+		while (current_character < p_line.size()) {
+			if (p_line[current_character] == ' ') {
 				empty_space += ' ';
 				current_character++;
 			} else {
@@ -1353,9 +1353,9 @@ String ProjectConverter3To4::get_starting_space(const String &line) const {
 			}
 		}
 	}
-	if (line[0] == '\t') {
-		while (current_character < line.size()) {
-			if (line[current_character] == '\t') {
+	if (p_line[0] == '\t') {
+		while (current_character < p_line.size()) {
+			if (p_line[current_character] == '\t') {
 				empty_space += '\t';
 				current_character++;
 			} else {
@@ -1368,8 +1368,8 @@ String ProjectConverter3To4::get_starting_space(const String &line) const {
 
 // Returns the object that’s executing the function in the line.
 // e.g. Passing the line "var roman = kieliszek.funkcja()" to this function returns "kieliszek".
-String ProjectConverter3To4::get_object_of_execution(const String &line) const {
-	int end = line.size() - 1; // Last one is \0
+String ProjectConverter3To4::get_object_of_execution(const String &p_line) const {
+	int end = p_line.size() - 1; // Last one is \0
 	int variable_start = end - 1;
 	int start = end - 1;
 
@@ -1377,7 +1377,7 @@ String ProjectConverter3To4::get_object_of_execution(const String &line) const {
 	bool is_valid_nodepath = false;
 
 	while (start >= 0) {
-		char32_t character = line[start];
+		char32_t character = p_line[start];
 		bool is_variable_char = (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') || character == '.' || character == '_';
 		bool is_nodepath_start = character == '$';
 		bool is_nodepath_sep = character == '/';
@@ -1406,11 +1406,11 @@ String ProjectConverter3To4::get_object_of_execution(const String &line) const {
 	if (is_valid_nodepath) {
 		variable_start = start;
 	}
-	return line.substr(variable_start, (end - variable_start));
+	return p_line.substr(variable_start, (end - variable_start));
 }
 
-void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_colors(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
@@ -1419,7 +1419,7 @@ void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color.")) {
 				for (unsigned int current_index = 0; RenamesMap3To4::color_renames[current_index][0]; current_index++) {
-					line = reg_container.color_regexes[current_index]->sub(line, reg_container.color_renamed[current_index], true);
+					line = p_regex_container.color_regexes[current_index]->sub(line, p_regex_container.color_renamed[current_index], true);
 				}
 			}
 		}
@@ -1427,8 +1427,8 @@ void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const
 }
 
 // Convert hexadecimal colors from ARGB to RGBA
-void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
@@ -1436,22 +1436,22 @@ void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &source
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color(\"")) {
-				line = reg_container.color_hexadecimal_short_constructor.sub(line, "Color(\"#$2$1", true);
-				line = reg_container.color_hexadecimal_full_constructor.sub(line, "Color(\"#$2$1", true);
+				line = p_regex_container.color_hexadecimal_short_constructor.sub(line, "Color(\"#$2$1", true);
+				line = p_regex_container.color_hexadecimal_full_constructor.sub(line, "Color(\"#$2$1", true);
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &p_lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color.")) {
 				for (unsigned int current_index = 0; RenamesMap3To4::color_renames[current_index][0]; current_index++) {
-					TypedArray<RegExMatch> reg_match = reg_container.color_regexes[current_index]->search_all(line);
+					TypedArray<RegExMatch> reg_match = p_regex_container.color_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
 						found_renames.append(line_formatter(current_line, RenamesMap3To4::color_renames[current_index][0], RenamesMap3To4::color_renames[current_index][1], line));
 					}
@@ -1464,22 +1464,22 @@ Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lin
 	return found_renames;
 }
 
-void ProjectConverter3To4::fix_tool_declaration(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::fix_tool_declaration(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
 	// In godot4, "tool" became "@tool" and must be located at the top of the file.
-	for (int i = 0; i < source_lines.size(); ++i) {
-		if (source_lines[i].line == "tool") {
-			source_lines.remove_at(i);
-			source_lines.insert(0, { "@tool", false });
+	for (int i = 0; i < r_source_lines.size(); ++i) {
+		if (r_source_lines[i].line == "tool") {
+			r_source_lines.remove_at(i);
+			r_source_lines.insert(0, { "@tool", false });
 			return; // assuming there's at most 1 tool declaration.
 		}
 	}
 }
 
-void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
 	// In Godot 3, the pause_mode 2 equals the PAUSE_MODE_PROCESS value.
 	// In Godot 4, the pause_mode PAUSE_MODE_PROCESS was renamed to PROCESS_MODE_ALWAYS and equals the number 3.
 	// We therefore convert pause_mode = 2 to pause_mode = 3.
-	for (SourceLine &source_line : source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		String &line = source_line.line;
 
 		if (line == "pause_mode = 2") {
@@ -1489,8 +1489,8 @@ void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &source_lines, cons
 	}
 }
 
-void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_classes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
@@ -1503,19 +1503,19 @@ void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, cons
 					// Renaming Spatial.tscn to TEMP_RENAMED_CLASS.tscn.
 					if (line.contains(String(RenamesMap3To4::class_renames[current_index][0]) + ".")) {
 						found_ignored_items = true;
-						line = reg_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
-						line = reg_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
-						line = reg_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
+						line = p_regex_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
+						line = p_regex_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
+						line = p_regex_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
 					}
 
 					// Causal renaming Spatial -> Node3D.
-					line = reg_container.class_regexes[current_index]->sub(line, RenamesMap3To4::class_renames[current_index][1], true);
+					line = p_regex_container.class_regexes[current_index]->sub(line, RenamesMap3To4::class_renames[current_index][1], true);
 
 					// Restore Spatial.tscn from TEMP_RENAMED_CLASS.tscn.
 					if (found_ignored_items) {
-						line = reg_container.class_temp_tscn.sub(line, reg_container.class_temp_tscn_renames[current_index], true);
-						line = reg_container.class_temp_gd.sub(line, reg_container.class_temp_gd_renames[current_index], true);
-						line = reg_container.class_temp_shader.sub(line, reg_container.class_temp_shader_renames[current_index], true);
+						line = p_regex_container.class_temp_tscn.sub(line, p_regex_container.class_temp_tscn_renames[current_index], true);
+						line = p_regex_container.class_temp_gd.sub(line, p_regex_container.class_temp_gd_renames[current_index], true);
+						line = p_regex_container.class_temp_shader.sub(line, p_regex_container.class_temp_shader_renames[current_index], true);
 					}
 				}
 			}
@@ -1523,12 +1523,12 @@ void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, cons
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &r_lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
 
-	for (String &line : lines) {
+	for (String &line : r_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			for (unsigned int current_index = 0; RenamesMap3To4::class_renames[current_index][0]; current_index++) {
 				if (line.contains(RenamesMap3To4::class_renames[current_index][0])) {
@@ -1537,22 +1537,22 @@ Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &li
 					// Renaming Spatial.tscn to TEMP_RENAMED_CLASS.tscn.
 					if (line.contains(String(RenamesMap3To4::class_renames[current_index][0]) + ".")) {
 						found_ignored_items = true;
-						line = reg_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
-						line = reg_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
-						line = reg_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
+						line = p_regex_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
+						line = p_regex_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
+						line = p_regex_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
 					}
 
 					// Causal renaming Spatial -> Node3D.
-					TypedArray<RegExMatch> reg_match = reg_container.class_regexes[current_index]->search_all(line);
+					TypedArray<RegExMatch> reg_match = p_regex_container.class_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
 						found_renames.append(line_formatter(current_line, RenamesMap3To4::class_renames[current_index][0], RenamesMap3To4::class_renames[current_index][1], old_line));
 					}
 
 					// Restore Spatial.tscn from TEMP_RENAMED_CLASS.tscn.
 					if (found_ignored_items) {
-						line = reg_container.class_temp_tscn.sub(line, reg_container.class_temp_tscn_renames[current_index], true);
-						line = reg_container.class_temp_gd.sub(line, reg_container.class_temp_gd_renames[current_index], true);
-						line = reg_container.class_temp_shader.sub(line, reg_container.class_temp_shader_renames[current_index], true);
+						line = p_regex_container.class_temp_tscn.sub(line, p_regex_container.class_temp_tscn_renames[current_index], true);
+						line = p_regex_container.class_temp_gd.sub(line, p_regex_container.class_temp_gd_renames[current_index], true);
+						line = p_regex_container.class_temp_shader.sub(line, p_regex_container.class_temp_shader_renames[current_index], true);
 					}
 				}
 			}
@@ -1562,28 +1562,28 @@ Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &li
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_gdscript_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container, bool builtin) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_gdscript_functions(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container, bool p_builtin) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			process_gdscript_line(line, reg_container, builtin);
+			process_gdscript_line(line, p_regex_container, p_builtin);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<String> &lines, const RegExContainer &reg_container, bool builtin) {
+Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<String> &r_lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
 
-	for (String &line : lines) {
+	for (String &line : r_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old_line = line;
-			process_gdscript_line(line, reg_container, builtin);
+			process_gdscript_line(line, p_regex_container, p_builtin);
 			if (old_line != line) {
 				found_renames.append(simple_line_formatter(current_line, old_line, line));
 			}
@@ -1593,202 +1593,202 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<
 	return found_renames;
 }
 
-bool ProjectConverter3To4::contains_function_call(const String &line, const String &function) const {
+bool ProjectConverter3To4::contains_function_call(const String &p_line, const String &p_function) const {
 	// We want to convert the function only if it is completely standalone.
 	// For example, when we search for "connect(", we don't want to accidentally convert "reconnect(".
-	if (!line.contains(function)) {
+	if (!p_line.contains(p_function)) {
 		return false;
 	}
 
-	int index = line.find(function);
+	int index = p_line.find(p_function);
 	if (index == 0) {
 		return true;
 	}
 
-	char32_t previous_char = line.get(index - 1);
+	char32_t previous_char = p_line.get(index - 1);
 	return (previous_char < '0' || previous_char > '9') && (previous_char < 'a' || previous_char > 'z') && (previous_char < 'A' || previous_char > 'Z') && previous_char != '_' && previous_char != '$' && previous_char != '@';
 }
 
 // TODO, this function should run only on all ".gd" files and also on lines in ".tscn" files which are parts of built-in Scripts.
-void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContainer &reg_container, bool builtin) {
+void ProjectConverter3To4::process_gdscript_line(String &r_line, const RegExContainer &p_regex_container, bool p_builtin) {
 	// In this and other functions, reg.sub() is used only after checking lines with str.contains().
 	// With longer lines, doing so can sometimes be significantly faster.
 
-	if ((line.contains(".lock") || line.contains(".unlock")) && !line.contains("mtx") && !line.contains("mutex") && !line.contains("Mutex")) {
-		line = reg_container.reg_image_lock.sub(line, "false # $1.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
-		line = reg_container.reg_image_unlock.sub(line, "false # $1.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
+	if ((r_line.contains(".lock") || r_line.contains(".unlock")) && !r_line.contains("mtx") && !r_line.contains("mutex") && !r_line.contains("Mutex")) {
+		r_line = p_regex_container.reg_image_lock.sub(r_line, "false # $1.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
+		r_line = p_regex_container.reg_image_unlock.sub(r_line, "false # $1.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
 	}
 
 	// PackedStringArray(req_godot).join('.') -> '.'.join(PackedStringArray(req_godot))       PoolStringArray
-	if (line.contains(".join")) {
-		line = reg_container.reg_join.sub(line, "$2.join($1)", true);
+	if (r_line.contains(".join")) {
+		r_line = p_regex_container.reg_join.sub(r_line, "$2.join($1)", true);
 	}
 
 	// -- empty() -> is_empty()       Pool*Array
-	if (line.contains("empty")) {
-		line = reg_container.reg_is_empty.sub(line, "is_empty(", true);
+	if (r_line.contains("empty")) {
+		r_line = p_regex_container.reg_is_empty.sub(r_line, "is_empty(", true);
 	}
 
 	// -- \t.func() -> \tsuper.func()       Object
-	if (line.contains_char('(') && line.contains_char('.')) {
-		line = reg_container.reg_super.sub(line, "$1super.$2", true); // TODO, not sure if possible, but for now this broke String text e.g. "Chosen .gitignore" -> "Chosen super.gitignore"
+	if (r_line.contains_char('(') && r_line.contains_char('.')) {
+		r_line = p_regex_container.reg_super.sub(r_line, "$1super.$2", true); // TODO, not sure if possible, but for now this broke String text e.g. "Chosen .gitignore" -> "Chosen super.gitignore"
 	}
 
 	// -- JSON.parse(a) -> JSON.new().parse(a) etc.    JSON
-	if (line.contains("parse")) {
-		line = reg_container.reg_json_non_new.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
+	if (r_line.contains("parse")) {
+		r_line = p_regex_container.reg_json_non_new.sub(r_line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
 	}
 
 	// -- to_json(a) -> JSON.new().stringify(a)     Object
-	if (line.contains("to_json")) {
-		line = reg_container.reg_json_to.sub(line, "JSON.new().stringify", true);
+	if (r_line.contains("to_json")) {
+		r_line = p_regex_container.reg_json_to.sub(r_line, "JSON.new().stringify", true);
 	}
 	// -- parse_json(a) -> JSON.get_data() etc.    Object
-	if (line.contains("parse_json")) {
-		line = reg_container.reg_json_parse.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
+	if (r_line.contains("parse_json")) {
+		r_line = p_regex_container.reg_json_parse.sub(r_line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
 	}
 	// -- JSON.print( -> JSON.stringify(
-	if (line.contains("JSON.print(")) {
-		line = reg_container.reg_json_print.sub(line, "JSON.stringify(", true);
+	if (r_line.contains("JSON.print(")) {
+		r_line = p_regex_container.reg_json_print.sub(r_line, "JSON.stringify(", true);
 	}
 
 	// -- get_node(@ -> get_node(       Node
-	if (line.contains("get_node")) {
-		line = line.replace("get_node(@", "get_node(");
+	if (r_line.contains("get_node")) {
+		r_line = r_line.replace("get_node(@", "get_node(");
 	}
 
-	if (line.contains("export")) {
+	if (r_line.contains("export")) {
 		// 1. export(float) var lifetime: float = 3.0 -> export var lifetime: float = 3.0
-		line = reg_container.reg_export_typed.sub(line, "export var $2: $1");
+		r_line = p_regex_container.reg_export_typed.sub(r_line, "export var $2: $1");
 		// 2. export(float) var lifetime := 3.0 -> export var lifetime := 3.0
-		line = reg_container.reg_export_inferred_type.sub(line, "export var $1 :=");
+		r_line = p_regex_container.reg_export_inferred_type.sub(r_line, "export var $1 :=");
 		// 3. export(float) var lifetime = 3.0 -> export var lifetime: float = 3.0     GDScript
-		line = reg_container.reg_export_simple.sub(line, "export var $2: $1");
+		r_line = p_regex_container.reg_export_simple.sub(r_line, "export var $2: $1");
 		// 4. export(String, 'AnonymousPro', 'CourierPrime') var _font_name = 'AnonymousPro' -> export var _font_name = 'AnonymousPro' #(String, 'AnonymousPro', 'CourierPrime')   GDScript
-		line = reg_container.reg_export_advanced.sub(line, "export var $2$3 # ($1)");
+		r_line = p_regex_container.reg_export_advanced.sub(r_line, "export var $2$3 # ($1)");
 	}
 
 	// Setget Setget
-	if (line.contains("setget")) {
-		line = reg_container.reg_setget_setget.sub(line, "var $1$2: get = $4, set = $3", true);
+	if (r_line.contains("setget")) {
+		r_line = p_regex_container.reg_setget_setget.sub(r_line, "var $1$2: get = $4, set = $3", true);
 	}
 
 	// Setget set
-	if (line.contains("setget")) {
-		line = reg_container.reg_setget_set.sub(line, "var $1$2: set = $3", true);
+	if (r_line.contains("setget")) {
+		r_line = p_regex_container.reg_setget_set.sub(r_line, "var $1$2: set = $3", true);
 	}
 
 	// Setget get
-	if (line.contains("setget")) {
-		line = reg_container.reg_setget_get.sub(line, "var $1$2: get = $3", true);
+	if (r_line.contains("setget")) {
+		r_line = p_regex_container.reg_setget_get.sub(r_line, "var $1$2: get = $3", true);
 	}
 
-	if (line.contains("window_resizable")) {
+	if (r_line.contains("window_resizable")) {
 		// OS.set_window_resizable(a) -> get_window().unresizable = not (a)
-		line = reg_container.reg_os_set_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
+		r_line = p_regex_container.reg_os_set_window_resizable.sub(r_line, "get_window().unresizable = not ($1)", true);
 		// OS.window_resizable = a -> same
-		line = reg_container.reg_os_assign_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
+		r_line = p_regex_container.reg_os_assign_window_resizable.sub(r_line, "get_window().unresizable = not ($1)", true);
 		// OS.[is_]window_resizable() -> (not get_window().unresizable)
-		line = reg_container.reg_os_is_window_resizable.sub(line, "(not get_window().unresizable)", true);
+		r_line = p_regex_container.reg_os_is_window_resizable.sub(r_line, "(not get_window().unresizable)", true);
 	}
 
-	if (line.contains("window_fullscreen")) {
+	if (r_line.contains("window_fullscreen")) {
 		// OS.window_fullscreen(a) -> get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_set_fullscreen.sub(r_line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
 		// window_fullscreen = a -> same
-		line = reg_container.reg_os_assign_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_assign_fullscreen.sub(r_line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_fullscreen() -> ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))
-		line = reg_container.reg_os_is_fullscreen.sub(line, "((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))", true);
+		r_line = p_regex_container.reg_os_is_fullscreen.sub(r_line, "((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))", true);
 	}
 
-	if (line.contains("window_maximized")) {
+	if (r_line.contains("window_maximized")) {
 		// OS.window_maximized(a) -> get_window().mode = Window.MODE_MAXIMIZED if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_set_maximized.sub(r_line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// window_maximized = a -> same
-		line = reg_container.reg_os_assign_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_assign_maximized.sub(r_line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_maximized() -> (get_window().mode == Window.MODE_MAXIMIZED)
-		line = reg_container.reg_os_is_maximized.sub(line, "(get_window().mode == Window.MODE_MAXIMIZED)", true);
+		r_line = p_regex_container.reg_os_is_maximized.sub(r_line, "(get_window().mode == Window.MODE_MAXIMIZED)", true);
 	}
 
-	if (line.contains("window_minimized")) {
+	if (r_line.contains("window_minimized")) {
 		// OS.window_minimized(a) -> get_window().mode = Window.MODE_MINIMIZED if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_set_minimized.sub(r_line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// window_minimized = a -> same
-		line = reg_container.reg_os_assign_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		r_line = p_regex_container.reg_os_assign_minimized.sub(r_line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_minimized() -> (get_window().mode == Window.MODE_MINIMIZED)
-		line = reg_container.reg_os_is_minimized.sub(line, "(get_window().mode == Window.MODE_MINIMIZED)", true);
+		r_line = p_regex_container.reg_os_is_minimized.sub(r_line, "(get_window().mode == Window.MODE_MINIMIZED)", true);
 	}
 
-	if (line.contains("set_use_vsync")) {
+	if (r_line.contains("set_use_vsync")) {
 		// OS.set_use_vsync(a) -> get_window().window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (a) else DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_set_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
+		r_line = p_regex_container.reg_os_set_vsync.sub(r_line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
 	}
-	if (line.contains("vsync_enabled")) {
+	if (r_line.contains("vsync_enabled")) {
 		// vsync_enabled = a -> get_window().window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (a) else DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_assign_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
+		r_line = p_regex_container.reg_os_assign_vsync.sub(r_line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
 		// OS.[is_]vsync_enabled() -> (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_is_vsync.sub(line, "(DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)", true);
+		r_line = p_regex_container.reg_os_is_vsync.sub(r_line, "(DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)", true);
 	}
 
-	if (line.contains("OS.screen_orientation")) { // keep "OS." at start
+	if (r_line.contains("OS.screen_orientation")) { // keep "OS." at start
 		// OS.screen_orientation = a -> DisplayServer.screen_set_orientation(a)
-		line = reg_container.reg_os_assign_screen_orient.sub(line, "$1DisplayServer.screen_set_orientation($2)", true); // assignment
-		line = line.replace("OS.screen_orientation", "DisplayServer.screen_get_orientation()"); // value access
+		r_line = p_regex_container.reg_os_assign_screen_orient.sub(r_line, "$1DisplayServer.screen_set_orientation($2)", true); // assignment
+		r_line = r_line.replace("OS.screen_orientation", "DisplayServer.screen_get_orientation()"); // value access
 	}
 
-	if (line.contains("_window_always_on_top")) {
+	if (r_line.contains("_window_always_on_top")) {
 		// OS.set_window_always_on_top(a) -> get_window().always_on_top = (a)
-		line = reg_container.reg_os_set_always_on_top.sub(line, "get_window().always_on_top = ($1)", true);
+		r_line = p_regex_container.reg_os_set_always_on_top.sub(r_line, "get_window().always_on_top = ($1)", true);
 		// OS.is_window_always_on_top() -> get_window().always_on_top
-		line = reg_container.reg_os_is_always_on_top.sub(line, "get_window().always_on_top", true);
+		r_line = p_regex_container.reg_os_is_always_on_top.sub(r_line, "get_window().always_on_top", true);
 	}
 
-	if (line.contains("et_borderless_window")) {
+	if (r_line.contains("et_borderless_window")) {
 		// OS.set_borderless_window(a) -> get_window().borderless = (a)
-		line = reg_container.reg_os_set_borderless.sub(line, "get_window().borderless = ($1)", true);
+		r_line = p_regex_container.reg_os_set_borderless.sub(r_line, "get_window().borderless = ($1)", true);
 		// OS.get_borderless_window() -> get_window().borderless
-		line = reg_container.reg_os_get_borderless.sub(line, "get_window().borderless", true);
+		r_line = p_regex_container.reg_os_get_borderless.sub(r_line, "get_window().borderless", true);
 	}
 
 	// OS.SCREEN_ORIENTATION_* -> DisplayServer.SCREEN_*
-	if (line.contains("OS.SCREEN_ORIENTATION_")) {
-		line = reg_container.reg_os_screen_orient_enum.sub(line, "DisplayServer.SCREEN_$1", true);
+	if (r_line.contains("OS.SCREEN_ORIENTATION_")) {
+		r_line = p_regex_container.reg_os_screen_orient_enum.sub(r_line, "DisplayServer.SCREEN_$1", true);
 	}
 
 	// OS -> Window simple replacements with optional set/get.
-	if (line.contains("current_screen")) {
-		line = reg_container.reg_os_current_screen.sub(line, "get_window().$1current_screen", true);
+	if (r_line.contains("current_screen")) {
+		r_line = p_regex_container.reg_os_current_screen.sub(r_line, "get_window().$1current_screen", true);
 	}
-	if (line.contains("min_window_size")) {
-		line = reg_container.reg_os_min_window_size.sub(line, "get_window().$1min_size", true);
+	if (r_line.contains("min_window_size")) {
+		r_line = p_regex_container.reg_os_min_window_size.sub(r_line, "get_window().$1min_size", true);
 	}
-	if (line.contains("max_window_size")) {
-		line = reg_container.reg_os_max_window_size.sub(line, "get_window().$1max_size", true);
+	if (r_line.contains("max_window_size")) {
+		r_line = p_regex_container.reg_os_max_window_size.sub(r_line, "get_window().$1max_size", true);
 	}
-	if (line.contains("window_position")) {
-		line = reg_container.reg_os_window_position.sub(line, "get_window().$1position", true);
+	if (r_line.contains("window_position")) {
+		r_line = p_regex_container.reg_os_window_position.sub(r_line, "get_window().$1position", true);
 	}
-	if (line.contains("window_size")) {
-		line = reg_container.reg_os_window_size.sub(line, "get_window().$1size", true);
+	if (r_line.contains("window_size")) {
+		r_line = p_regex_container.reg_os_window_size.sub(r_line, "get_window().$1size", true);
 	}
-	if (line.contains("et_screen_orientation")) {
-		line = reg_container.reg_os_getset_screen_orient.sub(line, "DisplayServer.screen_$1et_orientation", true);
+	if (r_line.contains("et_screen_orientation")) {
+		r_line = p_regex_container.reg_os_getset_screen_orient.sub(r_line, "DisplayServer.screen_$1et_orientation", true);
 	}
 
 	// Instantiate
-	if (contains_function_call(line, "instance")) {
-		line = reg_container.reg_instantiate.sub(line, ".instantiate($1)", true);
+	if (contains_function_call(r_line, "instance")) {
+		r_line = p_regex_container.reg_instantiate.sub(r_line, ".instantiate($1)", true);
 	}
 
 	// -- r.move_and_slide( a, b, c, d, e )  ->  r.set_velocity(a) ... r.move_and_slide()         KinematicBody
-	if (contains_function_call(line, "move_and_slide(")) {
-		int start = line.find("move_and_slide(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "move_and_slide(")) {
+		int start = r_line.find("move_and_slide(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			String base_obj = get_object_of_execution(line.substr(0, start));
-			String starting_space = get_starting_space(line);
+			String base_obj = get_object_of_execution(r_line.substr(0, start));
+			String starting_space = get_starting_space(r_line);
 
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() >= 1) {
 				String line_new;
 
@@ -1822,24 +1822,24 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 
 				line_new += starting_space + base_obj + "move_and_slide()";
 
-				if (!line.begins_with(starting_space + "move_and_slide")) {
-					line = line_new + "\n" + line.substr(0, start) + "velocity" + line.substr(end + start);
+				if (!r_line.begins_with(starting_space + "move_and_slide")) {
+					r_line = line_new + "\n" + r_line.substr(0, start) + "velocity" + r_line.substr(end + start);
 				} else {
-					line = line_new + line.substr(end + start);
+					r_line = line_new + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 
 	// -- r.move_and_slide_with_snap( a, b, c, d, e )  ->  r.set_velocity(a) ... r.move_and_slide()         KinematicBody
-	if (contains_function_call(line, "move_and_slide_with_snap(")) {
-		int start = line.find("move_and_slide_with_snap(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "move_and_slide_with_snap(")) {
+		int start = r_line.find("move_and_slide_with_snap(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			String base_obj = get_object_of_execution(line.substr(0, start));
-			String starting_space = get_starting_space(line);
+			String base_obj = get_object_of_execution(r_line.substr(0, start));
+			String starting_space = get_starting_space(r_line);
 
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() >= 1) {
 				String line_new;
 
@@ -1878,337 +1878,337 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 
 				line_new += starting_space + base_obj + "move_and_slide()";
 
-				if (!line.begins_with(starting_space + "move_and_slide_with_snap")) {
-					line = line_new + "\n" + line.substr(0, start) + "velocity" + line.substr(end + start);
+				if (!r_line.begins_with(starting_space + "move_and_slide_with_snap")) {
+					r_line = line_new + "\n" + r_line.substr(0, start) + "velocity" + r_line.substr(end + start);
 				} else {
-					line = line_new + line.substr(end + start);
+					r_line = line_new + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 
 	// -- sort_custom( a , b )  ->  sort_custom(Callable( a , b ))            Object
-	if (contains_function_call(line, "sort_custom(")) {
-		int start = line.find("sort_custom(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "sort_custom(")) {
+		int start = r_line.find("sort_custom(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				line = line.substr(0, start) + "sort_custom(Callable(" + parts[0] + ", " + parts[1] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "sort_custom(Callable(" + parts[0] + ", " + parts[1] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 
 	// -- list_dir_begin( )  ->  list_dir_begin()            Object
-	if (contains_function_call(line, "list_dir_begin(")) {
-		int start = line.find("list_dir_begin(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "list_dir_begin(")) {
+		int start = r_line.find("list_dir_begin(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			line = line.substr(0, start) + "list_dir_begin() " + line.substr(end + start) + "# TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547";
+			r_line = r_line.substr(0, start) + "list_dir_begin() " + r_line.substr(end + start) + "# TODOConverter3To4 fill missing arguments https://github.com/godotengine/godot/pull/40547";
 		}
 	}
 
 	// -- draw_line(1,2,3,4,5) -> draw_line(1, 2, 3, 4)            CanvasItem
-	if (contains_function_call(line, "draw_line(")) {
-		int start = line.find("draw_line(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "draw_line(")) {
+		int start = r_line.find("draw_line(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 5) {
-				line = line.substr(0, start) + "draw_line(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ", " + parts[3] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "draw_line(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ", " + parts[3] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 
 	// -- func c(var a, var b) -> func c(a, b)
-	if (line.contains("func ") && line.contains("var ")) {
-		int start = line.find("func ");
-		start = line.substr(start).find_char('(') + start;
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains("func ") && r_line.contains("var ")) {
+		int start = r_line.find("func ");
+		start = r_line.substr(start).find_char('(') + start;
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 
-			String start_string = line.substr(0, start) + "(";
+			String start_string = r_line.substr(0, start) + "(";
 			for (int i = 0; i < parts.size(); i++) {
 				start_string += parts[i].strip_edges().trim_prefix("var ");
 				if (i != parts.size() - 1) {
 					start_string += ", ";
 				}
 			}
-			line = start_string + ")" + line.substr(end + start);
+			r_line = start_string + ")" + r_line.substr(end + start);
 		}
 	}
 
 	// -- yield(this, \"timeout\") -> await this.timeout         GDScript
-	if (contains_function_call(line, "yield(")) {
-		int start = line.find("yield(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "yield(")) {
+		int start = r_line.find("yield(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				if (builtin) {
-					line = line.substr(0, start) + "await " + parts[0] + "." + parts[1].replace("\\\"", "").replace("\\'", "").remove_char(' ') + line.substr(end + start);
+				if (p_builtin) {
+					r_line = r_line.substr(0, start) + "await " + parts[0] + "." + parts[1].replace("\\\"", "").replace("\\'", "").remove_char(' ') + r_line.substr(end + start);
 				} else {
-					line = line.substr(0, start) + "await " + parts[0] + "." + parts[1].remove_chars("\"' ") + line.substr(end + start);
+					r_line = r_line.substr(0, start) + "await " + parts[0] + "." + parts[1].remove_chars("\"' ") + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 
 	// -- parse_json( AA ) -> TODO       Object
-	if (contains_function_call(line, "parse_json(")) {
-		int start = line.find("parse_json(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "parse_json(")) {
+		int start = r_line.find("parse_json(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
-			line = line.substr(0, start) + "JSON.new().stringify(" + connect_arguments(parts, 0) + ")" + line.substr(end + start);
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
+			r_line = r_line.substr(0, start) + "JSON.new().stringify(" + connect_arguments(parts, 0) + ")" + r_line.substr(end + start);
 		}
 	}
 
 	// -- .xform(Vector3(a,b,c)) -> * Vector3(a,b,c)            Transform
-	if (line.contains(".xform(")) {
-		int start = line.find(".xform(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains(".xform(")) {
+		int start = r_line.find(".xform(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 1) {
-				line = line.substr(0, start) + " * (" + parts[0] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + " * (" + parts[0] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 
 	// -- .xform_inv(Vector3(a,b,c)) -> * Vector3(a,b,c)       Transform
-	if (line.contains(".xform_inv(")) {
-		int start = line.find(".xform_inv(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains(".xform_inv(")) {
+		int start = r_line.find(".xform_inv(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			String object_exec = get_object_of_execution(line.substr(0, start));
-			if (line.contains(object_exec + ".xform")) {
-				int start2 = line.find(object_exec + ".xform");
-				Vector<String> parts = parse_arguments(line.substr(start, end));
+			String object_exec = get_object_of_execution(r_line.substr(0, start));
+			if (r_line.contains(object_exec + ".xform")) {
+				int start2 = r_line.find(object_exec + ".xform");
+				Vector<String> parts = parse_arguments(r_line.substr(start, end));
 				if (parts.size() == 1) {
-					line = line.substr(0, start2) + "(" + parts[0] + ") * " + object_exec + line.substr(end + start);
+					r_line = r_line.substr(0, start2) + "(" + parts[0] + ") * " + object_exec + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 
 	// -- "(connect(A,B,C,D,E) != OK):", "(connect(A, Callable(B, C).bind(D), E)      Object
-	if (contains_function_call(line, "connect(")) {
-		int start = line.find("connect(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "connect(")) {
+		int start = r_line.find("connect(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "connect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "connect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			} else if (parts.size() >= 4) {
-				line = line.substr(0, start) + "connect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + ").bind(" + parts[3].lstrip(" [").rstrip("] ") + ")" + connect_arguments(parts, 4) + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "connect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + ").bind(" + parts[3].lstrip(" [").rstrip("] ") + ")" + connect_arguments(parts, 4) + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- disconnect(a,b,c) -> disconnect(a,Callable(b,c))      Object
-	if (contains_function_call(line, "disconnect(")) {
-		int start = line.find("disconnect(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "disconnect(")) {
+		int start = r_line.find("disconnect(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "disconnect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "disconnect(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- is_connected(a,b,c) -> is_connected(a,Callable(b,c))      Object
-	if (contains_function_call(line, "is_connected(")) {
-		int start = line.find("is_connected(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "is_connected(")) {
+		int start = r_line.find("is_connected(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "is_connected(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "is_connected(" + parts[0] + ", Callable(" + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- "(tween_method(A,B,C,D,E) != OK):", "(tween_method(Callable(A,B),C,D,E)      Object
 	// -- "(tween_method(A,B,C,D,E,[F,G]) != OK):", "(tween_method(Callable(A,B).bind(F,G),C,D,E)      Object
-	if (contains_function_call(line, "tween_method(")) {
-		int start = line.find("tween_method(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "tween_method(")) {
+		int start = r_line.find("tween_method(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 5) {
-				line = line.substr(0, start) + "tween_method(Callable(" + parts[0] + ", " + parts[1] + "), " + parts[2] + ", " + parts[3] + ", " + parts[4] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "tween_method(Callable(" + parts[0] + ", " + parts[1] + "), " + parts[2] + ", " + parts[3] + ", " + parts[4] + ")" + r_line.substr(end + start);
 			} else if (parts.size() >= 6) {
-				line = line.substr(0, start) + "tween_method(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + connect_arguments(parts, 5).substr(1).lstrip(" [").rstrip("] ") + "), " + parts[2] + ", " + parts[3] + ", " + parts[4] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "tween_method(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + connect_arguments(parts, 5).substr(1).lstrip(" [").rstrip("] ") + "), " + parts[2] + ", " + parts[3] + ", " + parts[4] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- "(tween_callback(A,B,[C,D]) != OK):", "(connect(Callable(A,B).bind(C,D))      Object
-	if (contains_function_call(line, "tween_callback(")) {
-		int start = line.find("tween_callback(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "tween_callback(")) {
+		int start = r_line.find("tween_callback(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				line = line.substr(0, start) + "tween_callback(Callable(" + parts[0] + ", " + parts[1] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "tween_callback(Callable(" + parts[0] + ", " + parts[1] + "))" + r_line.substr(end + start);
 			} else if (parts.size() >= 3) {
-				line = line.substr(0, start) + "tween_callback(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + connect_arguments(parts, 2).substr(1).lstrip(" [").rstrip("] ") + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "tween_callback(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + connect_arguments(parts, 2).substr(1).lstrip(" [").rstrip("] ") + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- start(a,b) -> start(Callable(a, b))      Thread
 	// -- start(a,b,c,d) -> start(Callable(a, b).bind(c), d)      Thread
-	if (contains_function_call(line, "start(")) {
-		int start = line.find("start(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "start(")) {
+		int start = r_line.find("start(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		// Protection from 'func start'
-		if (!line.begins_with("func ")) {
+		if (!r_line.begins_with("func ")) {
 			if (end > -1) {
-				Vector<String> parts = parse_arguments(line.substr(start, end));
+				Vector<String> parts = parse_arguments(r_line.substr(start, end));
 				if (parts.size() == 2) {
-					line = line.substr(0, start) + "start(Callable(" + parts[0] + ", " + parts[1] + "))" + line.substr(end + start);
+					r_line = r_line.substr(0, start) + "start(Callable(" + parts[0] + ", " + parts[1] + "))" + r_line.substr(end + start);
 				} else if (parts.size() >= 3) {
-					line = line.substr(0, start) + "start(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + parts[2] + ")" + connect_arguments(parts, 3) + ")" + line.substr(end + start);
+					r_line = r_line.substr(0, start) + "start(Callable(" + parts[0] + ", " + parts[1] + ").bind(" + parts[2] + ")" + connect_arguments(parts, 3) + ")" + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 	// -- func _init(p_x:int).(p_x):  -> func _init(p_x:int):\n\tsuper(p_x)    Object # https://github.com/godotengine/godot/issues/70542
-	if (line.contains(" _init(") && line.rfind_char(':') > 0) {
+	if (r_line.contains(" _init(") && r_line.rfind_char(':') > 0) {
 		//     func _init(p_arg1).(super4, super5, super6)->void:
 		// ^--^indent            ^super_start   super_end^
-		int indent = line.count("\t", 0, line.find("func"));
-		int super_start = line.find(".(");
-		int super_end = line.rfind_char(')');
+		int indent = r_line.count("\t", 0, r_line.find("func"));
+		int super_start = r_line.find(".(");
+		int super_end = r_line.rfind_char(')');
 		if (super_start > 0 && super_end > super_start) {
-			line = line.substr(0, super_start) + line.substr(super_end + 1) + "\n" + String("\t").repeat(indent + 1) + "super" + line.substr(super_start + 1, super_end - super_start);
+			r_line = r_line.substr(0, super_start) + r_line.substr(super_end + 1) + "\n" + String("\t").repeat(indent + 1) + "super" + r_line.substr(super_start + 1, super_end - super_start);
 		}
 	}
 
 	//  create_from_image(aa, bb)  ->   create_from_image(aa) #, bb   ImageTexture
-	if (contains_function_call(line, "create_from_image(")) {
-		int start = line.find("create_from_image(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "create_from_image(")) {
+		int start = r_line.find("create_from_image(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				line = line.substr(0, start) + "create_from_image(" + parts[0] + ") " + "#," + parts[1] + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "create_from_image(" + parts[0] + ") " + "#," + parts[1] + r_line.substr(end + start);
 			}
 		}
 	}
 	//  set_cell_item(a, b, c, d ,e)  ->   set_cell_item(Vector3(a, b, c), d ,e)
-	if (contains_function_call(line, "set_cell_item(")) {
-		int start = line.find("set_cell_item(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "set_cell_item(")) {
+		int start = r_line.find("set_cell_item(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() > 2) {
-				line = line.substr(0, start) + "set_cell_item(Vector3(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ")" + connect_arguments(parts, 3).lstrip(" ") + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "set_cell_item(Vector3(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ")" + connect_arguments(parts, 3).lstrip(" ") + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  get_cell_item(a, b, c)  ->   get_cell_item(Vector3i(a, b, c))
-	if (contains_function_call(line, "get_cell_item(")) {
-		int start = line.find("get_cell_item(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "get_cell_item(")) {
+		int start = r_line.find("get_cell_item(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "get_cell_item(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "get_cell_item(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  get_cell_item_orientation(a, b, c)  ->   get_cell_item_orientation(Vector3i(a, b, c))
-	if (contains_function_call(line, "get_cell_item_orientation(")) {
-		int start = line.find("get_cell_item_orientation(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "get_cell_item_orientation(")) {
+		int start = r_line.find("get_cell_item_orientation(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "get_cell_item_orientation(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "get_cell_item_orientation(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  apply_impulse(A, B)  ->   apply_impulse(B, A)
-	if (contains_function_call(line, "apply_impulse(")) {
-		int start = line.find("apply_impulse(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "apply_impulse(")) {
+		int start = r_line.find("apply_impulse(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				line = line.substr(0, start) + "apply_impulse(" + parts[1] + ", " + parts[0] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "apply_impulse(" + parts[1] + ", " + parts[0] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  apply_force(A, B)  ->   apply_force(B, A)
-	if (contains_function_call(line, "apply_force(")) {
-		int start = line.find("apply_force(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "apply_force(")) {
+		int start = r_line.find("apply_force(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 2) {
-				line = line.substr(0, start) + "apply_force(" + parts[1] + ", " + parts[0] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "apply_force(" + parts[1] + ", " + parts[0] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  map_to_world(a, b, c)  ->   map_to_local(Vector3i(a, b, c))
-	if (contains_function_call(line, "map_to_world(")) {
-		int start = line.find("map_to_world(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "map_to_world(")) {
+		int start = r_line.find("map_to_world(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "map_to_local(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "map_to_local(Vector3i(" + parts[0] + ", " + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			} else if (parts.size() == 1) {
-				line = line.substr(0, start) + "map_to_local(" + parts[0] + ")" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "map_to_local(" + parts[0] + ")" + r_line.substr(end + start);
 			}
 		}
 	}
 
 	//  set_rotating(true)  ->   set_ignore_rotation(false)
-	if (contains_function_call(line, "set_rotating(")) {
-		int start = line.find("set_rotating(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "set_rotating(")) {
+		int start = r_line.find("set_rotating(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 1) {
 				String opposite = parts[0] == "true" ? "false" : "true";
-				line = line.substr(0, start) + "set_ignore_rotation(" + opposite + ")";
+				r_line = r_line.substr(0, start) + "set_ignore_rotation(" + opposite + ")";
 			}
 		}
 	}
 
 	//  OS.get_window_safe_area()  ->   DisplayServer.get_display_safe_area()
-	if (line.contains("OS.get_window_safe_area(")) {
-		int start = line.find("OS.get_window_safe_area(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains("OS.get_window_safe_area(")) {
+		int start = r_line.find("OS.get_window_safe_area(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.is_empty()) {
-				line = line.substr(0, start) + "DisplayServer.get_display_safe_area()" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "DisplayServer.get_display_safe_area()" + r_line.substr(end + start);
 			}
 		}
 	}
 	//  draw_rect(a,b,c,d,e)  ->   draw_rect(a,b,c,d)#e) TODOConverter3To4 Antialiasing argument is missing
-	if (contains_function_call(line, "draw_rect(")) {
-		int start = line.find("draw_rect(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (contains_function_call(r_line, "draw_rect(")) {
+		int start = r_line.find("draw_rect(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 5) {
-				line = line.substr(0, start) + "draw_rect(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ", " + parts[3] + ")" + line.substr(end + start) + "# " + parts[4] + ") TODOConverter3To4 Antialiasing argument is missing";
+				r_line = r_line.substr(0, start) + "draw_rect(" + parts[0] + ", " + parts[1] + ", " + parts[2] + ", " + parts[3] + ")" + r_line.substr(end + start) + "# " + parts[4] + ") TODOConverter3To4 Antialiasing argument is missing";
 			}
 		}
 	}
 	// get_focus_owner() -> get_viewport().gui_get_focus_owner()
-	if (contains_function_call(line, "get_focus_owner()")) {
-		line = line.replace("get_focus_owner()", "get_viewport().gui_get_focus_owner()");
+	if (contains_function_call(r_line, "get_focus_owner()")) {
+		r_line = r_line.replace("get_focus_owner()", "get_viewport().gui_get_focus_owner()");
 	}
 
 	// button.pressed = 1 -> button.button_pressed = 1
-	if (line.contains(".pressed")) {
-		int start = line.find(".pressed");
+	if (r_line.contains(".pressed")) {
+		int start = r_line.find(".pressed");
 		bool foundNextEqual = false;
-		String line_to_check = line.substr(start + String(".pressed").length());
+		String line_to_check = r_line.substr(start + String(".pressed").length());
 		for (int current_index = 0; line_to_check.length() > current_index; current_index++) {
 			char32_t chr = line_to_check.get(current_index);
 			if (chr == '\t' || chr == ' ') {
@@ -2220,16 +2220,16 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 			}
 		}
 		if (foundNextEqual) {
-			line = line.substr(0, start) + ".button_pressed" + line.substr(start + String(".pressed").length());
+			r_line = r_line.substr(0, start) + ".button_pressed" + r_line.substr(start + String(".pressed").length());
 		}
 	}
 
 	// rotating = true  ->   ignore_rotation = false # reversed "rotating" for Camera2D
-	if (contains_function_call(line, "rotating")) {
+	if (contains_function_call(r_line, "rotating")) {
 		String function_name = "rotating";
-		int start = line.find(function_name);
+		int start = r_line.find(function_name);
 		bool foundNextEqual = false;
-		String line_to_check = line.substr(start + function_name.length());
+		String line_to_check = r_line.substr(start + function_name.length());
 		String assigned_value;
 		for (int current_index = 0; line_to_check.length() > current_index; current_index++) {
 			char32_t chr = line_to_check.get(current_index);
@@ -2237,173 +2237,173 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 				continue;
 			} else if (chr == '=') {
 				foundNextEqual = true;
-				assigned_value = line.substr(start + function_name.length() + current_index + 1).strip_edges();
+				assigned_value = r_line.substr(start + function_name.length() + current_index + 1).strip_edges();
 				assigned_value = assigned_value == "true" ? "false" : "true";
 			} else {
 				break;
 			}
 		}
 		if (foundNextEqual) {
-			line = line.substr(0, start) + "ignore_rotation = " + assigned_value + " # reversed \"rotating\" for Camera2D";
+			r_line = r_line.substr(0, start) + "ignore_rotation = " + assigned_value + " # reversed \"rotating\" for Camera2D";
 		}
 	}
 
 	// OS -> Time functions
-	if (line.contains("OS.get_ticks_msec")) {
-		line = line.replace("OS.get_ticks_msec", "Time.get_ticks_msec");
+	if (r_line.contains("OS.get_ticks_msec")) {
+		r_line = r_line.replace("OS.get_ticks_msec", "Time.get_ticks_msec");
 	}
-	if (line.contains("OS.get_ticks_usec")) {
-		line = line.replace("OS.get_ticks_usec", "Time.get_ticks_usec");
+	if (r_line.contains("OS.get_ticks_usec")) {
+		r_line = r_line.replace("OS.get_ticks_usec", "Time.get_ticks_usec");
 	}
-	if (line.contains("OS.get_unix_time")) {
-		line = line.replace("OS.get_unix_time", "Time.get_unix_time_from_system");
+	if (r_line.contains("OS.get_unix_time")) {
+		r_line = r_line.replace("OS.get_unix_time", "Time.get_unix_time_from_system");
 	}
-	if (line.contains("OS.get_datetime")) {
-		line = line.replace("OS.get_datetime", "Time.get_datetime_dict_from_system");
+	if (r_line.contains("OS.get_datetime")) {
+		r_line = r_line.replace("OS.get_datetime", "Time.get_datetime_dict_from_system");
 	}
 
 	// OS -> DisplayServer
-	if (line.contains("OS.get_display_cutouts")) {
-		line = line.replace("OS.get_display_cutouts", "DisplayServer.get_display_cutouts");
+	if (r_line.contains("OS.get_display_cutouts")) {
+		r_line = r_line.replace("OS.get_display_cutouts", "DisplayServer.get_display_cutouts");
 	}
-	if (line.contains("OS.get_screen_count")) {
-		line = line.replace("OS.get_screen_count", "DisplayServer.get_screen_count");
+	if (r_line.contains("OS.get_screen_count")) {
+		r_line = r_line.replace("OS.get_screen_count", "DisplayServer.get_screen_count");
 	}
-	if (line.contains("OS.get_screen_dpi")) {
-		line = line.replace("OS.get_screen_dpi", "DisplayServer.screen_get_dpi");
+	if (r_line.contains("OS.get_screen_dpi")) {
+		r_line = r_line.replace("OS.get_screen_dpi", "DisplayServer.screen_get_dpi");
 	}
-	if (line.contains("OS.get_screen_max_scale")) {
-		line = line.replace("OS.get_screen_max_scale", "DisplayServer.screen_get_max_scale");
+	if (r_line.contains("OS.get_screen_max_scale")) {
+		r_line = r_line.replace("OS.get_screen_max_scale", "DisplayServer.screen_get_max_scale");
 	}
-	if (line.contains("OS.get_screen_position")) {
-		line = line.replace("OS.get_screen_position", "DisplayServer.screen_get_position");
+	if (r_line.contains("OS.get_screen_position")) {
+		r_line = r_line.replace("OS.get_screen_position", "DisplayServer.screen_get_position");
 	}
-	if (line.contains("OS.get_screen_refresh_rate")) {
-		line = line.replace("OS.get_screen_refresh_rate", "DisplayServer.screen_get_refresh_rate");
+	if (r_line.contains("OS.get_screen_refresh_rate")) {
+		r_line = r_line.replace("OS.get_screen_refresh_rate", "DisplayServer.screen_get_refresh_rate");
 	}
-	if (line.contains("OS.get_screen_scale")) {
-		line = line.replace("OS.get_screen_scale", "DisplayServer.screen_get_scale");
+	if (r_line.contains("OS.get_screen_scale")) {
+		r_line = r_line.replace("OS.get_screen_scale", "DisplayServer.screen_get_scale");
 	}
-	if (line.contains("OS.get_screen_size")) {
-		line = line.replace("OS.get_screen_size", "DisplayServer.screen_get_size");
+	if (r_line.contains("OS.get_screen_size")) {
+		r_line = r_line.replace("OS.get_screen_size", "DisplayServer.screen_get_size");
 	}
-	if (line.contains("OS.set_icon")) {
-		line = line.replace("OS.set_icon", "DisplayServer.set_icon");
+	if (r_line.contains("OS.set_icon")) {
+		r_line = r_line.replace("OS.set_icon", "DisplayServer.set_icon");
 	}
-	if (line.contains("OS.set_native_icon")) {
-		line = line.replace("OS.set_native_icon", "DisplayServer.set_native_icon");
+	if (r_line.contains("OS.set_native_icon")) {
+		r_line = r_line.replace("OS.set_native_icon", "DisplayServer.set_native_icon");
 	}
 
 	// OS -> Window
-	if (line.contains("OS.window_borderless")) {
-		line = line.replace("OS.window_borderless", "get_window().borderless");
+	if (r_line.contains("OS.window_borderless")) {
+		r_line = r_line.replace("OS.window_borderless", "get_window().borderless");
 	}
-	if (line.contains("OS.get_real_window_size")) {
-		line = line.replace("OS.get_real_window_size", "get_window().get_size_with_decorations");
+	if (r_line.contains("OS.get_real_window_size")) {
+		r_line = r_line.replace("OS.get_real_window_size", "get_window().get_size_with_decorations");
 	}
-	if (line.contains("OS.is_window_focused")) {
-		line = line.replace("OS.is_window_focused", "get_window().has_focus");
+	if (r_line.contains("OS.is_window_focused")) {
+		r_line = r_line.replace("OS.is_window_focused", "get_window().has_focus");
 	}
-	if (line.contains("OS.move_window_to_foreground")) {
-		line = line.replace("OS.move_window_to_foreground", "get_window().grab_focus");
+	if (r_line.contains("OS.move_window_to_foreground")) {
+		r_line = r_line.replace("OS.move_window_to_foreground", "get_window().grab_focus");
 	}
-	if (line.contains("OS.request_attention")) {
-		line = line.replace("OS.request_attention", "get_window().request_attention");
+	if (r_line.contains("OS.request_attention")) {
+		r_line = r_line.replace("OS.request_attention", "get_window().request_attention");
 	}
-	if (line.contains("OS.set_window_title")) {
-		line = line.replace("OS.set_window_title", "get_window().set_title");
+	if (r_line.contains("OS.set_window_title")) {
+		r_line = r_line.replace("OS.set_window_title", "get_window().set_title");
 	}
 
 	// get_tree().set_input_as_handled() -> get_viewport().set_input_as_handled()
-	if (line.contains("get_tree().set_input_as_handled()")) {
-		line = line.replace("get_tree().set_input_as_handled()", "get_viewport().set_input_as_handled()");
+	if (r_line.contains("get_tree().set_input_as_handled()")) {
+		r_line = r_line.replace("get_tree().set_input_as_handled()", "get_viewport().set_input_as_handled()");
 	}
 
 	// Fix the simple case of using _unhandled_key_input
 	// func _unhandled_key_input(event: InputEventKey) -> _unhandled_key_input(event: InputEvent)
-	if (line.contains("_unhandled_key_input(event: InputEventKey)")) {
-		line = line.replace("_unhandled_key_input(event: InputEventKey)", "_unhandled_key_input(event: InputEvent)");
+	if (r_line.contains("_unhandled_key_input(event: InputEventKey)")) {
+		r_line = r_line.replace("_unhandled_key_input(event: InputEventKey)", "_unhandled_key_input(event: InputEvent)");
 	}
 
-	if (line.contains("Engine.editor_hint")) {
-		line = line.replace("Engine.editor_hint", "Engine.is_editor_hint()");
+	if (r_line.contains("Engine.editor_hint")) {
+		r_line = r_line.replace("Engine.editor_hint", "Engine.is_editor_hint()");
 	}
 }
 
-void ProjectConverter3To4::process_csharp_line(String &line, const RegExContainer &reg_container) {
-	line = line.replace("OS.GetWindowSafeArea()", "DisplayServer.ScreenGetUsableRect()");
+void ProjectConverter3To4::process_csharp_line(String &r_line, const RegExContainer &p_regex_container) {
+	r_line = r_line.replace("OS.GetWindowSafeArea()", "DisplayServer.ScreenGetUsableRect()");
 
 	// GetTree().SetInputAsHandled() -> GetViewport().SetInputAsHandled()
-	if (line.contains("GetTree().SetInputAsHandled()")) {
-		line = line.replace("GetTree().SetInputAsHandled()", "GetViewport().SetInputAsHandled()");
+	if (r_line.contains("GetTree().SetInputAsHandled()")) {
+		r_line = r_line.replace("GetTree().SetInputAsHandled()", "GetViewport().SetInputAsHandled()");
 	}
 
 	// Fix the simple case of using _UnhandledKeyInput
 	// func _UnhandledKeyInput(InputEventKey @event) -> _UnhandledKeyInput(InputEvent @event)
-	if (line.contains("_UnhandledKeyInput(InputEventKey @event)")) {
-		line = line.replace("_UnhandledKeyInput(InputEventKey @event)", "_UnhandledKeyInput(InputEvent @event)");
+	if (r_line.contains("_UnhandledKeyInput(InputEventKey @event)")) {
+		r_line = r_line.replace("_UnhandledKeyInput(InputEventKey @event)", "_UnhandledKeyInput(InputEvent @event)");
 	}
 
 	// -- Connect(,,,things) -> Connect(,Callable(,),things)      Object
-	if (line.contains("Connect(")) {
-		int start = line.find("Connect(");
+	if (r_line.contains("Connect(")) {
+		int start = r_line.find("Connect(");
 		// Protection from disconnect
-		if (start == 0 || line.get(start - 1) != 's') {
-			int end = get_end_parenthesis(line.substr(start)) + 1;
+		if (start == 0 || r_line.get(start - 1) != 's') {
+			int end = get_end_parenthesis(r_line.substr(start)) + 1;
 			if (end > -1) {
-				Vector<String> parts = parse_arguments(line.substr(start, end));
+				Vector<String> parts = parse_arguments(r_line.substr(start, end));
 				if (parts.size() >= 3) {
-					line = line.substr(0, start) + "Connect(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + ")" + connect_arguments(parts, 3) + ")" + line.substr(end + start);
+					r_line = r_line.substr(0, start) + "Connect(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + ")" + connect_arguments(parts, 3) + ")" + r_line.substr(end + start);
 				}
 			}
 		}
 	}
 	// -- Disconnect(a,b,c) -> Disconnect(a,Callable(b,c))      Object
-	if (line.contains("Disconnect(")) {
-		int start = line.find("Disconnect(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains("Disconnect(")) {
+		int start = r_line.find("Disconnect(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "Disconnect(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "Disconnect(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 	// -- IsConnected(a,b,c) -> IsConnected(a,Callable(b,c))      Object
-	if (line.contains("IsConnected(")) {
-		int start = line.find("IsConnected(");
-		int end = get_end_parenthesis(line.substr(start)) + 1;
+	if (r_line.contains("IsConnected(")) {
+		int start = r_line.find("IsConnected(");
+		int end = get_end_parenthesis(r_line.substr(start)) + 1;
 		if (end > -1) {
-			Vector<String> parts = parse_arguments(line.substr(start, end));
+			Vector<String> parts = parse_arguments(r_line.substr(start, end));
 			if (parts.size() == 3) {
-				line = line.substr(0, start) + "IsConnected(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + "))" + line.substr(end + start);
+				r_line = r_line.substr(0, start) + "IsConnected(" + parts[0] + ", new Callable(" + parts[1] + ", " + parts[2] + "))" + r_line.substr(end + start);
 			}
 		}
 	}
 }
 
-void ProjectConverter3To4::rename_csharp_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_csharp_functions(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			process_csharp_line(line, reg_container);
+			process_csharp_line(line, p_regex_container);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<String> &r_lines, const RegExContainer &p_regex_container) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
 
-	for (String &line : lines) {
+	for (String &line : r_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old_line = line;
-			process_csharp_line(line, reg_container);
+			process_csharp_line(line, p_regex_container);
 			if (old_line != line) {
 				found_renames.append(simple_line_formatter(current_line, old_line, line));
 			}
@@ -2413,66 +2413,66 @@ Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<St
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_csharp_attributes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_csharp_attributes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
 	static String error_message = "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n";
 
-	for (SourceLine &source_line : source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			line = reg_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
-			line = reg_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
-			line = reg_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
-			line = reg_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
-			line = reg_container.keyword_csharp_master.sub(line, error_message + "[RPC]", true);
-			line = reg_container.keyword_csharp_mastersync.sub(line, error_message + "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
+			line = p_regex_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_master.sub(line, error_message + "[RPC]", true);
+			line = p_regex_container.keyword_csharp_mastersync.sub(line, error_message + "[RPC(CallLocal = true)]", true);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_csharp_attributes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_csharp_attributes(Vector<String> &r_lines, const RegExContainer &p_regex_container) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
 
-	for (String &line : lines) {
+	for (String &line : r_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old;
 			old = line;
-			line = reg_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
+			line = p_regex_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Remote]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[RemoteSync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Puppet]", "[RPC]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[PuppetSync]", "[RPC(CallLocal = true)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_master.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_master.sub(line, "[RPC]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Master]", "[RPC]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_mastersync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_mastersync.sub(line, "[RPC(CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[MasterSync]", "[RPC(CallLocal = true)]", line));
 			}
@@ -2491,10 +2491,10 @@ _FORCE_INLINE_ static String builtin_escape(const String &p_str, bool p_builtin)
 	}
 }
 
-void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &source_lines, const RegExContainer &reg_container, bool builtin) {
+void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	static String error_message = "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n";
 
-	for (SourceLine &source_line : source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
@@ -2502,53 +2502,53 @@ void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &source_l
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("export")) {
-				line = reg_container.keyword_gdscript_export_single.sub(line, "@export", true);
+				line = p_regex_container.keyword_gdscript_export_single.sub(line, "@export", true);
 			}
 			if (line.contains("export")) {
-				line = reg_container.keyword_gdscript_export_multi.sub(line, "$1@export", true);
+				line = p_regex_container.keyword_gdscript_export_multi.sub(line, "$1@export", true);
 			}
 			if (line.contains("onready")) {
-				line = reg_container.keyword_gdscript_onready.sub(line, "@onready", true);
+				line = p_regex_container.keyword_gdscript_onready.sub(line, "@onready", true);
 			}
 			if (line.contains("remote")) {
-				line = reg_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", p_builtin), true);
 			}
 			if (line.contains("remote")) {
-				line = reg_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("sync")) {
-				line = reg_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("slave")) {
-				line = reg_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
 			}
 			if (line.contains("puppet")) {
-				line = reg_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
 			}
 			if (line.contains("puppet")) {
-				line = reg_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("master")) {
-				line = reg_container.keyword_gdscript_master.sub(line, error_message + "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, error_message + "@rpc func", true);
 			}
 			if (line.contains("master")) {
-				line = reg_container.keyword_gdscript_mastersync.sub(line, error_message + builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_mastersync.sub(line, error_message + builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<String> &lines, const RegExContainer &reg_container, bool builtin) {
+Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<String> &r_lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
-	for (String &line : lines) {
+	for (String &line : r_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old;
 
 			if (line.contains("tool")) {
 				old = line;
-				line = reg_container.keyword_gdscript_tool.sub(line, "@tool", true);
+				line = p_regex_container.keyword_gdscript_tool.sub(line, "@tool", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "tool", "@tool", line));
 				}
@@ -2556,7 +2556,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("export")) {
 				old = line;
-				line = reg_container.keyword_gdscript_export_single.sub(line, "$1@export", true);
+				line = p_regex_container.keyword_gdscript_export_single.sub(line, "$1@export", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "export", "@export", line));
 				}
@@ -2564,7 +2564,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("export")) {
 				old = line;
-				line = reg_container.keyword_gdscript_export_multi.sub(line, "@export", true);
+				line = p_regex_container.keyword_gdscript_export_multi.sub(line, "@export", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "export", "@export", line));
 				}
@@ -2572,7 +2572,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("onready")) {
 				old = line;
-				line = reg_container.keyword_gdscript_tool.sub(line, "@onready", true);
+				line = p_regex_container.keyword_gdscript_tool.sub(line, "@onready", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "onready", "@onready", line));
 				}
@@ -2580,31 +2580,31 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("remote")) {
 				old = line;
-				line = reg_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "remote func", builtin_escape("@rpc(\"any_peer\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "remote func", builtin_escape("@rpc(\"any_peer\") func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("remote")) {
 				old = line;
-				line = reg_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "remotesync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), line));
+					found_renames.append(line_formatter(current_line, "remotesync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("sync")) {
 				old = line;
-				line = reg_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), true);
+				line = p_regex_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "sync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), line));
+					found_renames.append(line_formatter(current_line, "sync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("slave")) {
 				old = line;
-				line = reg_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "slave func", "@rpc func", line));
 				}
@@ -2612,7 +2612,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("puppet")) {
 				old = line;
-				line = reg_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "puppet func", "@rpc func", line));
 				}
@@ -2620,15 +2620,15 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("puppet")) {
 				old = line;
-				line = reg_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "puppetsync func", builtin_escape("@rpc(\"call_local\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "puppetsync func", builtin_escape("@rpc(\"call_local\") func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("master")) {
 				old = line;
-				line = reg_container.keyword_gdscript_master.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "master func", "@rpc func", line));
 				}
@@ -2636,9 +2636,9 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("master")) {
 				old = line;
-				line = reg_container.keyword_gdscript_master.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "mastersync func", builtin_escape("@rpc(\"call_local\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "mastersync func", builtin_escape("@rpc(\"call_local\") func", p_builtin), line));
 				}
 			}
 		}
@@ -2648,18 +2648,18 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
 	// The old Special Key, now colliding with CMD_OR_CTRL.
 	const int old_spkey = (1 << 24);
 
-	for (SourceLine &source_line : source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.input_map_keycode.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.input_map_keycode.search_all(line);
 
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
@@ -2677,15 +2677,15 @@ void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_
 	}
 }
 
-void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			// Remap button indexes.
-			TypedArray<RegExMatch> reg_match = reg_container.joypad_button_index.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.joypad_button_index.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2699,11 +2699,11 @@ void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &so
 					line = line.replace(button_index_entry, ",\"axis\":5,\"axis_value\":1.0");
 				} else if (button_index_value < 22) { // There are no mappings for indexes greater than 22 in both Godot 3 & 4.
 					const String &pressure_and_pressed_properties = strings[2];
-					line = line.replace(button_index_entry, ",\"button_index\":" + String::num_int64(reg_container.joypad_button_mappings[button_index_value]) + "," + pressure_and_pressed_properties);
+					line = line.replace(button_index_entry, ",\"button_index\":" + String::num_int64(p_regex_container.joypad_button_mappings[button_index_value]) + "," + pressure_and_pressed_properties);
 				}
 			}
 			// Remap axes. Only L2 and R2 need remapping.
-			reg_match = reg_container.joypad_axis.search_all(line);
+			reg_match = p_regex_container.joypad_axis.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2719,13 +2719,13 @@ void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &so
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Vector<String> &p_lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 	int current_line = 1;
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			// Remap button indexes.
-			TypedArray<RegExMatch> reg_match = reg_container.joypad_button_index.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.joypad_button_index.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2738,11 +2738,11 @@ Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Ve
 					found_renames.append(line_formatter(current_line, "InputEventJoypadButton", "InputEventJoypadMotion", line));
 					found_renames.append(line_formatter(current_line, button_index_entry, ",\"axis\":5", line));
 				} else if (button_index_value < 22) { // There are no mappings for indexes greater than 22 in both Godot 3 & 4.
-					found_renames.append(line_formatter(current_line, "\"button_index\":" + strings[1], "\"button_index\":" + String::num_int64(reg_container.joypad_button_mappings[button_index_value]), line));
+					found_renames.append(line_formatter(current_line, "\"button_index\":" + strings[1], "\"button_index\":" + String::num_int64(p_regex_container.joypad_button_mappings[button_index_value]), line));
 				}
 			}
 			// Remap axes. Only L2 and R2 need remapping.
-			reg_match = reg_container.joypad_axis.search_all(line);
+			reg_match = p_regex_container.joypad_axis.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2760,16 +2760,16 @@ Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Ve
 	return found_renames;
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<String> &p_lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	// The old Special Key, now colliding with CMD_OR_CTRL.
 	const int old_spkey = (1 << 24);
 
 	int current_line = 1;
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.input_map_keycode.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.input_map_keycode.search_all(line);
 
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
@@ -2789,14 +2789,14 @@ Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.animation_suffix.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.animation_suffix.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2807,13 +2807,13 @@ void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &source_
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<String> &p_lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 	int current_line = 1;
 
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.animation_suffix.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.animation_suffix.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2826,33 +2826,33 @@ Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<
 	return found_renames;
 }
 
-void ProjectConverter3To4::custom_rename(Vector<SourceLine> &source_lines, const String &from, const String &to) {
-	RegEx reg = RegEx(String("\\b") + from + "\\b");
+void ProjectConverter3To4::custom_rename(Vector<SourceLine> &r_source_lines, const String &p_source, const String &p_destination) {
+	RegEx reg = RegEx(String("\\b") + p_source + "\\b");
 	CRASH_COND(!reg.is_valid());
-	for (SourceLine &source_line : source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			line = reg.sub(line, to, true);
+			line = reg.sub(line, p_destination, true);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lines, const String &from, const String &to) {
+Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &p_lines, const String &p_source, const String &p_destination) {
 	Vector<String> found_renames;
 
-	RegEx reg = RegEx(String("\\b") + from + "\\b");
+	RegEx reg = RegEx(String("\\b") + p_source + "\\b");
 	CRASH_COND(!reg.is_valid());
 
 	int current_line = 1;
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			TypedArray<RegExMatch> reg_match = reg.search_all(line);
 			if (reg_match.size() > 0) {
-				found_renames.append(line_formatter(current_line, from.replace("\\.", "."), to, line)); // Without replacing it will print "\.shader" instead ".shader".
+				found_renames.append(line_formatter(current_line, p_source.replace("\\.", "."), p_destination, line)); // Without replacing it will print "\.shader" instead ".shader".
 			}
 		}
 		current_line++;
@@ -2860,35 +2860,35 @@ Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lin
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<SourceLine> &source_lines) {
-	for (SourceLine &source_line : source_lines) {
+void ProjectConverter3To4::rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &p_cached_regexes, Vector<SourceLine> &r_source_lines) {
+	for (SourceLine &source_line : r_source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			for (unsigned int current_index = 0; current_index < cached_regexes.size(); current_index++) {
-				if (line.contains(array[current_index][0])) {
-					line = cached_regexes[current_index]->sub(line, array[current_index][1], true);
+			for (unsigned int current_index = 0; current_index < p_cached_regexes.size(); current_index++) {
+				if (line.contains(p_array[current_index][0])) {
+					line = p_cached_regexes[current_index]->sub(line, p_array[current_index][1], true);
 				}
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<String> &lines) {
+Vector<String> ProjectConverter3To4::check_for_rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &p_cached_regexes, Vector<String> &p_lines) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
 
-	for (String &line : lines) {
+	for (String &line : p_lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			for (unsigned int current_index = 0; current_index < cached_regexes.size(); current_index++) {
-				if (line.contains(array[current_index][0])) {
-					TypedArray<RegExMatch> reg_match = cached_regexes[current_index]->search_all(line);
+			for (unsigned int current_index = 0; current_index < p_cached_regexes.size(); current_index++) {
+				if (line.contains(p_array[current_index][0])) {
+					TypedArray<RegExMatch> reg_match = p_cached_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
-						found_renames.append(line_formatter(current_line, array[current_index][0], array[current_index][1], line));
+						found_renames.append(line_formatter(current_line, p_array[current_index][0], p_array[current_index][1], line));
 					}
 				}
 			}
@@ -2901,47 +2901,47 @@ Vector<String> ProjectConverter3To4::check_for_rename_common(const char *array[]
 
 // Prints full info about renamed things e.g.:
 // Line (67) remove -> remove_at  -  LINE """ doubler._blacklist.remove(0) """
-String ProjectConverter3To4::line_formatter(int current_line, String from, String to, String line) {
-	if (from.size() > 200) {
-		from = from.substr(0, 197) + "...";
+String ProjectConverter3To4::line_formatter(int p_current_line, String p_source, String p_destination, String p_line) {
+	if (p_source.size() > 200) {
+		p_source = p_source.substr(0, 197) + "...";
 	}
-	if (to.size() > 200) {
-		to = to.substr(0, 197) + "...";
+	if (p_destination.size() > 200) {
+		p_destination = p_destination.substr(0, 197) + "...";
 	}
-	if (line.size() > 400) {
-		line = line.substr(0, 397) + "...";
+	if (p_line.size() > 400) {
+		p_line = p_line.substr(0, 397) + "...";
 	}
 
-	from = from.strip_escapes();
-	to = to.strip_escapes();
-	line = line.remove_chars("\r\n").strip_edges();
+	p_source = p_source.strip_escapes();
+	p_destination = p_destination.strip_escapes();
+	p_line = p_line.remove_chars("\r\n").strip_edges();
 
-	return vformat("Line(%d), %s -> %s  -  LINE \"\"\" %s \"\"\"", current_line, from, to, line);
+	return vformat("Line(%d), %s -> %s  -  LINE \"\"\" %s \"\"\"", p_current_line, p_source, p_destination, p_line);
 }
 
 // Prints only full lines e.g.:
 // Line (1) - FULL LINES - """yield(get_tree().create_timer(3), 'timeout')"""  =====>  """ await get_tree().create_timer(3).timeout """
-String ProjectConverter3To4::simple_line_formatter(int current_line, String old_line, String new_line) {
-	if (old_line.size() > 1000) {
-		old_line = old_line.substr(0, 997) + "...";
+String ProjectConverter3To4::simple_line_formatter(int p_current_line, String p_old_line, String p_new_line) {
+	if (p_old_line.size() > 1000) {
+		p_old_line = p_old_line.substr(0, 997) + "...";
 	}
-	if (new_line.size() > 1000) {
-		new_line = new_line.substr(0, 997) + "...";
+	if (p_new_line.size() > 1000) {
+		p_new_line = p_new_line.substr(0, 997) + "...";
 	}
 
-	old_line = old_line.remove_chars("\r\n").strip_edges();
-	new_line = new_line.remove_chars("\r\n").strip_edges();
+	p_old_line = p_old_line.remove_chars("\r\n").strip_edges();
+	p_new_line = p_new_line.remove_chars("\r\n").strip_edges();
 
-	return vformat("Line (%d) - FULL LINES - \"\"\" %s \"\"\"  =====>  \"\"\" %s \"\"\"", current_line, old_line, new_line);
+	return vformat("Line (%d) - FULL LINES - \"\"\" %s \"\"\"  =====>  \"\"\" %s \"\"\"", p_current_line, p_old_line, p_new_line);
 }
 
 // Collects string from vector strings
-String ProjectConverter3To4::collect_string_from_vector(Vector<SourceLine> &vector) {
+String ProjectConverter3To4::collect_string_from_vector(Vector<SourceLine> &p_lines) {
 	String string = "";
-	for (int i = 0; i < vector.size(); i++) {
-		string += vector[i].line;
+	for (int i = 0; i < p_lines.size(); i++) {
+		string += p_lines[i].line;
 
-		if (i != vector.size() - 1) {
+		if (i != p_lines.size() - 1) {
 			string += "\n";
 		}
 	}

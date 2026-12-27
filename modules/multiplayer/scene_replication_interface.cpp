@@ -199,15 +199,15 @@ Error SceneReplicationInterface::on_despawn(Object *p_obj, Variant p_config) {
 	MultiplayerSpawner *spawner = Object::cast_to<MultiplayerSpawner>(p_config.get_validated_object());
 	ERR_FAIL_COND_V(!p_obj || !spawner, ERR_INVALID_PARAMETER);
 	// Forcibly despawn to all peers that knowns me.
-	int len = 0;
-	Error err = _make_despawn_packet(node, len);
+	int length = 0;
+	Error err = _make_despawn_packet(node, length);
 	ERR_FAIL_COND_V(err != OK, ERR_BUG);
 	const ObjectID oid = p_obj->get_instance_id();
 	for (const KeyValue<int, PeerInfo> &E : peers_info) {
 		if (!E.value.spawn_nodes.has(oid)) {
 			continue;
 		}
-		_send_raw(packet_cache.ptr(), len, E.key, true);
+		_send_raw(packet_cache.ptr(), length, E.key, true);
 	}
 	// Also remove spawner tracking from the replication state.
 	ERR_FAIL_COND_V(!tracked_nodes.has(oid), ERR_INVALID_PARAMETER);
@@ -432,23 +432,23 @@ Error SceneReplicationInterface::_update_spawn_visibility(int p_peer, const Obje
 		}
 	}
 	if (to_spawn.size()) {
-		int len = 0;
-		_make_spawn_packet(node, spawner, len);
+		int length = 0;
+		_make_spawn_packet(node, spawner, length);
 		for (int pid : to_spawn) {
 			ERR_CONTINUE(!peers_info.has(pid));
 			int path_id;
 			multiplayer_cache->send_object_cache(spawner, pid, path_id);
-			_send_raw(packet_cache.ptr(), len, pid, true);
+			_send_raw(packet_cache.ptr(), length, pid, true);
 			peers_info[pid].spawn_nodes.insert(p_oid);
 		}
 	}
 	if (to_despawn.size()) {
-		int len = 0;
-		_make_despawn_packet(node, len);
+		int length = 0;
+		_make_despawn_packet(node, length);
 		for (int pid : to_despawn) {
 			ERR_CONTINUE(!peers_info.has(pid));
 			peers_info[pid].spawn_nodes.erase(p_oid);
-			_send_raw(packet_cache.ptr(), len, pid, true);
+			_send_raw(packet_cache.ptr(), length, pid, true);
 		}
 	}
 	return OK;
@@ -526,29 +526,29 @@ Error SceneReplicationInterface::_make_spawn_packet(Node *p_node, MultiplayerSpa
 	uint8_t *ptr = packet_cache.ptrw();
 	ptr[0] = (uint8_t)SceneMultiplayer::NETWORK_COMMAND_SPAWN;
 	ptr[1] = scene_id;
-	int ofs = 2;
-	ofs += encode_uint32(path_id, &ptr[ofs]);
-	ofs += encode_uint32(nid, &ptr[ofs]);
-	ofs += encode_uint32(sync_ids.size(), &ptr[ofs]);
-	ofs += encode_uint32(nlen, &ptr[ofs]);
+	int offset = 2;
+	offset += encode_uint32(path_id, &ptr[offset]);
+	offset += encode_uint32(nid, &ptr[offset]);
+	offset += encode_uint32(sync_ids.size(), &ptr[offset]);
+	offset += encode_uint32(nlen, &ptr[offset]);
 	for (uint32_t snid : sync_ids) {
-		ofs += encode_uint32(snid, &ptr[ofs]);
+		offset += encode_uint32(snid, &ptr[offset]);
 	}
-	ofs += encode_cstring(cname.get_data(), &ptr[ofs]);
+	offset += encode_cstring(cname.get_data(), &ptr[offset]);
 	// Write args
 	if (is_custom) {
-		ofs += encode_uint32(spawn_arg_size, &ptr[ofs]);
-		Error err = MultiplayerAPI::encode_and_compress_variant(spawn_arg, &ptr[ofs], spawn_arg_size, false);
+		offset += encode_uint32(spawn_arg_size, &ptr[offset]);
+		Error err = MultiplayerAPI::encode_and_compress_variant(spawn_arg, &ptr[offset], spawn_arg_size, false);
 		ERR_FAIL_COND_V(err, err);
-		ofs += spawn_arg_size;
+		offset += spawn_arg_size;
 	}
 	// Write state.
 	if (state_size) {
-		Error err = MultiplayerAPI::encode_and_compress_variants(state_varp.ptrw(), state_varp.size(), &ptr[ofs], state_size);
+		Error err = MultiplayerAPI::encode_and_compress_variants(state_varp.ptrw(), state_varp.size(), &ptr[offset], state_size);
 		ERR_FAIL_COND_V(err, err);
-		ofs += state_size;
+		offset += state_size;
 	}
-	r_len = ofs;
+	r_len = offset;
 	return OK;
 }
 
@@ -559,10 +559,10 @@ Error SceneReplicationInterface::_make_despawn_packet(Node *p_node, int &r_len) 
 	MAKE_ROOM(5);
 	uint8_t *ptr = packet_cache.ptrw();
 	ptr[0] = (uint8_t)SceneMultiplayer::NETWORK_COMMAND_DESPAWN;
-	int ofs = 1;
+	int offset = 1;
 	uint32_t nid = tnode->net_id;
-	ofs += encode_uint32(nid, &ptr[ofs]);
-	r_len = ofs;
+	offset += encode_uint32(nid, &ptr[offset]);
+	r_len = offset;
 	return OK;
 }
 
@@ -653,9 +653,9 @@ Error SceneReplicationInterface::on_spawn_receive(int p_from, const uint8_t *p_b
 
 Error SceneReplicationInterface::on_despawn_receive(int p_from, const uint8_t *p_buffer, int p_buffer_len) {
 	ERR_FAIL_COND_V_MSG(p_buffer_len < 5, ERR_INVALID_DATA, "Invalid spawn packet received");
-	int ofs = 1; // The spawn/despawn command.
-	uint32_t net_id = decode_uint32(&p_buffer[ofs]);
-	ofs += 4;
+	int offset = 1; // The spawn/despawn command.
+	uint32_t net_id = decode_uint32(&p_buffer[offset]);
+	offset += 4;
 
 	// Untrack remote
 	ERR_FAIL_COND_V(!peers_info.has(p_from), ERR_UNAUTHORIZED);
@@ -711,7 +711,7 @@ void SceneReplicationInterface::_send_delta(int p_peer, const HashSet<ObjectID> 
 	MAKE_ROOM(/* header */ 1 + /* element */ 4 + 8 + 4 + delta_mtu);
 	uint8_t *ptr = packet_cache.ptrw();
 	ptr[0] = SceneMultiplayer::NETWORK_COMMAND_SYNC | (1 << SceneMultiplayer::CMD_FLAG_0_SHIFT);
-	int ofs = 1;
+	int offset = 1;
 	for (const ObjectID &oid : p_synchronizers) {
 		MultiplayerSynchronizer *sync = get_id_as<MultiplayerSynchronizer>(oid);
 		ERR_CONTINUE(!sync || !sync->get_replication_config_ptr() || !_has_authority(sync));
@@ -741,26 +741,26 @@ void SceneReplicationInterface::_send_delta(int p_peer, const HashSet<ObjectID> 
 
 		ERR_CONTINUE_MSG(size > delta_mtu, vformat("Synchronizer delta bigger than MTU will not be sent (%d > %d): %s", size, delta_mtu, sync->get_path()));
 
-		if (ofs + 4 + 8 + 4 + size > delta_mtu) {
+		if (offset + 4 + 8 + 4 + size > delta_mtu) {
 			// Send what we got, and reset write.
-			_send_raw(packet_cache.ptr(), ofs, p_peer, true);
-			ofs = 1;
+			_send_raw(packet_cache.ptr(), offset, p_peer, true);
+			offset = 1;
 		}
 		if (size) {
-			ofs += encode_uint32(sync->get_net_id(), &ptr[ofs]);
-			ofs += encode_uint64(indexes, &ptr[ofs]);
-			ofs += encode_uint32(size, &ptr[ofs]);
-			MultiplayerAPI::encode_and_compress_variants(vptr, varp.size(), &ptr[ofs], size);
-			ofs += size;
+			offset += encode_uint32(sync->get_net_id(), &ptr[offset]);
+			offset += encode_uint64(indexes, &ptr[offset]);
+			offset += encode_uint32(size, &ptr[offset]);
+			MultiplayerAPI::encode_and_compress_variants(vptr, varp.size(), &ptr[offset], size);
+			offset += size;
 		}
 #ifdef DEBUG_ENABLED
 		_profile_node_data("delta_out", oid, size);
 #endif
 		peers_info[p_peer].last_watch_usecs[oid] = p_usec;
 	}
-	if (ofs > 1) {
+	if (offset > 1) {
 		// Got some left over to send.
-		_send_raw(packet_cache.ptr(), ofs, p_peer, true);
+		_send_raw(packet_cache.ptr(), offset, p_peer, true);
 	}
 }
 
@@ -803,8 +803,8 @@ void SceneReplicationInterface::_send_sync(int p_peer, const HashSet<ObjectID> &
 	MAKE_ROOM(/* header */ 3 + /* element */ 4 + 4 + sync_mtu);
 	uint8_t *ptr = packet_cache.ptrw();
 	ptr[0] = SceneMultiplayer::NETWORK_COMMAND_SYNC;
-	int ofs = 1;
-	ofs += encode_uint16(p_sync_net_time, &ptr[1]);
+	int offset = 1;
+	offset += encode_uint16(p_sync_net_time, &ptr[1]);
 	// Can only send updates for already notified nodes.
 	// This is a lazy implementation, we could optimize much more here with by grouping by replication config.
 	for (const ObjectID &oid : p_synchronizers) {
@@ -831,24 +831,24 @@ void SceneReplicationInterface::_send_sync(int p_peer, const HashSet<ObjectID> &
 		ERR_CONTINUE_MSG(err != OK, "Unable to encode sync state.");
 		// TODO Handle single state above MTU.
 		ERR_CONTINUE_MSG(size > sync_mtu, vformat("Node states bigger than MTU will not be sent (%d > %d): %s", size, sync_mtu, node->get_path()));
-		if (ofs + 4 + 4 + size > sync_mtu) {
+		if (offset + 4 + 4 + size > sync_mtu) {
 			// Send what we got, and reset write.
-			_send_raw(packet_cache.ptr(), ofs, p_peer, false);
-			ofs = 3;
+			_send_raw(packet_cache.ptr(), offset, p_peer, false);
+			offset = 3;
 		}
 		if (size) {
-			ofs += encode_uint32(sync->get_net_id(), &ptr[ofs]);
-			ofs += encode_uint32(size, &ptr[ofs]);
-			MultiplayerAPI::encode_and_compress_variants(varp.ptrw(), varp.size(), &ptr[ofs], size);
-			ofs += size;
+			offset += encode_uint32(sync->get_net_id(), &ptr[offset]);
+			offset += encode_uint32(size, &ptr[offset]);
+			MultiplayerAPI::encode_and_compress_variants(varp.ptrw(), varp.size(), &ptr[offset], size);
+			offset += size;
 		}
 #ifdef DEBUG_ENABLED
 		_profile_node_data("sync_out", oid, size);
 #endif
 	}
-	if (ofs > 3) {
+	if (offset > 3) {
 		// Got some left over to send.
-		_send_raw(packet_cache.ptr(), ofs, p_peer, false);
+		_send_raw(packet_cache.ptr(), offset, p_peer, false);
 	}
 }
 

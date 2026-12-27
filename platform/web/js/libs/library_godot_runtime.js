@@ -33,8 +33,8 @@ const GodotRuntime = {
 		/*
 		 * Functions
 		 */
-		get_func: function (ptr) {
-			return wasmTable.get(ptr);
+		get_func: function (function_index) {
+			return wasmTable.get(function_index);
 		},
 
 		/*
@@ -92,8 +92,8 @@ const GodotRuntime = {
 		parseStringArray: function (p_ptr, p_size) {
 			const strings = [];
 			const ptrs = GodotRuntime.heapSub(HEAP32, p_ptr, p_size); // TODO wasm64
-			ptrs.forEach(function (ptr) {
-				strings.push(GodotRuntime.parseString(ptr));
+			ptrs.forEach(function (string_ptr) {
+				strings.push(GodotRuntime.parseString(string_ptr));
 			});
 			return strings;
 		},

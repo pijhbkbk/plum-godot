@@ -67,7 +67,7 @@ public:
 	virtual String get_plugin_name() const override { return "Cast2D"; }
 	virtual void edit(Object *p_object) override;
 	virtual bool handles(Object *p_object) const override;
-	virtual void make_visible(bool visible) override;
+	virtual void make_visible(bool p_visible) override;
 
 	Cast2DEditorPlugin();
 };

@@ -46,9 +46,9 @@ Ref<Resource> ResourceLoaderText::get_resource() {
 	return resource;
 }
 
-Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style) or string (sub-resource index)";
 		return ERR_PARSE_ERROR;
@@ -67,7 +67,7 @@ Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, Varia
 		r_res = p_data->resource_map[unique_id];
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -76,9 +76,9 @@ Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, Varia
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or String (ext-resource ID)";
 		return ERR_PARSE_ERROR;
@@ -94,7 +94,7 @@ Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, Varia
 		r_res = p_data->rev_external_resources[id];
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -103,9 +103,9 @@ Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, Varia
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or string";
 		return ERR_PARSE_ERROR;
@@ -115,7 +115,7 @@ Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, R
 	ERR_FAIL_COND_V(!int_resources.has(id), ERR_INVALID_PARAMETER);
 	r_res = int_resources[id];
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -124,9 +124,9 @@ Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, R
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or String (ext-resource ID)";
 		return ERR_PARSE_ERROR;
@@ -173,7 +173,7 @@ Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, R
 #endif
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -1538,7 +1538,7 @@ void ResourceFormatLoaderText::get_dependencies(const String &p_path, List<Strin
 }
 
 Error ResourceFormatLoaderText::rename_dependencies(const String &p_path, const HashMap<String, String> &p_map) {
-	Error err = OK;
+	Error error = OK;
 	{
 		Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ);
 		if (f.is_null()) {
@@ -1548,24 +1548,24 @@ Error ResourceFormatLoaderText::rename_dependencies(const String &p_path, const 
 		ResourceLoaderText loader;
 		loader.local_path = ProjectSettings::get_singleton()->localize_path(p_path);
 		loader.res_path = loader.local_path;
-		err = loader.rename_dependencies(f, p_path, p_map);
+		error = loader.rename_dependencies(f, p_path, p_map);
 	}
 
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
-	if (err == OK && da->file_exists(p_path + ".depren")) {
+	if (error == OK && da->file_exists(p_path + ".depren")) {
 		da->remove(p_path);
 		da->rename(p_path + ".depren", p_path);
 	}
 
-	return err;
+	return error;
 }
 
 ResourceFormatLoaderText *ResourceFormatLoaderText::singleton = nullptr;
 
 /*****************************************************************************************************/
 
-String ResourceFormatSaverTextInstance::_write_resources(void *ud, const Ref<Resource> &p_resource) {
-	ResourceFormatSaverTextInstance *rsi = static_cast<ResourceFormatSaverTextInstance *>(ud);
+String ResourceFormatSaverTextInstance::_write_resources(void *p_user_data, const Ref<Resource> &p_resource) {
+	ResourceFormatSaverTextInstance *rsi = static_cast<ResourceFormatSaverTextInstance *>(p_user_data);
 	return rsi->_write_resource(p_resource);
 }
 
@@ -2152,7 +2152,7 @@ Error ResourceFormatSaverText::set_uid(const String &p_path, ResourceUID::ID p_u
 	}
 
 	String local_path = ProjectSettings::get_singleton()->localize_path(p_path);
-	Error err = OK;
+	Error error = OK;
 	{
 		Ref<FileAccess> file = FileAccess::open(p_path, FileAccess::READ);
 		if (file.is_null()) {
@@ -2162,16 +2162,16 @@ Error ResourceFormatSaverText::set_uid(const String &p_path, ResourceUID::ID p_u
 		ResourceLoaderText loader;
 		loader.local_path = local_path;
 		loader.res_path = loader.local_path;
-		err = loader.set_uid(file, p_uid);
+		error = loader.set_uid(file, p_uid);
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
 		da->remove(local_path);
 		da->rename(local_path + ".uidren", local_path);
 	}
 
-	return err;
+	return error;
 }
 
 bool ResourceFormatSaverText::recognize(const Ref<Resource> &p_resource) const {

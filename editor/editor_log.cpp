@@ -323,15 +323,15 @@ void EditorLog::_rebuild_log() {
 
 	// Search backward for starting place.
 	for (start_message_index = messages.size() - 1; start_message_index >= 0; start_message_index--) {
-		LogMessage msg = messages[start_message_index];
+		LogMessage message = messages[start_message_index];
 		if (collapse) {
-			if (_check_display_message(msg)) {
+			if (_check_display_message(message)) {
 				line_count++;
 			}
 		} else {
 			// If not collapsing, log each instance on a line.
-			for (int i = 0; i < msg.count; i++) {
-				if (_check_display_message(msg)) {
+			for (int i = 0; i < message.count; i++) {
+				if (_check_display_message(message)) {
 					line_count++;
 				}
 			}
@@ -346,16 +346,16 @@ void EditorLog::_rebuild_log() {
 	}
 
 	for (int msg_idx = start_message_index; msg_idx < messages.size(); msg_idx++) {
-		LogMessage msg = messages[msg_idx];
+		LogMessage message = messages[msg_idx];
 
 		if (collapse) {
 			// If collapsing, only log one instance of the message.
-			_add_log_line(msg);
+			_add_log_line(message);
 		} else {
 			// If not collapsing, log each instance on a line.
-			for (int i = initial_skip; i < msg.count; i++) {
+			for (int i = initial_skip; i < message.count; i++) {
 				initial_skip = 0;
-				_add_log_line(msg);
+				_add_log_line(message);
 			}
 		}
 	}

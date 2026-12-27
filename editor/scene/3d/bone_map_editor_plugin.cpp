@@ -327,14 +327,14 @@ void BoneMapper::update_group_idx() {
 	}
 
 	PackedStringArray group_names;
-	int len = bone_map->get_profile()->get_group_size();
-	for (int i = 0; i < len; i++) {
+	int length = bone_map->get_profile()->get_group_size();
+	for (int i = 0; i < length; i++) {
 		group_names.push_back(bone_map->get_profile()->get_group_name(i));
 	}
-	if (current_group_idx >= len) {
+	if (current_group_idx >= length) {
 		current_group_idx = 0;
 	}
-	if (len > 0) {
+	if (length > 0) {
 		profile_group_selector->setup(group_names);
 		profile_group_selector->update_property();
 		profile_group_selector->set_read_only(false);
@@ -373,16 +373,16 @@ int BoneMapper::get_current_bone_idx() const {
 
 void BoneMapper::recreate_editor() {
 	// Clear buttons.
-	int len = bone_mapper_buttons.size();
-	for (int i = 0; i < len; i++) {
+	int length = bone_mapper_buttons.size();
+	for (int i = 0; i < length; i++) {
 		profile_texture->remove_child(bone_mapper_buttons[i]);
 		memdelete(bone_mapper_buttons[i]);
 	}
 	bone_mapper_buttons.clear();
 
 	// Organize mapper items.
-	len = bone_mapper_items.size();
-	for (int i = 0; i < len; i++) {
+	length = bone_mapper_items.size();
+	for (int i = 0; i < length; i++) {
 		bone_mapper_items[i]->set_visible(current_bone_idx == i);
 	}
 
@@ -411,7 +411,7 @@ void BoneMapper::recreate_editor() {
 		return;
 	}
 
-	for (int i = 0; i < len; i++) {
+	for (int i = 0; i < length; i++) {
 		if (profile->get_group(i) == profile->get_group_name(current_group_idx)) {
 			BoneMapperButton *mb = memnew(BoneMapperButton(profile->get_bone_name(i), profile->is_required(i), current_bone_idx == i));
 			mb->connect(SceneStringName(pressed), callable_mp(this, &BoneMapper::set_current_bone_idx).bind(i), CONNECT_DEFERRED);
@@ -432,8 +432,8 @@ void BoneMapper::recreate_editor() {
 
 void BoneMapper::clear_items() {
 	// Clear items.
-	int len = bone_mapper_items.size();
-	for (int i = 0; i < len; i++) {
+	int length = bone_mapper_items.size();
+	for (int i = 0; i < length; i++) {
 		bone_mapper_items[i]->disconnect("pick", callable_mp(this, &BoneMapper::_pick_bone));
 		mapper_item_vbox->remove_child(bone_mapper_items[i]);
 		memdelete(bone_mapper_items[i]);
@@ -446,8 +446,8 @@ void BoneMapper::recreate_items() {
 	// Create items by profile.
 	Ref<SkeletonProfile> profile = bone_map->get_profile();
 	if (profile.is_valid()) {
-		int len = profile->get_bone_size();
-		for (int i = 0; i < len; i++) {
+		int length = profile->get_bone_size();
+		for (int i = 0; i < length; i++) {
 			StringName bn = profile->get_bone_name(i);
 			bone_mapper_items.append(memnew(BoneMapperItem(bone_map, bn)));
 			bone_mapper_items[i]->connect("pick", callable_mp(this, &BoneMapper::_pick_bone), CONNECT_DEFERRED);
@@ -460,8 +460,8 @@ void BoneMapper::recreate_items() {
 }
 
 void BoneMapper::_update_state() {
-	int len = bone_mapper_buttons.size();
-	for (int i = 0; i < len; i++) {
+	int length = bone_mapper_buttons.size();
+	for (int i = 0; i < length; i++) {
 		StringName pbn = bone_mapper_buttons[i]->get_profile_bone_name();
 		StringName sbn = bone_map->get_skeleton_bone_name(pbn);
 		int bone_idx = skeleton->find_bone(sbn);
@@ -515,8 +515,8 @@ void BoneMapper::_clear_mapping_current_group() {
 	if (bone_map.is_valid()) {
 		Ref<SkeletonProfile> profile = bone_map->get_profile();
 		if (profile.is_valid() && profile->get_group_size() > 0) {
-			int len = profile->get_bone_size();
-			for (int i = 0; i < len; i++) {
+			int length = profile->get_bone_size();
+			for (int i = 0; i < length; i++) {
 				if (profile->get_group(i) == profile->get_group_name(current_group_idx)) {
 					bone_map->_set_skeleton_bone_name(profile->get_bone_name(i), StringName());
 				}
@@ -541,9 +541,9 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 		if (p_child == -1) {
 			Vector<int> bones_to_process = p_parent == -1 ? p_skeleton->get_parentless_bones() : p_skeleton->get_bone_children(p_parent);
 			while (bones_to_process.size() > 0) {
-				int idx = bones_to_process[0];
-				bones_to_process.erase(idx);
-				Vector<int> children = p_skeleton->get_bone_children(idx);
+				int index = bones_to_process[0];
+				bones_to_process.erase(index);
+				Vector<int> children = p_skeleton->get_bone_children(index);
 				for (int i = 0; i < children.size(); i++) {
 					bones_to_process.push_back(children[i]);
 				}
@@ -555,7 +555,7 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 					continue;
 				}
 
-				String bn = skeleton->get_bone_name(idx);
+				String bn = skeleton->get_bone_name(index);
 				if (is_match_with_bone_name(bn, p_picklist[word_idx]) && guess_bone_segregation(bn) == p_segregation) {
 					hit_list.push_back(bn);
 				}
@@ -570,9 +570,9 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 				}
 			}
 		} else {
-			int idx = skeleton->get_bone_parent(p_child);
-			while (idx != p_parent && idx >= 0) {
-				Vector<int> children = p_skeleton->get_bone_children(idx);
+			int index = skeleton->get_bone_parent(p_child);
+			while (index != p_parent && index >= 0) {
+				Vector<int> children = p_skeleton->get_bone_children(index);
 				if (p_children_count == 0 && children.size() > 0) {
 					continue;
 				}
@@ -580,11 +580,11 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 					continue;
 				}
 
-				String bn = skeleton->get_bone_name(idx);
+				String bn = skeleton->get_bone_name(index);
 				if (is_match_with_bone_name(bn, p_picklist[word_idx]) && guess_bone_segregation(bn) == p_segregation) {
 					hit_list.push_back(bn);
 				}
-				idx = skeleton->get_bone_parent(idx);
+				index = skeleton->get_bone_parent(index);
 			}
 
 			if (hit_list.size() > 0) {

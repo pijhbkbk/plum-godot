@@ -148,17 +148,17 @@ public abstract class GodotPlugin {
 		}
 
 		for (Method method : filteredMethods) {
-			List<String> ptr = new ArrayList<>();
+			List<String> parameterTypeNames = new ArrayList<>();
 
 			Class<?>[] paramTypes = method.getParameterTypes();
 			for (Class<?> c : paramTypes) {
-				ptr.add(c.getName());
+				parameterTypeNames.add(c.getName());
 			}
 
-			String[] pt = new String[ptr.size()];
-			ptr.toArray(pt);
+			String[] parameterTypeArray = new String[parameterTypeNames.size()];
+			parameterTypeNames.toArray(parameterTypeArray);
 
-			nativeRegisterMethod(pluginName, method.getName(), method.getReturnType().getName(), pt);
+			nativeRegisterMethod(pluginName, method.getName(), method.getReturnType().getName(), parameterTypeArray);
 		}
 
 		Set<SignalInfo> pluginSignals = getPluginSignals();
@@ -465,18 +465,18 @@ public abstract class GodotPlugin {
 
 	/**
 	 * Used to setup a {@link GodotPlugin} instance.
-	 * @param p_name Name of the instance.
+	 * @param singletonName Name of the instance.
 	 */
-	private static native boolean nativeRegisterSingleton(String p_name, Object object);
+	private static native boolean nativeRegisterSingleton(String singletonName, Object object);
 
 	/**
 	 * Used to complete registration of the {@link GodotPlugin} instance's methods.
-	 * @param p_sname Name of the instance
-	 * @param p_name Name of the method to register
-	 * @param p_ret Return type of the registered method
-	 * @param p_params Method parameters types
+	 * @param singletonName Name of the instance
+	 * @param methodName Name of the method to register
+	 * @param returnTypeName Return type of the registered method
+	 * @param parameterTypeNames Method parameters types
 	 */
-	private static native void nativeRegisterMethod(String p_sname, String p_name, String p_ret, String[] p_params);
+	private static native void nativeRegisterMethod(String singletonName, String methodName, String returnTypeName, String[] parameterTypeNames);
 
 	/**
 	 * Used to complete registration of the {@link GodotPlugin} instance's signals.

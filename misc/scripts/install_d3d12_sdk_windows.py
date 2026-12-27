@@ -87,12 +87,12 @@ print("Mesa NIR installed successfully.\n")
 # MinGW needs DLLs converted with dlltool.
 # We rely on finding gendef/dlltool to detect if we have MinGW.
 # Check existence of needed tools for generating mingw library.
-pathstr = os.environ.get("PATH", "")
+tool_path = os.environ.get("PATH", "")
 if args.mingw_prefix:
-    pathstr = os.path.join(args.mingw_prefix, "bin") + os.pathsep + pathstr
-gendef = shutil.which("x86_64-w64-mingw32-gendef", path=pathstr) or shutil.which("gendef", path=pathstr) or ""
-dlltool = shutil.which("x86_64-w64-mingw32-dlltool", path=pathstr) or shutil.which("dlltool", path=pathstr) or ""
-has_mingw = gendef != "" and dlltool != ""
+    tool_path = os.path.join(args.mingw_prefix, "bin") + os.pathsep + tool_path
+gendef = shutil.which("x86_64-w64-mingw32-gendef", path=tool_path) or shutil.which("gendef", path=tool_path) or ""
+dlltool = shutil.which("x86_64-w64-mingw32-dlltool", path=tool_path) or shutil.which("dlltool", path=tool_path) or ""
+has_mingw_tools = gendef != "" and dlltool != ""
 
 color_print(f"{Ansi.BOLD}[2/3] WinPixEventRuntime")
 if os.path.isfile(pix_archive):
@@ -105,7 +105,7 @@ if os.path.exists(pix_folder):
 print(f"Extracting WinPixEventRuntime {pix_version} to {pix_folder} ...")
 shutil.unpack_archive(pix_archive, pix_folder, "zip")
 os.remove(pix_archive)
-if has_mingw:
+if has_mingw_tools:
     print("Adapting WinPixEventRuntime to also support MinGW alongside MSVC.")
     cwd = os.getcwd()
     os.chdir(pix_folder)

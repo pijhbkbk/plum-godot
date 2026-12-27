@@ -41,20 +41,20 @@
 #include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
 
-bool GDScriptCompiler::_is_class_member_property(CodeGen &codegen, const StringName &p_name) {
-	if (codegen.function_node && codegen.function_node->is_static) {
+bool GDScriptCompiler::_is_class_member_property(CodeGen &p_code_generator, const StringName &p_name) {
+	if (p_code_generator.function_node && p_code_generator.function_node->is_static) {
 		return false;
 	}
 
-	if (_is_local_or_parameter(codegen, p_name)) {
+	if (_is_local_or_parameter(p_code_generator, p_name)) {
 		return false; //shadowed
 	}
 
-	return _is_class_member_property(codegen.script, p_name);
+	return _is_class_member_property(p_code_generator.script, p_name);
 }
 
-bool GDScriptCompiler::_is_class_member_property(GDScript *owner, const StringName &p_name) {
-	GDScript *scr = owner;
+bool GDScriptCompiler::_is_class_member_property(GDScript *p_owner, const StringName &p_name) {
+	GDScript *scr = p_owner;
 	GDScriptNativeClass *nc = nullptr;
 	while (scr) {
 		if (scr->native.is_valid()) {
@@ -68,8 +68,8 @@ bool GDScriptCompiler::_is_class_member_property(GDScript *owner, const StringNa
 	return ClassDB::has_property(nc->get_name(), p_name);
 }
 
-bool GDScriptCompiler::_is_local_or_parameter(CodeGen &codegen, const StringName &p_name) {
-	return codegen.parameters.has(p_name) || codegen.locals.has(p_name);
+bool GDScriptCompiler::_is_local_or_parameter(CodeGen &p_code_generator, const StringName &p_name) {
+	return p_code_generator.parameters.has(p_name) || p_code_generator.locals.has(p_name);
 }
 
 void GDScriptCompiler::_set_error(const String &p_error, const GDScriptParser::Node *p_node) {
@@ -158,10 +158,10 @@ GDScriptDataType GDScriptCompiler::_gdtype_from_datatype(const GDScriptParser::D
 			if (is_local_class) {
 				script = Ref<GDScript>(main_script);
 			} else {
-				Error err = OK;
-				script = GDScriptCache::get_shallow_script(p_datatype.script_path, err, p_owner->path);
-				if (err) {
-					_set_error(vformat(R"(Could not find script "%s": %s)", p_datatype.script_path, error_names[err]), nullptr);
+				Error error = OK;
+				script = GDScriptCache::get_shallow_script(p_datatype.script_path, error, p_owner->path);
+				if (error) {
+					_set_error(vformat(R"(Could not find script "%s": %s)", p_datatype.script_path, error_names[error]), nullptr);
 					return GDScriptDataType();
 				}
 			}
@@ -252,12 +252,12 @@ static bool _can_use_validate_call(const MethodBind *p_method, const Vector<GDSc
 	return true;
 }
 
-GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &codegen, Error &r_error, const GDScriptParser::ExpressionNode *p_expression, bool p_root, bool p_initializer) {
+GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &p_code_generator, Error &r_error, const GDScriptParser::ExpressionNode *p_expression, bool p_root, bool p_initializer) {
 	if (p_expression->is_constant && !(p_expression->type_constraint.is_meta_type && p_expression->type_constraint.kind == GDScriptParser::DataType::CLASS)) {
-		return codegen.add_constant(p_expression->reduced_value);
+		return p_code_generator.add_constant(p_expression->reduced_value);
 	}
 
-	GDScriptCodeGenerator *gen = codegen.generator;
+	GDScriptCodeGenerator *gen = p_code_generator.generator;
 
 	switch (p_expression->type) {
 		case GDScriptParser::Node::IDENTIFIER: {
@@ -274,13 +274,13 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				case GDScriptParser::IdentifierNode::LOCAL_ITERATOR:
 				case GDScriptParser::IdentifierNode::LOCAL_BIND: {
 					// Try function parameters.
-					if (codegen.parameters.has(identifier)) {
-						return codegen.parameters[identifier];
+					if (p_code_generator.parameters.has(identifier)) {
+						return p_code_generator.parameters[identifier];
 					}
 
 					// Try local variables and constants.
-					if (!p_initializer && codegen.locals.has(identifier)) {
-						return codegen.locals[identifier];
+					if (!p_initializer && p_code_generator.locals.has(identifier)) {
+						return p_code_generator.locals[identifier];
 					}
 				} break;
 
@@ -290,27 +290,27 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				case GDScriptParser::IdentifierNode::MEMBER_SIGNAL:
 				case GDScriptParser::IdentifierNode::INHERITED_VARIABLE: {
 					// Try class members.
-					if (_is_class_member_property(codegen, identifier)) {
+					if (_is_class_member_property(p_code_generator, identifier)) {
 						// Get property.
-						GDScriptCodeGenerator::Address temp = codegen.add_temporary(_gdtype_from_datatype(p_expression->type_constraint, codegen.script));
+						GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(_gdtype_from_datatype(p_expression->type_constraint, p_code_generator.script));
 						gen->write_get_member(temp, identifier);
 						return temp;
 					}
 
 					// Try members.
-					if (!codegen.function_node || !codegen.function_node->is_static) {
+					if (!p_code_generator.function_node || !p_code_generator.function_node->is_static) {
 						// Try member variables.
-						if (codegen.script->member_indices.has(identifier)) {
-							if (codegen.script->member_indices[identifier].getter != StringName() && codegen.script->member_indices[identifier].getter != codegen.function_name) {
+						if (p_code_generator.script->member_indices.has(identifier)) {
+							if (p_code_generator.script->member_indices[identifier].getter != StringName() && p_code_generator.script->member_indices[identifier].getter != p_code_generator.function_name) {
 								// Perform getter.
-								GDScriptCodeGenerator::Address temp = codegen.add_temporary(codegen.script->member_indices[identifier].data_type);
+								GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(p_code_generator.script->member_indices[identifier].data_type);
 								Vector<GDScriptCodeGenerator::Address> args; // No argument needed.
-								gen->write_call_self(temp, codegen.script->member_indices[identifier].getter, args);
+								gen->write_call_self(temp, p_code_generator.script->member_indices[identifier].getter, args);
 								return temp;
 							} else {
 								// No getter or inside getter: direct member access.
-								int idx = codegen.script->member_indices[identifier].index;
-								return GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::MEMBER, idx, codegen.script->get_member_type(identifier));
+								int idx = p_code_generator.script->member_indices[identifier].index;
+								return GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::MEMBER, idx, p_code_generator.script->get_member_type(identifier));
 							}
 						}
 					}
@@ -318,13 +318,13 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					// Try methods and signals (can be Callable and Signal).
 					{
 						// Search upwards through parent classes:
-						const GDScriptParser::ClassNode *base_class = codegen.class_node;
+						const GDScriptParser::ClassNode *base_class = p_code_generator.class_node;
 						while (base_class != nullptr) {
 							if (base_class->has_member(identifier)) {
 								const GDScriptParser::ClassNode::Member &member = base_class->get_member(identifier);
 								if (member.type == GDScriptParser::ClassNode::Member::FUNCTION || member.type == GDScriptParser::ClassNode::Member::SIGNAL) {
 									// Get like it was a property.
-									GDScriptCodeGenerator::Address temp = codegen.add_temporary(); // TODO: Get type here.
+									GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(); // TODO: Get type here.
 
 									GDScriptCodeGenerator::Address base(GDScriptCodeGenerator::Address::SELF);
 									if (member.type == GDScriptParser::ClassNode::Member::FUNCTION && member.function->is_static) {
@@ -339,7 +339,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						}
 
 						// Try in native base.
-						GDScript *scr = codegen.script;
+						GDScript *scr = p_code_generator.script;
 						GDScriptNativeClass *nc = nullptr;
 						while (scr) {
 							if (scr->native.is_valid()) {
@@ -350,7 +350,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 
 						if (nc && (identifier == CoreStringName(free_) || ClassDB::has_signal(nc->get_name(), identifier) || ClassDB::has_method(nc->get_name(), identifier))) {
 							// Get like it was a property.
-							GDScriptCodeGenerator::Address temp = codegen.add_temporary(); // TODO: Get type here.
+							GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(); // TODO: Get type here.
 							GDScriptCodeGenerator::Address self(GDScriptCodeGenerator::Address::SELF);
 
 							gen->write_get_named(temp, identifier, self);
@@ -361,14 +361,14 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				case GDScriptParser::IdentifierNode::MEMBER_CONSTANT:
 				case GDScriptParser::IdentifierNode::MEMBER_CLASS: {
 					// Try class constants.
-					GDScript *owner = codegen.script;
+					GDScript *owner = p_code_generator.script;
 					while (owner) {
 						GDScript *scr = owner;
 						GDScriptNativeClass *nc = nullptr;
 
 						while (scr) {
 							if (scr->constants.has(identifier)) {
-								return codegen.add_constant(scr->constants[identifier]); // TODO: Get type here.
+								return p_code_generator.add_constant(scr->constants[identifier]); // TODO: Get type here.
 							}
 							if (scr->native.is_valid()) {
 								nc = scr->native.ptr();
@@ -381,7 +381,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 							bool success = false;
 							int64_t constant = ClassDB::get_integer_constant(nc->get_name(), identifier, &success);
 							if (success) {
-								return codegen.add_constant(constant);
+								return p_code_generator.add_constant(constant);
 							}
 						}
 
@@ -390,20 +390,20 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				} break;
 				case GDScriptParser::IdentifierNode::STATIC_VARIABLE: {
 					// Try static variables.
-					GDScript *scr = codegen.script;
+					GDScript *scr = p_code_generator.script;
 					while (scr) {
 						if (scr->static_variables_indices.has(identifier)) {
-							if (scr->static_variables_indices[identifier].getter != StringName() && scr->static_variables_indices[identifier].getter != codegen.function_name) {
+							if (scr->static_variables_indices[identifier].getter != StringName() && scr->static_variables_indices[identifier].getter != p_code_generator.function_name) {
 								// Perform getter.
-								GDScriptCodeGenerator::Address temp = codegen.add_temporary(scr->static_variables_indices[identifier].data_type);
+								GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(scr->static_variables_indices[identifier].data_type);
 								GDScriptCodeGenerator::Address class_addr(GDScriptCodeGenerator::Address::CLASS);
 								Vector<GDScriptCodeGenerator::Address> args; // No argument needed.
 								gen->write_call(temp, class_addr, scr->static_variables_indices[identifier].getter, args);
 								return temp;
 							} else {
 								// No getter or inside getter: direct variable access.
-								GDScriptCodeGenerator::Address temp = codegen.add_temporary(scr->static_variables_indices[identifier].data_type);
-								GDScriptCodeGenerator::Address _class = codegen.add_constant(scr);
+								GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(scr->static_variables_indices[identifier].data_type);
+								GDScriptCodeGenerator::Address _class = p_code_generator.add_constant(scr);
 								int index = scr->static_variables_indices[identifier].index;
 								gen->write_get_static_variable(temp, _class, index);
 								return temp;
@@ -422,20 +422,20 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						// This is so one autoload doesn't try to load another before it's compiled.
 						HashMap<StringName, ProjectSettings::AutoloadInfo> autoloads(ProjectSettings::get_singleton()->get_autoload_list());
 						if (autoloads.has(identifier) && autoloads[identifier].is_singleton) {
-							GDScriptCodeGenerator::Address global = codegen.add_temporary(_gdtype_from_datatype(in->type_constraint, codegen.script));
+							GDScriptCodeGenerator::Address global = p_code_generator.add_temporary(_gdtype_from_datatype(in->type_constraint, p_code_generator.script));
 							int idx = GDScriptLanguage::get_singleton()->get_global_map()[identifier];
 							gen->write_store_global(global, idx);
 							return global;
 						} else {
 							int idx = GDScriptLanguage::get_singleton()->get_global_map()[identifier];
 							Variant global = GDScriptLanguage::get_singleton()->get_global_array()[idx];
-							return codegen.add_constant(global);
+							return p_code_generator.add_constant(global);
 						}
 					}
 
 					// Try global classes.
 					if (ScriptServer::is_global_class(identifier)) {
-						const GDScriptParser::ClassNode *class_node = codegen.class_node;
+						const GDScriptParser::ClassNode *class_node = p_code_generator.class_node;
 						while (class_node->outer) {
 							class_node = class_node->outer;
 						}
@@ -447,10 +447,10 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						} else {
 							String global_class_path = ScriptServer::get_global_class_path(identifier);
 							if (ResourceLoader::get_resource_type(global_class_path) == "GDScript") {
-								Error err = OK;
+								Error error = OK;
 								// Should not need to pass p_owner since analyzer will already have done it.
-								res = GDScriptCache::get_shallow_script(global_class_path, err);
-								if (err != OK) {
+								res = GDScriptCache::get_shallow_script(global_class_path, error);
+								if (error != OK) {
 									_set_error("Can't load global class " + String(identifier), p_expression);
 									r_error = ERR_COMPILATION_FAILED;
 									return GDScriptCodeGenerator::Address();
@@ -465,12 +465,12 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 							}
 						}
 
-						return codegen.add_constant(res);
+						return p_code_generator.add_constant(res);
 					}
 
 #ifdef TOOLS_ENABLED
 					if (GDScriptLanguage::get_singleton()->get_named_globals_map().has(identifier)) {
-						GDScriptCodeGenerator::Address global = codegen.add_temporary(); // TODO: Get type.
+						GDScriptCodeGenerator::Address global = p_code_generator.add_temporary(); // TODO: Get type.
 						gen->write_store_named_global(global, identifier);
 						return global;
 					}
@@ -488,11 +488,11 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			// Return constant.
 			const GDScriptParser::LiteralNode *cn = static_cast<const GDScriptParser::LiteralNode *>(p_expression);
 
-			return codegen.add_constant(cn->value);
+			return p_code_generator.add_constant(cn->value);
 		} break;
 		case GDScriptParser::Node::SELF: {
 			//return constant
-			if (codegen.function_node && codegen.function_node->is_static) {
+			if (p_code_generator.function_node && p_code_generator.function_node->is_static) {
 				_set_error("'self' not present in static function.", p_expression);
 				r_error = ERR_COMPILATION_FAILED;
 				return GDScriptCodeGenerator::Address();
@@ -504,11 +504,11 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			Vector<GDScriptCodeGenerator::Address> values;
 
 			// Create the result temporary first since it's the last to be killed.
-			GDScriptDataType array_type = _gdtype_from_datatype(an->type_constraint, codegen.script);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(array_type);
+			GDScriptDataType array_type = _gdtype_from_datatype(an->type_constraint, p_code_generator.script);
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(array_type);
 
 			for (GDScriptParser::ExpressionNode *expr : an->elements) {
-				GDScriptCodeGenerator::Address val = _parse_expression(codegen, r_error, expr);
+				GDScriptCodeGenerator::Address val = _parse_expression(p_code_generator, r_error, expr);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -534,8 +534,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			Vector<GDScriptCodeGenerator::Address> elements;
 
 			// Create the result temporary first since it's the last to be killed.
-			GDScriptDataType dict_type = _gdtype_from_datatype(dn->type_constraint, codegen.script);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(dict_type);
+			GDScriptDataType dict_type = _gdtype_from_datatype(dn->type_constraint, p_code_generator.script);
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(dict_type);
 
 			for (const GDScriptParser::DictionaryNode::Pair &E : dn->elements) {
 				// Key.
@@ -543,7 +543,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				switch (dn->style) {
 					case GDScriptParser::DictionaryNode::PYTHON_DICT:
 						// Python-style: key is any expression.
-						element = _parse_expression(codegen, r_error, E.key);
+						element = _parse_expression(p_code_generator, r_error, E.key);
 						if (r_error) {
 							return GDScriptCodeGenerator::Address();
 						}
@@ -551,13 +551,13 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					case GDScriptParser::DictionaryNode::LUA_TABLE:
 						// Lua-style: key is an identifier interpreted as StringName.
 						StringName key = E.key->reduced_value.operator StringName();
-						element = codegen.add_constant(key);
+						element = p_code_generator.add_constant(key);
 						break;
 				}
 
 				elements.push_back(element);
 
-				element = _parse_expression(codegen, r_error, E.value);
+				element = _parse_expression(p_code_generator, r_error, E.value);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -581,14 +581,14 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		} break;
 		case GDScriptParser::Node::CAST: {
 			const GDScriptParser::CastNode *cn = static_cast<const GDScriptParser::CastNode *>(p_expression);
-			GDScriptDataType cast_type = _gdtype_from_datatype(cn->type_constraint, codegen.script, false);
+			GDScriptDataType cast_type = _gdtype_from_datatype(cn->type_constraint, p_code_generator.script, false);
 
 			GDScriptCodeGenerator::Address result;
 			if (cast_type.has_type()) {
 				// Create temporary for result first since it will be deleted last.
-				result = codegen.add_temporary(cast_type);
+				result = p_code_generator.add_temporary(cast_type);
 
-				GDScriptCodeGenerator::Address src = _parse_expression(codegen, r_error, cn->operand);
+				GDScriptCodeGenerator::Address src = _parse_expression(p_code_generator, r_error, cn->operand);
 
 				gen->write_cast(result, src, cast_type);
 
@@ -596,7 +596,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					gen->pop_temporary();
 				}
 			} else {
-				result = _parse_expression(codegen, r_error, cn->operand);
+				result = _parse_expression(p_code_generator, r_error, cn->operand);
 			}
 
 			return result;
@@ -610,14 +610,14 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			} else if (is_awaited) {
 				// When called with await, we need to use an untyped temporary regardless of whether the base
 				// class function is a coroutine, because an inherited class could return a function state object.
-				result = codegen.add_temporary();
+				result = p_code_generator.add_temporary();
 			} else {
-				result = codegen.add_temporary(_gdtype_from_datatype(call->type_constraint, codegen.script));
+				result = p_code_generator.add_temporary(_gdtype_from_datatype(call->type_constraint, p_code_generator.script));
 			}
 
 			Vector<GDScriptCodeGenerator::Address> arguments;
 			for (uint32_t i = 0; i < call->arguments.size(); i++) {
-				GDScriptCodeGenerator::Address arg = _parse_expression(codegen, r_error, call->arguments[i]);
+				GDScriptCodeGenerator::Address arg = _parse_expression(p_code_generator, r_error, call->arguments[i]);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -642,11 +642,11 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				} else {
 					if (callee->type == GDScriptParser::Node::IDENTIFIER) {
 						// Self function call.
-						if (ClassDB::has_method(codegen.script->native->get_name(), call->function_name)) {
+						if (ClassDB::has_method(p_code_generator.script->native->get_name(), call->function_name)) {
 							// Native method, use faster path.
 							GDScriptCodeGenerator::Address self;
 							self.mode = GDScriptCodeGenerator::Address::SELF;
-							const MethodBind *method = ClassDB::get_method(codegen.script->native->get_name(), call->function_name);
+							const MethodBind *method = ClassDB::get_method(p_code_generator.script->native->get_name(), call->function_name);
 
 							if (_can_use_validate_call(method, arguments)) {
 								// Exact arguments, use validated call.
@@ -655,7 +655,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 								// Not exact arguments, but still can use method bind call.
 								gen->write_call_method_bind(result, self, method, arguments);
 							}
-						} else if (call->is_static || codegen.is_static || (codegen.function_node && codegen.function_node->is_static) || call->function_name == "new") {
+						} else if (call->is_static || p_code_generator.is_static || (p_code_generator.function_node && p_code_generator.function_node->is_static) || call->function_name == "new") {
 							GDScriptCodeGenerator::Address self;
 							self.mode = GDScriptCodeGenerator::Address::CLASS;
 							if (is_awaited) {
@@ -690,7 +690,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 									gen->write_call_native_static(result, class_name, subscript->attribute->name, arguments);
 								}
 							} else {
-								GDScriptCodeGenerator::Address base = _parse_expression(codegen, r_error, subscript->base);
+								GDScriptCodeGenerator::Address base = _parse_expression(p_code_generator, r_error, subscript->base);
 								if (r_error) {
 									return GDScriptCodeGenerator::Address();
 								}
@@ -749,9 +749,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			const GDScriptParser::GetNodeNode *get_node = static_cast<const GDScriptParser::GetNodeNode *>(p_expression);
 
 			Vector<GDScriptCodeGenerator::Address> args;
-			args.push_back(codegen.add_constant(NodePath(get_node->full_path)));
+			args.push_back(p_code_generator.add_constant(NodePath(get_node->full_path)));
 
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(get_node->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(get_node->type_constraint, p_code_generator.script));
 
 			const MethodBind *get_node_method = ClassDB::get_method("Node", "get_node");
 			gen->write_call_method_bind_validated(result, GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::SELF), get_node_method, args);
@@ -762,15 +762,15 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			const GDScriptParser::PreloadNode *preload = static_cast<const GDScriptParser::PreloadNode *>(p_expression);
 
 			// Add resource as constant.
-			return codegen.add_constant(preload->resource);
+			return p_code_generator.add_constant(preload->resource);
 		} break;
 		case GDScriptParser::Node::AWAIT: {
 			const GDScriptParser::AwaitNode *await = static_cast<const GDScriptParser::AwaitNode *>(p_expression);
 
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(p_expression->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(p_expression->type_constraint, p_code_generator.script));
 			GDScriptParser::ExpressionNode *previous_awaited_node = awaited_node;
 			awaited_node = await->to_await;
-			GDScriptCodeGenerator::Address argument = _parse_expression(codegen, r_error, await->to_await);
+			GDScriptCodeGenerator::Address argument = _parse_expression(p_code_generator, r_error, await->to_await);
 			awaited_node = previous_awaited_node;
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
@@ -787,9 +787,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		// Indexing operator.
 		case GDScriptParser::Node::SUBSCRIPT: {
 			const GDScriptParser::SubscriptNode *subscript = static_cast<const GDScriptParser::SubscriptNode *>(p_expression);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(subscript->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(subscript->type_constraint, p_code_generator.script));
 
-			GDScriptCodeGenerator::Address base = _parse_expression(codegen, r_error, subscript->base);
+			GDScriptCodeGenerator::Address base = _parse_expression(p_code_generator, r_error, subscript->base);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -798,12 +798,12 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 			StringName name;
 			GDScriptCodeGenerator::Address index;
 			if (subscript->is_attribute) {
-				if (subscript->base->type == GDScriptParser::Node::SELF && codegen.script) {
+				if (subscript->base->type == GDScriptParser::Node::SELF && p_code_generator.script) {
 					GDScriptParser::IdentifierNode *identifier = subscript->attribute;
-					HashMap<StringName, GDScript::MemberInfo>::Iterator MI = codegen.script->member_indices.find(identifier->name);
+					HashMap<StringName, GDScript::MemberInfo>::Iterator MI = p_code_generator.script->member_indices.find(identifier->name);
 
 #ifdef DEBUG_ENABLED
-					if (MI && MI->value.getter == codegen.function_name) {
+					if (MI && MI->value.getter == p_code_generator.function_name) {
 						String n = identifier->name;
 						_set_error("Must use '" + n + "' instead of 'self." + n + "' in getter.", identifier);
 						r_error = ERR_COMPILATION_FAILED;
@@ -815,7 +815,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						// Remove result temp as we don't need it.
 						gen->pop_temporary();
 						// Faster than indexing self (as if no self. had been used).
-						return GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::MEMBER, MI->value.index, _gdtype_from_datatype(subscript->type_constraint, codegen.script));
+						return GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::MEMBER, MI->value.index, _gdtype_from_datatype(subscript->type_constraint, p_code_generator.script));
 					}
 				}
 
@@ -828,7 +828,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					named = true;
 				} else {
 					// Regular indexing.
-					index = _parse_expression(codegen, r_error, subscript->index);
+					index = _parse_expression(p_code_generator, r_error, subscript->index);
 					if (r_error) {
 						return GDScriptCodeGenerator::Address();
 					}
@@ -853,9 +853,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		case GDScriptParser::Node::UNARY_OPERATOR: {
 			const GDScriptParser::UnaryOpNode *unary = static_cast<const GDScriptParser::UnaryOpNode *>(p_expression);
 
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(unary->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(unary->type_constraint, p_code_generator.script));
 
-			GDScriptCodeGenerator::Address operand = _parse_expression(codegen, r_error, unary->operand);
+			GDScriptCodeGenerator::Address operand = _parse_expression(p_code_generator, r_error, unary->operand);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -871,14 +871,14 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		case GDScriptParser::Node::BINARY_OPERATOR: {
 			const GDScriptParser::BinaryOpNode *binary = static_cast<const GDScriptParser::BinaryOpNode *>(p_expression);
 
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(binary->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(binary->type_constraint, p_code_generator.script));
 
 			switch (binary->operation) {
 				case GDScriptParser::BinaryOpNode::OP_LOGIC_AND: {
 					// AND operator with early out on failure.
-					GDScriptCodeGenerator::Address left_operand = _parse_expression(codegen, r_error, binary->left_operand);
+					GDScriptCodeGenerator::Address left_operand = _parse_expression(p_code_generator, r_error, binary->left_operand);
 					gen->write_and_left_operand(left_operand);
-					GDScriptCodeGenerator::Address right_operand = _parse_expression(codegen, r_error, binary->right_operand);
+					GDScriptCodeGenerator::Address right_operand = _parse_expression(p_code_generator, r_error, binary->right_operand);
 					gen->write_and_right_operand(right_operand);
 
 					gen->write_end_and(result);
@@ -892,9 +892,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				} break;
 				case GDScriptParser::BinaryOpNode::OP_LOGIC_OR: {
 					// OR operator with early out on success.
-					GDScriptCodeGenerator::Address left_operand = _parse_expression(codegen, r_error, binary->left_operand);
+					GDScriptCodeGenerator::Address left_operand = _parse_expression(p_code_generator, r_error, binary->left_operand);
 					gen->write_or_left_operand(left_operand);
-					GDScriptCodeGenerator::Address right_operand = _parse_expression(codegen, r_error, binary->right_operand);
+					GDScriptCodeGenerator::Address right_operand = _parse_expression(p_code_generator, r_error, binary->right_operand);
 					gen->write_or_right_operand(right_operand);
 
 					gen->write_end_or(result);
@@ -907,8 +907,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					}
 				} break;
 				default: {
-					GDScriptCodeGenerator::Address left_operand = _parse_expression(codegen, r_error, binary->left_operand);
-					GDScriptCodeGenerator::Address right_operand = _parse_expression(codegen, r_error, binary->right_operand);
+					GDScriptCodeGenerator::Address left_operand = _parse_expression(p_code_generator, r_error, binary->left_operand);
+					GDScriptCodeGenerator::Address right_operand = _parse_expression(p_code_generator, r_error, binary->right_operand);
 
 					gen->write_binary_operator(result, binary->variant_op, left_operand, right_operand);
 
@@ -925,11 +925,11 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		case GDScriptParser::Node::TERNARY_OPERATOR: {
 			// x IF a ELSE y operator with early out on failure.
 			const GDScriptParser::TernaryOpNode *ternary = static_cast<const GDScriptParser::TernaryOpNode *>(p_expression);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(ternary->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(ternary->type_constraint, p_code_generator.script));
 
 			gen->write_start_ternary(result);
 
-			GDScriptCodeGenerator::Address condition = _parse_expression(codegen, r_error, ternary->condition);
+			GDScriptCodeGenerator::Address condition = _parse_expression(p_code_generator, r_error, ternary->condition);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -939,7 +939,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				gen->pop_temporary();
 			}
 
-			GDScriptCodeGenerator::Address true_expr = _parse_expression(codegen, r_error, ternary->true_expr);
+			GDScriptCodeGenerator::Address true_expr = _parse_expression(p_code_generator, r_error, ternary->true_expr);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -948,7 +948,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				gen->pop_temporary();
 			}
 
-			GDScriptCodeGenerator::Address false_expr = _parse_expression(codegen, r_error, ternary->false_expr);
+			GDScriptCodeGenerator::Address false_expr = _parse_expression(p_code_generator, r_error, ternary->false_expr);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -963,10 +963,10 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		} break;
 		case GDScriptParser::Node::TYPE_TEST: {
 			const GDScriptParser::TypeTestNode *type_test = static_cast<const GDScriptParser::TypeTestNode *>(p_expression);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(type_test->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(type_test->type_constraint, p_code_generator.script));
 
-			GDScriptCodeGenerator::Address operand = _parse_expression(codegen, r_error, type_test->operand);
-			GDScriptDataType test_type = _gdtype_from_datatype(type_test->test_datatype, codegen.script, false);
+			GDScriptCodeGenerator::Address operand = _parse_expression(p_code_generator, r_error, type_test->operand);
+			GDScriptDataType test_type = _gdtype_from_datatype(type_test->test_datatype, p_code_generator.script, false);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -990,9 +990,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				// SET (chained) MODE!
 				const GDScriptParser::SubscriptNode *subscript = static_cast<GDScriptParser::SubscriptNode *>(assignment->assignee);
 #ifdef DEBUG_ENABLED
-				if (subscript->is_attribute && subscript->base->type == GDScriptParser::Node::SELF && codegen.script) {
-					HashMap<StringName, GDScript::MemberInfo>::Iterator MI = codegen.script->member_indices.find(subscript->attribute->name);
-					if (MI && MI->value.setter == codegen.function_name) {
+				if (subscript->is_attribute && subscript->base->type == GDScriptParser::Node::SELF && p_code_generator.script) {
+					HashMap<StringName, GDScript::MemberInfo>::Iterator MI = p_code_generator.script->member_indices.find(subscript->attribute->name);
+					if (MI && MI->value.setter == p_code_generator.function_name) {
 						String n = subscript->attribute->name;
 						_set_error("Must use '" + n + "' instead of 'self." + n + "' in setter.", subscript);
 						r_error = ERR_COMPILATION_FAILED;
@@ -1027,22 +1027,22 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 							if (n->base->type == GDScriptParser::Node::IDENTIFIER) {
 								GDScriptParser::IdentifierNode *identifier = static_cast<GDScriptParser::IdentifierNode *>(n->base);
 								var_name = identifier->name;
-								if (_is_class_member_property(codegen, var_name)) {
+								if (_is_class_member_property(p_code_generator, var_name)) {
 									assign_class_member_property = var_name;
-								} else if (!_is_local_or_parameter(codegen, var_name)) {
-									if (codegen.script->member_indices.has(var_name)) {
+								} else if (!_is_local_or_parameter(p_code_generator, var_name)) {
+									if (p_code_generator.script->member_indices.has(var_name)) {
 										is_member_property = true;
 										is_static = false;
-										const GDScript::MemberInfo &minfo = codegen.script->member_indices[var_name];
+										const GDScript::MemberInfo &minfo = p_code_generator.script->member_indices[var_name];
 										member_property_setter_function = minfo.setter;
 										member_property_has_setter = member_property_setter_function != StringName();
-										member_property_is_in_setter = member_property_has_setter && member_property_setter_function == codegen.function_name;
+										member_property_is_in_setter = member_property_has_setter && member_property_setter_function == p_code_generator.function_name;
 										target_member_property.mode = GDScriptCodeGenerator::Address::MEMBER;
 										target_member_property.address = minfo.index;
 										target_member_property.type = minfo.data_type;
 									} else {
 										// Try static variables.
-										GDScript *scr = codegen.script;
+										GDScript *scr = p_code_generator.script;
 										while (scr) {
 											if (scr->static_variables_indices.has(var_name)) {
 												is_member_property = true;
@@ -1050,8 +1050,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 												const GDScript::MemberInfo &minfo = scr->static_variables_indices[var_name];
 												member_property_setter_function = minfo.setter;
 												member_property_has_setter = member_property_setter_function != StringName();
-												member_property_is_in_setter = member_property_has_setter && member_property_setter_function == codegen.function_name;
-												static_var_class = codegen.add_constant(scr);
+												member_property_is_in_setter = member_property_has_setter && member_property_setter_function == p_code_generator.function_name;
+												static_var_class = p_code_generator.add_constant(scr);
 												static_var_index = minfo.index;
 												static_var_data_type = minfo.data_type;
 												break;
@@ -1070,7 +1070,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				/* Chain of gets */
 
 				// Get at (potential) root stack pos, so it can be returned.
-				GDScriptCodeGenerator::Address base = _parse_expression(codegen, r_error, chain.back()->get()->base);
+				GDScriptCodeGenerator::Address base = _parse_expression(p_code_generator, r_error, chain.back()->get()->base);
 				const bool base_known_type = base.type.has_type();
 				const bool base_is_shared = Variant::is_type_shared(base.type.builtin_type);
 
@@ -1084,7 +1084,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				// So use a temp value instead and call the setter at the end.
 				GDScriptCodeGenerator::Address base_temp;
 				if ((!base_known_type || !base_is_shared) && base.mode == GDScriptCodeGenerator::Address::MEMBER && member_property_has_setter && !member_property_is_in_setter) {
-					base_temp = codegen.add_temporary(base.type);
+					base_temp = p_code_generator.add_temporary(base.type);
 					gen->write_assign(base_temp, base);
 					prev_base = base_temp;
 				}
@@ -1104,7 +1104,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						break;
 					}
 					const GDScriptParser::SubscriptNode *subscript_elem = E->get();
-					GDScriptCodeGenerator::Address value = codegen.add_temporary(_gdtype_from_datatype(subscript_elem->type_constraint, codegen.script));
+					GDScriptCodeGenerator::Address value = p_code_generator.add_temporary(_gdtype_from_datatype(subscript_elem->type_constraint, p_code_generator.script));
 					GDScriptCodeGenerator::Address key;
 					StringName name;
 
@@ -1112,7 +1112,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						name = subscript_elem->attribute->name;
 						gen->write_get_named(value, name, prev_base);
 					} else {
-						key = _parse_expression(codegen, r_error, subscript_elem->index);
+						key = _parse_expression(p_code_generator, r_error, subscript_elem->index);
 						if (r_error) {
 							return GDScriptCodeGenerator::Address();
 						}
@@ -1125,7 +1125,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				}
 
 				// Get value to assign.
-				GDScriptCodeGenerator::Address assigned = _parse_expression(codegen, r_error, assignment->assigned_value);
+				GDScriptCodeGenerator::Address assigned = _parse_expression(p_code_generator, r_error, assignment->assigned_value);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -1135,7 +1135,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				if (subscript->is_attribute) {
 					name = subscript->attribute->name;
 				} else {
-					key = _parse_expression(codegen, r_error, subscript->index);
+					key = _parse_expression(p_code_generator, r_error, subscript->index);
 					if (r_error) {
 						return GDScriptCodeGenerator::Address();
 					}
@@ -1143,8 +1143,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 
 				// Perform operator if any.
 				if (assignment->operation != GDScriptParser::AssignmentNode::OP_NONE) {
-					GDScriptCodeGenerator::Address op_result = codegen.add_temporary(_gdtype_from_datatype(assignment->type_constraint, codegen.script));
-					GDScriptCodeGenerator::Address value = codegen.add_temporary(_gdtype_from_datatype(subscript->type_constraint, codegen.script));
+					GDScriptCodeGenerator::Address op_result = p_code_generator.add_temporary(_gdtype_from_datatype(assignment->type_constraint, p_code_generator.script));
+					GDScriptCodeGenerator::Address value = p_code_generator.add_temporary(_gdtype_from_datatype(subscript->type_constraint, p_code_generator.script));
 					if (subscript->is_attribute) {
 						gen->write_get_named(value, name, prev_base);
 					} else {
@@ -1226,7 +1226,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 							GDScriptCodeGenerator::Address call_base = is_static ? GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::CLASS) : GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::SELF);
 							gen->write_call(GDScriptCodeGenerator::Address(), call_base, member_property_setter_function, args);
 						} else if (is_static) {
-							GDScriptCodeGenerator::Address temp = codegen.add_temporary(static_var_data_type);
+							GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(static_var_data_type);
 							gen->write_assign(temp, assigned);
 							gen->write_set_static_variable(temp, static_var_class, static_var_index);
 							gen->pop_temporary();
@@ -1251,9 +1251,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				if (assigned.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
 					gen->pop_temporary();
 				}
-			} else if (assignment->assignee->type == GDScriptParser::Node::IDENTIFIER && _is_class_member_property(codegen, static_cast<GDScriptParser::IdentifierNode *>(assignment->assignee)->name)) {
+			} else if (assignment->assignee->type == GDScriptParser::Node::IDENTIFIER && _is_class_member_property(p_code_generator, static_cast<GDScriptParser::IdentifierNode *>(assignment->assignee)->name)) {
 				// Assignment to member property.
-				GDScriptCodeGenerator::Address assigned_value = _parse_expression(codegen, r_error, assignment->assigned_value);
+				GDScriptCodeGenerator::Address assigned_value = _parse_expression(p_code_generator, r_error, assignment->assigned_value);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -1264,8 +1264,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				StringName name = static_cast<GDScriptParser::IdentifierNode *>(assignment->assignee)->name;
 
 				if (has_operation) {
-					GDScriptCodeGenerator::Address op_result = codegen.add_temporary(_gdtype_from_datatype(assignment->type_constraint, codegen.script));
-					GDScriptCodeGenerator::Address member = codegen.add_temporary(_gdtype_from_datatype(assignment->assignee->type_constraint, codegen.script));
+					GDScriptCodeGenerator::Address op_result = p_code_generator.add_temporary(_gdtype_from_datatype(assignment->type_constraint, p_code_generator.script));
+					GDScriptCodeGenerator::Address member = p_code_generator.add_temporary(_gdtype_from_datatype(assignment->assignee->type_constraint, p_code_generator.script));
 					gen->write_get_member(member, name);
 					gen->write_binary_operator(op_result, assignment->variant_op, member, assigned_value);
 					gen->pop_temporary(); // Pop member temp.
@@ -1298,20 +1298,20 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				StringName var_name;
 				StringName setter_function;
 				var_name = static_cast<const GDScriptParser::IdentifierNode *>(assignment->assignee)->name;
-				if (!_is_local_or_parameter(codegen, var_name)) {
-					if (codegen.script->member_indices.has(var_name)) {
+				if (!_is_local_or_parameter(p_code_generator, var_name)) {
+					if (p_code_generator.script->member_indices.has(var_name)) {
 						is_member = true;
 						is_static = false;
-						GDScript::MemberInfo &minfo = codegen.script->member_indices[var_name];
+						GDScript::MemberInfo &minfo = p_code_generator.script->member_indices[var_name];
 						setter_function = minfo.setter;
 						has_setter = setter_function != StringName();
-						is_in_setter = has_setter && setter_function == codegen.function_name;
+						is_in_setter = has_setter && setter_function == p_code_generator.function_name;
 						member.mode = GDScriptCodeGenerator::Address::MEMBER;
 						member.address = minfo.index;
 						member.type = minfo.data_type;
 					} else {
 						// Try static variables.
-						GDScript *scr = codegen.script;
+						GDScript *scr = p_code_generator.script;
 						while (scr) {
 							if (scr->static_variables_indices.has(var_name)) {
 								is_member = true;
@@ -1319,8 +1319,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 								GDScript::MemberInfo &minfo = scr->static_variables_indices[var_name];
 								setter_function = minfo.setter;
 								has_setter = setter_function != StringName();
-								is_in_setter = has_setter && setter_function == codegen.function_name;
-								static_var_class = codegen.add_constant(scr);
+								is_in_setter = has_setter && setter_function == p_code_generator.function_name;
+								static_var_class = p_code_generator.add_constant(scr);
 								static_var_index = minfo.index;
 								static_var_data_type = minfo.data_type;
 								break;
@@ -1334,13 +1334,13 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				if (is_member) {
 					target = member; // _parse_expression could call its getter, but we want to know the actual address
 				} else {
-					target = _parse_expression(codegen, r_error, assignment->assignee);
+					target = _parse_expression(p_code_generator, r_error, assignment->assignee);
 					if (r_error) {
 						return GDScriptCodeGenerator::Address();
 					}
 				}
 
-				GDScriptCodeGenerator::Address assigned_value = _parse_expression(codegen, r_error, assignment->assigned_value);
+				GDScriptCodeGenerator::Address assigned_value = _parse_expression(p_code_generator, r_error, assignment->assigned_value);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -1349,8 +1349,8 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 				bool has_operation = assignment->operation != GDScriptParser::AssignmentNode::OP_NONE;
 				if (has_operation) {
 					// Perform operation.
-					GDScriptCodeGenerator::Address op_result = codegen.add_temporary(_gdtype_from_datatype(assignment->type_constraint, codegen.script));
-					GDScriptCodeGenerator::Address og_value = _parse_expression(codegen, r_error, assignment->assignee);
+					GDScriptCodeGenerator::Address op_result = p_code_generator.add_temporary(_gdtype_from_datatype(assignment->type_constraint, p_code_generator.script));
+					GDScriptCodeGenerator::Address og_value = _parse_expression(p_code_generator, r_error, assignment->assignee);
 					gen->write_binary_operator(op_result, assignment->variant_op, og_value, assigned_value);
 					to_assign = op_result;
 
@@ -1368,7 +1368,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 					GDScriptCodeGenerator::Address call_base = is_static ? GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::CLASS) : GDScriptCodeGenerator::Address(GDScriptCodeGenerator::Address::SELF);
 					gen->write_call(GDScriptCodeGenerator::Address(), call_base, setter_function, args);
 				} else if (is_static) {
-					GDScriptCodeGenerator::Address temp = codegen.add_temporary(static_var_data_type);
+					GDScriptCodeGenerator::Address temp = p_code_generator.add_temporary(static_var_data_type);
 					if (assignment->use_conversion_assign) {
 						gen->write_assign_with_conversion(temp, to_assign);
 					} else {
@@ -1399,23 +1399,23 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 		} break;
 		case GDScriptParser::Node::LAMBDA: {
 			const GDScriptParser::LambdaNode *lambda = static_cast<const GDScriptParser::LambdaNode *>(p_expression);
-			GDScriptCodeGenerator::Address result = codegen.add_temporary(_gdtype_from_datatype(lambda->type_constraint, codegen.script));
+			GDScriptCodeGenerator::Address result = p_code_generator.add_temporary(_gdtype_from_datatype(lambda->type_constraint, p_code_generator.script));
 
 			Vector<GDScriptCodeGenerator::Address> captures;
 			captures.resize(lambda->captures.size());
 			for (uint32_t i = 0; i < lambda->captures.size(); i++) {
-				captures.write[i] = _parse_expression(codegen, r_error, lambda->captures[i]);
+				captures.write[i] = _parse_expression(p_code_generator, r_error, lambda->captures[i]);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
 			}
 
-			GDScriptFunction *function = _parse_function(r_error, codegen.script, codegen.class_node, lambda->function, false, true);
+			GDScriptFunction *function = _parse_function(r_error, p_code_generator.script, p_code_generator.class_node, lambda->function, false, true);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
 
-			codegen.script->lambda_info.insert(function, { (int)lambda->captures.size(), lambda->use_self });
+			p_code_generator.script->lambda_info.insert(function, { (int)lambda->captures.size(), lambda->use_self });
 			gen->write_lambda(result, function, captures, lambda->use_self);
 
 			for (int i = 0; i < captures.size(); i++) {
@@ -1434,18 +1434,18 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 	}
 }
 
-GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &codegen, Error &r_error, const GDScriptParser::PatternNode *p_pattern, const GDScriptCodeGenerator::Address &p_value_addr, const GDScriptCodeGenerator::Address &p_type_addr, const GDScriptCodeGenerator::Address &p_previous_test, bool p_is_first, bool p_is_nested) {
+GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &p_code_generator, Error &r_error, const GDScriptParser::PatternNode *p_pattern, const GDScriptCodeGenerator::Address &p_value_addr, const GDScriptCodeGenerator::Address &p_type_addr, const GDScriptCodeGenerator::Address &p_previous_test, bool p_is_first, bool p_is_nested) {
 	switch (p_pattern->pattern_type) {
 		case GDScriptParser::PatternNode::PT_LITERAL: {
 			if (p_is_nested) {
-				codegen.generator->write_and_left_operand(p_previous_test);
+				p_code_generator.generator->write_and_left_operand(p_previous_test);
 			} else if (!p_is_first) {
-				codegen.generator->write_or_left_operand(p_previous_test);
+				p_code_generator.generator->write_or_left_operand(p_previous_test);
 			}
 
 			// Get literal type into constant map.
 			Variant::Type literal_type = p_pattern->literal->value.get_type();
-			GDScriptCodeGenerator::Address literal_type_addr = codegen.add_constant(literal_type);
+			GDScriptCodeGenerator::Address literal_type_addr = p_code_generator.add_constant(literal_type);
 
 			// Equality is always a boolean.
 			GDScriptDataType equality_type;
@@ -1453,79 +1453,79 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			equality_type.builtin_type = Variant::BOOL;
 
 			// Check type equality.
-			GDScriptCodeGenerator::Address type_equality_addr = codegen.add_temporary(equality_type);
-			codegen.generator->write_binary_operator(type_equality_addr, Variant::OP_EQUAL, p_type_addr, literal_type_addr);
+			GDScriptCodeGenerator::Address type_equality_addr = p_code_generator.add_temporary(equality_type);
+			p_code_generator.generator->write_binary_operator(type_equality_addr, Variant::OP_EQUAL, p_type_addr, literal_type_addr);
 
 			if (literal_type == Variant::STRING) {
-				GDScriptCodeGenerator::Address type_stringname_addr = codegen.add_constant(Variant::STRING_NAME);
+				GDScriptCodeGenerator::Address type_stringname_addr = p_code_generator.add_constant(Variant::STRING_NAME);
 
 				// Check StringName <-> String type equality.
-				GDScriptCodeGenerator::Address tmp_comp_addr = codegen.add_temporary(equality_type);
+				GDScriptCodeGenerator::Address tmp_comp_addr = p_code_generator.add_temporary(equality_type);
 
-				codegen.generator->write_binary_operator(tmp_comp_addr, Variant::OP_EQUAL, p_type_addr, type_stringname_addr);
-				codegen.generator->write_binary_operator(type_equality_addr, Variant::OP_OR, type_equality_addr, tmp_comp_addr);
+				p_code_generator.generator->write_binary_operator(tmp_comp_addr, Variant::OP_EQUAL, p_type_addr, type_stringname_addr);
+				p_code_generator.generator->write_binary_operator(type_equality_addr, Variant::OP_OR, type_equality_addr, tmp_comp_addr);
 
-				codegen.generator->pop_temporary(); // Remove tmp_comp_addr from stack.
+				p_code_generator.generator->pop_temporary(); // Remove tmp_comp_addr from stack.
 			} else if (literal_type == Variant::STRING_NAME) {
-				GDScriptCodeGenerator::Address type_string_addr = codegen.add_constant(Variant::STRING);
+				GDScriptCodeGenerator::Address type_string_addr = p_code_generator.add_constant(Variant::STRING);
 
 				// Check String <-> StringName type equality.
-				GDScriptCodeGenerator::Address tmp_comp_addr = codegen.add_temporary(equality_type);
+				GDScriptCodeGenerator::Address tmp_comp_addr = p_code_generator.add_temporary(equality_type);
 
-				codegen.generator->write_binary_operator(tmp_comp_addr, Variant::OP_EQUAL, p_type_addr, type_string_addr);
-				codegen.generator->write_binary_operator(type_equality_addr, Variant::OP_OR, type_equality_addr, tmp_comp_addr);
+				p_code_generator.generator->write_binary_operator(tmp_comp_addr, Variant::OP_EQUAL, p_type_addr, type_string_addr);
+				p_code_generator.generator->write_binary_operator(type_equality_addr, Variant::OP_OR, type_equality_addr, tmp_comp_addr);
 
-				codegen.generator->pop_temporary(); // Remove tmp_comp_addr from stack.
+				p_code_generator.generator->pop_temporary(); // Remove tmp_comp_addr from stack.
 			}
 
-			codegen.generator->write_and_left_operand(type_equality_addr);
+			p_code_generator.generator->write_and_left_operand(type_equality_addr);
 
 			// Get literal.
-			GDScriptCodeGenerator::Address literal_addr = _parse_expression(codegen, r_error, p_pattern->literal);
+			GDScriptCodeGenerator::Address literal_addr = _parse_expression(p_code_generator, r_error, p_pattern->literal);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
 
 			// Check value equality.
-			GDScriptCodeGenerator::Address equality_addr = codegen.add_temporary(equality_type);
-			codegen.generator->write_binary_operator(equality_addr, Variant::OP_EQUAL, p_value_addr, literal_addr);
-			codegen.generator->write_and_right_operand(equality_addr);
+			GDScriptCodeGenerator::Address equality_addr = p_code_generator.add_temporary(equality_type);
+			p_code_generator.generator->write_binary_operator(equality_addr, Variant::OP_EQUAL, p_value_addr, literal_addr);
+			p_code_generator.generator->write_and_right_operand(equality_addr);
 
 			// AND both together (reuse temporary location).
-			codegen.generator->write_end_and(type_equality_addr);
+			p_code_generator.generator->write_end_and(type_equality_addr);
 
-			codegen.generator->pop_temporary(); // Remove equality_addr from stack.
+			p_code_generator.generator->pop_temporary(); // Remove equality_addr from stack.
 
 			if (literal_addr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-				codegen.generator->pop_temporary();
+				p_code_generator.generator->pop_temporary();
 			}
 
 			// If this isn't the first, we need to OR with the previous pattern. If it's nested, we use AND instead.
 			if (p_is_nested) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_and_right_operand(type_equality_addr);
-				codegen.generator->write_end_and(p_previous_test);
+				p_code_generator.generator->write_and_right_operand(type_equality_addr);
+				p_code_generator.generator->write_end_and(p_previous_test);
 			} else if (!p_is_first) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_or_right_operand(type_equality_addr);
-				codegen.generator->write_end_or(p_previous_test);
+				p_code_generator.generator->write_or_right_operand(type_equality_addr);
+				p_code_generator.generator->write_end_or(p_previous_test);
 			} else {
 				// Just assign this value to the accumulator temporary.
-				codegen.generator->write_assign(p_previous_test, type_equality_addr);
+				p_code_generator.generator->write_assign(p_previous_test, type_equality_addr);
 			}
-			codegen.generator->pop_temporary(); // Remove type_equality_addr.
+			p_code_generator.generator->pop_temporary(); // Remove type_equality_addr.
 
 			return p_previous_test;
 		} break;
 		case GDScriptParser::PatternNode::PT_EXPRESSION: {
 			if (p_is_nested) {
-				codegen.generator->write_and_left_operand(p_previous_test);
+				p_code_generator.generator->write_and_left_operand(p_previous_test);
 			} else if (!p_is_first) {
-				codegen.generator->write_or_left_operand(p_previous_test);
+				p_code_generator.generator->write_or_left_operand(p_previous_test);
 			}
 
-			GDScriptCodeGenerator::Address type_string_addr = codegen.add_constant(Variant::STRING);
-			GDScriptCodeGenerator::Address type_stringname_addr = codegen.add_constant(Variant::STRING_NAME);
+			GDScriptCodeGenerator::Address type_string_addr = p_code_generator.add_constant(Variant::STRING);
+			GDScriptCodeGenerator::Address type_stringname_addr = p_code_generator.add_constant(Variant::STRING_NAME);
 
 			// Equality is always a boolean.
 			GDScriptDataType equality_type;
@@ -1533,15 +1533,15 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			equality_type.builtin_type = Variant::BOOL;
 
 			// Create the result temps first since it's the last to go away.
-			GDScriptCodeGenerator::Address result_addr = codegen.add_temporary(equality_type);
-			GDScriptCodeGenerator::Address equality_test_addr = codegen.add_temporary(equality_type);
-			GDScriptCodeGenerator::Address stringy_comp_addr = codegen.add_temporary(equality_type);
-			GDScriptCodeGenerator::Address stringy_comp_addr_2 = codegen.add_temporary(equality_type);
-			GDScriptCodeGenerator::Address expr_type_addr = codegen.add_temporary();
+			GDScriptCodeGenerator::Address result_addr = p_code_generator.add_temporary(equality_type);
+			GDScriptCodeGenerator::Address equality_test_addr = p_code_generator.add_temporary(equality_type);
+			GDScriptCodeGenerator::Address stringy_comp_addr = p_code_generator.add_temporary(equality_type);
+			GDScriptCodeGenerator::Address stringy_comp_addr_2 = p_code_generator.add_temporary(equality_type);
+			GDScriptCodeGenerator::Address expr_type_addr = p_code_generator.add_temporary();
 
 			// Evaluate expression.
 			GDScriptCodeGenerator::Address expr_addr;
-			expr_addr = _parse_expression(codegen, r_error, p_pattern->expression);
+			expr_addr = _parse_expression(p_code_generator, r_error, p_pattern->expression);
 			if (r_error) {
 				return GDScriptCodeGenerator::Address();
 			}
@@ -1549,67 +1549,67 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			// Evaluate expression type.
 			Vector<GDScriptCodeGenerator::Address> typeof_args;
 			typeof_args.push_back(expr_addr);
-			codegen.generator->write_call_utility(expr_type_addr, "typeof", typeof_args);
+			p_code_generator.generator->write_call_utility(expr_type_addr, "typeof", typeof_args);
 
 			// Check type equality.
-			codegen.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, expr_type_addr);
+			p_code_generator.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, expr_type_addr);
 
 			// Check for String <-> StringName comparison.
-			codegen.generator->write_binary_operator(stringy_comp_addr, Variant::OP_EQUAL, p_type_addr, type_string_addr);
-			codegen.generator->write_binary_operator(stringy_comp_addr_2, Variant::OP_EQUAL, expr_type_addr, type_stringname_addr);
-			codegen.generator->write_binary_operator(stringy_comp_addr, Variant::OP_AND, stringy_comp_addr, stringy_comp_addr_2);
-			codegen.generator->write_binary_operator(result_addr, Variant::OP_OR, result_addr, stringy_comp_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr, Variant::OP_EQUAL, p_type_addr, type_string_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr_2, Variant::OP_EQUAL, expr_type_addr, type_stringname_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr, Variant::OP_AND, stringy_comp_addr, stringy_comp_addr_2);
+			p_code_generator.generator->write_binary_operator(result_addr, Variant::OP_OR, result_addr, stringy_comp_addr);
 
 			// Check for StringName <-> String comparison.
-			codegen.generator->write_binary_operator(stringy_comp_addr, Variant::OP_EQUAL, p_type_addr, type_stringname_addr);
-			codegen.generator->write_binary_operator(stringy_comp_addr_2, Variant::OP_EQUAL, expr_type_addr, type_string_addr);
-			codegen.generator->write_binary_operator(stringy_comp_addr, Variant::OP_AND, stringy_comp_addr, stringy_comp_addr_2);
-			codegen.generator->write_binary_operator(result_addr, Variant::OP_OR, result_addr, stringy_comp_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr, Variant::OP_EQUAL, p_type_addr, type_stringname_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr_2, Variant::OP_EQUAL, expr_type_addr, type_string_addr);
+			p_code_generator.generator->write_binary_operator(stringy_comp_addr, Variant::OP_AND, stringy_comp_addr, stringy_comp_addr_2);
+			p_code_generator.generator->write_binary_operator(result_addr, Variant::OP_OR, result_addr, stringy_comp_addr);
 
-			codegen.generator->pop_temporary(); // Remove expr_type_addr from stack.
-			codegen.generator->pop_temporary(); // Remove stringy_comp_addr_2 from stack.
-			codegen.generator->pop_temporary(); // Remove stringy_comp_addr from stack.
+			p_code_generator.generator->pop_temporary(); // Remove expr_type_addr from stack.
+			p_code_generator.generator->pop_temporary(); // Remove stringy_comp_addr_2 from stack.
+			p_code_generator.generator->pop_temporary(); // Remove stringy_comp_addr from stack.
 
-			codegen.generator->write_and_left_operand(result_addr);
+			p_code_generator.generator->write_and_left_operand(result_addr);
 
 			// Check value equality.
-			codegen.generator->write_binary_operator(equality_test_addr, Variant::OP_EQUAL, p_value_addr, expr_addr);
-			codegen.generator->write_and_right_operand(equality_test_addr);
+			p_code_generator.generator->write_binary_operator(equality_test_addr, Variant::OP_EQUAL, p_value_addr, expr_addr);
+			p_code_generator.generator->write_and_right_operand(equality_test_addr);
 
 			// AND both type and value equality.
-			codegen.generator->write_end_and(result_addr);
+			p_code_generator.generator->write_end_and(result_addr);
 
 			// We don't need the expression temporary anymore.
 			if (expr_addr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-				codegen.generator->pop_temporary();
+				p_code_generator.generator->pop_temporary();
 			}
-			codegen.generator->pop_temporary(); // Remove equality_test_addr from stack.
+			p_code_generator.generator->pop_temporary(); // Remove equality_test_addr from stack.
 
 			// If this isn't the first, we need to OR with the previous pattern. If it's nested, we use AND instead.
 			if (p_is_nested) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_and_right_operand(result_addr);
-				codegen.generator->write_end_and(p_previous_test);
+				p_code_generator.generator->write_and_right_operand(result_addr);
+				p_code_generator.generator->write_end_and(p_previous_test);
 			} else if (!p_is_first) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_or_right_operand(result_addr);
-				codegen.generator->write_end_or(p_previous_test);
+				p_code_generator.generator->write_or_right_operand(result_addr);
+				p_code_generator.generator->write_end_or(p_previous_test);
 			} else {
 				// Just assign this value to the accumulator temporary.
-				codegen.generator->write_assign(p_previous_test, result_addr);
+				p_code_generator.generator->write_assign(p_previous_test, result_addr);
 			}
-			codegen.generator->pop_temporary(); // Remove temp result addr.
+			p_code_generator.generator->pop_temporary(); // Remove temp result addr.
 
 			return p_previous_test;
 		} break;
 		case GDScriptParser::PatternNode::PT_ARRAY: {
 			if (p_is_nested) {
-				codegen.generator->write_and_left_operand(p_previous_test);
+				p_code_generator.generator->write_and_left_operand(p_previous_test);
 			} else if (!p_is_first) {
-				codegen.generator->write_or_left_operand(p_previous_test);
+				p_code_generator.generator->write_or_left_operand(p_previous_test);
 			}
 			// Get array type into constant map.
-			GDScriptCodeGenerator::Address array_type_addr = codegen.add_constant((int)Variant::ARRAY);
+			GDScriptCodeGenerator::Address array_type_addr = p_code_generator.add_constant((int)Variant::ARRAY);
 
 			// Equality is always a boolean.
 			GDScriptDataType temp_type;
@@ -1617,36 +1617,36 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			temp_type.builtin_type = Variant::BOOL;
 
 			// Check type equality.
-			GDScriptCodeGenerator::Address result_addr = codegen.add_temporary(temp_type);
-			codegen.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, array_type_addr);
-			codegen.generator->write_and_left_operand(result_addr);
+			GDScriptCodeGenerator::Address result_addr = p_code_generator.add_temporary(temp_type);
+			p_code_generator.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, array_type_addr);
+			p_code_generator.generator->write_and_left_operand(result_addr);
 
 			// Store pattern length in constant map.
-			GDScriptCodeGenerator::Address array_length_addr = codegen.add_constant(p_pattern->rest_used ? p_pattern->array.size() - 1 : p_pattern->array.size());
+			GDScriptCodeGenerator::Address array_length_addr = p_code_generator.add_constant(p_pattern->rest_used ? p_pattern->array.size() - 1 : p_pattern->array.size());
 
 			// Get value length.
 			temp_type.builtin_type = Variant::INT;
-			GDScriptCodeGenerator::Address value_length_addr = codegen.add_temporary(temp_type);
+			GDScriptCodeGenerator::Address value_length_addr = p_code_generator.add_temporary(temp_type);
 			Vector<GDScriptCodeGenerator::Address> len_args;
 			len_args.push_back(p_value_addr);
-			codegen.generator->write_call_gdscript_utility(value_length_addr, "len", len_args);
+			p_code_generator.generator->write_call_gdscript_utility(value_length_addr, "len", len_args);
 
 			// Test length compatibility.
 			temp_type.builtin_type = Variant::BOOL;
-			GDScriptCodeGenerator::Address length_compat_addr = codegen.add_temporary(temp_type);
-			codegen.generator->write_binary_operator(length_compat_addr, p_pattern->rest_used ? Variant::OP_GREATER_EQUAL : Variant::OP_EQUAL, value_length_addr, array_length_addr);
-			codegen.generator->write_and_right_operand(length_compat_addr);
+			GDScriptCodeGenerator::Address length_compat_addr = p_code_generator.add_temporary(temp_type);
+			p_code_generator.generator->write_binary_operator(length_compat_addr, p_pattern->rest_used ? Variant::OP_GREATER_EQUAL : Variant::OP_EQUAL, value_length_addr, array_length_addr);
+			p_code_generator.generator->write_and_right_operand(length_compat_addr);
 
 			// AND type and length check.
-			codegen.generator->write_end_and(result_addr);
+			p_code_generator.generator->write_end_and(result_addr);
 
 			// Remove length temporaries.
-			codegen.generator->pop_temporary();
-			codegen.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
 
 			// Create temporaries outside the loop so they can be reused.
-			GDScriptCodeGenerator::Address element_addr = codegen.add_temporary();
-			GDScriptCodeGenerator::Address element_type_addr = codegen.add_temporary();
+			GDScriptCodeGenerator::Address element_addr = p_code_generator.add_temporary();
+			GDScriptCodeGenerator::Address element_type_addr = p_code_generator.add_temporary();
 
 			// Evaluate element by element.
 			for (uint32_t i = 0; i < p_pattern->array.size(); i++) {
@@ -1656,57 +1656,57 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 				}
 
 				// Use AND here too, as we don't want to be checking elements if previous test failed (which means this might be an invalid get).
-				codegen.generator->write_and_left_operand(result_addr);
+				p_code_generator.generator->write_and_left_operand(result_addr);
 
 				// Add index to constant map.
-				GDScriptCodeGenerator::Address index_addr = codegen.add_constant(i);
+				GDScriptCodeGenerator::Address index_addr = p_code_generator.add_constant(i);
 
 				// Get the actual element from the user-sent array.
-				codegen.generator->write_get(element_addr, index_addr, p_value_addr);
+				p_code_generator.generator->write_get(element_addr, index_addr, p_value_addr);
 
 				// Also get type of element.
 				Vector<GDScriptCodeGenerator::Address> typeof_args;
 				typeof_args.push_back(element_addr);
-				codegen.generator->write_call_utility(element_type_addr, "typeof", typeof_args);
+				p_code_generator.generator->write_call_utility(element_type_addr, "typeof", typeof_args);
 
 				// Try the pattern inside the element.
-				result_addr = _parse_match_pattern(codegen, r_error, p_pattern->array[i], element_addr, element_type_addr, result_addr, false, true);
+				result_addr = _parse_match_pattern(p_code_generator, r_error, p_pattern->array[i], element_addr, element_type_addr, result_addr, false, true);
 				if (r_error != OK) {
 					return GDScriptCodeGenerator::Address();
 				}
 
-				codegen.generator->write_and_right_operand(result_addr);
-				codegen.generator->write_end_and(result_addr);
+				p_code_generator.generator->write_and_right_operand(result_addr);
+				p_code_generator.generator->write_end_and(result_addr);
 			}
 			// Remove element temporaries.
-			codegen.generator->pop_temporary();
-			codegen.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
 
 			// If this isn't the first, we need to OR with the previous pattern. If it's nested, we use AND instead.
 			if (p_is_nested) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_and_right_operand(result_addr);
-				codegen.generator->write_end_and(p_previous_test);
+				p_code_generator.generator->write_and_right_operand(result_addr);
+				p_code_generator.generator->write_end_and(p_previous_test);
 			} else if (!p_is_first) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_or_right_operand(result_addr);
-				codegen.generator->write_end_or(p_previous_test);
+				p_code_generator.generator->write_or_right_operand(result_addr);
+				p_code_generator.generator->write_end_or(p_previous_test);
 			} else {
 				// Just assign this value to the accumulator temporary.
-				codegen.generator->write_assign(p_previous_test, result_addr);
+				p_code_generator.generator->write_assign(p_previous_test, result_addr);
 			}
-			codegen.generator->pop_temporary(); // Remove temp result addr.
+			p_code_generator.generator->pop_temporary(); // Remove temp result addr.
 
 			return p_previous_test;
 		} break;
 		case GDScriptParser::PatternNode::PT_DICTIONARY: {
 			if (p_is_nested) {
-				codegen.generator->write_and_left_operand(p_previous_test);
+				p_code_generator.generator->write_and_left_operand(p_previous_test);
 			} else if (!p_is_first) {
-				codegen.generator->write_or_left_operand(p_previous_test);
+				p_code_generator.generator->write_or_left_operand(p_previous_test);
 			}
 			// Get dictionary type into constant map.
-			GDScriptCodeGenerator::Address dict_type_addr = codegen.add_constant((int)Variant::DICTIONARY);
+			GDScriptCodeGenerator::Address dict_type_addr = p_code_generator.add_constant((int)Variant::DICTIONARY);
 
 			// Equality is always a boolean.
 			GDScriptDataType temp_type;
@@ -1714,36 +1714,36 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			temp_type.builtin_type = Variant::BOOL;
 
 			// Check type equality.
-			GDScriptCodeGenerator::Address result_addr = codegen.add_temporary(temp_type);
-			codegen.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, dict_type_addr);
-			codegen.generator->write_and_left_operand(result_addr);
+			GDScriptCodeGenerator::Address result_addr = p_code_generator.add_temporary(temp_type);
+			p_code_generator.generator->write_binary_operator(result_addr, Variant::OP_EQUAL, p_type_addr, dict_type_addr);
+			p_code_generator.generator->write_and_left_operand(result_addr);
 
 			// Store pattern length in constant map.
-			GDScriptCodeGenerator::Address dict_length_addr = codegen.add_constant(p_pattern->rest_used ? p_pattern->dictionary.size() - 1 : p_pattern->dictionary.size());
+			GDScriptCodeGenerator::Address dict_length_addr = p_code_generator.add_constant(p_pattern->rest_used ? p_pattern->dictionary.size() - 1 : p_pattern->dictionary.size());
 
 			// Get user's dictionary length.
 			temp_type.builtin_type = Variant::INT;
-			GDScriptCodeGenerator::Address value_length_addr = codegen.add_temporary(temp_type);
+			GDScriptCodeGenerator::Address value_length_addr = p_code_generator.add_temporary(temp_type);
 			Vector<GDScriptCodeGenerator::Address> func_args;
 			func_args.push_back(p_value_addr);
-			codegen.generator->write_call_gdscript_utility(value_length_addr, "len", func_args);
+			p_code_generator.generator->write_call_gdscript_utility(value_length_addr, "len", func_args);
 
 			// Test length compatibility.
 			temp_type.builtin_type = Variant::BOOL;
-			GDScriptCodeGenerator::Address length_compat_addr = codegen.add_temporary(temp_type);
-			codegen.generator->write_binary_operator(length_compat_addr, p_pattern->rest_used ? Variant::OP_GREATER_EQUAL : Variant::OP_EQUAL, value_length_addr, dict_length_addr);
-			codegen.generator->write_and_right_operand(length_compat_addr);
+			GDScriptCodeGenerator::Address length_compat_addr = p_code_generator.add_temporary(temp_type);
+			p_code_generator.generator->write_binary_operator(length_compat_addr, p_pattern->rest_used ? Variant::OP_GREATER_EQUAL : Variant::OP_EQUAL, value_length_addr, dict_length_addr);
+			p_code_generator.generator->write_and_right_operand(length_compat_addr);
 
 			// AND type and length check.
-			codegen.generator->write_end_and(result_addr);
+			p_code_generator.generator->write_end_and(result_addr);
 
 			// Remove length temporaries.
-			codegen.generator->pop_temporary();
-			codegen.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
 
 			// Create temporaries outside the loop so they can be reused.
-			GDScriptCodeGenerator::Address element_addr = codegen.add_temporary();
-			GDScriptCodeGenerator::Address element_type_addr = codegen.add_temporary();
+			GDScriptCodeGenerator::Address element_addr = p_code_generator.add_temporary();
+			GDScriptCodeGenerator::Address element_type_addr = p_code_generator.add_temporary();
 
 			// Evaluate element by element.
 			for (const GDScriptParser::PatternNode::Pair &element : p_pattern->dictionary) {
@@ -1753,10 +1753,10 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 				}
 
 				// Use AND here too, as we don't want to be checking elements if previous test failed (which means this might be an invalid get).
-				codegen.generator->write_and_left_operand(result_addr);
+				p_code_generator.generator->write_and_left_operand(result_addr);
 
 				// Get the pattern key.
-				GDScriptCodeGenerator::Address pattern_key_addr = _parse_expression(codegen, r_error, element.key);
+				GDScriptCodeGenerator::Address pattern_key_addr = _parse_expression(p_code_generator, r_error, element.key);
 				if (r_error) {
 					return GDScriptCodeGenerator::Address();
 				}
@@ -1764,56 +1764,56 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 				// Check if pattern key exists in user's dictionary. This will be AND-ed with next result.
 				func_args.clear();
 				func_args.push_back(pattern_key_addr);
-				codegen.generator->write_call(result_addr, p_value_addr, "has", func_args);
+				p_code_generator.generator->write_call(result_addr, p_value_addr, "has", func_args);
 
 				if (element.value_pattern != nullptr) {
 					// Use AND here too, as we don't want to be checking elements if previous test failed (which means this might be an invalid get).
-					codegen.generator->write_and_left_operand(result_addr);
+					p_code_generator.generator->write_and_left_operand(result_addr);
 
 					// Get actual value from user dictionary.
-					codegen.generator->write_get(element_addr, pattern_key_addr, p_value_addr);
+					p_code_generator.generator->write_get(element_addr, pattern_key_addr, p_value_addr);
 
 					// Also get type of value.
 					func_args.clear();
 					func_args.push_back(element_addr);
-					codegen.generator->write_call_utility(element_type_addr, "typeof", func_args);
+					p_code_generator.generator->write_call_utility(element_type_addr, "typeof", func_args);
 
 					// Try the pattern inside the value.
-					result_addr = _parse_match_pattern(codegen, r_error, element.value_pattern, element_addr, element_type_addr, result_addr, false, true);
+					result_addr = _parse_match_pattern(p_code_generator, r_error, element.value_pattern, element_addr, element_type_addr, result_addr, false, true);
 					if (r_error != OK) {
 						return GDScriptCodeGenerator::Address();
 					}
-					codegen.generator->write_and_right_operand(result_addr);
-					codegen.generator->write_end_and(result_addr);
+					p_code_generator.generator->write_and_right_operand(result_addr);
+					p_code_generator.generator->write_end_and(result_addr);
 				}
 
-				codegen.generator->write_and_right_operand(result_addr);
-				codegen.generator->write_end_and(result_addr);
+				p_code_generator.generator->write_and_right_operand(result_addr);
+				p_code_generator.generator->write_end_and(result_addr);
 
 				// Remove pattern key temporary.
 				if (pattern_key_addr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 			}
 
 			// Remove element temporaries.
-			codegen.generator->pop_temporary();
-			codegen.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
+			p_code_generator.generator->pop_temporary();
 
 			// If this isn't the first, we need to OR with the previous pattern. If it's nested, we use AND instead.
 			if (p_is_nested) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_and_right_operand(result_addr);
-				codegen.generator->write_end_and(p_previous_test);
+				p_code_generator.generator->write_and_right_operand(result_addr);
+				p_code_generator.generator->write_end_and(p_previous_test);
 			} else if (!p_is_first) {
 				// Use the previous value as target, since we only need one temporary variable.
-				codegen.generator->write_or_right_operand(result_addr);
-				codegen.generator->write_end_or(p_previous_test);
+				p_code_generator.generator->write_or_right_operand(result_addr);
+				p_code_generator.generator->write_end_or(p_previous_test);
 			} else {
 				// Just assign this value to the accumulator temporary.
-				codegen.generator->write_assign(p_previous_test, result_addr);
+				p_code_generator.generator->write_assign(p_previous_test, result_addr);
 			}
-			codegen.generator->pop_temporary(); // Remove temp result addr.
+			p_code_generator.generator->pop_temporary(); // Remove temp result addr.
 
 			return p_previous_test;
 		} break;
@@ -1823,41 +1823,41 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 			break;
 		case GDScriptParser::PatternNode::PT_BIND: {
 			if (p_is_nested) {
-				codegen.generator->write_and_left_operand(p_previous_test);
+				p_code_generator.generator->write_and_left_operand(p_previous_test);
 			} else if (!p_is_first) {
-				codegen.generator->write_or_left_operand(p_previous_test);
+				p_code_generator.generator->write_or_left_operand(p_previous_test);
 			}
 			// Get the bind address.
-			GDScriptCodeGenerator::Address bind = codegen.locals[p_pattern->bind->name];
+			GDScriptCodeGenerator::Address bind = p_code_generator.locals[p_pattern->bind->name];
 
 			// Assign value to bound variable.
-			codegen.generator->write_assign(bind, p_value_addr);
+			p_code_generator.generator->write_assign(bind, p_value_addr);
 		}
 			[[fallthrough]]; // Act like matching anything too.
 		case GDScriptParser::PatternNode::PT_WILDCARD:
 			// If this is a fall through we don't want to do this again.
 			if (p_pattern->pattern_type != GDScriptParser::PatternNode::PT_BIND) {
 				if (p_is_nested) {
-					codegen.generator->write_and_left_operand(p_previous_test);
+					p_code_generator.generator->write_and_left_operand(p_previous_test);
 				} else if (!p_is_first) {
-					codegen.generator->write_or_left_operand(p_previous_test);
+					p_code_generator.generator->write_or_left_operand(p_previous_test);
 				}
 			}
 			// This matches anything so just do the same as `if(true)`.
 			// If this isn't the first, we need to OR with the previous pattern. If it's nested, we use AND instead.
 			if (p_is_nested) {
 				// Use the operator with the `true` constant so it works as always matching.
-				GDScriptCodeGenerator::Address constant = codegen.add_constant(true);
-				codegen.generator->write_and_right_operand(constant);
-				codegen.generator->write_end_and(p_previous_test);
+				GDScriptCodeGenerator::Address constant = p_code_generator.add_constant(true);
+				p_code_generator.generator->write_and_right_operand(constant);
+				p_code_generator.generator->write_end_and(p_previous_test);
 			} else if (!p_is_first) {
 				// Use the operator with the `true` constant so it works as always matching.
-				GDScriptCodeGenerator::Address constant = codegen.add_constant(true);
-				codegen.generator->write_or_right_operand(constant);
-				codegen.generator->write_end_or(p_previous_test);
+				GDScriptCodeGenerator::Address constant = p_code_generator.add_constant(true);
+				p_code_generator.generator->write_or_right_operand(constant);
+				p_code_generator.generator->write_end_or(p_previous_test);
 			} else {
 				// Just assign this value to the accumulator temporary.
-				codegen.generator->write_assign_true(p_previous_test);
+				p_code_generator.generator->write_assign_true(p_previous_test);
 			}
 			return p_previous_test;
 	}
@@ -1867,37 +1867,37 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_match_pattern(CodeGen &c
 	return p_previous_test;
 }
 
-List<GDScriptCodeGenerator::Address> GDScriptCompiler::_add_block_locals(CodeGen &codegen, const GDScriptParser::SuiteNode *p_block) {
+List<GDScriptCodeGenerator::Address> GDScriptCompiler::_add_block_locals(CodeGen &p_code_generator, const GDScriptParser::SuiteNode *p_block) {
 	List<GDScriptCodeGenerator::Address> addresses;
 	for (const GDScriptParser::SuiteNode::Local &local : p_block->locals) {
 		if (local.type == GDScriptParser::SuiteNode::Local::PARAMETER || local.type == GDScriptParser::SuiteNode::Local::FOR_VARIABLE) {
 			// Parameters are added directly from function and loop variables are declared explicitly.
 			continue;
 		}
-		addresses.push_back(codegen.add_local(local.name, _gdtype_from_datatype(local.get_datatype(), codegen.script)));
+		addresses.push_back(p_code_generator.add_local(local.name, _gdtype_from_datatype(local.get_datatype(), p_code_generator.script)));
 	}
 	return addresses;
 }
 
 // Avoid keeping in the stack long-lived references to objects, which may prevent `RefCounted` objects from being freed.
-void GDScriptCompiler::_clear_block_locals(CodeGen &codegen, const List<GDScriptCodeGenerator::Address> &p_locals) {
+void GDScriptCompiler::_clear_block_locals(CodeGen &p_code_generator, const List<GDScriptCodeGenerator::Address> &p_locals) {
 	for (const GDScriptCodeGenerator::Address &local : p_locals) {
 		if (local.type.can_contain_object()) {
-			codegen.generator->clear_address(local);
+			p_code_generator.generator->clear_address(local);
 		}
 	}
 }
 
-Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::SuiteNode *p_block, bool p_add_locals, bool p_clear_locals) {
-	Error err = OK;
-	GDScriptCodeGenerator *gen = codegen.generator;
+Error GDScriptCompiler::_parse_block(CodeGen &p_code_generator, const GDScriptParser::SuiteNode *p_block, bool p_add_locals, bool p_clear_locals) {
+	Error error = OK;
+	GDScriptCodeGenerator *gen = p_code_generator.generator;
 	List<GDScriptCodeGenerator::Address> block_locals;
 
 	gen->clear_temporaries();
-	codegen.start_block();
+	p_code_generator.start_block();
 
 	if (p_add_locals) {
-		block_locals = _add_block_locals(codegen, p_block);
+		block_locals = _add_block_locals(p_code_generator, p_block);
 	}
 
 	for (const GDScriptParser::Node *s : p_block->statements) {
@@ -1907,13 +1907,13 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 			case GDScriptParser::Node::MATCH: {
 				const GDScriptParser::MatchNode *match = static_cast<const GDScriptParser::MatchNode *>(s);
 
-				codegen.start_block(); // Add an extra block, since @special locals belong to the match scope.
+				p_code_generator.start_block(); // Add an extra block, since @special locals belong to the match scope.
 
 				// Evaluate the match expression.
-				GDScriptCodeGenerator::Address value = codegen.add_local("@match_value", _gdtype_from_datatype(match->test->type_constraint, codegen.script));
-				GDScriptCodeGenerator::Address value_expr = _parse_expression(codegen, err, match->test);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address value = p_code_generator.add_local("@match_value", _gdtype_from_datatype(match->test->type_constraint, p_code_generator.script));
+				GDScriptCodeGenerator::Address value_expr = _parse_expression(p_code_generator, error, match->test);
+				if (error) {
+					return error;
 				}
 
 				// Assign to local.
@@ -1921,14 +1921,14 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 				gen->write_assign(value, value_expr);
 
 				if (value_expr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 
 				// Then, let's save the type of the value in the stack too, so we can reuse for later comparisons.
 				GDScriptDataType typeof_type;
 				typeof_type.kind = GDScriptDataType::BUILTIN;
 				typeof_type.builtin_type = Variant::INT;
-				GDScriptCodeGenerator::Address type = codegen.add_local("@match_type", typeof_type);
+				GDScriptCodeGenerator::Address type = p_code_generator.add_local("@match_type", typeof_type);
 
 				Vector<GDScriptCodeGenerator::Address> typeof_args;
 				typeof_args.push_back(value);
@@ -1944,19 +1944,19 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 					const GDScriptParser::MatchBranchNode *branch = match->branches[j];
 
-					codegen.start_block(); // Add an extra block, since binds belong to the match branch scope.
+					p_code_generator.start_block(); // Add an extra block, since binds belong to the match branch scope.
 
 					// Add locals in block before patterns, so temporaries don't use the stack address for binds.
-					List<GDScriptCodeGenerator::Address> branch_locals = _add_block_locals(codegen, branch->block);
+					List<GDScriptCodeGenerator::Address> branch_locals = _add_block_locals(p_code_generator, branch->block);
 
 					gen->write_newline(branch->start_line);
 
 					// For each pattern in branch.
-					GDScriptCodeGenerator::Address pattern_result = codegen.add_temporary();
+					GDScriptCodeGenerator::Address pattern_result = p_code_generator.add_temporary();
 					for (uint32_t k = 0; k < branch->patterns.size(); k++) {
-						pattern_result = _parse_match_pattern(codegen, err, branch->patterns[k], value, type, pattern_result, k == 0, false);
-						if (err != OK) {
-							return err;
+						pattern_result = _parse_match_pattern(p_code_generator, error, branch->patterns[k], value, type, pattern_result, k == 0, false);
+						if (error != OK) {
+							return error;
 						}
 					}
 
@@ -1967,16 +1967,16 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 						// Don't actually use the block for the guard.
 						// The binds are already in the locals and we don't want to clear the result of the guard condition before we check the actual match.
-						GDScriptCodeGenerator::Address guard_result = _parse_expression(codegen, err, static_cast<GDScriptParser::ExpressionNode *>(branch->guard_body->statements[0]));
-						if (err) {
-							return err;
+						GDScriptCodeGenerator::Address guard_result = _parse_expression(p_code_generator, error, static_cast<GDScriptParser::ExpressionNode *>(branch->guard_body->statements[0]));
+						if (error) {
+							return error;
 						}
 
 						gen->write_and_right_operand(guard_result);
 						gen->write_end_and(pattern_result);
 
 						if (guard_result.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-							codegen.generator->pop_temporary();
+							p_code_generator.generator->pop_temporary();
 						}
 					}
 
@@ -1987,14 +1987,14 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					gen->pop_temporary();
 
 					// Parse the branch block.
-					err = _parse_block(codegen, branch->block, false); // Don't add locals again.
-					if (err) {
-						return err;
+					error = _parse_block(p_code_generator, branch->block, false); // Don't add locals again.
+					if (error) {
+						return error;
 					}
 
-					_clear_block_locals(codegen, branch_locals);
+					_clear_block_locals(p_code_generator, branch_locals);
 
-					codegen.end_block(); // Get out of extra block for binds.
+					p_code_generator.end_block(); // Get out of extra block for binds.
 				}
 
 				// End all nested `if`s.
@@ -2002,32 +2002,32 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					gen->write_endif();
 				}
 
-				codegen.end_block(); // Get out of extra block for match's @special locals.
+				p_code_generator.end_block(); // Get out of extra block for match's @special locals.
 			} break;
 			case GDScriptParser::Node::IF: {
 				const GDScriptParser::IfNode *if_n = static_cast<const GDScriptParser::IfNode *>(s);
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, if_n->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(p_code_generator, error, if_n->condition);
+				if (error) {
+					return error;
 				}
 
 				gen->write_if(condition);
 
 				if (condition.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 
-				err = _parse_block(codegen, if_n->true_block);
-				if (err) {
-					return err;
+				error = _parse_block(p_code_generator, if_n->true_block);
+				if (error) {
+					return error;
 				}
 
 				if (if_n->false_block) {
 					gen->write_else();
 
-					err = _parse_block(codegen, if_n->false_block);
-					if (err) {
-						return err;
+					error = _parse_block(p_code_generator, if_n->false_block);
+					if (error) {
+						return error;
 					}
 				}
 
@@ -2038,9 +2038,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				// Add an extra block, since the iterator and @special locals belong to the loop scope.
 				// Also we use custom logic to clear block locals.
-				codegen.start_block();
+				p_code_generator.start_block();
 
-				GDScriptCodeGenerator::Address iterator = codegen.add_local(for_n->variable->name, _gdtype_from_datatype(for_n->variable->type_constraint, codegen.script));
+				GDScriptCodeGenerator::Address iterator = p_code_generator.add_local(for_n->variable->name, _gdtype_from_datatype(for_n->variable->type_constraint, p_code_generator.script));
 
 				// Optimize `range()` call to not allocate an array.
 				GDScriptParser::CallNode *range_call = nullptr;
@@ -2053,25 +2053,25 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					}
 				}
 
-				gen->start_for(iterator.type, _gdtype_from_datatype(for_n->list->type_constraint, codegen.script), range_call != nullptr);
+				gen->start_for(iterator.type, _gdtype_from_datatype(for_n->list->type_constraint, p_code_generator.script), range_call != nullptr);
 
 				if (range_call != nullptr) {
 					Vector<GDScriptCodeGenerator::Address> args;
 					args.resize(range_call->arguments.size());
 
 					for (int j = 0; j < args.size(); j++) {
-						args.write[j] = _parse_expression(codegen, err, range_call->arguments[j]);
-						if (err) {
-							return err;
+						args.write[j] = _parse_expression(p_code_generator, error, range_call->arguments[j]);
+						if (error) {
+							return error;
 						}
 					}
 
 					switch (args.size()) {
 						case 1:
-							gen->write_for_range_assignment(codegen.add_constant(0), args[0], codegen.add_constant(1));
+							gen->write_for_range_assignment(p_code_generator.add_constant(0), args[0], p_code_generator.add_constant(1));
 							break;
 						case 2:
-							gen->write_for_range_assignment(args[0], args[1], codegen.add_constant(1));
+							gen->write_for_range_assignment(args[0], args[1], p_code_generator.add_constant(1));
 							break;
 						case 3:
 							gen->write_for_range_assignment(args[0], args[1], args[2]);
@@ -2083,73 +2083,73 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 					for (int j = 0; j < args.size(); j++) {
 						if (args[j].mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-							codegen.generator->pop_temporary();
+							p_code_generator.generator->pop_temporary();
 						}
 					}
 				} else {
-					GDScriptCodeGenerator::Address list = _parse_expression(codegen, err, for_n->list);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address list = _parse_expression(p_code_generator, error, for_n->list);
+					if (error) {
+						return error;
 					}
 
 					gen->write_for_list_assignment(list);
 
 					if (list.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-						codegen.generator->pop_temporary();
+						p_code_generator.generator->pop_temporary();
 					}
 				}
 
 				gen->write_for(iterator, for_n->use_conversion_assign, range_call != nullptr);
 
 				// Loop variables must be cleared even when `break`/`continue` is used.
-				List<GDScriptCodeGenerator::Address> loop_locals = _add_block_locals(codegen, for_n->loop);
+				List<GDScriptCodeGenerator::Address> loop_locals = _add_block_locals(p_code_generator, for_n->loop);
 
 				//_clear_block_locals(codegen, loop_locals); // Inside loop, before block - for `continue`. // TODO
 
-				err = _parse_block(codegen, for_n->loop, false); // Don't add locals again.
-				if (err) {
-					return err;
+				error = _parse_block(p_code_generator, for_n->loop, false); // Don't add locals again.
+				if (error) {
+					return error;
 				}
 
 				gen->write_endfor(range_call != nullptr);
 
-				_clear_block_locals(codegen, loop_locals); // Outside loop, after block - for `break` and normal exit.
+				_clear_block_locals(p_code_generator, loop_locals); // Outside loop, after block - for `break` and normal exit.
 
-				codegen.end_block(); // Get out of extra block for loop iterator, @special locals, and custom locals clearing.
+				p_code_generator.end_block(); // Get out of extra block for loop iterator, @special locals, and custom locals clearing.
 			} break;
 			case GDScriptParser::Node::WHILE: {
 				const GDScriptParser::WhileNode *while_n = static_cast<const GDScriptParser::WhileNode *>(s);
 
-				codegen.start_block(); // Add an extra block, since we use custom logic to clear block locals.
+				p_code_generator.start_block(); // Add an extra block, since we use custom logic to clear block locals.
 
 				gen->start_while_condition();
 
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, while_n->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(p_code_generator, error, while_n->condition);
+				if (error) {
+					return error;
 				}
 
 				gen->write_while(condition);
 
 				if (condition.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 
 				// Loop variables must be cleared even when `break`/`continue` is used.
-				List<GDScriptCodeGenerator::Address> loop_locals = _add_block_locals(codegen, while_n->loop);
+				List<GDScriptCodeGenerator::Address> loop_locals = _add_block_locals(p_code_generator, while_n->loop);
 
 				//_clear_block_locals(codegen, loop_locals); // Inside loop, before block - for `continue`. // TODO
 
-				err = _parse_block(codegen, while_n->loop, false); // Don't add locals again.
-				if (err) {
-					return err;
+				error = _parse_block(p_code_generator, while_n->loop, false); // Don't add locals again.
+				if (error) {
+					return error;
 				}
 
 				gen->write_endwhile();
 
-				_clear_block_locals(codegen, loop_locals); // Outside loop, after block - for `break` and normal exit.
+				_clear_block_locals(p_code_generator, loop_locals); // Outside loop, after block - for `break` and normal exit.
 
-				codegen.end_block(); // Get out of extra block for custom locals clearing.
+				p_code_generator.end_block(); // Get out of extra block for custom locals clearing.
 			} break;
 			case GDScriptParser::Node::BREAK: {
 				gen->write_break();
@@ -2163,46 +2163,46 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 				GDScriptCodeGenerator::Address return_value;
 
 				if (return_n->return_value != nullptr) {
-					return_value = _parse_expression(codegen, err, return_n->return_value);
-					if (err) {
-						return err;
+					return_value = _parse_expression(p_code_generator, error, return_n->return_value);
+					if (error) {
+						return error;
 					}
 				}
 
 				if (return_n->void_return) {
 					// Always return `null`, even if the expression is a call to a `void` function.
-					gen->write_return(codegen.add_constant(Variant()), false);
+					gen->write_return(p_code_generator.add_constant(Variant()), false);
 				} else {
 					gen->write_return(return_value, return_n->use_conversion);
 				}
 				if (return_value.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 			} break;
 			case GDScriptParser::Node::ASSERT: {
 #ifdef DEBUG_ENABLED
 				const GDScriptParser::AssertNode *as = static_cast<const GDScriptParser::AssertNode *>(s);
 
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, as->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(p_code_generator, error, as->condition);
+				if (error) {
+					return error;
 				}
 
 				GDScriptCodeGenerator::Address message;
 
 				if (as->message) {
-					message = _parse_expression(codegen, err, as->message);
-					if (err) {
-						return err;
+					message = _parse_expression(p_code_generator, error, as->message);
+					if (error) {
+						return error;
 					}
 				}
 				gen->write_assert(condition, message);
 
 				if (condition.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 				if (message.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-					codegen.generator->pop_temporary();
+					p_code_generator.generator->pop_temporary();
 				}
 #endif
 			} break;
@@ -2214,14 +2214,14 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 			case GDScriptParser::Node::VARIABLE: {
 				const GDScriptParser::VariableNode *lv = static_cast<const GDScriptParser::VariableNode *>(s);
 				// Should be already in stack when the block began.
-				GDScriptCodeGenerator::Address local = codegen.locals[lv->identifier->name];
-				GDScriptDataType local_type = _gdtype_from_datatype(lv->type_constraint, codegen.script);
+				GDScriptCodeGenerator::Address local = p_code_generator.locals[lv->identifier->name];
+				GDScriptDataType local_type = _gdtype_from_datatype(lv->type_constraint, p_code_generator.script);
 
 				bool initialized = false;
 				if (lv->initializer != nullptr) {
-					GDScriptCodeGenerator::Address src_address = _parse_expression(codegen, err, lv->initializer);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address src_address = _parse_expression(p_code_generator, error, lv->initializer);
+					if (error) {
+						return error;
 					}
 					if (lv->use_conversion_assign) {
 						gen->write_assign_with_conversion(local, src_address);
@@ -2229,19 +2229,19 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 						gen->write_assign(local, src_address);
 					}
 					if (src_address.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-						codegen.generator->pop_temporary();
+						p_code_generator.generator->pop_temporary();
 					}
 					initialized = true;
-				} else if (local_type.kind == GDScriptDataType::BUILTIN || codegen.generator->is_local_dirty(local)) {
+				} else if (local_type.kind == GDScriptDataType::BUILTIN || p_code_generator.generator->is_local_dirty(local)) {
 					// Initialize with default for the type. Built-in types must always be cleared (they cannot be `null`).
 					// Objects and untyped variables are assigned to `null` only if the stack address has been reused and not cleared.
-					codegen.generator->clear_address(local);
+					p_code_generator.generator->clear_address(local);
 					initialized = true;
 				}
 
 				// Don't check `is_local_dirty()` since the variable must be assigned to `null` **on each iteration**.
 				if (!initialized && p_block->is_in_loop) {
-					codegen.generator->clear_address(local);
+					p_code_generator.generator->clear_address(local);
 				}
 			} break;
 			case GDScriptParser::Node::CONSTANT: {
@@ -2252,7 +2252,7 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					return ERR_PARSE_ERROR;
 				}
 
-				codegen.add_local_constant(lc->identifier->name, lc->initializer->reduced_value);
+				p_code_generator.add_local_constant(lc->identifier->name, lc->initializer->reduced_value);
 			} break;
 			case GDScriptParser::Node::PASS:
 				// Nothing to do.
@@ -2260,12 +2260,12 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 			default: {
 				// Expression.
 				if (s->is_expression()) {
-					GDScriptCodeGenerator::Address expr = _parse_expression(codegen, err, static_cast<const GDScriptParser::ExpressionNode *>(s), true);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address expr = _parse_expression(p_code_generator, error, static_cast<const GDScriptParser::ExpressionNode *>(s), true);
+					if (error) {
+						return error;
 					}
 					if (expr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
-						codegen.generator->pop_temporary();
+						p_code_generator.generator->pop_temporary();
 					}
 				} else {
 					_set_error("Compiler bug (please report): unexpected node in parse tree while parsing statement.", s); // Unreachable code.
@@ -2278,10 +2278,10 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 	}
 
 	if (p_add_locals && p_clear_locals) {
-		_clear_block_locals(codegen, block_locals);
+		_clear_block_locals(p_code_generator, block_locals);
 	}
 
-	codegen.end_block();
+	p_code_generator.end_block();
 	return OK;
 }
 
@@ -2680,7 +2680,7 @@ GDScriptFunction *GDScriptCompiler::_make_static_initializer(Error &r_error, GDS
 }
 
 Error GDScriptCompiler::_parse_setter_getter(GDScript *p_script, const GDScriptParser::ClassNode *p_class, const GDScriptParser::VariableNode *p_variable, bool p_is_setter) {
-	Error err = OK;
+	Error error = OK;
 
 	GDScriptParser::FunctionNode *function;
 
@@ -2690,9 +2690,9 @@ Error GDScriptCompiler::_parse_setter_getter(GDScript *p_script, const GDScriptP
 		function = p_variable->getter;
 	}
 
-	_parse_function(err, p_script, p_class, function);
+	_parse_function(error, p_script, p_class, function);
 
-	return err;
+	return error;
 }
 
 // Prepares given script, and inner class scripts, for compilation. It populates class members and
@@ -2804,11 +2804,11 @@ Error GDScriptCompiler::_prepare_compilation(GDScript *p_script, const GDScriptP
 				String base_qualified_name = base->fully_qualified_name;
 				String base_path = base->path;
 
-				Error err = OK;
-				Ref<GDScript> base_root = GDScriptCache::get_shallow_script(base_path, err, p_script->path);
-				if (err) {
-					_set_error(vformat(R"(Could not parse base class "%s" from "%s": %s)", base_qualified_name, base_path, error_names[err]), nullptr);
-					return err;
+				Error error = OK;
+				Ref<GDScript> base_root = GDScriptCache::get_shallow_script(base_path, error, p_script->path);
+				if (error) {
+					_set_error(vformat(R"(Could not parse base class "%s" from "%s": %s)", base_qualified_name, base_path, error_names[error]), nullptr);
+					return error;
 				}
 				if (base_root.is_valid()) {
 					base = Ref<GDScript>(base_root->find_class(base_qualified_name));
@@ -2818,10 +2818,10 @@ Error GDScriptCompiler::_prepare_compilation(GDScript *p_script, const GDScriptP
 					return ERR_COMPILATION_FAILED;
 				}
 
-				err = _prepare_compilation(base.ptr(), p_class->base_type.class_type, p_keep_state);
-				if (err) {
+				error = _prepare_compilation(base.ptr(), p_class->base_type.class_type, p_keep_state);
+				if (error) {
 					_set_error(vformat(R"(Could not populate class members of base class "%s" in "%s".)", base_qualified_name, base_path), nullptr);
-					return err;
+					return error;
 				}
 			}
 
@@ -3018,10 +3018,10 @@ Error GDScriptCompiler::_compile_class(GDScript *p_script, const GDScriptParser:
 	for (const GDScriptParser::ClassNode::Member &member : p_class->members) {
 		if (member.type == member.FUNCTION) {
 			const GDScriptParser::FunctionNode *function = member.function;
-			Error err = OK;
-			_parse_function(err, p_script, p_class, function);
-			if (err) {
-				return err;
+			Error error = OK;
+			_parse_function(error, p_script, p_class, function);
+			if (error) {
+				return error;
 			}
 		} else if (member.type == member.VARIABLE) {
 			const GDScriptParser::VariableNode *variable = member.variable;
@@ -3038,28 +3038,28 @@ Error GDScriptCompiler::_compile_class(GDScript *p_script, const GDScriptParser:
 
 	{
 		// Create `@implicit_new()` special function in any case.
-		Error err = OK;
-		_parse_function(err, p_script, p_class, nullptr);
-		if (err) {
-			return err;
+		Error error = OK;
+		_parse_function(error, p_script, p_class, nullptr);
+		if (error) {
+			return error;
 		}
 	}
 
 	if (p_class->onready_used) {
 		// Create `@implicit_ready()` special function.
-		Error err = OK;
-		_parse_function(err, p_script, p_class, nullptr, true);
-		if (err) {
-			return err;
+		Error error = OK;
+		_parse_function(error, p_script, p_class, nullptr, true);
+		if (error) {
+			return error;
 		}
 	}
 
 	if (p_class->has_static_data) {
-		Error err = OK;
-		GDScriptFunction *func = _make_static_initializer(err, p_script, p_class);
+		Error error = OK;
+		GDScriptFunction *func = _make_static_initializer(error, p_script, p_class);
 		p_script->static_initializer = func;
-		if (err) {
-			return err;
+		if (error) {
+			return error;
 		}
 	}
 

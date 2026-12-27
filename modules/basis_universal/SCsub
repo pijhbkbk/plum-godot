@@ -14,10 +14,10 @@ thirdparty_obj = []
 thirdparty_dir = "#thirdparty/basis_universal/"
 
 # Only build the encoder for editor builds
-basisu_encoder = env.editor_build
+build_encoder = env.editor_build
 
 # Sync list with upstream CMakeLists.txt
-if basisu_encoder:
+if build_encoder:
     encoder_sources = [
         "3rdparty/android_astc_decomp.cpp",
         "basisu_astc_hdr_6x6_enc.cpp",
@@ -47,7 +47,7 @@ transcoder_sources = [thirdparty_dir + "transcoder/basisu_transcoder.cpp"]
 
 env_basisu.Prepend(CPPPATH=[thirdparty_dir])
 
-if basisu_encoder:
+if build_encoder:
     env_basisu.Prepend(CPPPATH=["#thirdparty/tinyexr"])
 
 if env["builtin_zstd"]:
@@ -74,7 +74,7 @@ env_thirdparty.Append(
     ]
 )
 
-if basisu_encoder:
+if build_encoder:
     env_thirdparty.add_source_files(thirdparty_obj, encoder_sources)
 
 env_thirdparty.add_source_files(thirdparty_obj, transcoder_sources)

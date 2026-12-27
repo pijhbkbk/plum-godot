@@ -643,8 +643,8 @@ void CollisionShape3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 		if (points.size() > 1) { // Need at least 2 points for a line.
 			Vector<Vector3> varr = Variant(points);
 			Geometry3D::MeshData md;
-			Error err = ConvexHullComputer::convex_hull(varr, md);
-			if (err == OK) {
+			Error error = ConvexHullComputer::convex_hull(varr, md);
+			if (error == OK) {
 				Vector<Vector3> lines;
 				lines.resize(md.edges.size() * 2);
 				for (uint32_t i = 0; i < md.edges.size(); i++) {

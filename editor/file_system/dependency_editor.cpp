@@ -114,20 +114,20 @@ void DependencyEditor::_load_pressed(Object *p_item, int p_cell, int p_button, M
 	search->popup_file_dialog();
 }
 
-void DependencyEditor::_fix_and_find(EditorFileSystemDirectory *efsd, HashMap<String, HashMap<String, String>> &candidates) {
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
-		_fix_and_find(efsd->get_subdir(i), candidates);
+void DependencyEditor::_fix_and_find(EditorFileSystemDirectory *p_directory, HashMap<String, HashMap<String, String>> &r_candidates) {
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_fix_and_find(p_directory->get_subdir(i), r_candidates);
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		String file = efsd->get_file(i);
-		if (!candidates.has(file)) {
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		String file = p_directory->get_file(i);
+		if (!r_candidates.has(file)) {
 			continue;
 		}
 
-		String path = efsd->get_file_path(i);
+		String path = p_directory->get_file_path(i);
 
-		for (KeyValue<String, String> &E : candidates[file]) {
+		for (KeyValue<String, String> &E : r_candidates[file]) {
 			if (E.value.is_empty()) {
 				E.value = path;
 				continue;
@@ -606,16 +606,16 @@ DependencyEditorOwners::DependencyEditorOwners() {
 
 ///////////////////////
 
-void DependencyRemoveDialog::_find_files_in_removed_folder(EditorFileSystemDirectory *efsd, const String &p_folder) {
-	if (!efsd) {
+void DependencyRemoveDialog::_find_files_in_removed_folder(EditorFileSystemDirectory *p_directory, const String &p_folder) {
+	if (!p_directory) {
 		return;
 	}
 
-	for (int i = 0; i < efsd->get_subdir_count(); ++i) {
-		_find_files_in_removed_folder(efsd->get_subdir(i), p_folder);
+	for (int i = 0; i < p_directory->get_subdir_count(); ++i) {
+		_find_files_in_removed_folder(p_directory->get_subdir(i), p_folder);
 	}
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		String file = efsd->get_file_path(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		String file = p_directory->get_file_path(i);
 		ERR_FAIL_COND(all_remove_files.has(file)); //We are deleting a directory which is contained in a directory we are deleting...
 		all_remove_files[file] = p_folder; //Point the file to the ancestor directory we are deleting so we know what to parent it under in the tree.
 	}
@@ -829,8 +829,8 @@ void DependencyRemoveDialog::ok_pressed() {
 	for (const String &file : files_to_delete) {
 		const String path = OS::get_singleton()->get_resource_dir() + file.replace_first("res://", "/");
 		print_verbose("Moving to trash: " + path);
-		Error err = OS::get_singleton()->move_to_trash(path);
-		if (err != OK) {
+		Error error = OS::get_singleton()->move_to_trash(path);
+		if (error != OK) {
 			EditorNode::get_singleton()->add_io_error(TTR("Cannot remove:") + "\n" + file + "\n");
 		} else {
 			emit_signal(SNAME("file_removed"), file);
@@ -849,8 +849,8 @@ void DependencyRemoveDialog::ok_pressed() {
 		for (int i = 0; i < dirs_to_delete.size(); ++i) {
 			String path = OS::get_singleton()->get_resource_dir() + dirs_to_delete[i].replace_first("res://", "/");
 			print_verbose("Moving to trash: " + path);
-			Error err = OS::get_singleton()->move_to_trash(path);
-			if (err != OK) {
+			Error error = OS::get_singleton()->move_to_trash(path);
+			if (error != OK) {
 				EditorNode::get_singleton()->add_io_error(TTR("Cannot remove:") + "\n" + dirs_to_delete[i] + "\n");
 			} else {
 				emit_signal(SNAME("folder_removed"), dirs_to_delete[i]);
@@ -1113,7 +1113,7 @@ void OrphanResourcesDialog::ok_pressed() {
 	delete_confirm->popup_centered();
 }
 
-bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMap<String, int> &refs, TreeItem *p_parent) {
+bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMap<String, int> &r_references, TreeItem *p_parent) {
 	if (!efsd) {
 		return false;
 	}
@@ -1127,7 +1127,7 @@ bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMa
 			dir_item->set_text(0, efsd->get_subdir(i)->get_name());
 			dir_item->set_icon(0, files->get_theme_icon(SNAME("folder"), SNAME("FileDialog")));
 		}
-		bool children = _fill_owners(efsd->get_subdir(i), refs, dir_item);
+		bool children = _fill_owners(efsd->get_subdir(i), r_references, dir_item);
 
 		if (p_parent) {
 			if (!children) {
@@ -1142,13 +1142,13 @@ bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMa
 		if (!p_parent) {
 			Vector<String> deps = efsd->get_file_deps(i);
 			for (int j = 0; j < deps.size(); j++) {
-				if (!refs.has(deps[j])) {
-					refs[deps[j]] = 1;
+				if (!r_references.has(deps[j])) {
+					r_references[deps[j]] = 1;
 				}
 			}
 		} else {
 			String path = efsd->get_file_path(i);
-			if (!refs.has(path)) {
+			if (!r_references.has(path)) {
 				TreeItem *ti = files->create_item(p_parent);
 				ti->set_cell_mode(0, TreeItem::CELL_MODE_CHECK);
 				ti->set_text(0, efsd->get_file(i));

@@ -590,12 +590,12 @@ void CollisionObject3D::get_shape_owners(List<uint32_t> *r_owners) {
 }
 
 PackedInt32Array CollisionObject3D::_get_shape_owners() {
-	PackedInt32Array ret;
+	PackedInt32Array shape_owners;
 	for (const KeyValue<uint32_t, ShapeData> &E : shapes) {
-		ret.push_back(E.key);
+		shape_owners.push_back(E.key);
 	}
 
-	return ret;
+	return shape_owners;
 }
 
 void CollisionObject3D::shape_owner_set_transform(uint32_t p_owner, const Transform3D &p_transform) {

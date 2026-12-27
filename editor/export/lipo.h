@@ -49,8 +49,8 @@ class LipO : public RefCounted {
 	Ref<FileAccess> fa;
 	Vector<FatArch> archs;
 
-	static inline size_t PAD(size_t s, size_t a) {
-		return (a - s % a);
+	static inline size_t PAD(size_t p_size, size_t p_alignment) {
+		return (p_alignment - p_size % p_alignment);
 	}
 
 	static bool _create_file(const String &p_output_path, const Vector<Ref<FileAccess>> &p_files, const Vector<Vector2i> &p_cputypes);

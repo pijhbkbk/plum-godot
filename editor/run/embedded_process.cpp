@@ -242,12 +242,12 @@ void EmbeddedProcess::request_close() {
 
 void EmbeddedProcess::_try_embed_process() {
 	bool is_visible = is_visible_in_tree();
-	Error err = DisplayServer::get_singleton()->embed_process(window->get_window_id(), current_process_id, get_screen_embedded_window_rect(), is_visible, is_visible && application_has_focus && embedding_grab_focus);
-	if (err == OK) {
+	Error error = DisplayServer::get_singleton()->embed_process(window->get_window_id(), current_process_id, get_screen_embedded_window_rect(), is_visible, is_visible && application_has_focus && embedding_grab_focus);
+	if (error == OK) {
 		embedding_completed = true;
 		queue_redraw();
 		emit_signal(SNAME("embedding_completed"));
-	} else if (err == ERR_DOES_NOT_EXIST) {
+	} else if (error == ERR_DOES_NOT_EXIST) {
 		if (OS::get_singleton()->get_ticks_msec() - start_embedding_time >= (uint64_t)embedding_timeout) {
 			// Embedding process timed out.
 			reset();

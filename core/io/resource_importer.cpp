@@ -42,14 +42,14 @@ bool ResourceFormatImporter::SortImporterByName::operator()(const Ref<ResourceIm
 }
 
 Error ResourceFormatImporter::_get_path_and_type(const String &p_path, PathAndType &r_path_and_type, bool p_load, bool *r_valid) const {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &error);
 
 	if (f.is_null()) {
 		if (r_valid) {
 			*r_valid = false;
 		}
-		return err;
+		return error;
 	}
 
 	VariantParser::StreamFile stream;
@@ -74,17 +74,17 @@ Error ResourceFormatImporter::_get_path_and_type(const String &p_path, PathAndTy
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
-		if (err == ERR_FILE_EOF) {
+		error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		if (error == ERR_FILE_EOF) {
 			if (p_load && !path_found && decomp_path_found) {
 				print_verbose(vformat("No natively supported texture format found for %s, using decompressable format %s.", p_path, decomp_path));
 				r_path_and_type.path = decomp_path;
 			}
 
 			return OK;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT(vformat("ResourceFormatImporter::load - %s.import:%d error: %s.", p_path, lines, error_text));
-			return err;
+			return error;
 		}
 
 		if (!assign.is_empty()) {
@@ -171,11 +171,11 @@ Ref<Resource> ResourceFormatImporter::load(const String &p_path, const String &p
 
 Ref<Resource> ResourceFormatImporter::load_internal(const String &p_path, Error *r_error, bool p_use_sub_threads, float *r_progress, CacheMode p_cache_mode, bool p_silence_errors) {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, true);
+	Error error = _get_path_and_type(p_path, pat, true);
 
-	if (err != OK) {
+	if (error != OK) {
 		if (r_error) {
-			*r_error = err;
+			*r_error = error;
 		}
 
 		return Ref<Resource>();
@@ -261,9 +261,9 @@ Error ResourceFormatImporter::get_import_order_threads_and_importer(const String
 
 	if (FileAccess::exists(p_path + ".import")) {
 		PathAndType pat;
-		Error err = _get_path_and_type(p_path, pat, false);
+		Error error = _get_path_and_type(p_path, pat, false);
 
-		if (err == OK) {
+		if (error == OK) {
 			importer = get_importer_by_name(pat.importer);
 		}
 	} else {
@@ -285,9 +285,9 @@ int ResourceFormatImporter::get_import_order(const String &p_path) const {
 
 	if (FileAccess::exists(p_path + ".import")) {
 		PathAndType pat;
-		Error err = _get_path_and_type(p_path, pat, false);
+		Error error = _get_path_and_type(p_path, pat, false);
 
-		if (err == OK) {
+		if (error == OK) {
 			importer = get_importer_by_name(pat.importer);
 		}
 	} else {
@@ -317,9 +317,9 @@ bool ResourceFormatImporter::handles_type(const String &p_type) const {
 
 String ResourceFormatImporter::get_internal_resource_path(const String &p_path) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return String();
 	}
 
@@ -327,8 +327,8 @@ String ResourceFormatImporter::get_internal_resource_path(const String &p_path) 
 }
 
 void ResourceFormatImporter::get_internal_resource_path_list(const String &p_path, List<String> *r_paths) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &error);
 
 	if (f.is_null()) {
 		return;
@@ -348,10 +348,10 @@ void ResourceFormatImporter::get_internal_resource_path_list(const String &p_pat
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
-		if (err == ERR_FILE_EOF) {
+		error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		if (error == ERR_FILE_EOF) {
 			return;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT(vformat("ResourceFormatImporter::get_internal_resource_path_list - %s.import:%d error: %s.", p_path, lines, error_text));
 			return;
 		}
@@ -384,9 +384,9 @@ bool ResourceFormatImporter::is_import_valid(const String &p_path) const {
 
 String ResourceFormatImporter::get_resource_type(const String &p_path) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return "";
 	}
 
@@ -395,9 +395,9 @@ String ResourceFormatImporter::get_resource_type(const String &p_path) const {
 
 String ResourceFormatImporter::get_resource_script_class(const String &p_path) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return String();
 	}
 
@@ -406,9 +406,9 @@ String ResourceFormatImporter::get_resource_script_class(const String &p_path) c
 
 ResourceUID::ID ResourceFormatImporter::get_resource_uid(const String &p_path) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return ResourceUID::INVALID_ID;
 	}
 
@@ -421,9 +421,9 @@ bool ResourceFormatImporter::has_custom_uid_support() const {
 
 Error ResourceFormatImporter::get_resource_import_info(const String &p_path, StringName &r_type, ResourceUID::ID &r_uid, String &r_import_group_file) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err == OK) {
+	if (error == OK) {
 		r_type = pat.type;
 		r_uid = pat.uid;
 		r_import_group_file = pat.group_file;
@@ -433,14 +433,14 @@ Error ResourceFormatImporter::get_resource_import_info(const String &p_path, Str
 		r_import_group_file = "";
 	}
 
-	return err;
+	return error;
 }
 
 Variant ResourceFormatImporter::get_resource_metadata(const String &p_path) const {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return Variant();
 	}
 
@@ -449,9 +449,9 @@ Variant ResourceFormatImporter::get_resource_metadata(const String &p_path) cons
 
 void ResourceFormatImporter::get_classes_used(const String &p_path, HashSet<StringName> *r_classes) {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return;
 	}
 
@@ -460,9 +460,9 @@ void ResourceFormatImporter::get_classes_used(const String &p_path, HashSet<Stri
 
 void ResourceFormatImporter::get_dependencies(const String &p_path, List<String> *p_dependencies, bool p_add_types) {
 	PathAndType pat;
-	Error err = _get_path_and_type(p_path, pat, false);
+	Error error = _get_path_and_type(p_path, pat, false);
 
-	if (err != OK) {
+	if (error != OK) {
 		return;
 	}
 

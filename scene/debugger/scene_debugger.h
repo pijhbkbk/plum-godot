@@ -55,9 +55,9 @@ private:
 	static void _handle_input(const Ref<InputEvent> &p_event, const Ref<Shortcut> &p_shortcut);
 	static void _handle_embed_input(const Ref<InputEvent> &p_event, const Dictionary &p_settings);
 	static void _on_window_size_changed();
-	static void _on_output_max_linear_value_changed(float output_max_linear_value);
+	static void _on_output_max_linear_value_changed(float p_output_max_linear_value);
 
-	static void _save_node(ObjectID id, const String &p_path);
+	static void _save_node(ObjectID p_id, const String &p_path);
 	static void _set_node_owner_recursive(Node *p_node, Node *p_owner);
 	static void _set_object_property(ObjectID p_id, const String &p_property, const Variant &p_value, const String &p_field = "");
 	static void _send_object_ids(const Vector<ObjectID> &p_ids, bool p_update_selection);

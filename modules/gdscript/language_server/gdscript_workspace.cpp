@@ -60,14 +60,14 @@ void GDScriptWorkspace::_bind_methods() {
 #endif
 }
 
-void GDScriptWorkspace::apply_new_signal(Object *obj, String function, PackedStringArray args) {
-	Ref<Script> scr = obj->get_script();
+void GDScriptWorkspace::apply_new_signal(Object *p_object, String p_function, PackedStringArray p_arguments) {
+	Ref<Script> scr = p_object->get_script();
 
 	if (scr->get_language()->get_name() != "GDScript") {
 		return;
 	}
 
-	String function_signature = "func " + function;
+	String function_signature = "func " + p_function;
 	String source = scr->get_source_code();
 
 	if (source.contains(function_signature)) {
@@ -83,9 +83,9 @@ void GDScriptWorkspace::apply_new_signal(Object *obj, String function, PackedStr
 	}
 
 	String function_body = "\n\n" + function_signature + "(";
-	for (int i = 0; i < args.size(); ++i) {
-		function_body += args[i];
-		if (i < args.size() - 1) {
+	for (int i = 0; i < p_arguments.size(); ++i) {
+		function_body += p_arguments[i];
+		if (i < p_arguments.size() - 1) {
 			function_body += ", ";
 		}
 	}
@@ -150,10 +150,10 @@ const LSP::DocumentSymbol *GDScriptWorkspace::get_script_symbol(const String &p_
 	return nullptr;
 }
 
-const LSP::DocumentSymbol *GDScriptWorkspace::get_parameter_symbol(const LSP::DocumentSymbol *p_parent, const String &symbol_identifier) {
+const LSP::DocumentSymbol *GDScriptWorkspace::get_parameter_symbol(const LSP::DocumentSymbol *p_parent, const String &p_symbol_identifier) {
 	for (int i = 0; i < p_parent->children.size(); ++i) {
 		const LSP::DocumentSymbol *parameter_symbol = &p_parent->children[i];
-		if (!parameter_symbol->detail.is_empty() && parameter_symbol->name == symbol_identifier) {
+		if (!parameter_symbol->detail.is_empty() && parameter_symbol->name == p_symbol_identifier) {
 			return parameter_symbol;
 		}
 	}
@@ -206,9 +206,9 @@ void GDScriptWorkspace::reload_all_workspace_scripts() {
 }
 
 void GDScriptWorkspace::list_script_files(const String &p_root_dir, List<String> &r_files) {
-	Error err;
-	Ref<DirAccess> dir = DirAccess::open(p_root_dir, &err);
-	if (OK != err) {
+	Error error;
+	Ref<DirAccess> dir = DirAccess::open(p_root_dir, &error);
+	if (OK != error) {
 		return;
 	}
 
@@ -400,7 +400,7 @@ static bool is_valid_rename_target(const LSP::DocumentSymbol *p_symbol) {
 	return true;
 }
 
-Dictionary GDScriptWorkspace::rename(const LSP::TextDocumentPositionParams &p_doc_pos, const String &new_name) {
+Dictionary GDScriptWorkspace::rename(const LSP::TextDocumentPositionParams &p_doc_pos, const String &p_new_name) {
 	LSP::WorkspaceEdit edit;
 
 	const LSP::DocumentSymbol *reference_symbol = resolve_symbol(p_doc_pos);
@@ -409,7 +409,7 @@ Dictionary GDScriptWorkspace::rename(const LSP::TextDocumentPositionParams &p_do
 		for (int i = 0; i < usages.size(); ++i) {
 			LSP::Location loc = usages[i];
 
-			edit.add_change(loc.uri, loc.range.start.line, loc.range.start.character, loc.range.end.character, new_name);
+			edit.add_change(loc.uri, loc.range.start.line, loc.range.start.character, loc.range.end.character, p_new_name);
 		}
 	}
 

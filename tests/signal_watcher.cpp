@@ -41,23 +41,23 @@ void SignalWatcher::_add_signal_entry(const Array &p_args, const String &p_name)
 }
 
 void SignalWatcher::_signal_callback_zero(const String &p_name) {
-	Array args;
-	_add_signal_entry(args, p_name);
+	Array arguments;
+	_add_signal_entry(arguments, p_name);
 }
 
 void SignalWatcher::_signal_callback_one(Variant p_arg1, const String &p_name) {
-	Array args = { p_arg1 };
-	_add_signal_entry(args, p_name);
+	Array arguments = { p_arg1 };
+	_add_signal_entry(arguments, p_name);
 }
 
 void SignalWatcher::_signal_callback_two(Variant p_arg1, Variant p_arg2, const String &p_name) {
-	Array args = { p_arg1, p_arg2 };
-	_add_signal_entry(args, p_name);
+	Array arguments = { p_arg1, p_arg2 };
+	_add_signal_entry(arguments, p_name);
 }
 
 void SignalWatcher::_signal_callback_three(Variant p_arg1, Variant p_arg2, Variant p_arg3, const String &p_name) {
-	Array args = { p_arg1, p_arg2, p_arg3 };
-	_add_signal_entry(args, p_name);
+	Array arguments = { p_arg1, p_arg2, p_arg3 };
+	_add_signal_entry(arguments, p_name);
 }
 
 void SignalWatcher::watch_signal(Object *p_object, const String &p_signal) {

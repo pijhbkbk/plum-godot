@@ -107,7 +107,7 @@ Error ResourceSaver::save(RequiredParam<Resource> p_resource, const String &p_pa
 	}
 	ERR_FAIL_COND_V_MSG(path.is_empty(), ERR_INVALID_PARAMETER, "Can't save resource to empty path. Provide non-empty path or a Resource with non-empty resource_path.");
 
-	Error err = ERR_FILE_UNRECOGNIZED;
+	Error error = ERR_FILE_UNRECOGNIZED;
 
 	for (int i = 0; i < saver_count; i++) {
 		if (!saver[i]->recognize(resource)) {
@@ -126,9 +126,9 @@ Error ResourceSaver::save(RequiredParam<Resource> p_resource, const String &p_pa
 			resource->set_path(local_path);
 		}
 
-		err = saver[i]->save(resource, path, p_flags);
+		error = saver[i]->save(resource, path, p_flags);
 
-		if (err == OK) {
+		if (error == OK) {
 #ifdef TOOLS_ENABLED
 
 			((Resource *)resource.ptr())->set_edited(false);
@@ -151,7 +151,7 @@ Error ResourceSaver::save(RequiredParam<Resource> p_resource, const String &p_pa
 		}
 	}
 
-	return err;
+	return error;
 }
 
 Error ResourceSaver::set_uid(const String &p_path, ResourceUID::ID p_uid) {
@@ -159,16 +159,16 @@ Error ResourceSaver::set_uid(const String &p_path, ResourceUID::ID p_uid) {
 
 	ERR_FAIL_COND_V_MSG(path.is_empty(), ERR_INVALID_PARAMETER, "Can't update UID to empty path. Provide non-empty path.");
 
-	Error err = ERR_FILE_UNRECOGNIZED;
+	Error error = ERR_FILE_UNRECOGNIZED;
 
 	for (int i = 0; i < saver_count; i++) {
-		err = saver[i]->set_uid(path, p_uid);
-		if (err == OK) {
+		error = saver[i]->set_uid(path, p_uid);
+		if (error == OK) {
 			break;
 		}
 	}
 
-	return err;
+	return error;
 }
 
 void ResourceSaver::set_save_callback(ResourceSavedCallback p_callback) {

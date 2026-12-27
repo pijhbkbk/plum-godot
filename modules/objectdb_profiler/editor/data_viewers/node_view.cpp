@@ -190,8 +190,8 @@ TreeItem *SnapshotNodeView::_add_item_to_tree(Tree *p_tree, TreeItem *p_parent, 
 	// Find out if this node already exists.
 	TreeItem *item = nullptr;
 	if (p_diff_group != DIFF_GROUP_NONE) {
-		for (int idx = 0; idx < p_parent->get_child_count(); idx++) {
-			TreeItem *child = p_parent->get_child(idx);
+		for (int index = 0; index < p_parent->get_child_count(); index++) {
+			TreeItem *child = p_parent->get_child(index);
 			if (child->get_text(0) == p_item_name) {
 				item = child;
 				break;

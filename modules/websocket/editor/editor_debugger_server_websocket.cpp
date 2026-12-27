@@ -46,8 +46,8 @@ void EditorDebuggerServerWebSocket::poll() {
 		ws_protocols.push_back("binary"); // Compatibility for emscripten TCP-to-WebSocket.
 		peer->set_supported_protocols(ws_protocols);
 
-		Error err = peer->accept_stream(tcp_server->take_connection());
-		if (err == OK) {
+		Error error = peer->accept_stream(tcp_server->take_connection());
+		if (error == OK) {
 			pending_timer = OS::get_singleton()->get_ticks_msec();
 			pending_peer = peer;
 		}

@@ -180,15 +180,15 @@ void SpinBox::_text_submitted(const String &p_string) {
 	text = text.replace_char(';', ',');
 	text = TranslationServer::get_singleton()->parse_number(text, lang);
 
-	Error err = expr->parse(text);
+	Error error = expr->parse(text);
 
-	if (err != OK) {
+	if (error != OK) {
 		// If the expression failed try without converting commas to dots - they might have been for parameter separation.
 		text = p_string;
 		text = TranslationServer::get_singleton()->parse_number(text, lang);
 
-		err = expr->parse(text);
-		if (err != OK) {
+		error = expr->parse(text);
+		if (error != OK) {
 			_update_text();
 			return;
 		}

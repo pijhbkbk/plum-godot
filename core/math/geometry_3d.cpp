@@ -330,32 +330,32 @@ static inline void _mark_outside(uint8_t ***p_cell_status, int p_x, int p_y, int
 		}
 
 		int next_x = p_x, next_y = p_y, next_z = p_z;
-		uint8_t prev = 0;
+		uint8_t previous = 0;
 
 		switch (c & _CELL_STEP_MASK) {
 			case _CELL_STEP_Y_POS: {
 				next_y++;
-				prev = _CELL_PREV_Y_NEG;
+				previous = _CELL_PREV_Y_NEG;
 			} break;
 			case _CELL_STEP_Y_NEG: {
 				next_y--;
-				prev = _CELL_PREV_Y_POS;
+				previous = _CELL_PREV_Y_POS;
 			} break;
 			case _CELL_STEP_X_POS: {
 				next_x++;
-				prev = _CELL_PREV_X_NEG;
+				previous = _CELL_PREV_X_NEG;
 			} break;
 			case _CELL_STEP_X_NEG: {
 				next_x--;
-				prev = _CELL_PREV_X_POS;
+				previous = _CELL_PREV_X_POS;
 			} break;
 			case _CELL_STEP_Z_POS: {
 				next_z++;
-				prev = _CELL_PREV_Z_NEG;
+				previous = _CELL_PREV_Z_NEG;
 			} break;
 			case _CELL_STEP_Z_NEG: {
 				next_z--;
-				prev = _CELL_PREV_Z_POS;
+				previous = _CELL_PREV_Z_POS;
 			} break;
 			default:
 				ERR_FAIL();
@@ -378,7 +378,7 @@ static inline void _mark_outside(uint8_t ***p_cell_status, int p_x, int p_y, int
 		p_x = next_x;
 		p_y = next_y;
 		p_z = next_z;
-		p_cell_status[p_x][p_y][p_z] |= prev;
+		p_cell_status[p_x][p_y][p_z] |= previous;
 	}
 }
 
@@ -669,20 +669,20 @@ Geometry3D::MeshData Geometry3D::build_convex_mesh(const Vector<Plane> &p_planes
 
 		// Add face indices.
 		for (const Vector3 &vertex : vertices) {
-			int idx = -1;
+			int index = -1;
 			for (uint32_t k = 0; k < mesh.vertices.size(); k++) {
 				if (mesh.vertices[k].distance_to(vertex) < 0.001f) {
-					idx = k;
+					index = k;
 					break;
 				}
 			}
 
-			if (idx == -1) {
-				idx = mesh.vertices.size();
+			if (index == -1) {
+				index = mesh.vertices.size();
 				mesh.vertices.push_back(vertex);
 			}
 
-			face.indices.push_back(idx);
+			face.indices.push_back(index);
 		}
 		face.plane = p;
 		mesh.faces.push_back(face);

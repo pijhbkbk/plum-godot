@@ -103,23 +103,23 @@ public:
 		TANGENT_COMPATIBLE = 1 << 0, // From meshopt_TangentCompatible
 	};
 
-	typedef void (*OptimizeVertexCacheFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, size_t vertex_count);
+	typedef void (*OptimizeVertexCacheFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, size_t p_vertex_count);
 	static OptimizeVertexCacheFunc optimize_vertex_cache_func;
-	typedef size_t (*OptimizeVertexFetchRemapFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, size_t vertex_count);
+	typedef size_t (*OptimizeVertexFetchRemapFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, size_t p_vertex_count);
 	static OptimizeVertexFetchRemapFunc optimize_vertex_fetch_remap_func;
-	typedef size_t (*SimplifyFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, const float *vertex_positions, size_t vertex_count, size_t vertex_positions_stride, size_t target_index_count, float target_error, unsigned int options, float *r_error);
+	typedef size_t (*SimplifyFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, const float *p_vertex_positions, size_t p_vertex_count, size_t p_vertex_positions_stride, size_t p_target_index_count, float p_target_error, unsigned int p_options, float *r_error);
 	static SimplifyFunc simplify_func;
-	typedef size_t (*SimplifyWithAttribFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, const float *vertex_data, size_t vertex_count, size_t vertex_stride, const float *attributes, size_t attribute_stride, const float *attribute_weights, size_t attribute_count, const unsigned char *vertex_lock, size_t target_index_count, float target_error, unsigned int options, float *result_error);
+	typedef size_t (*SimplifyWithAttribFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, const float *p_vertex_data, size_t p_vertex_count, size_t p_vertex_stride, const float *p_attributes, size_t p_attribute_stride, const float *p_attribute_weights, size_t p_attribute_count, const unsigned char *p_vertex_lock, size_t p_target_index_count, float p_target_error, unsigned int p_options, float *r_error);
 	static SimplifyWithAttribFunc simplify_with_attrib_func;
-	typedef float (*SimplifyScaleFunc)(const float *vertex_positions, size_t vertex_count, size_t vertex_positions_stride);
+	typedef float (*SimplifyScaleFunc)(const float *p_vertex_positions, size_t p_vertex_count, size_t p_vertex_positions_stride);
 	static SimplifyScaleFunc simplify_scale_func;
-	typedef size_t (*GenerateRemapFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, const void *vertices, size_t vertex_count, size_t vertex_size);
+	typedef size_t (*GenerateRemapFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, const void *p_vertices, size_t p_vertex_count, size_t p_vertex_size);
 	static GenerateRemapFunc generate_remap_func;
-	typedef void (*RemapVertexFunc)(void *destination, const void *vertices, size_t vertex_count, size_t vertex_size, const unsigned int *remap);
+	typedef void (*RemapVertexFunc)(void *r_destination, const void *p_vertices, size_t p_vertex_count, size_t p_vertex_size, const unsigned int *p_remap);
 	static RemapVertexFunc remap_vertex_func;
-	typedef void (*RemapIndexFunc)(unsigned int *destination, const unsigned int *indices, size_t index_count, const unsigned int *remap);
+	typedef void (*RemapIndexFunc)(unsigned int *r_destination, const unsigned int *p_indices, size_t p_index_count, const unsigned int *p_remap);
 	static RemapIndexFunc remap_index_func;
-	typedef void (*GenerateTangentsFunc)(float *result, const unsigned int *indices, size_t index_count, const float *vertex_positions, size_t vertex_count, size_t vertex_positions_stride, const float *vertex_normals, size_t vertex_normals_stride, const float *vertex_uvs, size_t vertex_uvs_stride, unsigned int options);
+	typedef void (*GenerateTangentsFunc)(float *r_tangents, const unsigned int *p_indices, size_t p_index_count, const float *p_vertex_positions, size_t p_vertex_count, size_t p_vertex_positions_stride, const float *p_vertex_normals, size_t p_vertex_normals_stride, const float *p_vertex_uvs, size_t p_vertex_uvs_stride, unsigned int p_options);
 	static GenerateTangentsFunc generate_tangents_func;
 	static void strip_mesh_arrays(PackedVector3Array &r_vertices, PackedInt32Array &r_indices);
 
@@ -181,8 +181,8 @@ private:
 
 	CustomFormat last_custom_format[RSE::ARRAY_CUSTOM_COUNT];
 
-	void _create_list_from_arrays(Array arr, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &lformat);
-	void _create_list(const Ref<Mesh> &p_existing, int p_surface, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &lformat);
+	void _create_list_from_arrays(Array p_array, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format);
+	void _create_list(const Ref<Mesh> &p_existing, int p_surface, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format);
 
 	void _add_triangle_fan(const Vector<Vector3> &p_vertices, const Vector<Vector2> &p_uvs = Vector<Vector2>(), const Vector<Color> &p_colors = Vector<Color>(), const Vector<Vector2> &p_uv2s = Vector<Vector2>(), const Vector<Vector3> &p_normals = Vector<Vector3>(), const TypedArray<Plane> &p_tangents = TypedArray<Plane>());
 
@@ -238,7 +238,7 @@ public:
 
 	void create_from_triangle_arrays(const Array &p_arrays);
 	void create_from_arrays(const Array &p_arrays, Mesh::PrimitiveType p_primitive_type = Mesh::PRIMITIVE_TRIANGLES);
-	static void create_vertex_array_from_arrays(const Array &p_arrays, LocalVector<Vertex> &ret, uint64_t *r_format = nullptr);
+	static void create_vertex_array_from_arrays(const Array &p_arrays, LocalVector<Vertex> &r_vertices, uint64_t *r_format = nullptr);
 	Array commit_to_arrays();
 	void create_from(const Ref<Mesh> &p_existing, int p_surface);
 	void create_from_blend_shape(const Ref<Mesh> &p_existing, int p_surface, const String &p_blend_shape_name);

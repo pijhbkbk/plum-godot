@@ -344,13 +344,13 @@ struct WorkspaceEdit {
 	 */
 	HashMap<String, Vector<TextEdit>> changes;
 
-	_FORCE_INLINE_ void add_edit(const String &uri, const TextEdit &edit) {
-		if (changes.has(uri)) {
-			changes[uri].push_back(edit);
+	_FORCE_INLINE_ void add_edit(const String &p_uri, const TextEdit &p_edit) {
+		if (changes.has(p_uri)) {
+			changes[p_uri].push_back(p_edit);
 		} else {
 			Vector<TextEdit> edits;
-			edits.push_back(edit);
-			changes[uri] = edits;
+			edits.push_back(p_edit);
+			changes[p_uri] = edits;
 		}
 	}
 
@@ -373,20 +373,20 @@ struct WorkspaceEdit {
 		return dict;
 	}
 
-	_FORCE_INLINE_ void add_change(const String &uri, const int &line, const int &start_character, const int &end_character, const String &new_text) {
+	_FORCE_INLINE_ void add_change(const String &p_uri, const int &p_line, const int &p_start_character, const int &p_end_character, const String &p_new_text) {
 		TextEdit new_edit;
-		new_edit.newText = new_text;
-		new_edit.range.start.line = line;
-		new_edit.range.start.character = start_character;
-		new_edit.range.end.line = line;
-		new_edit.range.end.character = end_character;
+		new_edit.newText = p_new_text;
+		new_edit.range.start.line = p_line;
+		new_edit.range.start.character = p_start_character;
+		new_edit.range.end.line = p_line;
+		new_edit.range.end.character = p_end_character;
 
-		if (HashMap<String, Vector<TextEdit>>::Iterator E = changes.find(uri)) {
+		if (HashMap<String, Vector<TextEdit>>::Iterator E = changes.find(p_uri)) {
 			E->value.push_back(new_edit);
 		} else {
 			Vector<TextEdit> edit_list;
 			edit_list.push_back(new_edit);
-			changes.insert(uri, edit_list);
+			changes.insert(p_uri, edit_list);
 		}
 	}
 };
@@ -688,8 +688,8 @@ struct TextDocumentItem {
 		// We normalize some known ids to make them easier to work with:
 		// Rider < 2026.1: "gd"
 		// Kate: "godot"
-		String rawLanguageId = p_dict["languageId"];
-		if (rawLanguageId == "gdscript" || rawLanguageId == "gd" || rawLanguageId == "godot") {
+		String raw_language_id = p_dict["languageId"];
+		if (raw_language_id == "gdscript" || raw_language_id == "gd" || raw_language_id == "godot") {
 			languageId = LanguageId::GDSCRIPT;
 		} else {
 			languageId = LanguageId::OTHER;
@@ -1048,7 +1048,7 @@ struct CompletionItem {
 	 */
 	Variant data;
 
-	_FORCE_INLINE_ Dictionary to_json(bool resolved = false) const {
+	_FORCE_INLINE_ Dictionary to_json(bool p_resolved = false) const {
 		Dictionary dict;
 		dict["label"] = label;
 		dict["kind"] = kind;
@@ -1062,7 +1062,7 @@ struct CompletionItem {
 		if (!textEdit.newText.is_empty()) {
 			dict["textEdit"] = textEdit.to_json();
 		}
-		if (resolved) {
+		if (p_resolved) {
 			if (!detail.is_empty()) {
 				dict["detail"] = detail;
 			}
@@ -1245,7 +1245,7 @@ struct DocumentSymbol {
 	 */
 	Vector<DocumentSymbol> children;
 
-	Dictionary to_json(bool with_doc = false) const {
+	Dictionary to_json(bool p_with_doc = false) const {
 		Dictionary dict;
 		dict["name"] = name;
 		dict["detail"] = detail;
@@ -1253,7 +1253,7 @@ struct DocumentSymbol {
 		dict["deprecated"] = deprecated;
 		dict["range"] = range.to_json();
 		dict["selectionRange"] = selectionRange.to_json();
-		if (with_doc) {
+		if (p_with_doc) {
 			dict["documentation"] = documentation;
 			dict["native_class"] = native_class;
 		}
@@ -1263,7 +1263,7 @@ struct DocumentSymbol {
 				if (children[i].local) {
 					continue;
 				}
-				arr.push_back(children[i].to_json(with_doc));
+				arr.push_back(children[i].to_json(p_with_doc));
 			}
 			if (!children.is_empty()) {
 				dict["children"] = arr;
@@ -1520,11 +1520,11 @@ struct SignatureInformation {
 		Dictionary dict;
 		dict["label"] = label;
 		dict["documentation"] = documentation.to_json();
-		Array args;
+		Array arguments;
 		for (int i = 0; i < parameters.size(); i++) {
-			args.push_back(parameters[i].to_json());
+			arguments.push_back(parameters[i].to_json());
 		}
-		dict["parameters"] = args;
+		dict["parameters"] = arguments;
 		return dict;
 	}
 };

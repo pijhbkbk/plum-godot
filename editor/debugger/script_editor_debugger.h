@@ -181,8 +181,8 @@ private:
 	};
 
 	struct ThreadSort {
-		bool operator()(const ThreadDebugged *a, const ThreadDebugged *b) const {
-			return a->debug_order < b->debug_order;
+		bool operator()(const ThreadDebugged *p_left, const ThreadDebugged *p_right) const {
+			return p_left->debug_order < p_right->debug_order;
 		}
 	};
 
@@ -296,7 +296,7 @@ private:
 
 	void _breakpoint_tree_clicked();
 
-	String _format_frame_text(const ScriptLanguage::StackInfo *info);
+	String _format_frame_text(const ScriptLanguage::StackInfo *p_info);
 
 	void _thread_debug_enter(uint64_t p_thread_id);
 

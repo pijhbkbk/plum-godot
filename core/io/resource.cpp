@@ -330,30 +330,30 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 			}
 		} break;
 		case Variant::ARRAY: {
-			const Array &src = p_variant;
-			Array dst;
-			if (src.is_typed()) {
-				dst.set_typed(src.get_element_type());
+			const Array &source = p_variant;
+			Array destination;
+			if (source.is_typed()) {
+				destination.set_typed(source.get_element_type());
 			}
-			dst.resize(src.size());
-			for (int i = 0; i < src.size(); i++) {
-				dst[i] = _duplicate_recursive(src[i], p_params);
+			destination.resize(source.size());
+			for (int i = 0; i < source.size(); i++) {
+				destination[i] = _duplicate_recursive(source[i], p_params);
 			}
-			return dst;
+			return destination;
 		} break;
 		case Variant::DICTIONARY: {
-			const Dictionary &src = p_variant;
-			Dictionary dst;
-			if (src.is_typed()) {
-				dst.set_typed(src.get_key_type(), src.get_value_type());
+			const Dictionary &source = p_variant;
+			Dictionary destination;
+			if (source.is_typed()) {
+				destination.set_typed(source.get_key_type(), source.get_value_type());
 			}
-			for (const Variant &k : src.get_key_list()) {
-				const Variant &v = src[k];
-				dst.set(
+			for (const Variant &k : source.get_key_list()) {
+				const Variant &v = source[k];
+				destination.set(
 						_duplicate_recursive(k, p_params),
 						_duplicate_recursive(v, p_params));
 			}
-			return dst;
+			return destination;
 		} break;
 		case Variant::PACKED_BYTE_ARRAY:
 		case Variant::PACKED_INT32_ARRAY:

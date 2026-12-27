@@ -564,8 +564,8 @@ Ref<ConvexPolygonShape3D> Mesh::create_convex_shape(bool p_clean, bool p_simplif
 
 	if (p_clean) {
 		Geometry3D::MeshData md;
-		Error err = ConvexHullComputer::convex_hull(vertices, md);
-		if (err == OK) {
+		Error error = ConvexHullComputer::convex_hull(vertices, md);
+		if (error == OK) {
 			shape->set_points(Vector<Vector3>(md.vertices));
 			return shape;
 		} else {
@@ -626,70 +626,70 @@ Ref<Mesh> Mesh::create_outline(float p_margin) const {
 				switch (j) {
 					case ARRAY_VERTEX:
 					case ARRAY_NORMAL: {
-						Vector<Vector3> dst = arrays[j];
-						Vector<Vector3> src = a[j];
+						Vector<Vector3> destination = arrays[j];
+						Vector<Vector3> source = a[j];
 						if (j == ARRAY_VERTEX) {
-							vcount = src.size();
+							vcount = source.size();
 						}
-						if (dst.is_empty() || src.is_empty()) {
+						if (destination.is_empty() || source.is_empty()) {
 							arrays[j] = Variant();
 							continue;
 						}
-						dst.append_array(src);
-						arrays[j] = dst;
+						destination.append_array(source);
+						arrays[j] = destination;
 					} break;
 					case ARRAY_TANGENT:
 					case ARRAY_BONES:
 					case ARRAY_WEIGHTS: {
-						Vector<real_t> dst = arrays[j];
-						Vector<real_t> src = a[j];
-						if (dst.is_empty() || src.is_empty()) {
+						Vector<real_t> destination = arrays[j];
+						Vector<real_t> source = a[j];
+						if (destination.is_empty() || source.is_empty()) {
 							arrays[j] = Variant();
 							continue;
 						}
-						dst.append_array(src);
-						arrays[j] = dst;
+						destination.append_array(source);
+						arrays[j] = destination;
 
 					} break;
 					case ARRAY_COLOR: {
-						Vector<Color> dst = arrays[j];
-						Vector<Color> src = a[j];
-						if (dst.is_empty() || src.is_empty()) {
+						Vector<Color> destination = arrays[j];
+						Vector<Color> source = a[j];
+						if (destination.is_empty() || source.is_empty()) {
 							arrays[j] = Variant();
 							continue;
 						}
-						dst.append_array(src);
-						arrays[j] = dst;
+						destination.append_array(source);
+						arrays[j] = destination;
 
 					} break;
 					case ARRAY_TEX_UV:
 					case ARRAY_TEX_UV2: {
-						Vector<Vector2> dst = arrays[j];
-						Vector<Vector2> src = a[j];
-						if (dst.is_empty() || src.is_empty()) {
+						Vector<Vector2> destination = arrays[j];
+						Vector<Vector2> source = a[j];
+						if (destination.is_empty() || source.is_empty()) {
 							arrays[j] = Variant();
 							continue;
 						}
-						dst.append_array(src);
-						arrays[j] = dst;
+						destination.append_array(source);
+						arrays[j] = destination;
 
 					} break;
 					case ARRAY_INDEX: {
-						Vector<int> dst = arrays[j];
-						Vector<int> src = a[j];
-						if (dst.is_empty() || src.is_empty()) {
+						Vector<int> destination = arrays[j];
+						Vector<int> source = a[j];
+						if (destination.is_empty() || source.is_empty()) {
 							arrays[j] = Variant();
 							continue;
 						}
 						{
-							int ss = src.size();
-							int *w = src.ptrw();
+							int ss = source.size();
+							int *w = source.ptrw();
 							for (int k = 0; k < ss; k++) {
 								w[k] += index_accum;
 							}
 						}
-						dst.append_array(src);
-						arrays[j] = dst;
+						destination.append_array(source);
+						arrays[j] = destination;
 						index_accum += vcount;
 
 					} break;
@@ -1046,7 +1046,7 @@ static Mesh::PrimitiveType _old_primitives[7] = {
 };
 #endif // DISABLE_DEPRECATED
 
-void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_format, uint64_t p_new_format, uint32_t p_elements, Vector<uint8_t> &vertex_data, Vector<uint8_t> &attribute_data, Vector<uint8_t> &skin_data) {
+void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_format, uint64_t p_new_format, uint32_t p_elements, Vector<uint8_t> &r_vertex_data, Vector<uint8_t> &r_attribute_data, Vector<uint8_t> &r_skin_data) {
 	uint32_t dst_vertex_stride;
 	uint32_t dst_normal_tangent_stride;
 	uint32_t dst_attribute_stride;
@@ -1054,13 +1054,13 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 	uint32_t dst_offsets[Mesh::ARRAY_MAX];
 	RenderingServer::get_singleton()->mesh_surface_make_offsets_from_format(p_new_format & (~RSE::ARRAY_FORMAT_INDEX), p_elements, 0, dst_offsets, dst_vertex_stride, dst_normal_tangent_stride, dst_attribute_stride, dst_skin_stride);
 
-	vertex_data.resize((dst_vertex_stride + dst_normal_tangent_stride) * p_elements);
-	attribute_data.resize(dst_attribute_stride * p_elements);
-	skin_data.resize(dst_skin_stride * p_elements);
+	r_vertex_data.resize((dst_vertex_stride + dst_normal_tangent_stride) * p_elements);
+	r_attribute_data.resize(dst_attribute_stride * p_elements);
+	r_skin_data.resize(dst_skin_stride * p_elements);
 
-	uint8_t *dst_vertex_ptr = vertex_data.ptrw();
-	uint8_t *dst_attribute_ptr = attribute_data.ptrw();
-	uint8_t *dst_skin_ptr = skin_data.ptrw();
+	uint8_t *dst_vertex_ptr = r_vertex_data.ptrw();
+	uint8_t *dst_attribute_ptr = r_attribute_data.ptrw();
+	uint8_t *dst_skin_ptr = r_skin_data.ptrw();
 
 	const uint8_t *src_vertex_ptr = p_src.ptr();
 	uint32_t src_vertex_stride = p_src.size() / p_elements;
@@ -1075,38 +1075,38 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 				if (p_old_format & OLD_ARRAY_FLAG_USE_2D_VERTICES) {
 					if (p_old_format & OLD_ARRAY_COMPRESS_VERTEX) {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride];
-							float *dst = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
-							dst[0] = Math::half_to_float(src[0]);
-							dst[1] = Math::half_to_float(src[1]);
+							const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride];
+							float *destination = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
+							destination[0] = Math::half_to_float(source[0]);
+							destination[1] = Math::half_to_float(source[1]);
 						}
 						src_offset += sizeof(uint16_t) * 2;
 					} else {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride];
-							float *dst = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
-							dst[0] = src[0];
-							dst[1] = src[1];
+							const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride];
+							float *destination = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
+							destination[0] = source[0];
+							destination[1] = source[1];
 						}
 						src_offset += sizeof(float) * 2;
 					}
 				} else {
 					if (p_old_format & OLD_ARRAY_COMPRESS_VERTEX) {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride];
-							float *dst = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
-							dst[0] = Math::half_to_float(src[0]);
-							dst[1] = Math::half_to_float(src[1]);
-							dst[2] = Math::half_to_float(src[2]);
+							const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride];
+							float *destination = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
+							destination[0] = Math::half_to_float(source[0]);
+							destination[1] = Math::half_to_float(source[1]);
+							destination[2] = Math::half_to_float(source[2]);
 						}
 						src_offset += sizeof(uint16_t) * 4; //+pad
 					} else {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride];
-							float *dst = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
-							dst[0] = src[0];
-							dst[1] = src[1];
-							dst[2] = src[2];
+							const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride];
+							float *destination = (float *)&dst_vertex_ptr[i * dst_vertex_stride];
+							destination[0] = source[0];
+							destination[1] = source[1];
+							destination[2] = source[2];
 						}
 						src_offset += sizeof(float) * 3;
 					}
@@ -1116,45 +1116,45 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 				if (p_old_format & OLD_ARRAY_FLAG_USE_OCTAHEDRAL_COMPRESSION) {
 					if ((p_old_format & OLD_ARRAY_COMPRESS_NORMAL) && (p_old_format & OLD_ARRAY_FORMAT_TANGENT) && (p_old_format & OLD_ARRAY_COMPRESS_TANGENT)) {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int8_t *src = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
+							const int8_t *source = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
 
 							// 4.x requires biasing the octahedron components to a 0.0 <-> 1.0 range, whereas in 3.x they were stored in the -1.0 <-> 1.0 range
-							dst[0] = (uint16_t)CLAMP((src[0] / 127.0f * .5f + .5f) * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP((src[1] / 127.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[0] = (uint16_t)CLAMP((source[0] / 127.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP((source[1] / 127.0f * .5f + .5f) * 65535, 0, 65535);
 						}
 						src_offset += sizeof(int8_t) * 2;
 					} else {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int16_t *src = (const int16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
+							const int16_t *source = (const int16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
 
-							dst[0] = (uint16_t)CLAMP((src[0] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP((src[1] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[0] = (uint16_t)CLAMP((source[0] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP((source[1] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
 						}
 						src_offset += sizeof(int16_t) * 2;
 					}
 				} else { // No Octahedral compression
 					if (p_old_format & OLD_ARRAY_COMPRESS_NORMAL) {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int8_t *src = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							const Vector3 original_normal(src[0] / 127.0f, src[1] / 127.0f, src[2] / 127.0f);
+							const int8_t *source = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							const Vector3 original_normal(source[0] / 127.0f, source[1] / 127.0f, source[2] / 127.0f);
 							Vector2 res = original_normal.octahedron_encode();
 
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
-							dst[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
+							destination[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
 						}
 						src_offset += sizeof(uint8_t) * 4; // 1 byte padding
 					} else {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							const Vector3 original_normal(src[0], src[1], src[2]);
+							const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							const Vector3 original_normal(source[0], source[1], source[2]);
 							Vector2 res = original_normal.octahedron_encode();
 
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
-							dst[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_NORMAL]];
+							destination[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
 						}
 						src_offset += sizeof(float) * 3;
 					}
@@ -1165,53 +1165,53 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 				if (p_old_format & OLD_ARRAY_FLAG_USE_OCTAHEDRAL_COMPRESSION) {
 					if (p_old_format & OLD_ARRAY_COMPRESS_TANGENT) { // int8 SNORM -> uint16 UNORM
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int8_t *src = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
+							const int8_t *source = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
 
-							dst[0] = (uint16_t)CLAMP((src[0] / 127.0f * .5f + .5f) * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP((src[1] / 127.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[0] = (uint16_t)CLAMP((source[0] / 127.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP((source[1] / 127.0f * .5f + .5f) * 65535, 0, 65535);
 						}
 						src_offset += sizeof(uint8_t) * 2;
 					} else { // int16 SNORM -> uint16 UNORM
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int16_t *src = (const int16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
+							const int16_t *source = (const int16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
 
-							dst[0] = (uint16_t)CLAMP((src[0] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP((src[1] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[0] = (uint16_t)CLAMP((source[0] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP((source[1] / 32767.0f * .5f + .5f) * 65535, 0, 65535);
 						}
 						src_offset += sizeof(uint16_t) * 2;
 					}
 				} else { // No Octahedral compression
 					if (p_old_format & OLD_ARRAY_COMPRESS_TANGENT) {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const int8_t *src = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							const Vector3 original_tangent(src[0] / 127.0f, src[1] / 127.0f, src[2] / 127.0f);
-							Vector2 res = original_tangent.octahedron_tangent_encode(src[3] / 127.0f);
+							const int8_t *source = (const int8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							const Vector3 original_tangent(source[0] / 127.0f, source[1] / 127.0f, source[2] / 127.0f);
+							Vector2 res = original_tangent.octahedron_tangent_encode(source[3] / 127.0f);
 
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
-							dst[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
-							if (dst[0] == 0 && dst[1] == 65535) {
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
+							destination[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
+							if (destination[0] == 0 && destination[1] == 65535) {
 								// (1, 1) and (0, 1) decode to the same value, but (0, 1) messes with our compression detection.
 								// So we sanitize here.
-								dst[0] = 65535;
+								destination[0] = 65535;
 							}
 						}
 						src_offset += sizeof(uint8_t) * 4;
 					} else {
 						for (uint32_t i = 0; i < p_elements; i++) {
-							const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-							const Vector3 original_tangent(src[0], src[1], src[2]);
-							Vector2 res = original_tangent.octahedron_tangent_encode(src[3]);
+							const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+							const Vector3 original_tangent(source[0], source[1], source[2]);
+							Vector2 res = original_tangent.octahedron_tangent_encode(source[3]);
 
-							uint16_t *dst = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
-							dst[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
-							dst[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
-							if (dst[0] == 0 && dst[1] == 65535) {
+							uint16_t *destination = (uint16_t *)&dst_vertex_ptr[i * dst_normal_tangent_stride + dst_offsets[Mesh::ARRAY_TANGENT]];
+							destination[0] = (uint16_t)CLAMP(res.x * 65535, 0, 65535);
+							destination[1] = (uint16_t)CLAMP(res.y * 65535, 0, 65535);
+							if (destination[0] == 0 && destination[1] == 65535) {
 								// (1, 1) and (0, 1) decode to the same value, but (0, 1) messes with our compression detection.
 								// So we sanitize here.
-								dst[0] = 65535;
+								destination[0] = 65535;
 							}
 						}
 						src_offset += sizeof(float) * 4;
@@ -1221,21 +1221,21 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 			case OLD_ARRAY_COLOR: {
 				if (p_old_format & OLD_ARRAY_COMPRESS_COLOR) {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint32_t *src = (const uint32_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint32_t *dst = (uint32_t *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_COLOR]];
+						const uint32_t *source = (const uint32_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint32_t *destination = (uint32_t *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_COLOR]];
 
-						*dst = *src;
+						*destination = *source;
 					}
 					src_offset += sizeof(uint32_t);
 				} else {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint8_t *dst = (uint8_t *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_COLOR]];
+						const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint8_t *destination = (uint8_t *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_COLOR]];
 
-						dst[0] = uint8_t(CLAMP(src[0] * 255.0, 0.0, 255.0));
-						dst[1] = uint8_t(CLAMP(src[1] * 255.0, 0.0, 255.0));
-						dst[2] = uint8_t(CLAMP(src[2] * 255.0, 0.0, 255.0));
-						dst[3] = uint8_t(CLAMP(src[3] * 255.0, 0.0, 255.0));
+						destination[0] = uint8_t(CLAMP(source[0] * 255.0, 0.0, 255.0));
+						destination[1] = uint8_t(CLAMP(source[1] * 255.0, 0.0, 255.0));
+						destination[2] = uint8_t(CLAMP(source[2] * 255.0, 0.0, 255.0));
+						destination[3] = uint8_t(CLAMP(source[3] * 255.0, 0.0, 255.0));
 					}
 					src_offset += sizeof(float) * 4;
 				}
@@ -1243,20 +1243,20 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 			case OLD_ARRAY_TEX_UV: {
 				if (p_old_format & OLD_ARRAY_COMPRESS_TEX_UV) {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						float *dst = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV]];
+						const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						float *destination = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV]];
 
-						dst[0] = Math::half_to_float(src[0]);
-						dst[1] = Math::half_to_float(src[1]);
+						destination[0] = Math::half_to_float(source[0]);
+						destination[1] = Math::half_to_float(source[1]);
 					}
 					src_offset += sizeof(uint16_t) * 2;
 				} else {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						float *dst = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV]];
+						const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						float *destination = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV]];
 
-						dst[0] = src[0];
-						dst[1] = src[1];
+						destination[0] = source[0];
+						destination[1] = source[1];
 					}
 					src_offset += sizeof(float) * 2;
 				}
@@ -1265,20 +1265,20 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 			case OLD_ARRAY_TEX_UV2: {
 				if (p_old_format & OLD_ARRAY_COMPRESS_TEX_UV2) {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						float *dst = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV2]];
+						const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						float *destination = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV2]];
 
-						dst[0] = Math::half_to_float(src[0]);
-						dst[1] = Math::half_to_float(src[1]);
+						destination[0] = Math::half_to_float(source[0]);
+						destination[1] = Math::half_to_float(source[1]);
 					}
 					src_offset += sizeof(uint16_t) * 2;
 				} else {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						float *dst = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV2]];
+						const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						float *destination = (float *)&dst_attribute_ptr[i * dst_attribute_stride + dst_offsets[Mesh::ARRAY_TEX_UV2]];
 
-						dst[0] = src[0];
-						dst[1] = src[1];
+						destination[0] = source[0];
+						destination[1] = source[1];
 					}
 					src_offset += sizeof(float) * 2;
 				}
@@ -1286,24 +1286,24 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 			case OLD_ARRAY_BONES: {
 				if (p_old_format & OLD_ARRAY_FLAG_USE_16_BIT_BONES) {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint16_t *dst = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_BONES]];
+						const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint16_t *destination = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_BONES]];
 
-						dst[0] = src[0];
-						dst[1] = src[1];
-						dst[2] = src[2];
-						dst[3] = src[3];
+						destination[0] = source[0];
+						destination[1] = source[1];
+						destination[2] = source[2];
+						destination[3] = source[3];
 					}
 					src_offset += sizeof(uint16_t) * 4;
 				} else {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint8_t *src = (const uint8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint16_t *dst = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_BONES]];
+						const uint8_t *source = (const uint8_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint16_t *destination = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_BONES]];
 
-						dst[0] = src[0];
-						dst[1] = src[1];
-						dst[2] = src[2];
-						dst[3] = src[3];
+						destination[0] = source[0];
+						destination[1] = source[1];
+						destination[2] = source[2];
+						destination[3] = source[3];
 					}
 					src_offset += sizeof(uint8_t) * 4;
 				}
@@ -1311,24 +1311,24 @@ void _fix_array_compatibility(const Vector<uint8_t> &p_src, uint64_t p_old_forma
 			case OLD_ARRAY_WEIGHTS: {
 				if (p_old_format & OLD_ARRAY_COMPRESS_WEIGHTS) {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const uint16_t *src = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint16_t *dst = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_WEIGHTS]];
+						const uint16_t *source = (const uint16_t *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint16_t *destination = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_WEIGHTS]];
 
-						dst[0] = src[0];
-						dst[1] = src[1];
-						dst[2] = src[2];
-						dst[3] = src[3];
+						destination[0] = source[0];
+						destination[1] = source[1];
+						destination[2] = source[2];
+						destination[3] = source[3];
 					}
 					src_offset += sizeof(uint16_t) * 4;
 				} else {
 					for (uint32_t i = 0; i < p_elements; i++) {
-						const float *src = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
-						uint16_t *dst = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_WEIGHTS]];
+						const float *source = (const float *)&src_vertex_ptr[i * src_vertex_stride + src_offset];
+						uint16_t *destination = (uint16_t *)&dst_skin_ptr[i * dst_skin_stride + dst_offsets[Mesh::ARRAY_WEIGHTS]];
 
-						dst[0] = uint16_t(CLAMP(src[0] * 65535.0, 0, 65535.0));
-						dst[1] = uint16_t(CLAMP(src[1] * 65535.0, 0, 65535.0));
-						dst[2] = uint16_t(CLAMP(src[2] * 65535.0, 0, 65535.0));
-						dst[3] = uint16_t(CLAMP(src[3] * 65535.0, 0, 65535.0));
+						destination[0] = uint16_t(CLAMP(source[0] * 65535.0, 0, 65535.0));
+						destination[1] = uint16_t(CLAMP(source[1] * 65535.0, 0, 65535.0));
+						destination[2] = uint16_t(CLAMP(source[2] * 65535.0, 0, 65535.0));
+						destination[3] = uint16_t(CLAMP(source[3] * 65535.0, 0, 65535.0));
 					}
 					src_offset += sizeof(float) * 4;
 				}
@@ -1360,13 +1360,13 @@ bool ArrayMesh::_set(const StringName &p_name, const Variant &p_value) {
 		if (sl == -1) {
 			return false;
 		}
-		int idx = sname.substr(8, sl - 8).to_int();
+		int index = sname.substr(8, sl - 8).to_int();
 
 		String what = sname.get_slicec('/', 1);
 		if (what == "material") {
-			surface_set_material(idx, p_value);
+			surface_set_material(index, p_value);
 		} else if (what == "name") {
-			surface_set_name(idx, p_value);
+			surface_set_name(index, p_value);
 		}
 		return true;
 	}
@@ -1381,8 +1381,8 @@ bool ArrayMesh::_set(const StringName &p_name, const Variant &p_value) {
 			"Mesh uses old surface format, which is deprecated (and loads slower). Consider re-importing or re-saving the scene. Path: \"%s\"",
 			get_path()));
 
-	int idx = sname.get_slicec('/', 1).to_int();
-	if (idx == surfaces.size()) {
+	int index = sname.get_slicec('/', 1).to_int();
+	if (index == surfaces.size()) {
 		//create
 		Dictionary d = p_value;
 		ERR_FAIL_COND_V(!d.has("primitive"), false);
@@ -1503,10 +1503,10 @@ bool ArrayMesh::_set(const StringName &p_name, const Variant &p_value) {
 		}
 
 		if (d.has("material")) {
-			surface_set_material(idx, d["material"]);
+			surface_set_material(index, d["material"]);
 		}
 		if (d.has("name")) {
-			surface_set_name(idx, d["name"]);
+			surface_set_name(index, d["name"]);
 		}
 
 		return true;

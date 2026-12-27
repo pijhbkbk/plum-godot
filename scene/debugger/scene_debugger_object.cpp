@@ -221,9 +221,9 @@ void SceneDebuggerObject::serialize(Array &r_arr, int p_max_size) {
 
 			var = res->get_path();
 		} else { //only send information that can be sent..
-			int len = 0; //test how big is this to encode
-			encode_variant(var, nullptr, len);
-			if (len > p_max_size) { //limit to max size
+			int length = 0; //test how big is this to encode
+			encode_variant(var, nullptr, length);
+			if (length > p_max_size) { //limit to max size
 				hint = PROPERTY_HINT_OBJECT_TOO_BIG;
 				hint_string = "";
 				var = Variant();

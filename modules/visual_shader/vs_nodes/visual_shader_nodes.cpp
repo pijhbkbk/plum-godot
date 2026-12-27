@@ -716,9 +716,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeTexture::get_default_te
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "tex");
 	dtp.params.push_back(texture);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 String VisualShaderNodeTexture::generate_global(Shader::Mode p_mode, VisualShader::Type p_type, int p_id) const {
@@ -1083,9 +1083,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeCurveTexture::get_defau
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "curve");
 	dtp.params.push_back(texture);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 void VisualShaderNodeCurveTexture::_bind_methods() {
@@ -1168,9 +1168,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeCurveXYZTexture::get_de
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "curve3d");
 	dtp.params.push_back(texture);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 void VisualShaderNodeCurveXYZTexture::_bind_methods() {
@@ -1321,9 +1321,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeTexture2DArray::get_def
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "tex3d");
 	dtp.params.push_back(texture_array);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 String VisualShaderNodeTexture2DArray::generate_global(Shader::Mode p_mode, VisualShader::Type p_type, int p_id) const {
@@ -1375,9 +1375,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeTexture3D::get_default_
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "tex3d");
 	dtp.params.push_back(texture);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 String VisualShaderNodeTexture3D::generate_global(Shader::Mode p_mode, VisualShader::Type p_type, int p_id) const {
@@ -1464,9 +1464,9 @@ Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeCubemap::get_default_te
 	ShaderGraph::DefaultTextureParam dtp;
 	dtp.name = make_unique_id(p_type, p_id, "cube");
 	dtp.params.push_back(cube_map);
-	Vector<ShaderGraph::DefaultTextureParam> ret;
-	ret.push_back(dtp);
-	return ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
+	default_texture_parameters.push_back(dtp);
+	return default_texture_parameters;
 }
 
 String VisualShaderNodeCubemap::generate_global(Shader::Mode p_mode, VisualShader::Type p_type, int p_id) const {

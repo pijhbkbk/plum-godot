@@ -468,8 +468,8 @@ static void _pack_manifold(
 struct ManifoldOperation {
 	manifold::Manifold manifold;
 	manifold::OpType operation;
-	static manifold::OpType convert_csg_op(CSGShape3D::Operation op) {
-		switch (op) {
+	static manifold::OpType convert_csg_op(CSGShape3D::Operation p_op) {
+		switch (p_op) {
 			case CSGShape3D::OPERATION_SUBTRACTION:
 				return manifold::OpType::Subtract;
 			case CSGShape3D::OPERATION_INTERSECTION:
@@ -480,8 +480,8 @@ struct ManifoldOperation {
 	}
 	ManifoldOperation() :
 			operation(manifold::OpType::Add) {}
-	ManifoldOperation(const manifold::Manifold &m, manifold::OpType op) :
-			manifold(m), operation(op) {}
+	ManifoldOperation(const manifold::Manifold &p_manifold, manifold::OpType p_op) :
+			manifold(p_manifold), operation(p_op) {}
 };
 
 CSGBrush *CSGShape3D::_get_brush() {
@@ -630,9 +630,9 @@ void CSGShape3D::update_shape() {
 			array[Mesh::ARRAY_TANGENT] = surfaces[i].tans;
 		}
 
-		int idx = root_mesh->get_surface_count();
+		int index = root_mesh->get_surface_count();
 		root_mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, array);
-		root_mesh->surface_set_material(idx, surfaces[i].material);
+		root_mesh->surface_set_material(index, surfaces[i].material);
 	}
 
 	set_base(root_mesh->get_rid());
@@ -656,7 +656,7 @@ void CSGShape3D::_build_surfaces_smoothed(CSGBrush *p_brush, Vector<CSGShape3D::
 	for (int i = 0; i < p_brush->faces.size(); i++) {
 		int mat = p_brush->faces[i].material;
 		ERR_CONTINUE(mat < -1 || mat >= r_face_count.size());
-		int idx = mat == -1 ? r_face_count.size() - 1 : mat;
+		int index = mat == -1 ? r_face_count.size() - 1 : mat;
 
 		Plane p(p_brush->faces[i].vertices[0], p_brush->faces[i].vertices[1], p_brush->faces[i].vertices[2]);
 
@@ -666,7 +666,7 @@ void CSGShape3D::_build_surfaces_smoothed(CSGBrush *p_brush, Vector<CSGShape3D::
 		smooth_vertex[i * 3 + 1] = Vector3(p.normal);
 		smooth_vertex[i * 3 + 2] = Vector3(p.normal);
 		// We could use a AHashMap Vector3, int to store the number of connections of each vertex position and end the loop earlier. But I'm not sure if the performance gains outweigh the cost.
-		face_count_ptrw[idx]++;
+		face_count_ptrw[index]++;
 	}
 
 	const Vector3 *smooth_faces_ptr = smooth_faces.ptr();
@@ -733,9 +733,9 @@ void CSGShape3D::_build_surfaces_smoothed(CSGBrush *p_brush, Vector<CSGShape3D::
 
 			int mat = p_brush->faces[i].material;
 			ERR_CONTINUE(mat < -1 || mat >= r_face_count.size());
-			int idx = mat == -1 ? r_face_count.size() - 1 : mat;
+			int index = mat == -1 ? r_face_count.size() - 1 : mat;
 
-			int last = r_surfaces[idx].last_added;
+			int last = r_surfaces[index].last_added;
 
 			int face_pos_i = i * 3;
 
@@ -749,21 +749,21 @@ void CSGShape3D::_build_surfaces_smoothed(CSGBrush *p_brush, Vector<CSGShape3D::
 				}
 
 				int k = last + order[j];
-				r_surfaces[idx].verticesw[k] = v;
-				r_surfaces[idx].uvsw[k] = p_brush->faces[i].uvs[j];
-				r_surfaces[idx].normalsw[k] = normal;
+				r_surfaces[index].verticesw[k] = v;
+				r_surfaces[index].uvsw[k] = p_brush->faces[i].uvs[j];
+				r_surfaces[index].normalsw[k] = normal;
 
 				if (calculate_tangents) {
 					// zero out our tangents for now
 					k *= 4;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
 				}
 			}
 
-			r_surfaces.write[idx].last_added += 3;
+			r_surfaces.write[index].last_added += 3;
 		}
 	}
 }
@@ -775,7 +775,7 @@ void CSGShape3D::_build_surfaces_default(CSGBrush *p_brush, Vector<CSGShape3D::S
 	for (int i = 0; i < p_brush->faces.size(); i++) {
 		int mat = p_brush->faces[i].material;
 		ERR_CONTINUE(mat < -1 || mat >= r_face_count.size());
-		int idx = mat == -1 ? r_face_count.size() - 1 : mat;
+		int index = mat == -1 ? r_face_count.size() - 1 : mat;
 
 		if (p_brush->faces[i].smooth) {
 			Plane p(p_brush->faces[i].vertices[0], p_brush->faces[i].vertices[1], p_brush->faces[i].vertices[2]);
@@ -791,7 +791,7 @@ void CSGShape3D::_build_surfaces_default(CSGBrush *p_brush, Vector<CSGShape3D::S
 			}
 		}
 
-		r_face_count.write[idx]++;
+		r_face_count.write[index]++;
 	}
 
 	//create arrays
@@ -827,9 +827,9 @@ void CSGShape3D::_build_surfaces_default(CSGBrush *p_brush, Vector<CSGShape3D::S
 
 			int mat = p_brush->faces[i].material;
 			ERR_CONTINUE(mat < -1 || mat >= r_face_count.size());
-			int idx = mat == -1 ? r_face_count.size() - 1 : mat;
+			int index = mat == -1 ? r_face_count.size() - 1 : mat;
 
-			int last = r_surfaces[idx].last_added;
+			int last = r_surfaces[index].last_added;
 
 			Plane p(p_brush->faces[i].vertices[0], p_brush->faces[i].vertices[1], p_brush->faces[i].vertices[2]);
 
@@ -850,21 +850,21 @@ void CSGShape3D::_build_surfaces_default(CSGBrush *p_brush, Vector<CSGShape3D::S
 				}
 
 				int k = last + order[j];
-				r_surfaces[idx].verticesw[k] = v;
-				r_surfaces[idx].uvsw[k] = p_brush->faces[i].uvs[j];
-				r_surfaces[idx].normalsw[k] = normal;
+				r_surfaces[index].verticesw[k] = v;
+				r_surfaces[index].uvsw[k] = p_brush->faces[i].uvs[j];
+				r_surfaces[index].normalsw[k] = normal;
 
 				if (calculate_tangents) {
 					// zero out our tangents for now
 					k *= 4;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
-					r_surfaces[idx].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
+					r_surfaces[index].tansw[k++] = 0.0;
 				}
 			}
 
-			r_surfaces.write[idx].last_added += 3;
+			r_surfaces.write[index].last_added += 3;
 		}
 	}
 }
@@ -1366,13 +1366,13 @@ CSGBrush *CSGMesh3D::_build_brush() {
 				Vector2 uv[3];
 
 				for (int k = 0; k < 3; k++) {
-					int idx = ir[j + k];
-					vertex[k] = vr[idx];
+					int index = ir[j + k];
+					vertex[k] = vr[index];
 					if (nr) {
-						normal[k] = nr[idx];
+						normal[k] = nr[index];
 					}
 					if (uvr) {
-						uv[k] = uvr[idx];
+						uv[k] = uvr[index];
 					}
 				}
 

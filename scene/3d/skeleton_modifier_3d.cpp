@@ -208,63 +208,63 @@ void SkeletonModifier3D::_bind_methods() {
 }
 
 Vector3 SkeletonModifier3D::get_vector_from_bone_axis(BoneAxis p_axis) {
-	Vector3 ret;
+	Vector3 vector_from_bone_axis;
 	switch (p_axis) {
 		case BONE_AXIS_PLUS_X: {
-			ret = Vector3(1, 0, 0);
+			vector_from_bone_axis = Vector3(1, 0, 0);
 		} break;
 		case BONE_AXIS_MINUS_X: {
-			ret = Vector3(-1, 0, 0);
+			vector_from_bone_axis = Vector3(-1, 0, 0);
 		} break;
 		case BONE_AXIS_PLUS_Y: {
-			ret = Vector3(0, 1, 0);
+			vector_from_bone_axis = Vector3(0, 1, 0);
 		} break;
 		case BONE_AXIS_MINUS_Y: {
-			ret = Vector3(0, -1, 0);
+			vector_from_bone_axis = Vector3(0, -1, 0);
 		} break;
 		case BONE_AXIS_PLUS_Z: {
-			ret = Vector3(0, 0, 1);
+			vector_from_bone_axis = Vector3(0, 0, 1);
 		} break;
 		case BONE_AXIS_MINUS_Z: {
-			ret = Vector3(0, 0, -1);
+			vector_from_bone_axis = Vector3(0, 0, -1);
 		} break;
 	}
-	return ret;
+	return vector_from_bone_axis;
 }
 
 Vector3 SkeletonModifier3D::get_vector_from_axis(Vector3::Axis p_axis) {
-	Vector3 ret;
+	Vector3 vector_from_axis;
 	switch (p_axis) {
 		case Vector3::AXIS_X: {
-			ret = Vector3(1, 0, 0);
+			vector_from_axis = Vector3(1, 0, 0);
 		} break;
 		case Vector3::AXIS_Y: {
-			ret = Vector3(0, 1, 0);
+			vector_from_axis = Vector3(0, 1, 0);
 		} break;
 		case Vector3::AXIS_Z: {
-			ret = Vector3(0, 0, 1);
+			vector_from_axis = Vector3(0, 0, 1);
 		} break;
 	}
-	return ret;
+	return vector_from_axis;
 }
 
 Vector3::Axis SkeletonModifier3D::get_axis_from_bone_axis(BoneAxis p_axis) {
-	Vector3::Axis ret = Vector3::AXIS_X;
+	Vector3::Axis axis_from_bone_axis = Vector3::AXIS_X;
 	switch (p_axis) {
 		case BONE_AXIS_PLUS_X:
 		case BONE_AXIS_MINUS_X: {
-			ret = Vector3::AXIS_X;
+			axis_from_bone_axis = Vector3::AXIS_X;
 		} break;
 		case BONE_AXIS_PLUS_Y:
 		case BONE_AXIS_MINUS_Y: {
-			ret = Vector3::AXIS_Y;
+			axis_from_bone_axis = Vector3::AXIS_Y;
 		} break;
 		case BONE_AXIS_PLUS_Z:
 		case BONE_AXIS_MINUS_Z: {
-			ret = Vector3::AXIS_Z;
+			axis_from_bone_axis = Vector3::AXIS_Z;
 		} break;
 	}
-	return ret;
+	return axis_from_bone_axis;
 }
 
 Vector3 SkeletonModifier3D::limit_length(const Vector3 &p_origin, const Vector3 &p_destination, float p_length) {

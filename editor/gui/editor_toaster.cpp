@@ -310,10 +310,10 @@ void EditorToaster::_draw_button() {
 	main_button->draw_circle(Vector2(button_radius * 2, button_radius * 2), button_radius, color);
 }
 
-void EditorToaster::_draw_progress(Control *panel) {
-	if (toasts.has(panel) && toasts[panel].remaining_time > 0 && toasts[panel].duration > 0) {
+void EditorToaster::_draw_progress(Control *p_panel) {
+	if (toasts.has(p_panel) && toasts[p_panel].remaining_time > 0 && toasts[p_panel].duration > 0) {
 		Ref<StyleBoxFlat> stylebox;
-		switch (toasts[panel].severity) {
+		switch (toasts[p_panel].severity) {
 			case SEVERITY_INFO:
 				stylebox = info_panel_style_progress;
 				break;
@@ -327,13 +327,13 @@ void EditorToaster::_draw_progress(Control *panel) {
 				break;
 		}
 
-		Size2 size = panel->get_size();
+		Size2 size = p_panel->get_size();
 		Size2 progress = size;
-		progress.width *= MIN(1, Math::remap(toasts[panel].remaining_time, 0, toasts[panel].duration, 0, 2));
+		progress.width *= MIN(1, Math::remap(toasts[p_panel].remaining_time, 0, toasts[p_panel].duration, 0, 2));
 		if (is_layout_rtl()) {
-			panel->draw_style_box(stylebox, Rect2(size - progress, progress));
+			p_panel->draw_style_box(stylebox, Rect2(size - progress, progress));
 		} else {
-			panel->draw_style_box(stylebox, Rect2(Vector2(), progress));
+			p_panel->draw_style_box(stylebox, Rect2(Vector2(), progress));
 		}
 	}
 }

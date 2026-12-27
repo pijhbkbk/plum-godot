@@ -4,8 +4,8 @@ def write_bytes(file, source):
         buffer = buffer[148:]  # skip .dds header
 
         file.write(f"0x{buffer[0]:02x}")
-        for byte in range(1, len(buffer)):
-            file.write(f",0x{buffer[byte]:02x}")
+        for byte_index in range(1, len(buffer)):
+            file.write(f",0x{buffer[byte_index]:02x}")
 
 
 def run(target, source, env):

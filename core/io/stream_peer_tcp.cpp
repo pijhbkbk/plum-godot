@@ -74,11 +74,11 @@ Error StreamPeerTCP::connect_to_host(const IPAddress &p_host, int p_port) {
 	timeout = OS::get_singleton()->get_ticks_msec() + (((uint64_t)GLOBAL_GET("network/limits/tcp/connect_timeout_seconds")) * 1000);
 
 	NetSocket::Address addr(p_host, p_port);
-	Error err = _sock->connect_to_host(addr);
+	Error error = _sock->connect_to_host(addr);
 
-	if (err == OK) {
+	if (error == OK) {
 		status = STATUS_CONNECTED;
-	} else if (err == ERR_BUSY) {
+	} else if (error == ERR_BUSY) {
 		status = STATUS_CONNECTING;
 	} else {
 		ERR_PRINT("Connection to remote host failed!");

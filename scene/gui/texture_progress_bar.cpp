@@ -184,59 +184,59 @@ void TextureProgressBar::_texture_changed() {
 	queue_redraw();
 }
 
-Point2 TextureProgressBar::unit_val_to_uv(float val) {
+Point2 TextureProgressBar::unit_val_to_uv(float p_value) {
 	if (progress.is_null()) {
 		return Point2();
 	}
 
-	if (val < 0) {
-		val += 1;
+	if (p_value < 0) {
+		p_value += 1;
 	}
-	if (val > 1) {
-		val -= 1;
+	if (p_value > 1) {
+		p_value -= 1;
 	}
 
 	Point2 p = get_relative_center();
 
 	// Minimal version of Liang-Barsky clipping algorithm
-	float angle = (val * Math::TAU) - Math::PI * 0.5;
+	float angle = (p_value * Math::TAU) - Math::PI * 0.5;
 	Point2 dir = Vector2(Math::cos(angle), Math::sin(angle));
 	float t1 = 1.0;
 	float cp = 0.0;
 	float cq = 0.0;
 	float cr = 0.0;
-	float edgeLeft = 0.0;
-	float edgeRight = 1.0;
-	float edgeBottom = 0.0;
-	float edgeTop = 1.0;
+	float edge_left = 0.0;
+	float edge_right = 1.0;
+	float edge_bottom = 0.0;
+	float edge_top = 1.0;
 
 	for (int edge = 0; edge < 4; edge++) {
 		if (edge == 0) {
 			if (dir.x > 0) {
 				continue;
 			}
-			cq = -(edgeLeft - p.x);
+			cq = -(edge_left - p.x);
 			dir.x *= 2.0 * cq;
 			cp = -dir.x;
 		} else if (edge == 1) {
 			if (dir.x < 0) {
 				continue;
 			}
-			cq = (edgeRight - p.x);
+			cq = (edge_right - p.x);
 			dir.x *= 2.0 * cq;
 			cp = dir.x;
 		} else if (edge == 2) {
 			if (dir.y > 0) {
 				continue;
 			}
-			cq = -(edgeBottom - p.y);
+			cq = -(edge_bottom - p.y);
 			dir.y *= 2.0 * cq;
 			cp = -dir.y;
 		} else if (edge == 3) {
 			if (dir.y < 0) {
 				continue;
 			}
-			cq = (edgeTop - p.y);
+			cq = (edge_top - p.y);
 			dir.y *= 2.0 * cq;
 			cp = dir.y;
 		}

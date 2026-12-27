@@ -149,7 +149,7 @@ public:
 	virtual Variant shape_get_data(RID p_shape) const override { return Variant(); }
 	virtual real_t shape_get_custom_solver_bias(RID p_shape) const override { return 0; }
 
-	virtual bool shape_collide(RID p_shape_A, const Transform2D &p_xform_A, const Vector2 &p_motion_A, RID p_shape_B, const Transform2D &p_xform_B, const Vector2 &p_motion_B, Vector2 *r_results, int p_result_max, int &r_result_count) override { return false; }
+	virtual bool shape_collide(RID p_shape_a, const Transform2D &p_xform_a, const Vector2 &p_motion_a, RID p_shape_b, const Transform2D &p_xform_b, const Vector2 &p_motion_b, Vector2 *r_results, int p_result_max, int &r_result_count) override { return false; }
 
 	/* SPACE API */
 

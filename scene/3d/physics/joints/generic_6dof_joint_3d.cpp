@@ -405,25 +405,25 @@ void Generic6DOFJoint3D::clear_angular_target_rotation() {
 	server->generic_6dof_joint_set_param(get_rid(), Vector3::AXIS_Z, PS3DE::G6DOF_JOINT_ANGULAR_SPRING_EQUILIBRIUM_POINT, params_z[PARAM_ANGULAR_SPRING_EQUILIBRIUM_POINT]);
 }
 
-void Generic6DOFJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) {
+void Generic6DOFJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *p_body_a, PhysicsBody3D *p_body_b) {
 	Transform3D gt = get_global_transform();
 	//Vector3 cone_twistpos = gt.origin;
 	//Vector3 cone_twistdir = gt.basis.get_axis(2);
 
-	Transform3D ainv = body_a->get_global_transform().affine_inverse();
+	Transform3D ainv = p_body_a->get_global_transform().affine_inverse();
 
 	Transform3D local_a = ainv * gt;
 	local_a.orthonormalize();
 	Transform3D local_b = gt;
 
-	if (body_b) {
-		Transform3D binv = body_b->get_global_transform().affine_inverse();
+	if (p_body_b) {
+		Transform3D binv = p_body_b->get_global_transform().affine_inverse();
 		local_b = binv * gt;
 	}
 
 	local_b.orthonormalize();
 
-	PhysicsServer3D::get_singleton()->joint_make_generic_6dof(p_joint, body_a->get_rid(), local_a, body_b ? body_b->get_rid() : RID(), local_b);
+	PhysicsServer3D::get_singleton()->joint_make_generic_6dof(p_joint, p_body_a->get_rid(), local_a, p_body_b ? p_body_b->get_rid() : RID(), local_b);
 	for (int i = 0; i < PARAM_MAX; i++) {
 		const Param param = static_cast<Param>(i);
 		if (_should_replay_param(Vector3::AXIS_X, param)) {

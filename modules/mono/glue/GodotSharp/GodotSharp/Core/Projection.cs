@@ -589,8 +589,8 @@ namespace Godot
         /// <returns>The half extents for this projection's far plane.</returns>
         public readonly Vector2 GetFarPlaneHalfExtents()
         {
-            var res = GetProjectionPlane(Planes.Far).Intersect3(GetProjectionPlane(Planes.Right), GetProjectionPlane(Planes.Top));
-            return res is null ? default : new Vector2(res.Value.X, res.Value.Y);
+            var intersection = GetProjectionPlane(Planes.Far).Intersect3(GetProjectionPlane(Planes.Right), GetProjectionPlane(Planes.Top));
+            return intersection is null ? default : new Vector2(intersection.Value.X, intersection.Value.Y);
         }
 
         /// <summary>
@@ -600,8 +600,8 @@ namespace Godot
         /// <returns>The half extents for this projection's viewport plane.</returns>
         public readonly Vector2 GetViewportHalfExtents()
         {
-            var res = GetProjectionPlane(Planes.Near).Intersect3(GetProjectionPlane(Planes.Right), GetProjectionPlane(Planes.Top));
-            return res is null ? default : new Vector2(res.Value.X, res.Value.Y);
+            var intersection = GetProjectionPlane(Planes.Near).Intersect3(GetProjectionPlane(Planes.Right), GetProjectionPlane(Planes.Top));
+            return intersection is null ? default : new Vector2(intersection.Value.X, intersection.Value.Y);
         }
 
         /// <summary>
@@ -674,39 +674,39 @@ namespace Godot
         {
             Projection proj = this;
             int i, j, k;
-            Span<int> pvt_i = stackalloc int[4];
-            Span<int> pvt_j = stackalloc int[4]; /* Locations of pivot matrix */
-            real_t pvt_val; /* Value of current pivot element */
+            Span<int> pivotColumnIndices = stackalloc int[4];
+            Span<int> pivotRowIndices = stackalloc int[4]; /* Locations of pivot matrix */
+            real_t pivotValue; /* Value of current pivot element */
             real_t hold; /* Temporary storage */
             real_t determinant = 1.0f;
             for (k = 0; k < 4; k++)
             {
                 /* Locate k'th pivot element */
-                pvt_val = proj[k][k]; /* Initialize for search */
-                pvt_i[k] = k;
-                pvt_j[k] = k;
+                pivotValue = proj[k][k]; /* Initialize for search */
+                pivotColumnIndices[k] = k;
+                pivotRowIndices[k] = k;
                 for (i = k; i < 4; i++)
                 {
                     for (j = k; j < 4; j++)
                     {
-                        if (Mathf.Abs(proj[i][j]) > Mathf.Abs(pvt_val))
+                        if (Mathf.Abs(proj[i][j]) > Mathf.Abs(pivotValue))
                         {
-                            pvt_i[k] = i;
-                            pvt_j[k] = j;
-                            pvt_val = proj[i][j];
+                            pivotColumnIndices[k] = i;
+                            pivotRowIndices[k] = j;
+                            pivotValue = proj[i][j];
                         }
                     }
                 }
 
                 /* Product of pivots, gives determinant when finished */
-                determinant *= pvt_val;
+                determinant *= pivotValue;
                 if (Mathf.IsZeroApprox(determinant))
                 {
                     return Zero;
                 }
 
                 /* "Interchange" rows (with sign change stuff) */
-                i = pvt_i[k];
+                i = pivotColumnIndices[k];
                 if (i != k)
                 { /* If rows are different */
                     for (j = 0; j < 4; j++)
@@ -718,7 +718,7 @@ namespace Godot
                 }
 
                 /* "Interchange" columns */
-                j = pvt_j[k];
+                j = pivotRowIndices[k];
                 if (j != k)
                 { /* If columns are different */
                     for (i = 0; i < 4; i++)
@@ -734,7 +734,7 @@ namespace Godot
                 {
                     if (i != k)
                     {
-                        proj[i, k] /= (-pvt_val);
+                        proj[i, k] /= (-pivotValue);
                     }
                 }
 
@@ -756,19 +756,19 @@ namespace Godot
                 {
                     if (j != k)
                     {
-                        proj[k, j] /= pvt_val;
+                        proj[k, j] /= pivotValue;
                     }
                 }
 
                 /* Replace pivot by reciprocal (at last we can touch it). */
-                proj[k, k] = (real_t)1.0 / pvt_val;
+                proj[k, k] = (real_t)1.0 / pivotValue;
             }
 
             /* That was most of the work, one final pass of row/column interchange */
             /* to finish */
             for (k = 4 - 2; k >= 0; k--)
             { /* Don't need to work with 1 by 1 corner*/
-                i = pvt_j[k]; /* Rows to swap correspond to pivot COLUMN */
+                i = pivotRowIndices[k]; /* Rows to swap correspond to pivot COLUMN */
                 if (i != k)
                 { /* If rows are different */
                     for (j = 0; j < 4; j++)
@@ -779,7 +779,7 @@ namespace Godot
                     }
                 }
 
-                j = pvt_i[k]; /* Columns to swap correspond to pivot ROW */
+                j = pivotColumnIndices[k]; /* Columns to swap correspond to pivot ROW */
                 if (j != k)
                 { /* If columns are different */
                     for (i = 0; i < 4; i++)
@@ -960,12 +960,12 @@ namespace Godot
         /// <returns>The transformed Vector3.</returns>
         public static Vector3 operator *(Projection proj, Vector3 vector)
         {
-            Vector3 ret = new Vector3(
+            Vector3 projectedNumerator = new Vector3(
                 proj.X.X * vector.X + proj.Y.X * vector.Y + proj.Z.X * vector.Z + proj.W.X,
                 proj.X.Y * vector.X + proj.Y.Y * vector.Y + proj.Z.Y * vector.Z + proj.W.Y,
                 proj.X.Z * vector.X + proj.Y.Z * vector.Y + proj.Z.Z * vector.Z + proj.W.Z
             );
-            return ret / (proj.X.W * vector.X + proj.Y.W * vector.Y + proj.Z.W * vector.Z + proj.W.W);
+            return projectedNumerator / (proj.X.W * vector.X + proj.Y.W * vector.Y + proj.Z.W * vector.Z + proj.W.W);
         }
 
         /// <summary>

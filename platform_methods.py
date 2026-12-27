@@ -62,15 +62,15 @@ def get_build_version(short):
     name = "custom_build"
     if os.getenv("BUILD_NAME") is not None:
         name = os.getenv("BUILD_NAME")
-    v = f"{version.major}.{version.minor}"
+    build_version = f"{version.major}.{version.minor}"
     if version.patch > 0:
-        v += f".{version.patch}"
+        build_version += f".{version.patch}"
     status = version.status
     if not short:
         if os.getenv("GODOT_VERSION_STATUS") is not None:
             status = str(os.getenv("GODOT_VERSION_STATUS"))
-        v += f".{status}.{name}"
-    return v
+        build_version += f".{status}.{name}"
+    return build_version
 
 
 def lipo(prefix, suffix):
@@ -78,16 +78,16 @@ def lipo(prefix, suffix):
 
     target_bin = ""
     lipo_command = ["lipo", "-create"]
-    arch_found = 0
+    architecture_count = 0
 
     for arch in architectures:
         bin_name = prefix + "." + arch + suffix
         if Path(bin_name).is_file():
             target_bin = bin_name
             lipo_command += [bin_name]
-            arch_found += 1
+            architecture_count += 1
 
-    if arch_found > 1:
+    if architecture_count > 1:
         target_bin = prefix + ".fat" + suffix
         lipo_command += ["-output", target_bin]
         subprocess.run(lipo_command)
@@ -333,10 +333,10 @@ def generate_bundle_apple_embedded(platform, framework_dir, framework_dir_sim, u
         dbg_prefix += ".double"
 
     app_dir = env.Dir("#bin/" + platform + "_xcode").abspath
-    templ = env.Dir("#misc/dist/apple_embedded_xcode").abspath
+    project_template = env.Dir("#misc/dist/apple_embedded_xcode").abspath
     if os.path.exists(app_dir):
         shutil.rmtree(app_dir)
-    shutil.copytree(templ, app_dir)
+    shutil.copytree(project_template, app_dir)
 
     lipo_and_copy_apple_embedded(platform, framework_dir, framework_dir_sim, rel_prefix, dbg_prefix, "", app_dir, env)
     if "MODULES_EXTERNAL" in env:
@@ -363,11 +363,11 @@ def generate_bundle_apple_embedded(platform, framework_dir, framework_dir_sim, u
             shutil.copy(mvk_path + "/Info.plist", app_dir + "/MoltenVK.xcframework/Info.plist")
 
     if env["accesskit"]:
-        ak_sdk_path = env.get("accesskit_sdk_path")
-        if ak_sdk_path:
-            ak_xcf = os.path.join(ak_sdk_path, "lib", "ios", "AccessKit.xcframework")
-            if os.path.isdir(ak_xcf):
-                shutil.copytree(ak_xcf, app_dir + "/AccessKit.xcframework")
+        accesskit_sdk_path = env.get("accesskit_sdk_path")
+        if accesskit_sdk_path:
+            accesskit_framework = os.path.join(accesskit_sdk_path, "lib", "ios", "AccessKit.xcframework")
+            if os.path.isdir(accesskit_framework):
+                shutil.copytree(accesskit_framework, app_dir + "/AccessKit.xcframework")
 
     # ZIP Xcode project bundle.
     zip_dir = env.Dir("#bin/" + (app_prefix + extra_suffix).replace(".", "_")).abspath

@@ -144,18 +144,18 @@ public:
 	}
 
 	_FORCE_INLINE_ bool erase(const T &p_val) {
-		int64_t idx = find(p_val);
-		if (idx >= 0) {
-			remove_at(idx);
+		int64_t index = find(p_val);
+		if (index >= 0) {
+			remove_at(index);
 			return true;
 		}
 		return false;
 	}
 
 	bool erase_unordered(const T &p_val) {
-		int64_t idx = find(p_val);
-		if (idx >= 0) {
-			remove_at_unordered(idx);
+		int64_t index = find(p_val);
+		if (index >= 0) {
+			remove_at_unordered(index);
 			return true;
 		}
 		return false;
@@ -165,13 +165,13 @@ public:
 		U from = 0;
 		U occurrences = 0;
 		while (true) {
-			int64_t idx = find(p_val, from);
+			int64_t index = find(p_val, from);
 
-			if (idx == -1) {
+			if (index == -1) {
 				break;
 			}
-			remove_at_unordered(idx);
-			from = idx;
+			remove_at_unordered(index);
+			from = index;
 			occurrences++;
 		}
 		return occurrences;
@@ -336,13 +336,13 @@ public:
 
 	template <typename C>
 	void sort_custom() {
-		U len = count;
-		if (len == 0) {
+		U length = count;
+		if (length == 0) {
 			return;
 		}
 
 		SortArray<T, C> sorter;
-		sorter.sort(data, len);
+		sorter.sort(data, length);
 	}
 
 	void sort() {
@@ -350,8 +350,8 @@ public:
 	}
 
 	void ordered_insert(T p_val) {
-		U idx = span().bisect(p_val, false);
-		insert(idx, std::move(p_val));
+		U index = span().bisect(p_val, false);
+		insert(index, std::move(p_val));
 	}
 
 	Vector<uint8_t> to_byte_array() const { //useful to pass stuff to gpu or variant

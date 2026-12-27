@@ -451,13 +451,13 @@ private:
 	void _push_shortcut_input_internal(const Ref<InputEvent> &p_event);
 	void _push_unhandled_input_internal(const Ref<InputEvent> &p_event);
 
-	Ref<InputEvent> _make_input_local(const Ref<InputEvent> &ev);
+	Ref<InputEvent> _make_input_local(const Ref<InputEvent> &p_event);
 
 	friend class Control;
 
 	List<Control *>::Element *_gui_add_root_control(Control *p_control);
 
-	void _gui_remove_root_control(List<Control *>::Element *RI);
+	void _gui_remove_root_control(List<Control *>::Element *p_root_element);
 
 	String _gui_get_tooltip(Control *p_control, const Vector2 &p_pos, Control **r_tooltip_owner = nullptr);
 	void _gui_cancel_tooltip();

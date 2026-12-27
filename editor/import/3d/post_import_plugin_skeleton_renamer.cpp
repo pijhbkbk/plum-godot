@@ -54,8 +54,8 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 	Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(p_node);
 	if (skeleton) {
 		// Rename bones in Skeleton3D.
-		int len = skeleton->get_bone_count();
-		for (int i = 0; i < len; i++) {
+		int length = skeleton->get_bone_count();
+		for (int i = 0; i < length; i++) {
 			String current_bone_name = skeleton->get_bone_name(i);
 			const HashMap<String, String>::ConstIterator new_bone_name = p_rename_map.find(current_bone_name);
 			if (new_bone_name) {
@@ -75,9 +75,9 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 				if (node) {
 					Skeleton3D *mesh_skeleton = Object::cast_to<Skeleton3D>(node);
 					if (mesh_skeleton && node == skeleton) {
-						int len = skin->get_bind_count();
+						int length = skin->get_bind_count();
 
-						for (int i = 0; i < len; i++) {
+						for (int i = 0; i < length; i++) {
 							String current_bone_name = skin->get_bind_name(i);
 							const HashMap<String, String>::ConstIterator new_bone_name = p_rename_map.find(current_bone_name);
 
@@ -98,8 +98,8 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 			AnimationPlayer *ap = Object::cast_to<AnimationPlayer>(nodes.pop_back());
 			for (const StringName &name : ap->get_sorted_animation_list()) {
 				Ref<Animation> anim = ap->get_animation(name);
-				int len = anim->get_track_count();
-				for (int i = 0; i < len; i++) {
+				int length = anim->get_track_count();
+				for (int i = 0; i < length; i++) {
 					if (anim->track_get_path(i).get_subname_count() != 1 || !(anim->track_get_type(i) == Animation::TYPE_POSITION_3D || anim->track_get_type(i) == Animation::TYPE_ROTATION_3D || anim->track_get_type(i) == Animation::TYPE_SCALE_3D)) {
 						continue;
 					}
@@ -147,11 +147,11 @@ void PostImportPluginSkeletonRenamer::internal_process(InternalImportCategory p_
 		}
 		Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(p_node);
 		BoneMap *bone_map = Object::cast_to<BoneMap>(map);
-		int len = skeleton->get_bone_count();
+		int length = skeleton->get_bone_count();
 
 		// First, prepare main rename map.
 		HashMap<String, String> main_rename_map;
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			String bone_name = skeleton->get_bone_name(i);
 			String target_name = bone_map->find_profile_bone_name(bone_name);
 			if (target_name.is_empty()) {
@@ -164,7 +164,7 @@ void PostImportPluginSkeletonRenamer::internal_process(InternalImportCategory p_
 		HashMap<String, String> pre_rename_map; // HashMap<skeleton bone name, target(profile) bone name>
 		{
 			Vector<String> solved_name_stack;
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				String bone_name = skeleton->get_bone_name(i);
 				String target_name = bone_map->find_profile_bone_name(bone_name);
 				if (target_name.is_empty() || bone_name == target_name || skeleton->find_bone(target_name) == -1) {

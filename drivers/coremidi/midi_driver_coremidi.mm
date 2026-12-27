@@ -42,12 +42,12 @@ bool MIDIDriverCoreMidi::core_midi_closed = false;
 MIDIDriverCoreMidi::InputConnection::InputConnection(int p_device_index, MIDIEndpointRef p_source) :
 		parser(p_device_index), source(p_source) {}
 
-void MIDIDriverCoreMidi::read(const MIDIPacketList *packet_list, void *read_proc_ref_con, void *src_conn_ref_con) {
+void MIDIDriverCoreMidi::read(const MIDIPacketList *p_packet_list, void *p_read_proc_ref_con, void *p_src_conn_ref_con) {
 	MutexLock lock(mutex);
 	if (!core_midi_closed) {
-		InputConnection *source = static_cast<InputConnection *>(src_conn_ref_con);
-		const MIDIPacket *packet = packet_list->packet;
-		for (UInt32 packet_index = 0; packet_index < packet_list->numPackets; packet_index++) {
+		InputConnection *source = static_cast<InputConnection *>(p_src_conn_ref_con);
+		const MIDIPacket *packet = p_packet_list->packet;
+		for (UInt32 packet_index = 0; packet_index < p_packet_list->numPackets; packet_index++) {
 			for (UInt16 data_index = 0; data_index < packet->length; data_index++) {
 				source->parser.parse_fragment(packet->data[data_index]);
 			}
@@ -86,11 +86,11 @@ Error MIDIDriverCoreMidi::open() {
 			} else {
 				connected_sources.push_back(conn);
 
-				CFStringRef nameRef = nullptr;
+				CFStringRef name_reference = nullptr;
 				char name[256];
-				MIDIObjectGetStringProperty(source, kMIDIPropertyDisplayName, &nameRef);
-				CFStringGetCString(nameRef, name, sizeof(name), kCFStringEncodingUTF8);
-				CFRelease(nameRef);
+				MIDIObjectGetStringProperty(source, kMIDIPropertyDisplayName, &name_reference);
+				CFStringGetCString(name_reference, name, sizeof(name), kCFStringEncodingUTF8);
+				CFRelease(name_reference);
 				connected_input_names.push_back(name);
 
 				connection_index++; // Contiguous index for successfully connected inputs.

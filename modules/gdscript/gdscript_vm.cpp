@@ -50,13 +50,13 @@ static bool _profile_count_as_native(const Object *p_base_obj, const StringName 
 	return ClassDB::has_method(cname, p_methodname, false);
 }
 
-static String _get_element_type(Variant::Type builtin_type, const StringName &native_type, const Ref<Script> &script_type) {
-	if (script_type.is_valid() && script_type->is_script_valid()) {
-		return GDScript::debug_get_script_name(script_type);
-	} else if (native_type != StringName()) {
-		return native_type.string();
+static String _get_element_type(Variant::Type p_builtin_type, const StringName &p_native_type, const Ref<Script> &p_script_type) {
+	if (p_script_type.is_valid() && p_script_type->is_script_valid()) {
+		return GDScript::debug_get_script_name(p_script_type);
+	} else if (p_native_type != StringName()) {
+		return p_native_type.string();
 	} else {
-		return Variant::get_type_name(builtin_type);
+		return Variant::get_type_name(p_builtin_type);
 	}
 }
 
@@ -768,8 +768,8 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 						if (_code_ptr[ip + 5] == 0) {
 							_code_ptr[ip + 5] = actual_signature;
 							_code_ptr[ip + 6] = static_cast<int>(ret_type);
-							Variant::ValidatedOperatorEvaluator *tmp = reinterpret_cast<Variant::ValidatedOperatorEvaluator *>(&_code_ptr[ip + 7]);
-							*tmp = op_func;
+							Variant::ValidatedOperatorEvaluator *evaluator_slot = reinterpret_cast<Variant::ValidatedOperatorEvaluator *>(&_code_ptr[ip + 7]);
+							*evaluator_slot = op_func;
 						}
 					}
 					initializer_mutex.unlock();
@@ -4007,8 +4007,8 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 		// This ensures the call stack can be properly shown when using `await`, showing what resumed the function.
 
 		// Signal the next function-state to resume.
-		const Variant *args[1] = { &retvalue };
-		p_state->completed.emit(args, 1);
+		const Variant *arguments[1] = { &retvalue };
+		p_state->completed.emit(arguments, 1);
 	}
 
 	GDScriptLanguage::get_singleton()->exit_function();

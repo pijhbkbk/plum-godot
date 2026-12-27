@@ -105,8 +105,8 @@ ImportDock *ImportDock::singleton = nullptr;
 void ImportDock::set_edit_path(const String &p_path) {
 	Ref<ConfigFile> config;
 	config.instantiate();
-	Error err = config->load(p_path + ".import");
-	if (err != OK) {
+	Error error = config->load(p_path + ".import");
+	if (error != OK) {
 		clear();
 		return;
 	}
@@ -414,7 +414,7 @@ void ImportDock::_update_preset_menu() {
 	}
 }
 
-void ImportDock::_importer_selected(int i_idx) {
+void ImportDock::_importer_selected(int p_i_idx) {
 	String name = import_as->get_selected_metadata();
 	if (name == "keep") {
 		params->importer.unref();
@@ -434,8 +434,8 @@ void ImportDock::_importer_selected(int i_idx) {
 		if (params->paths.size()) {
 			String path = params->paths[0];
 			config.instantiate();
-			Error err = config->load(path + ".import");
-			if (err != OK) {
+			Error error = config->load(path + ".import");
+			if (error != OK) {
 				config.unref();
 			}
 		}
@@ -524,19 +524,19 @@ void ImportDock::clear() {
 	select_a_resource->show();
 }
 
-static bool _find_owners(EditorFileSystemDirectory *efsd, const String &p_path) {
-	if (!efsd) {
+static bool _find_owners(EditorFileSystemDirectory *p_directory, const String &p_path) {
+	if (!p_directory) {
 		return false;
 	}
 
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
-		if (_find_owners(efsd->get_subdir(i), p_path)) {
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		if (_find_owners(p_directory->get_subdir(i), p_path)) {
 			return true;
 		}
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		Vector<String> deps = efsd->get_file_deps(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		Vector<String> deps = p_directory->get_file_deps(i);
 		if (deps.has(p_path)) {
 			return true;
 		}

@@ -49,10 +49,10 @@ void LightmapGIEditorPlugin::_bake_select_file(const String &p_file) {
 		LightmapGI::BakeError err = LightmapGI::BAKE_ERROR_OK;
 		const uint64_t time_started = OS::get_singleton()->get_ticks_msec();
 		if (get_tree()->get_edited_scene_root()) {
-			Ref<LightmapGIData> lightmapGIData = lightmap->get_light_data();
+			Ref<LightmapGIData> lightmap_gi_data = lightmap->get_light_data();
 
-			if (lightmapGIData.is_valid()) {
-				String path = lightmapGIData->get_path();
+			if (lightmap_gi_data.is_valid()) {
+				String path = lightmap_gi_data->get_path();
 				if (!path.is_resource_file()) {
 					int srpos = path.find("::");
 					if (srpos != -1) {

@@ -1073,10 +1073,10 @@ void RuntimeNodeSelect::_update_selection() {
 
 					Size2 handle_size = Size2(CanvasItemManipulator::RESIZE_HANDLE_DIAMETER, CanvasItemManipulator::RESIZE_HANDLE_DIAMETER) * ci_manipulator->get_handle_scale() * scale;
 					for (int i = 0; i < 4; i++) {
-						int prev = (i + 3) % 4;
+						int previous = (i + 3) % 4;
 						int next = (i + 1) % 4;
 
-						Point2 ofs = ((endpoints[i] - endpoints[prev]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
+						Point2 ofs = ((endpoints[i] - endpoints[previous]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
 						ofs *= Math::SQRT2 * (handle_size.width / 2);
 						Rect2 icon_rect((endpoints[i] + ofs - (handle_size / 2)).floor(), handle_size);
 

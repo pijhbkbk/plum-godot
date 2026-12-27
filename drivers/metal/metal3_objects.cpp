@@ -324,12 +324,12 @@ QueryPool *QueryPool::create(MTL::Device *p_device, uint32_t p_count) {
 void QueryPool::get_results(uint32_t p_count, uint64_t *r_results) {
 	NS::Data *data = sample_buffer->resolveCounterRange(NS::Range::Make(0, p_count));
 	ERR_FAIL_NULL(data);
-	const MTL::CounterResultTimestamp *src = (const MTL::CounterResultTimestamp *)data->bytes();
+	const MTL::CounterResultTimestamp *source = (const MTL::CounterResultTimestamp *)data->bytes();
 	uint64_t last = 0;
 	for (uint32_t i = 0; i < p_count; i++) {
 		// A slot the GPU never wrote resolves to the error value; hold the previous
 		// reading so the profiler reports a zero length span rather than garbage.
-		last = src[i].timestamp == COUNTER_ERROR_VALUE ? last : src[i].timestamp;
+		last = source[i].timestamp == COUNTER_ERROR_VALUE ? last : source[i].timestamp;
 		r_results[i] = last;
 	}
 }
@@ -468,18 +468,18 @@ void MDCommandBuffer::resolve_texture(RDD::TextureID p_src_texture, RDD::Texture
 	MTL::Texture *src_tex = rid::get<RDM::TextureInfo>(p_src_texture)->texture.get();
 	MTL::Texture *dst_tex = rid::get<RDM::TextureInfo>(p_dst_texture)->texture.get();
 
-	NS::SharedPtr<MTL::RenderPassDescriptor> mtlRPD = NS::TransferPtr(MTL::RenderPassDescriptor::alloc()->init());
-	MTL::RenderPassColorAttachmentDescriptor *mtlColorAttDesc = mtlRPD->colorAttachments()->object(0);
-	mtlColorAttDesc->setLoadAction(MTL::LoadActionLoad);
-	mtlColorAttDesc->setStoreAction(MTL::StoreActionMultisampleResolve);
+	NS::SharedPtr<MTL::RenderPassDescriptor> metal_render_pass_descriptor = NS::TransferPtr(MTL::RenderPassDescriptor::alloc()->init());
+	MTL::RenderPassColorAttachmentDescriptor *metal_color_attachment = metal_render_pass_descriptor->colorAttachments()->object(0);
+	metal_color_attachment->setLoadAction(MTL::LoadActionLoad);
+	metal_color_attachment->setStoreAction(MTL::StoreActionMultisampleResolve);
 
-	mtlColorAttDesc->setTexture(src_tex);
-	mtlColorAttDesc->setResolveTexture(dst_tex);
-	mtlColorAttDesc->setLevel(p_src_mipmap);
-	mtlColorAttDesc->setSlice(p_src_layer);
-	mtlColorAttDesc->setResolveLevel(p_dst_mipmap);
-	mtlColorAttDesc->setResolveSlice(p_dst_layer);
-	MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(mtlRPD.get());
+	metal_color_attachment->setTexture(src_tex);
+	metal_color_attachment->setResolveTexture(dst_tex);
+	metal_color_attachment->setLevel(p_src_mipmap);
+	metal_color_attachment->setSlice(p_src_layer);
+	metal_color_attachment->setResolveLevel(p_dst_mipmap);
+	metal_color_attachment->setResolveSlice(p_dst_layer);
+	MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(metal_render_pass_descriptor.get());
 	enc->setLabel(MTLSTR("Resolve Image"));
 	_set_inline_render_encoder(enc);
 }
@@ -501,65 +501,65 @@ void MDCommandBuffer::clear_color_texture(RDD::TextureID p_texture, RDD::Texture
 	NS::SharedPtr<MTL::RenderPassDescriptor> desc = NS::TransferPtr(MTL::RenderPassDescriptor::alloc()->init());
 
 	if (p_subresources.aspect.has_flag(RDD::TEXTURE_ASPECT_COLOR_BIT)) {
-		MTL::RenderPassColorAttachmentDescriptor *caDesc = desc->colorAttachments()->object(0);
-		caDesc->setTexture(src_tex);
-		caDesc->setLoadAction(MTL::LoadActionClear);
-		caDesc->setStoreAction(MTL::StoreActionStore);
-		caDesc->setClearColor(MTL::ClearColor(p_color.r, p_color.g, p_color.b, p_color.a));
+		MTL::RenderPassColorAttachmentDescriptor *color_attachment_descriptor = desc->colorAttachments()->object(0);
+		color_attachment_descriptor->setTexture(src_tex);
+		color_attachment_descriptor->setLoadAction(MTL::LoadActionClear);
+		color_attachment_descriptor->setStoreAction(MTL::StoreActionStore);
+		color_attachment_descriptor->setClearColor(MTL::ClearColor(p_color.r, p_color.g, p_color.b, p_color.a));
 
 		// Extract the mipmap levels that are to be updated.
-		uint32_t mipLvlStart = p_subresources.base_mipmap;
-		uint32_t mipLvlCnt = p_subresources.mipmap_count;
-		uint32_t mipLvlEnd = mipLvlStart + mipLvlCnt;
+		uint32_t first_mip_level = p_subresources.base_mipmap;
+		uint32_t mip_level_count = p_subresources.mipmap_count;
+		uint32_t mip_level_end_exclusive = first_mip_level + mip_level_count;
 
 		NS::UInteger levelCount = src_tex->mipmapLevelCount();
 
 		// Extract the cube or array layers (slices) that are to be updated.
-		bool is3D = src_tex->textureType() == MTL::TextureType3D;
-		uint32_t layerStart = is3D ? 0 : p_subresources.base_layer;
+		bool is_3d = src_tex->textureType() == MTL::TextureType3D;
+		uint32_t first_layer = is_3d ? 0 : p_subresources.base_layer;
 		uint32_t layerCnt = p_subresources.layer_count;
-		uint32_t layerEnd = layerStart + layerCnt;
+		uint32_t layer_end_exclusive = first_layer + layerCnt;
 
 		const MetalFeatures &features = device_driver->get_device_properties().features;
 
 		// Iterate across mipmap levels and layers, and perform an empty render to clear each.
-		for (uint32_t mipLvl = mipLvlStart; mipLvl < mipLvlEnd; mipLvl++) {
+		for (uint32_t mipLvl = first_mip_level; mipLvl < mip_level_end_exclusive; mipLvl++) {
 			ERR_FAIL_INDEX_MSG(mipLvl, levelCount, "mip level out of range");
 
-			caDesc->setLevel(mipLvl);
+			color_attachment_descriptor->setLevel(mipLvl);
 
 			// If a 3D image, we need to get the depth for each level.
-			if (is3D) {
-				layerCnt = mipmapLevelSizeFromTexture(src_tex, mipLvl).depth;
-				layerEnd = layerStart + layerCnt;
+			if (is_3d) {
+				layerCnt = mipmap_level_size_from_texture(src_tex, mipLvl).depth;
+				layer_end_exclusive = first_layer + layerCnt;
 			}
 
-			if ((features.layeredRendering && src_tex->sampleCount() == 1) || features.multisampleLayeredRendering) {
+			if ((features.supports_layered_rendering && src_tex->sampleCount() == 1) || features.supports_multisample_layered_rendering) {
 				// We can clear all layers at once.
-				if (is3D) {
-					caDesc->setDepthPlane(layerStart);
+				if (is_3d) {
+					color_attachment_descriptor->setDepthPlane(first_layer);
 				} else {
-					caDesc->setSlice(layerStart);
+					color_attachment_descriptor->setSlice(first_layer);
 				}
 				desc->setRenderTargetArrayLength(layerCnt);
 				MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
 				enc->setLabel(MTLSTR("Clear Image"));
-				if (mipLvl + 1 == mipLvlEnd) {
+				if (mipLvl + 1 == mip_level_end_exclusive) {
 					_set_inline_render_encoder(enc);
 				} else {
 					_fence_update(enc);
 					enc->endEncoding();
 				}
 			} else {
-				for (uint32_t layer = layerStart; layer < layerEnd; layer++) {
-					if (is3D) {
-						caDesc->setDepthPlane(layer);
+				for (uint32_t layer = first_layer; layer < layer_end_exclusive; layer++) {
+					if (is_3d) {
+						color_attachment_descriptor->setDepthPlane(layer);
 					} else {
-						caDesc->setSlice(layer);
+						color_attachment_descriptor->setSlice(layer);
 					}
 					MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
 					enc->setLabel(MTLSTR("Clear Image"));
-					if (mipLvl + 1 == mipLvlEnd && layer + 1 == layerEnd) {
+					if (mipLvl + 1 == mip_level_end_exclusive && layer + 1 == layer_end_exclusive) {
 						_set_inline_render_encoder(enc);
 					} else {
 						_fence_update(enc);
@@ -601,100 +601,100 @@ void MDCommandBuffer::clear_depth_stencil_texture(RDD::TextureID p_texture, RDD:
 	if (clear_depth || clear_stencil) {
 		NS::SharedPtr<MTL::RenderPassDescriptor> desc = NS::TransferPtr(MTL::RenderPassDescriptor::alloc()->init());
 
-		MTL::RenderPassDepthAttachmentDescriptor *daDesc = desc->depthAttachment();
+		MTL::RenderPassDepthAttachmentDescriptor *depth_attachment_descriptor = desc->depthAttachment();
 		if (clear_depth) {
-			daDesc->setTexture(src_tex);
-			daDesc->setLoadAction(MTL::LoadActionClear);
-			daDesc->setStoreAction(MTL::StoreActionStore);
-			daDesc->setClearDepth(p_depth);
+			depth_attachment_descriptor->setTexture(src_tex);
+			depth_attachment_descriptor->setLoadAction(MTL::LoadActionClear);
+			depth_attachment_descriptor->setStoreAction(MTL::StoreActionStore);
+			depth_attachment_descriptor->setClearDepth(p_depth);
 		}
 
-		MTL::RenderPassStencilAttachmentDescriptor *saDesc = desc->stencilAttachment();
+		MTL::RenderPassStencilAttachmentDescriptor *stencil_attachment_descriptor = desc->stencilAttachment();
 		if (clear_stencil) {
-			saDesc->setTexture(src_tex);
-			saDesc->setLoadAction(MTL::LoadActionClear);
-			saDesc->setStoreAction(MTL::StoreActionStore);
-			saDesc->setClearStencil(p_stencil);
+			stencil_attachment_descriptor->setTexture(src_tex);
+			stencil_attachment_descriptor->setLoadAction(MTL::LoadActionClear);
+			stencil_attachment_descriptor->setStoreAction(MTL::StoreActionStore);
+			stencil_attachment_descriptor->setClearStencil(p_stencil);
 		}
 
 		// Extract the mipmap levels that are to be updated.
-		uint32_t mipLvlStart = p_subresources.base_mipmap;
-		uint32_t mipLvlCnt = p_subresources.mipmap_count;
-		uint32_t mipLvlEnd = mipLvlStart + mipLvlCnt;
+		uint32_t first_mip_level = p_subresources.base_mipmap;
+		uint32_t mip_level_count = p_subresources.mipmap_count;
+		uint32_t mip_level_end_exclusive = first_mip_level + mip_level_count;
 
 		uint32_t levelCount = src_tex->mipmapLevelCount();
 
 		// Extract the cube or array layers (slices) that are to be updated.
-		bool is3D = src_tex->textureType() == MTL::TextureType3D;
-		uint32_t layerStart = is3D ? 0 : p_subresources.base_layer;
+		bool is_3d = src_tex->textureType() == MTL::TextureType3D;
+		uint32_t first_layer = is_3d ? 0 : p_subresources.base_layer;
 		uint32_t layerCnt = p_subresources.layer_count;
-		uint32_t layerEnd = layerStart + layerCnt;
+		uint32_t layer_end_exclusive = first_layer + layerCnt;
 
 		const MetalFeatures &features = device_driver->get_device_properties().features;
 
 		// Iterate across mipmap levels and layers, and perform and empty render to clear each.
-		for (uint32_t mipLvl = mipLvlStart; mipLvl < mipLvlEnd; mipLvl++) {
+		for (uint32_t mipLvl = first_mip_level; mipLvl < mip_level_end_exclusive; mipLvl++) {
 			ERR_FAIL_INDEX_MSG(mipLvl, levelCount, "mip level out of range");
 
 			if (clear_depth) {
-				daDesc->setLevel(mipLvl);
+				depth_attachment_descriptor->setLevel(mipLvl);
 			}
 			if (clear_stencil) {
-				saDesc->setLevel(mipLvl);
+				stencil_attachment_descriptor->setLevel(mipLvl);
 			}
 
 			// If a 3D image, we need to get the depth for each level.
-			if (is3D) {
-				layerCnt = mipmapLevelSizeFromTexture(src_tex, mipLvl).depth;
-				layerEnd = layerStart + layerCnt;
+			if (is_3d) {
+				layerCnt = mipmap_level_size_from_texture(src_tex, mipLvl).depth;
+				layer_end_exclusive = first_layer + layerCnt;
 			}
 
-			if ((features.layeredRendering && src_tex->sampleCount() == 1) || features.multisampleLayeredRendering) {
+			if ((features.supports_layered_rendering && src_tex->sampleCount() == 1) || features.supports_multisample_layered_rendering) {
 				// We can clear all layers at once.
-				if (is3D) {
+				if (is_3d) {
 					if (clear_depth) {
-						daDesc->setDepthPlane(layerStart);
+						depth_attachment_descriptor->setDepthPlane(first_layer);
 					}
 					if (clear_stencil) {
-						saDesc->setDepthPlane(layerStart);
+						stencil_attachment_descriptor->setDepthPlane(first_layer);
 					}
 				} else {
 					if (clear_depth) {
-						daDesc->setSlice(layerStart);
+						depth_attachment_descriptor->setSlice(first_layer);
 					}
 					if (clear_stencil) {
-						saDesc->setSlice(layerStart);
+						stencil_attachment_descriptor->setSlice(first_layer);
 					}
 				}
 				desc->setRenderTargetArrayLength(layerCnt);
 				MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
 				enc->setLabel(MTLSTR("Clear Image"));
-				if (mipLvl + 1 == mipLvlEnd) {
+				if (mipLvl + 1 == mip_level_end_exclusive) {
 					_set_inline_render_encoder(enc);
 				} else {
 					_fence_update(enc);
 					enc->endEncoding();
 				}
 			} else {
-				for (uint32_t layer = layerStart; layer < layerEnd; layer++) {
-					if (is3D) {
+				for (uint32_t layer = first_layer; layer < layer_end_exclusive; layer++) {
+					if (is_3d) {
 						if (clear_depth) {
-							daDesc->setDepthPlane(layer);
+							depth_attachment_descriptor->setDepthPlane(layer);
 						}
 						if (clear_stencil) {
-							saDesc->setDepthPlane(layer);
+							stencil_attachment_descriptor->setDepthPlane(layer);
 						}
 					} else {
 						if (clear_depth) {
-							daDesc->setSlice(layer);
+							depth_attachment_descriptor->setSlice(layer);
 						}
 						if (clear_stencil) {
-							saDesc->setSlice(layer);
+							stencil_attachment_descriptor->setSlice(layer);
 						}
 					}
 					MTL::RenderCommandEncoder *enc = get_new_render_encoder_with_descriptor(desc.get());
 					enc->setLabel(MTLSTR("Clear Image"));
-					if (mipLvl + 1 == mipLvlEnd && layer + 1 == layerEnd) {
+					if (mipLvl + 1 == mip_level_end_exclusive && layer + 1 == layer_end_exclusive) {
 						_set_inline_render_encoder(enc);
 					} else {
 						_fence_update(enc);
@@ -707,32 +707,32 @@ void MDCommandBuffer::clear_depth_stencil_texture(RDD::TextureID p_texture, RDD:
 }
 
 void MDCommandBuffer::copy_buffer(RDD::BufferID p_src_buffer, RDD::BufferID p_dst_buffer, VectorView<RDD::BufferCopyRegion> p_regions) {
-	const RDM::BufferInfo *src = (const RDM::BufferInfo *)p_src_buffer.id;
-	const RDM::BufferInfo *dst = (const RDM::BufferInfo *)p_dst_buffer.id;
+	const RDM::BufferInfo *source = (const RDM::BufferInfo *)p_src_buffer.id;
+	const RDM::BufferInfo *destination = (const RDM::BufferInfo *)p_dst_buffer.id;
 
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		RDD::BufferCopyRegion region = p_regions[i];
-		enc->copyFromBuffer(src->buffer.get(), region.src_offset,
-				dst->buffer.get(), region.dst_offset, region.size);
+		enc->copyFromBuffer(source->buffer.get(), region.src_offset,
+				destination->buffer.get(), region.dst_offset, region.size);
 	}
 }
 
 void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID p_dst_texture, VectorView<RDD::TextureCopyRegion> p_regions) {
-	MTL::Texture *src = rid::get<RDM::TextureInfo>(p_src_texture)->texture.get();
+	MTL::Texture *source = rid::get<RDM::TextureInfo>(p_src_texture)->texture.get();
 	MTL::Texture *dst = rid::get<RDM::TextureInfo>(p_dst_texture)->texture.get();
 
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
 	PixelFormats &pf = device_driver->get_pixel_formats();
 
-	MTL::PixelFormat src_fmt = src->pixelFormat();
+	MTL::PixelFormat src_fmt = source->pixelFormat();
 	bool src_is_compressed = pf.getFormatType(src_fmt) == MTLFormatType::Compressed;
 	MTL::PixelFormat dst_fmt = dst->pixelFormat();
 	bool dst_is_compressed = pf.getFormatType(dst_fmt) == MTLFormatType::Compressed;
 
 	// Validate copy.
-	if (src->sampleCount() != dst->sampleCount() || pf.getBytesPerBlock(src_fmt) != pf.getBytesPerBlock(dst_fmt)) {
+	if (source->sampleCount() != dst->sampleCount() || pf.getBytesPerBlock(src_fmt) != pf.getBytesPerBlock(dst_fmt)) {
 		ERR_FAIL_MSG("Cannot copy between incompatible pixel formats, such as formats of different pixel sizes, or between images with different sample counts.");
 	}
 
@@ -744,33 +744,33 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 
 	NS::SharedPtr<MTL::Texture> src_view;
 	if (src_fmt != dst_fmt) {
-		src_view = NS::TransferPtr(src->newTextureView(dst_fmt));
-		src = src_view.get();
+		src_view = NS::TransferPtr(source->newTextureView(dst_fmt));
+		source = src_view.get();
 	}
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		RDD::TextureCopyRegion region = p_regions[i];
 
-		MTL::Size extent = MTLSizeFromVector3i(region.size);
+		MTL::Size extent = metal_size_from_vector3i(region.size);
 
 		// If copies can be performed using direct texture-texture copying, do so.
 		uint32_t src_level = region.src_subresources.mipmap;
 		uint32_t src_base_layer = region.src_subresources.base_layer;
-		MTL::Size src_extent = mipmapLevelSizeFromTexture(src, src_level);
+		MTL::Size src_extent = mipmap_level_size_from_texture(source, src_level);
 		uint32_t dst_level = region.dst_subresources.mipmap;
 		uint32_t dst_base_layer = region.dst_subresources.base_layer;
-		MTL::Size dst_extent = mipmapLevelSizeFromTexture(dst, dst_level);
+		MTL::Size dst_extent = mipmap_level_size_from_texture(dst, dst_level);
 
 		// All layers may be copied at once, if the extent completely covers both images.
 		if (src_extent == extent && dst_extent == extent) {
-			enc->copyFromTexture(src, src_base_layer, src_level,
+			enc->copyFromTexture(source, src_base_layer, src_level,
 					dst, dst_base_layer, dst_level,
 					region.src_subresources.layer_count, 1);
 		} else {
-			MTL::Origin src_origin = MTLOriginFromVector3i(region.src_offset);
-			MTL::Size src_size = clampMTLSize(extent, src_origin, src_extent);
+			MTL::Origin src_origin = metal_origin_from_vector3i(region.src_offset);
+			MTL::Size src_size = clamp_metal_size(extent, src_origin, src_extent);
 			uint32_t layer_count = 0;
-			if ((src->textureType() == MTL::TextureType3D) != (dst->textureType() == MTL::TextureType3D)) {
+			if ((source->textureType() == MTL::TextureType3D) != (dst->textureType() == MTL::TextureType3D)) {
 				// In the case, the number of layers to copy is in extent.depth. Use that value,
 				// then clamp the depth, so we don't try to copy more than Metal will allow.
 				layer_count = extent.depth;
@@ -778,21 +778,21 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 			} else {
 				layer_count = region.src_subresources.layer_count;
 			}
-			MTL::Origin dst_origin = MTLOriginFromVector3i(region.dst_offset);
+			MTL::Origin dst_origin = metal_origin_from_vector3i(region.dst_offset);
 
 			for (uint32_t layer = 0; layer < layer_count; layer++) {
 				// We can copy between a 3D and a 2D image easily. Just copy between
 				// one slice of the 2D image and one plane of the 3D image at a time.
-				if ((src->textureType() == MTL::TextureType3D) == (dst->textureType() == MTL::TextureType3D)) {
-					enc->copyFromTexture(src, src_base_layer + layer, src_level, src_origin, src_size,
+				if ((source->textureType() == MTL::TextureType3D) == (dst->textureType() == MTL::TextureType3D)) {
+					enc->copyFromTexture(source, src_base_layer + layer, src_level, src_origin, src_size,
 							dst, dst_base_layer + layer, dst_level, dst_origin);
-				} else if (src->textureType() == MTL::TextureType3D) {
-					enc->copyFromTexture(src, src_base_layer, src_level,
+				} else if (source->textureType() == MTL::TextureType3D) {
+					enc->copyFromTexture(source, src_base_layer, src_level,
 							MTL::Origin(src_origin.x, src_origin.y, src_origin.z + layer), src_size,
 							dst, dst_base_layer + layer, dst_level, dst_origin);
 				} else {
 					DEV_ASSERT(dst->textureType() == MTL::TextureType3D);
-					enc->copyFromTexture(src, src_base_layer + layer, src_level, src_origin, src_size,
+					enc->copyFromTexture(source, src_base_layer + layer, src_level, src_origin, src_size,
 							dst, dst_base_layer, dst_level,
 							MTL::Origin(dst_origin.x, dst_origin.y, dst_origin.z + layer));
 				}
@@ -802,11 +802,11 @@ void MDCommandBuffer::copy_texture(RDD::TextureID p_src_texture, RDD::TextureID 
 }
 
 void MDCommandBuffer::copy_buffer_to_texture(RDD::BufferID p_src_buffer, RDD::TextureID p_dst_texture, VectorView<RDD::BufferTextureCopyRegion> p_regions) {
-	_copy_texture_buffer(CopySource::Buffer, p_dst_texture, p_src_buffer, p_regions);
+	_copy_texture_buffer(CopySource::BUFFER, p_dst_texture, p_src_buffer, p_regions);
 }
 
 void MDCommandBuffer::copy_texture_to_buffer(RDD::TextureID p_src_texture, RDD::BufferID p_dst_buffer, VectorView<RDD::BufferTextureCopyRegion> p_regions) {
-	_copy_texture_buffer(CopySource::Texture, p_src_texture, p_dst_buffer, p_regions);
+	_copy_texture_buffer(CopySource::TEXTURE, p_src_texture, p_dst_buffer, p_regions);
 }
 
 void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
@@ -819,10 +819,10 @@ void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
 	MTL::BlitCommandEncoder *enc = _ensure_blit_encoder();
 
 	PixelFormats &pf = device_driver->get_pixel_formats();
-	MTL::PixelFormat mtlPixFmt = texture->pixelFormat();
+	MTL::PixelFormat metal_pixel_format = texture->pixelFormat();
 
 	MTL::BlitOption options = MTL::BlitOptionNone;
-	if (pf.isPVRTCFormat(mtlPixFmt)) {
+	if (pf.isPVRTCFormat(metal_pixel_format)) {
 		options |= MTL::BlitOptionRowLinearPVRTC;
 	}
 
@@ -831,48 +831,48 @@ void MDCommandBuffer::_copy_texture_buffer(CopySource p_source,
 
 		uint32_t mip_level = region.texture_subresource.mipmap;
 		MTL::Origin txt_origin = MTL::Origin(region.texture_offset.x, region.texture_offset.y, region.texture_offset.z);
-		MTL::Size src_extent = mipmapLevelSizeFromTexture(texture, mip_level);
-		MTL::Size txt_size = clampMTLSize(MTL::Size(region.texture_region_size.x, region.texture_region_size.y, region.texture_region_size.z),
+		MTL::Size src_extent = mipmap_level_size_from_texture(texture, mip_level);
+		MTL::Size txt_size = clamp_metal_size(MTL::Size(region.texture_region_size.x, region.texture_region_size.y, region.texture_region_size.z),
 				txt_origin,
 				src_extent);
 
-		uint32_t buffImgWd = region.texture_region_size.x;
-		uint32_t buffImgHt = region.texture_region_size.y;
+		uint32_t buffer_image_width = region.texture_region_size.x;
+		uint32_t buffer_image_height = region.texture_region_size.y;
 
-		NS::UInteger bytesPerRow = pf.getBytesPerRow(mtlPixFmt, buffImgWd);
-		NS::UInteger bytesPerImg = pf.getBytesPerLayer(mtlPixFmt, bytesPerRow, buffImgHt);
+		NS::UInteger bytes_per_row = pf.getBytesPerRow(metal_pixel_format, buffer_image_width);
+		NS::UInteger bytes_per_image = pf.getBytesPerLayer(metal_pixel_format, bytes_per_row, buffer_image_height);
 
 		MTL::BlitOption blit_options = options;
 
-		if (pf.isDepthFormat(mtlPixFmt) && pf.isStencilFormat(mtlPixFmt)) {
+		if (pf.isDepthFormat(metal_pixel_format) && pf.isStencilFormat(metal_pixel_format)) {
 			// Don't reduce depths of 32-bit depth/stencil formats.
 			if (region.texture_subresource.aspect == RDD::TEXTURE_ASPECT_DEPTH) {
-				if (pf.getBytesPerTexel(mtlPixFmt) != 4) {
-					bytesPerRow -= buffImgWd;
-					bytesPerImg -= buffImgWd * buffImgHt;
+				if (pf.getBytesPerTexel(metal_pixel_format) != 4) {
+					bytes_per_row -= buffer_image_width;
+					bytes_per_image -= buffer_image_width * buffer_image_height;
 				}
 				blit_options |= MTL::BlitOptionDepthFromDepthStencil;
 			} else if (region.texture_subresource.aspect == RDD::TEXTURE_ASPECT_STENCIL) {
 				// The stencil component is always 1 byte per pixel.
-				bytesPerRow = buffImgWd;
-				bytesPerImg = buffImgWd * buffImgHt;
+				bytes_per_row = buffer_image_width;
+				bytes_per_image = buffer_image_width * buffer_image_height;
 				blit_options |= MTL::BlitOptionStencilFromDepthStencil;
 			}
 		}
 
-		if (!isArrayTexture(texture->textureType())) {
-			bytesPerImg = 0;
+		if (!is_array_texture(texture->textureType())) {
+			bytes_per_image = 0;
 		}
 
-		if (p_source == CopySource::Buffer) {
+		if (p_source == CopySource::BUFFER) {
 			enc->copyFromBuffer(buffer->buffer.get(), region.buffer_offset,
-					bytesPerRow, bytesPerImg, txt_size,
+					bytes_per_row, bytes_per_image, txt_size,
 					texture, region.texture_subresource.layer, mip_level, txt_origin, blit_options);
 		} else {
 			enc->copyFromTexture(texture, region.texture_subresource.layer, mip_level,
 					txt_origin, txt_size,
 					buffer->buffer.get(), region.buffer_offset,
-					bytesPerRow, bytesPerImg, blit_options);
+					bytes_per_row, bytes_per_image, blit_options);
 		}
 	}
 }
@@ -949,7 +949,7 @@ void MDCommandBuffer::render_clear_attachments(VectorView<RDD::AttachmentClear> 
 	simd::float4 *vertices = ALLOCA_ARRAY(simd::float4, vertex_count);
 	simd::float4 clear_colors[ClearAttKey::ATTACHMENT_COUNT];
 
-	Size2i size = render.frameBuffer->size;
+	Size2i size = render.framebuffer->size;
 	Rect2i render_area = render.clip_to_render_area({ { 0, 0 }, size });
 	size = Size2i(render_area.position.x + render_area.size.width, render_area.position.y + render_area.size.height);
 	_populate_vertices(vertices, size, p_rects);
@@ -964,33 +964,33 @@ void MDCommandBuffer::render_clear_attachments(VectorView<RDD::AttachmentClear> 
 	uint32_t stencil_value = 0;
 
 	for (uint32_t i = 0; i < p_attachment_clears.size(); i++) {
-		const RDD::AttachmentClear &attClear = p_attachment_clears[i];
+		const RDD::AttachmentClear &attachment_clear = p_attachment_clears[i];
 		uint32_t attachment_index;
-		if (attClear.aspect.has_flag(RDD::TEXTURE_ASPECT_COLOR_BIT)) {
-			attachment_index = attClear.color_attachment;
+		if (attachment_clear.aspect.has_flag(RDD::TEXTURE_ASPECT_COLOR_BIT)) {
+			attachment_index = attachment_clear.color_attachment;
 		} else {
 			attachment_index = subpass.depth_stencil_reference.attachment;
 		}
 
 		const MDAttachment &mda = render.pass->attachments[attachment_index];
-		if (attClear.aspect.has_flag(RDD::TEXTURE_ASPECT_COLOR_BIT)) {
+		if (attachment_clear.aspect.has_flag(RDD::TEXTURE_ASPECT_COLOR_BIT)) {
 			key.set_color_format(attachment_index, mda.format);
 
 			clear_colors[attachment_index] = simd_make_float4(
-					attClear.value.color.r,
-					attClear.value.color.g,
-					attClear.value.color.b,
-					attClear.value.color.a);
+					attachment_clear.value.color.r,
+					attachment_clear.value.color.g,
+					attachment_clear.value.color.b,
+					attachment_clear.value.color.a);
 		}
 
-		if (attClear.aspect.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT)) {
+		if (attachment_clear.aspect.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT)) {
 			key.set_depth_format(mda.format);
-			depth_value = attClear.value.depth;
+			depth_value = attachment_clear.value.depth;
 		}
 
-		if (attClear.aspect.has_flag(RDD::TEXTURE_ASPECT_STENCIL_BIT)) {
+		if (attachment_clear.aspect.has_flag(RDD::TEXTURE_ASPECT_STENCIL_BIT)) {
 			key.set_stencil_format(mda.format);
-			stencil_value = attClear.value.stencil;
+			stencil_value = attachment_clear.value.stencil;
 		}
 	}
 	clear_colors[ClearAttKey::DEPTH_INDEX] = simd_make_float4(depth_value);
@@ -1107,10 +1107,10 @@ void ResourceTracker::merge_from(const ::ResourceUsageMap &p_from) {
 		MTL::Resource *const *keyval_ptr = (MTL::Resource *const *)(void *)keyval.value.ptr();
 
 		// Helper to check if a resource needs to be added based on previous usage.
-		auto should_add_resource = [this, usage = keyval.key](MTL::Resource *res) -> bool {
-			ResourceUsageEntry *existing = _previous.getptr(res);
+		auto should_add_resource = [this, usage = keyval.key](MTL::Resource *p_resource) -> bool {
+			ResourceUsageEntry *existing = _previous.getptr(p_resource);
 			if (existing == nullptr) {
-				_previous.insert(res, usage);
+				_previous.insert(p_resource, usage);
 				return true;
 			}
 			if (existing->usage != usage) {
@@ -1198,13 +1198,13 @@ void ResourceTracker::encode(MTL::ComputeCommandEncoder *p_enc) {
 void ResourceTracker::reset() {
 	// Keep the keys for now, as they are likely to be used repeatedly.
 	for (KeyValue<MTL::Resource *, ResourceUsageEntry> &v : _previous) {
-		if (v.value.usage == ResourceUnused) {
+		if (v.value.usage == RESOURCE_UNUSED) {
 			v.value.unused++;
 			if (v.value.unused >= RESOURCE_UNUSED_CLEANUP_COUNT) {
 				_scratch.push_back(v.key);
 			}
 		} else {
-			v.value = ResourceUnused;
+			v.value = RESOURCE_UNUSED;
 			v.value.unused = 0;
 		}
 	}
@@ -1247,12 +1247,12 @@ void MDCommandBuffer::_render_bind_uniform_sets() {
 	}
 }
 
-void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::FramebufferID p_frameBuffer, RDD::CommandBufferType p_cmd_buffer_type, const Rect2i &p_rect, VectorView<RDD::RenderPassClearValue> p_clear_values) {
+void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::FramebufferID p_frame_buffer, RDD::CommandBufferType p_cmd_buffer_type, const Rect2i &p_rect, VectorView<RDD::RenderPassClearValue> p_clear_values) {
 	DEV_ASSERT(command_buffer());
 	end();
 
 	MDRenderPass *pass = (MDRenderPass *)(p_render_pass.id);
-	MDFrameBuffer *fb = (MDFrameBuffer *)(p_frameBuffer.id);
+	MDFrameBuffer *fb = (MDFrameBuffer *)(p_frame_buffer.id);
 
 	type = MDCommandBufferStateType::Render;
 	render.pass = pass;
@@ -1263,7 +1263,7 @@ void MDCommandBuffer::render_begin_pass(RDD::RenderPassID p_render_pass, RDD::Fr
 		render.clear_values[i] = p_clear_values[i];
 	}
 	render.is_rendering_entire_area = (p_rect.position == Point2i(0, 0)) && p_rect.size == fb->size;
-	render.frameBuffer = fb;
+	render.framebuffer = fb;
 	render_next_subpass();
 }
 
@@ -1281,7 +1281,7 @@ void MDCommandBuffer::render_next_subpass() {
 			? &render.pass->subpasses[0]
 			: prev_subpass + 1;
 
-	const MDFrameBuffer &fb = *render.frameBuffer;
+	const MDFrameBuffer &fb = *render.framebuffer;
 	const MDRenderPass &pass = *render.pass;
 	const MDSubpass &subpass = render.get_subpass();
 
@@ -1293,14 +1293,14 @@ void MDCommandBuffer::render_next_subpass() {
 
 	PixelFormats &pf = device_driver->get_pixel_formats();
 
-	uint32_t attachmentCount = 0;
+	uint32_t attachment_count = 0;
 	for (uint32_t i = 0; i < subpass.color_references.size(); i++) {
-		uint32_t idx = subpass.color_references[i].attachment;
-		if (idx == RDD::AttachmentReference::UNUSED) {
+		uint32_t index = subpass.color_references[i].attachment;
+		if (index == RDD::AttachmentReference::UNUSED) {
 			continue;
 		}
 
-		attachmentCount += 1;
+		attachment_count += 1;
 		MTL::RenderPassColorAttachmentDescriptor *ca = desc->colorAttachments()->object(i);
 
 		uint32_t resolveIdx = subpass.resolve_references.is_empty() ? RDD::AttachmentReference::UNUSED : subpass.resolve_references[i].attachment;
@@ -1316,24 +1316,24 @@ void MDCommandBuffer::render_next_subpass() {
 			}
 		}
 
-		const MDAttachment &attachment = pass.attachments[idx];
+		const MDAttachment &attachment = pass.attachments[index];
 
-		MTL::Texture *tex = fb.get_texture(idx);
+		MTL::Texture *tex = fb.get_texture(index);
 		ERR_FAIL_NULL_MSG(tex, "Frame buffer color texture is null.");
 
 		if ((attachment.type & MDAttachmentType::Color)) {
 			if (attachment.configureDescriptor(ca, pf, subpass, tex, render.is_rendering_entire_area, has_resolve, can_resolve, false)) {
-				Color clearColor = render.clear_values[idx].color;
-				ca->setClearColor(MTL::ClearColor(clearColor.r, clearColor.g, clearColor.b, clearColor.a));
+				Color clear_color = render.clear_values[index].color;
+				ca->setClearColor(MTL::ClearColor(clear_color.r, clear_color.g, clear_color.b, clear_color.a));
 			}
 		}
 	}
 
 	if (subpass.depth_stencil_reference.attachment != RDD::AttachmentReference::UNUSED) {
-		attachmentCount += 1;
-		uint32_t idx = subpass.depth_stencil_reference.attachment;
-		const MDAttachment &attachment = pass.attachments[idx];
-		MTL::Texture *tex = fb.get_texture(idx);
+		attachment_count += 1;
+		uint32_t index = subpass.depth_stencil_reference.attachment;
+		const MDAttachment &attachment = pass.attachments[index];
+		MTL::Texture *tex = fb.get_texture(index);
 		ERR_FAIL_NULL_MSG(tex, "Frame buffer depth / stencil texture is null.");
 		if (attachment.type & MDAttachmentType::Depth) {
 			MTL::RenderPassDepthAttachmentDescriptor *da = desc->depthAttachment();
@@ -1352,14 +1352,14 @@ void MDCommandBuffer::render_next_subpass() {
 			}
 
 			if (attachment.configureDescriptor(da, pf, subpass, tex, render.is_rendering_entire_area, has_resolve, can_resolve, false)) {
-				da->setClearDepth(render.clear_values[idx].depth);
+				da->setClearDepth(render.clear_values[index].depth);
 			}
 		}
 
 		if (attachment.type & MDAttachmentType::Stencil) {
 			MTL::RenderPassStencilAttachmentDescriptor *sa = desc->stencilAttachment();
 			if (attachment.configureDescriptor(sa, pf, subpass, tex, render.is_rendering_entire_area, false, false, true)) {
-				sa->setClearStencil(render.clear_values[idx].stencil);
+				sa->setClearStencil(render.clear_values[index].stencil);
 			}
 		}
 	}
@@ -1368,7 +1368,7 @@ void MDCommandBuffer::render_next_subpass() {
 	desc->setRenderTargetWidth(MAX((NS::UInteger)MIN(render.render_area.position.x + render.render_area.size.width, fb.size.width), 1u));
 	desc->setRenderTargetHeight(MAX((NS::UInteger)MIN(render.render_area.position.y + render.render_area.size.height, fb.size.height), 1u));
 
-	if (attachmentCount == 0) {
+	if (attachment_count == 0) {
 		// If there are no attachments, delay the creation of the encoder,
 		// so we can use a matching sample count for the pipeline, by setting
 		// the defaultRasterSampleCount from the pipeline's sample count.
@@ -1544,7 +1544,7 @@ void MDCommandBuffer::RenderState::reset() {
 	clear_arg_buffer_cache();
 	encoder_raster = MDRenderPipeline::RasterState();
 	pass = nullptr;
-	frameBuffer = nullptr;
+	framebuffer = nullptr;
 	pipeline = nullptr;
 	current_subpass = nullptr;
 	render_area = {};
@@ -1734,10 +1734,10 @@ void MDCommandBuffer::compute_dispatch_indirect(RDD::BufferID p_indirect_buffer,
 
 	_compute_set_dirty_state();
 
-	const RenderingDeviceDriverMetal::BufferInfo *indirectBuffer = (const RenderingDeviceDriverMetal::BufferInfo *)p_indirect_buffer.id;
+	const RenderingDeviceDriverMetal::BufferInfo *indirect_buffer = (const RenderingDeviceDriverMetal::BufferInfo *)p_indirect_buffer.id;
 
 	MTL::ComputeCommandEncoder *enc = compute.encoder.get();
-	enc->dispatchThreadgroups(indirectBuffer->buffer.get(), p_offset, compute.pipeline->compute_state.local);
+	enc->dispatchThreadgroups(indirect_buffer->buffer.get(), p_offset, compute.pipeline->compute_state.local);
 }
 
 void MDCommandBuffer::reset() {
@@ -1907,7 +1907,7 @@ void MDCommandBuffer::_bind_uniforms_argument_buffers(MDUniformSet *p_set, MDSha
 		for (uint32_t i : shader_set.dynamic_uniforms) {
 			const RDD::BoundUniform &uniform = p_set->uniforms[i];
 			const UniformInfo &ui = shader_set.uniforms[i];
-			const UniformInfo::Indexes &idx = ui.arg_buffer;
+			const UniformInfo::Indexes &index = ui.arg_buffer;
 
 			uint32_t shift = layout.get_offset_index_shift(p_set_index, dynamic_index);
 			dynamic_index++;
@@ -1915,7 +1915,7 @@ void MDCommandBuffer::_bind_uniforms_argument_buffers(MDUniformSet *p_set, MDSha
 
 			const MetalBufferDynamicInfo *buf_info = (const MetalBufferDynamicInfo *)uniform.ids[0].id;
 			uint64_t gpu_address = buf_info->buffer.get()->gpuAddress() + frame_idx * buf_info->size_bytes;
-			*(uint64_t *)(ptr + idx.buffer) = gpu_address;
+			*(uint64_t *)(ptr + index.buffer) = gpu_address;
 		}
 
 		_set_arg_buffer(enc, shader_set, alloc.buffer, alloc.offset, p_set_index);
@@ -2064,7 +2064,7 @@ void MDCommandBuffer::_bind_uniforms_argument_buffers_compute(MDUniformSet *p_se
 		for (uint32_t i : shader_set.dynamic_uniforms) {
 			const RDD::BoundUniform &uniform = p_set->uniforms[i];
 			const UniformInfo &ui = shader_set.uniforms[i];
-			const UniformInfo::Indexes &idx = ui.arg_buffer;
+			const UniformInfo::Indexes &index = ui.arg_buffer;
 
 			uint32_t shift = layout.get_offset_index_shift(p_set_index, dynamic_index);
 			dynamic_index++;
@@ -2072,7 +2072,7 @@ void MDCommandBuffer::_bind_uniforms_argument_buffers_compute(MDUniformSet *p_se
 
 			const MetalBufferDynamicInfo *buf_info = (const MetalBufferDynamicInfo *)uniform.ids[0].id;
 			uint64_t gpu_address = buf_info->buffer.get()->gpuAddress() + frame_idx * buf_info->size_bytes;
-			*(uint64_t *)(ptr + idx.buffer) = gpu_address;
+			*(uint64_t *)(ptr + index.buffer) = gpu_address;
 		}
 
 		enc->setBuffer(alloc.buffer, alloc.offset, p_set_index);

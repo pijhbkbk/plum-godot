@@ -188,8 +188,8 @@ AnimationNode::NodeTimeInfo AnimationNode::_blend_node(ProcessState &p_process_s
 		// All to zero by default.
 		memset(blendw, 0, sizeof(real_t) * blend_count);
 
-		for (const int idx : p_instance.filtered_track_indices_cache) {
-			blendw[idx] = 1.0; // Filtered goes to one.
+		for (const int index : p_instance.filtered_track_indices_cache) {
+			blendw[index] = 1.0; // Filtered goes to one.
 		}
 
 		switch (p_filter) {
@@ -310,14 +310,14 @@ int AnimationNode::get_input_count() const {
 }
 
 int AnimationNode::find_input(const String &p_name) const {
-	int idx = -1;
+	int index = -1;
 	for (int i = 0; i < (int64_t)inputs.size(); i++) {
 		if (inputs[i].name == p_name) {
-			idx = i;
+			index = i;
 			break;
 		}
 	}
-	return idx;
+	return index;
 }
 
 AnimationNode::NodeTimeInfo AnimationNode::process(ProcessState &p_process_state, AnimationNodeInstance &p_instance, const AnimationMixer::PlaybackInfo &p_playback_info, bool p_test_only) {

@@ -78,9 +78,9 @@ class CollisionShape2DEditor : public Control {
 
 	Ref<Shape2D> current_shape;
 
-	Variant get_handle_value(int idx) const;
-	void set_handle(int idx, Point2 &p_point);
-	void commit_handle(int idx, Variant &p_org);
+	Variant get_handle_value(int p_index) const;
+	void set_handle(int p_index, Point2 &p_point);
+	void commit_handle(int p_index, Variant &p_org);
 
 	void _update_hover(const Vector2 &p_mouse_pos);
 	void _begin_drag(const Vector2 &p_from_point);
@@ -113,7 +113,7 @@ public:
 	virtual String get_plugin_name() const override { return "CollisionShape2D"; }
 	virtual void edit(Object *p_obj) override;
 	virtual bool handles(Object *p_obj) const override;
-	virtual void make_visible(bool visible) override;
+	virtual void make_visible(bool p_visible) override;
 
 	CollisionShape2DEditorPlugin();
 };

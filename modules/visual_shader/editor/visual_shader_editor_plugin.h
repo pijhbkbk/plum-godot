@@ -455,7 +455,7 @@ class VisualShaderEditor : public ScriptEditorBase {
 	void _select_shader_type(VisualShader::Type p_type);
 
 	void _tools_menu_option(int p_idx);
-	void _show_members_dialog(bool at_mouse_pos, VisualShaderNode::PortType p_input_port_type = VisualShaderNode::PORT_TYPE_MAX, VisualShaderNode::PortType p_output_port_type = VisualShaderNode::PORT_TYPE_MAX);
+	void _show_members_dialog(bool p_at_mouse_pos, VisualShaderNode::PortType p_input_port_type = VisualShaderNode::PORT_TYPE_MAX, VisualShaderNode::PortType p_output_port_type = VisualShaderNode::PORT_TYPE_MAX);
 
 	void _varying_menu_id_pressed(int p_idx);
 	void _show_add_varying_dialog();
@@ -503,8 +503,8 @@ class VisualShaderEditor : public ScriptEditorBase {
 		}
 	};
 	struct _OptionComparator {
-		_FORCE_INLINE_ bool operator()(const AddOption &a, const AddOption &b) const {
-			return a.category.count("/") > b.category.count("/") || (a.category + "/" + a.name).naturalnocasecmp_to(b.category + "/" + b.name) < 0;
+		_FORCE_INLINE_ bool operator()(const AddOption &p_left, const AddOption &p_right) const {
+			return p_left.category.count("/") > p_right.category.count("/") || (p_left.category + "/" + p_left.name).naturalnocasecmp_to(p_right.category + "/" + p_right.name) < 0;
 		}
 	};
 

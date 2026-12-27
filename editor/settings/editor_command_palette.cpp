@@ -67,7 +67,7 @@ float EditorCommandPalette::_score_path(const String &p_search, const String &p_
 	return score * 0.69f;
 }
 
-void EditorCommandPalette::_update_command_search(const String &search_text) {
+void EditorCommandPalette::_update_command_search(const String &p_search_text) {
 	ERR_FAIL_COND(commands.is_empty());
 
 	HashMap<String, TreeItem *> sections;
@@ -82,13 +82,13 @@ void EditorCommandPalette::_update_command_search(const String &search_text) {
 		r.shortcut_text = E.value.shortcut_text;
 		r.last_used = E.value.last_used;
 
-		bool is_subsequence_of_key_name = search_text.is_subsequence_ofn(r.key_name);
-		bool is_subsequence_of_display_name = search_text.is_subsequence_ofn(r.display_name);
+		bool is_subsequence_of_key_name = p_search_text.is_subsequence_ofn(r.key_name);
+		bool is_subsequence_of_display_name = p_search_text.is_subsequence_ofn(r.display_name);
 
 		if (is_subsequence_of_key_name || is_subsequence_of_display_name) {
-			if (!search_text.is_empty()) {
-				float key_name_score = is_subsequence_of_key_name ? _score_path(search_text, r.key_name.to_lower()) : .0f;
-				float display_name_score = is_subsequence_of_display_name ? _score_path(search_text, r.display_name.to_lower()) : .0f;
+			if (!p_search_text.is_empty()) {
+				float key_name_score = is_subsequence_of_key_name ? _score_path(p_search_text, r.key_name.to_lower()) : .0f;
+				float display_name_score = is_subsequence_of_display_name ? _score_path(p_search_text, r.display_name.to_lower()) : .0f;
 
 				r.score = MAX(key_name_score, display_name_score);
 			}
@@ -106,7 +106,7 @@ void EditorCommandPalette::_update_command_search(const String &search_text) {
 		return;
 	}
 
-	if (!search_text.is_empty()) {
+	if (!p_search_text.is_empty()) {
 		SortArray<CommandEntry, CommandEntryComparator> sorter;
 		sorter.sort(entries.ptrw(), entries.size());
 	} else {
@@ -255,10 +255,10 @@ void EditorCommandPalette::execute_command(const String &p_command_key) {
 	commands[p_command_key].last_used = OS::get_singleton()->get_unix_time();
 	_save_history();
 
-	Variant ret;
+	Variant call_result;
 	Callable::CallError ce;
 	const Callable &callable = commands[p_command_key].callable;
-	callable.callp(nullptr, 0, ret, ce);
+	callable.callp(nullptr, 0, call_result, ce);
 
 	if (ce.error != Callable::CallError::CALL_OK) {
 		EditorToaster::get_singleton()->popup_str(vformat(TTR("Failed to execute command \"%s\":\n%s."), p_command_key, Variant::get_callable_error_text(callable, nullptr, 0, ce)), EditorToaster::SEVERITY_ERROR);

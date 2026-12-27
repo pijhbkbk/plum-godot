@@ -29,15 +29,15 @@ namespace Godot
             private readonly string? _nativeClassName;
 
             // ReSharper disable once InconsistentNaming
-            private const string Arg_NativeConstructorNotFoundException = "Unable to find the native constructor.";
+            private const string ConstructorNotFoundMessage = "Unable to find the native constructor.";
 
             public NativeConstructorNotFoundException()
-                : base(Arg_NativeConstructorNotFoundException)
+                : base(ConstructorNotFoundMessage)
             {
             }
 
             public NativeConstructorNotFoundException(string? nativeClassName)
-                : this(Arg_NativeConstructorNotFoundException, nativeClassName)
+                : this(ConstructorNotFoundMessage, nativeClassName)
             {
             }
 
@@ -65,7 +65,7 @@ namespace Godot
                     StringBuilder sb;
                     if (string.IsNullOrEmpty(base.Message))
                     {
-                        sb = new(Arg_NativeConstructorNotFoundException);
+                        sb = new(ConstructorNotFoundMessage);
                     }
                     else
                     {
@@ -87,15 +87,15 @@ namespace Godot
             private readonly string? _nativeMethodName;
 
             // ReSharper disable once InconsistentNaming
-            private const string Arg_NativeMethodBindNotFoundException = "Unable to find the native method bind.";
+            private const string MethodBindNotFoundMessage = "Unable to find the native method bind.";
 
             public NativeMethodBindNotFoundException()
-                : base(Arg_NativeMethodBindNotFoundException)
+                : base(MethodBindNotFoundMessage)
             {
             }
 
             public NativeMethodBindNotFoundException(string? nativeMethodName)
-                : this(Arg_NativeMethodBindNotFoundException, nativeMethodName)
+                : this(MethodBindNotFoundMessage, nativeMethodName)
             {
             }
 
@@ -123,7 +123,7 @@ namespace Godot
                     StringBuilder sb;
                     if (string.IsNullOrEmpty(base.Message))
                     {
-                        sb = new(Arg_NativeMethodBindNotFoundException);
+                        sb = new(MethodBindNotFoundMessage);
                     }
                     else
                     {

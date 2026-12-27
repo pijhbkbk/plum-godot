@@ -68,14 +68,14 @@ Basis JointGizmosDrawer::look_body(const Transform3D &p_joint_transform, const T
 	return base;
 }
 
-Basis JointGizmosDrawer::look_body_toward(Vector3::Axis p_axis, const Transform3D &joint_transform, const Transform3D &body_transform) {
+Basis JointGizmosDrawer::look_body_toward(Vector3::Axis p_axis, const Transform3D &p_joint_transform, const Transform3D &p_body_transform) {
 	switch (p_axis) {
 		case Vector3::AXIS_X:
-			return look_body_toward_x(joint_transform, body_transform);
+			return look_body_toward_x(p_joint_transform, p_body_transform);
 		case Vector3::AXIS_Y:
-			return look_body_toward_y(joint_transform, body_transform);
+			return look_body_toward_y(p_joint_transform, p_body_transform);
 		case Vector3::AXIS_Z:
-			return look_body_toward_z(joint_transform, body_transform);
+			return look_body_toward_z(p_joint_transform, p_body_transform);
 		default:
 			return Basis();
 	}

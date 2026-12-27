@@ -125,13 +125,13 @@ Ref<Image> (*Image::basis_universal_unpacker)(const Vector<uint8_t> &) = nullptr
 Ref<Image> (*Image::basis_universal_unpacker_ptr)(const uint8_t *, int) = nullptr;
 
 void Image::_put_pixelb(int p_x, int p_y, uint32_t p_pixel_size, uint8_t *p_data, const uint8_t *p_pixel) {
-	uint32_t ofs = (p_y * width + p_x) * p_pixel_size;
-	memcpy(p_data + ofs, p_pixel, p_pixel_size);
+	uint32_t offset = (p_y * width + p_x) * p_pixel_size;
+	memcpy(p_data + offset, p_pixel, p_pixel_size);
 }
 
 void Image::_get_pixelb(int p_x, int p_y, uint32_t p_pixel_size, const uint8_t *p_data, uint8_t *p_pixel) {
-	uint32_t ofs = (p_y * width + p_x) * p_pixel_size;
-	memcpy(p_pixel, p_data + ofs, p_pixel_size);
+	uint32_t offset = (p_y * width + p_x) * p_pixel_size;
+	memcpy(p_pixel, p_data + offset, p_pixel_size);
 }
 
 int Image::get_format_pixel_size(Format p_format) {
@@ -365,7 +365,7 @@ int Image::get_format_block_size(Format p_format) {
 void Image::_get_mipmap_offset_and_size(int p_mipmap, int64_t &r_offset, int &r_width, int &r_height) const {
 	int w = width;
 	int h = height;
-	int64_t ofs = 0;
+	int64_t offset = 0;
 
 	int pixel_size = get_format_pixel_size(format);
 	int block = get_format_block_size(format);
@@ -380,12 +380,12 @@ void Image::_get_mipmap_offset_and_size(int p_mipmap, int64_t &r_offset, int &r_
 
 		s *= pixel_size;
 		s = get_format_pixels_shifted(format, s);
-		ofs += s;
+		offset += s;
 		w = MAX(minw, w >> 1);
 		h = MAX(minh, h >> 1);
 	}
 
-	r_offset = ofs;
+	r_offset = offset;
 	r_width = w;
 	r_height = h;
 }
@@ -393,30 +393,30 @@ void Image::_get_mipmap_offset_and_size(int p_mipmap, int64_t &r_offset, int &r_
 int64_t Image::get_mipmap_offset(int p_mipmap) const {
 	ERR_FAIL_INDEX_V(p_mipmap, get_mipmap_count() + 1, -1);
 
-	int64_t ofs;
+	int64_t offset;
 	int w, h;
-	_get_mipmap_offset_and_size(p_mipmap, ofs, w, h);
-	return ofs;
+	_get_mipmap_offset_and_size(p_mipmap, offset, w, h);
+	return offset;
 }
 
 void Image::get_mipmap_offset_and_size(int p_mipmap, int64_t &r_ofs, int64_t &r_size) const {
-	int64_t ofs;
+	int64_t offset;
 	int w, h;
-	_get_mipmap_offset_and_size(p_mipmap, ofs, w, h);
+	_get_mipmap_offset_and_size(p_mipmap, offset, w, h);
 	int64_t ofs2;
 	_get_mipmap_offset_and_size(p_mipmap + 1, ofs2, w, h);
-	r_ofs = ofs;
-	r_size = ofs2 - ofs;
+	r_ofs = offset;
+	r_size = ofs2 - offset;
 }
 
 void Image::get_mipmap_offset_size_and_dimensions(int p_mipmap, int64_t &r_ofs, int64_t &r_size, int &p_w, int &p_h) const {
-	int64_t ofs;
-	_get_mipmap_offset_and_size(p_mipmap, ofs, p_w, p_h);
+	int64_t offset;
+	_get_mipmap_offset_and_size(p_mipmap, offset, p_w, p_h);
 	int64_t ofs2;
 	int w2, h2;
 	_get_mipmap_offset_and_size(p_mipmap + 1, ofs2, w2, h2);
-	r_ofs = ofs;
-	r_size = ofs2 - ofs;
+	r_ofs = offset;
+	r_size = ofs2 - offset;
 }
 
 Image::Image3DValidateError Image::validate_3d_image(Image::Format p_format, int p_width, int p_height, int p_depth, bool p_mipmaps, const Vector<Ref<Image>> &p_images) {
@@ -431,20 +431,20 @@ Image::Image3DValidateError Image::validate_3d_image(Image::Format p_format, int
 
 	while (true) {
 		for (int i = 0; i < d; i++) {
-			int idx = i + arr_ofs;
-			if (idx >= p_images.size()) {
+			int index = i + arr_ofs;
+			if (index >= p_images.size()) {
 				return VALIDATE_3D_ERR_MISSING_IMAGES;
 			}
-			if (p_images[idx].is_null() || p_images[idx]->is_empty()) {
+			if (p_images[index].is_null() || p_images[index]->is_empty()) {
 				return VALIDATE_3D_ERR_IMAGE_EMPTY;
 			}
-			if (p_images[idx]->get_format() != p_format) {
+			if (p_images[index]->get_format() != p_format) {
 				return VALIDATE_3D_ERR_IMAGE_FORMAT_MISMATCH;
 			}
-			if (MAX(p_images[idx]->get_width(), block) != MAX(w, block) || MAX(p_images[idx]->get_height(), block) != MAX(h, block)) {
+			if (MAX(p_images[index]->get_width(), block) != MAX(w, block) || MAX(p_images[index]->get_height(), block) != MAX(h, block)) {
 				return VALIDATE_3D_ERR_IMAGE_SIZE_MISMATCH;
 			}
-			if (p_images[idx]->has_mipmaps()) {
+			if (p_images[index]->has_mipmaps()) {
 				return VALIDATE_3D_ERR_IMAGE_HAS_MIPMAPS;
 			}
 		}
@@ -943,7 +943,7 @@ static void _scale_cubic(const uint8_t *__restrict p_src, uint8_t *__restrict p_
 
 			// initial pixel value
 
-			T *__restrict dst = ((T *)p_dst) + (y * p_dst_width + x) * CC;
+			T *__restrict destination = ((T *)p_dst) + (y * p_dst_width + x) * CC;
 
 			double color[CC] = {};
 
@@ -986,15 +986,15 @@ static void _scale_cubic(const uint8_t *__restrict p_src, uint8_t *__restrict p_
 
 			for (int i = 0; i < CC; i++) {
 				if constexpr (sizeof(T) == 1) { //byte
-					dst[i] = CLAMP(Math::fast_ftoi(color[i]), 0, 255);
+					destination[i] = CLAMP(Math::fast_ftoi(color[i]), 0, 255);
 				} else if constexpr (sizeof(T) == 2) {
 					if constexpr (TYPE == IMAGE_SCALING_FLOAT) {
-						dst[i] = Math::make_half_float(color[i]); //half float
+						destination[i] = Math::make_half_float(color[i]); //half float
 					} else {
-						dst[i] = CLAMP(Math::fast_ftoi(color[i]), 0, 65535); // uint16
+						destination[i] = CLAMP(Math::fast_ftoi(color[i]), 0, 65535); // uint16
 					}
 				} else {
-					dst[i] = color[i];
+					destination[i] = color[i];
 				}
 			}
 		}
@@ -1053,53 +1053,53 @@ static void _scale_bilinear(const uint8_t *__restrict p_src, uint8_t *__restrict
 					if constexpr (TYPE == IMAGE_SCALING_FLOAT) { //half float
 						float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 						float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-						const T *src = ((const T *)p_src);
-						T *dst = ((T *)p_dst);
+						const T *source = ((const T *)p_src);
+						T *destination = ((T *)p_dst);
 
-						float p00 = Math::half_to_float(src[y_ofs_up + src_xofs_left + l]);
-						float p10 = Math::half_to_float(src[y_ofs_up + src_xofs_right + l]);
-						float p01 = Math::half_to_float(src[y_ofs_down + src_xofs_left + l]);
-						float p11 = Math::half_to_float(src[y_ofs_down + src_xofs_right + l]);
+						float p00 = Math::half_to_float(source[y_ofs_up + src_xofs_left + l]);
+						float p10 = Math::half_to_float(source[y_ofs_up + src_xofs_right + l]);
+						float p01 = Math::half_to_float(source[y_ofs_down + src_xofs_left + l]);
+						float p11 = Math::half_to_float(source[y_ofs_down + src_xofs_right + l]);
 
 						float interp_up = p00 + (p10 - p00) * xofs_frac;
 						float interp_down = p01 + (p11 - p01) * xofs_frac;
 						float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-						dst[i * p_dst_width * CC + j * CC + l] = Math::make_half_float(interp);
+						destination[i * p_dst_width * CC + j * CC + l] = Math::make_half_float(interp);
 					} else { //uint16
 						float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 						float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-						const T *src = ((const T *)p_src);
-						T *dst = ((T *)p_dst);
+						const T *source = ((const T *)p_src);
+						T *destination = ((T *)p_dst);
 
-						float p00 = src[y_ofs_up + src_xofs_left + l];
-						float p10 = src[y_ofs_up + src_xofs_right + l];
-						float p01 = src[y_ofs_down + src_xofs_left + l];
-						float p11 = src[y_ofs_down + src_xofs_right + l];
+						float p00 = source[y_ofs_up + src_xofs_left + l];
+						float p10 = source[y_ofs_up + src_xofs_right + l];
+						float p01 = source[y_ofs_down + src_xofs_left + l];
+						float p11 = source[y_ofs_down + src_xofs_right + l];
 
 						float interp_up = p00 + (p10 - p00) * xofs_frac;
 						float interp_down = p01 + (p11 - p01) * xofs_frac;
 						float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-						dst[i * p_dst_width * CC + j * CC + l] = uint16_t(interp);
+						destination[i * p_dst_width * CC + j * CC + l] = uint16_t(interp);
 					}
 				} else if constexpr (sizeof(T) == 4) { //float
 
 					float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 					float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-					const T *src = ((const T *)p_src);
-					T *dst = ((T *)p_dst);
+					const T *source = ((const T *)p_src);
+					T *destination = ((T *)p_dst);
 
-					float p00 = src[y_ofs_up + src_xofs_left + l];
-					float p10 = src[y_ofs_up + src_xofs_right + l];
-					float p01 = src[y_ofs_down + src_xofs_left + l];
-					float p11 = src[y_ofs_down + src_xofs_right + l];
+					float p00 = source[y_ofs_up + src_xofs_left + l];
+					float p10 = source[y_ofs_up + src_xofs_right + l];
+					float p01 = source[y_ofs_down + src_xofs_left + l];
+					float p11 = source[y_ofs_down + src_xofs_right + l];
 
 					float interp_up = p00 + (p10 - p00) * xofs_frac;
 					float interp_down = p01 + (p11 - p01) * xofs_frac;
 					float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-					dst[i * p_dst_width * CC + j * CC + l] = interp;
+					destination[i * p_dst_width * CC + j * CC + l] = interp;
 				}
 			}
 		}
@@ -1117,11 +1117,11 @@ static void _scale_nearest(const uint8_t *__restrict p_src, uint8_t *__restrict 
 			src_xofs *= CC;
 
 			for (uint32_t l = 0; l < CC; l++) {
-				const T *src = ((const T *)p_src);
-				T *dst = ((T *)p_dst);
+				const T *source = ((const T *)p_src);
+				T *destination = ((T *)p_dst);
 
-				T p = src[y_ofs + src_xofs + l];
-				dst[i * p_dst_width * CC + j * CC + l] = p;
+				T p = source[y_ofs + src_xofs + l];
+				destination[i * p_dst_width * CC + j * CC + l] = p;
 			}
 		}
 	}
@@ -1304,7 +1304,7 @@ void Image::resize(int p_width, int p_height, Interpolation p_interpolation) {
 		convert(FORMAT_RGBH);
 	}
 
-	Image dst(p_width, p_height, false, format);
+	Image destination(p_width, p_height, false, format);
 
 	// Setup mipmap-aware scaling
 	bool mipmap_aware = p_interpolation == INTERPOLATE_TRILINEAR /* || p_interpolation == INTERPOLATE_TRICUBIC */;
@@ -1338,7 +1338,7 @@ void Image::resize(int p_width, int p_height, Interpolation p_interpolation) {
 	const uint8_t *r = data.ptr();
 	const unsigned char *r_ptr = r;
 
-	uint8_t *w = dst.data.ptrw();
+	uint8_t *w = destination.data.ptrw();
 	unsigned char *w_ptr = w;
 
 	switch (p_interpolation) {
@@ -1510,7 +1510,7 @@ void Image::resize(int p_width, int p_height, Interpolation p_interpolation) {
 
 			if (interpolate_mipmaps) {
 				// Switch to read again from the first scaled mipmap to overlay it over the second
-				r = dst.data.ptr();
+				r = destination.data.ptr();
 				_overlay(r, w, mip1_weight, p_width, p_height, get_format_pixel_size(format));
 			}
 
@@ -1644,14 +1644,14 @@ void Image::resize(int p_width, int p_height, Interpolation p_interpolation) {
 	}
 
 	if (interpolate_mipmaps) {
-		dst._copy_internals_from(dst2);
+		destination._copy_internals_from(dst2);
 	}
 
 	if (had_mipmaps) {
-		dst.generate_mipmaps();
+		destination.generate_mipmaps();
 	}
 
-	_copy_internals_from(dst);
+	_copy_internals_from(destination);
 
 	// Reconvert the image to its original format.
 	if (original_format != format) {
@@ -1679,11 +1679,11 @@ void Image::crop_from_point(int p_x, int p_y, int p_width, int p_height) {
 	uint8_t pdata[16]; //largest is 16
 	uint32_t pixel_size = get_format_pixel_size(format);
 
-	Image dst(p_width, p_height, false, format);
+	Image destination(p_width, p_height, false, format);
 
 	{
 		const uint8_t *r = data.ptr();
-		uint8_t *w = dst.data.ptrw();
+		uint8_t *w = destination.data.ptrw();
 
 		int m_h = p_y + p_height;
 		int m_w = p_x + p_width;
@@ -1697,15 +1697,15 @@ void Image::crop_from_point(int p_x, int p_y, int p_width, int p_height) {
 					_get_pixelb(x, y, pixel_size, r, pdata);
 				}
 
-				dst._put_pixelb(x - p_x, y - p_y, pixel_size, w, pdata);
+				destination._put_pixelb(x - p_x, y - p_y, pixel_size, w, pdata);
 			}
 		}
 	}
 
 	if (has_mipmaps()) {
-		dst.generate_mipmaps();
+		destination.generate_mipmaps();
 	}
-	_copy_internals_from(dst);
+	_copy_internals_from(destination);
 }
 
 void Image::crop(int p_width, int p_height) {
@@ -2140,13 +2140,13 @@ void Image::shrink_x2() {
 
 	if (mipmaps) {
 		// Just use the lower mipmap as base and copy all.
-		int64_t ofs = get_mipmap_offset(1);
-		int64_t new_size = data.size() - ofs;
+		int64_t offset = get_mipmap_offset(1);
+		int64_t new_size = data.size() - offset;
 
 		new_data.resize(new_size);
 		ERR_FAIL_COND(new_data.is_empty());
 
-		memcpy(new_data.ptrw(), data.ptr() + ofs, new_size);
+		memcpy(new_data.ptrw(), data.ptr() + offset, new_size);
 	} else {
 		// Generate a mipmap and replace the original.
 		ERR_FAIL_COND(is_compressed());
@@ -2282,17 +2282,17 @@ Error Image::generate_mipmaps(bool p_renormalize, bool p_preserve_alpha_test_cov
 	}
 
 	for (int i = 1; i <= gen_mipmap_count; i++) {
-		int64_t ofs;
+		int64_t offset;
 		int w, h;
-		_get_mipmap_offset_and_size(i, ofs, w, h);
+		_get_mipmap_offset_and_size(i, offset, w, h);
 
-		_generate_mipmap_from_format(format, wp + prev_ofs, wp + ofs, prev_w, prev_h, p_renormalize);
+		_generate_mipmap_from_format(format, wp + prev_ofs, wp + offset, prev_w, prev_h, p_renormalize);
 
 		if (p_preserve_alpha_test_coverage) {
-			_scale_alpha_to_coverage(wp + ofs, w, h, desired_atc, p_alpha_test_threshold);
+			_scale_alpha_to_coverage(wp + offset, w, h, desired_atc, p_alpha_test_threshold);
 		}
 
-		prev_ofs = ofs;
+		prev_ofs = offset;
 		prev_w = w;
 		prev_h = h;
 	}
@@ -2333,17 +2333,17 @@ Error Image::generate_mipmap_roughness(RoughnessChannel p_roughness_channel, con
 			line_sum[1] += normal[1];
 			line_sum[2] += normal[2];
 
-			uint32_t ofs = (y * normal_w + x) * 3;
+			uint32_t offset = (y * normal_w + x) * 3;
 
-			normal_sat[ofs + 0] = line_sum[0];
-			normal_sat[ofs + 1] = line_sum[1];
-			normal_sat[ofs + 2] = line_sum[2];
+			normal_sat[offset + 0] = line_sum[0];
+			normal_sat[offset + 1] = line_sum[1];
+			normal_sat[offset + 2] = line_sum[2];
 
 			if (y > 0) {
 				uint32_t prev_ofs = ((y - 1) * normal_w + x) * 3;
-				normal_sat[ofs + 0] += normal_sat[prev_ofs + 0];
-				normal_sat[ofs + 1] += normal_sat[prev_ofs + 1];
-				normal_sat[ofs + 2] += normal_sat[prev_ofs + 2];
+				normal_sat[offset + 0] += normal_sat[prev_ofs + 0];
+				normal_sat[offset + 1] += normal_sat[prev_ofs + 1];
+				normal_sat[offset + 2] += normal_sat[prev_ofs + 2];
 			}
 		}
 	}
@@ -2355,10 +2355,10 @@ Error Image::generate_mipmap_roughness(RoughnessChannel p_roughness_channel, con
 	uint8_t *base_ptr = data.ptrw();
 
 	for (int i = 1; i <= mmcount; i++) {
-		int64_t ofs;
+		int64_t offset;
 		int w, h;
-		_get_mipmap_offset_and_size(i, ofs, w, h);
-		uint8_t *ptr = &base_ptr[ofs];
+		_get_mipmap_offset_and_size(i, offset, w, h);
+		uint8_t *ptr = &base_ptr[offset];
 
 		for (int x = 0; x < w; x++) {
 			for (int y = 0; y < h; y++) {
@@ -2479,10 +2479,10 @@ void Image::clear_mipmaps() {
 		return;
 	}
 
-	int64_t ofs;
+	int64_t offset;
 	int w, h;
-	_get_mipmap_offset_and_size(1, ofs, w, h);
-	data.resize(ofs);
+	_get_mipmap_offset_and_size(1, offset, w, h);
+	data.resize(offset);
 
 	mipmaps = false;
 }
@@ -2750,16 +2750,16 @@ void Image::initialize_data(const char **p_xpm) {
 
 bool Image::is_invisible() const {
 	int w, h;
-	int64_t len;
-	_get_mipmap_offset_and_size(1, len, w, h);
+	int64_t length;
+	_get_mipmap_offset_and_size(1, length, w, h);
 
-	if (len == 0) {
+	if (length == 0) {
 		return true;
 	}
 
 	switch (format) {
 		case FORMAT_LA8: {
-			const int pixel_count = len / 2;
+			const int pixel_count = length / 2;
 			const uint16_t *pixeldata = reinterpret_cast<const uint16_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2769,7 +2769,7 @@ bool Image::is_invisible() const {
 			}
 		} break;
 		case FORMAT_RGBA8: {
-			const int pixel_count = len / 4;
+			const int pixel_count = length / 4;
 			const uint32_t *pixeldata = reinterpret_cast<const uint32_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2779,7 +2779,7 @@ bool Image::is_invisible() const {
 			}
 		} break;
 		case FORMAT_RGBA4444: {
-			const int pixel_count = len / 2;
+			const int pixel_count = length / 2;
 			const uint16_t *pixeldata = reinterpret_cast<const uint16_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2790,7 +2790,7 @@ bool Image::is_invisible() const {
 		} break;
 		case FORMAT_RGBAH: {
 			// The alpha mask accounts for the sign bit.
-			const int pixel_count = len / 8;
+			const int pixel_count = length / 8;
 			const uint16_t *pixeldata = reinterpret_cast<const uint16_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2801,7 +2801,7 @@ bool Image::is_invisible() const {
 		} break;
 		case FORMAT_RGBAF: {
 			// The alpha mask accounts for the sign bit.
-			const int pixel_count = len / 16;
+			const int pixel_count = length / 16;
 			const uint32_t *pixeldata = reinterpret_cast<const uint32_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2812,7 +2812,7 @@ bool Image::is_invisible() const {
 		} break;
 		case FORMAT_RGBA16:
 		case FORMAT_RGBA16I: {
-			const int pixel_count = len / 8;
+			const int pixel_count = length / 8;
 			const uint16_t *pixeldata = reinterpret_cast<const uint16_t *>(data.ptr());
 
 			for (int i = 0; i < pixel_count; i++) {
@@ -2832,14 +2832,14 @@ bool Image::is_invisible() const {
 }
 
 Image::AlphaMode Image::detect_alpha() const {
-	int64_t len = data.size();
+	int64_t length = data.size();
 
-	if (len == 0) {
+	if (length == 0) {
 		return ALPHA_NONE;
 	}
 
 	int w, h;
-	_get_mipmap_offset_and_size(1, len, w, h);
+	_get_mipmap_offset_and_size(1, length, w, h);
 
 	const uint8_t *r = data.ptr();
 	const unsigned char *data_ptr = r;
@@ -2849,13 +2849,13 @@ Image::AlphaMode Image::detect_alpha() const {
 
 	switch (format) {
 		case FORMAT_LA8: {
-			for (int i = 0; i < (len >> 1); i++) {
+			for (int i = 0; i < (length >> 1); i++) {
 				DETECT_ALPHA(data_ptr[(i << 1) + 1]);
 			}
 
 		} break;
 		case FORMAT_RGBA8: {
-			for (int i = 0; i < (len >> 2); i++) {
+			for (int i = 0; i < (length >> 2); i++) {
 				DETECT_ALPHA(data_ptr[(i << 2) + 3])
 			}
 
@@ -2999,9 +2999,9 @@ int Image::get_image_required_mipmaps(int p_width, int p_height, Format p_format
 
 Size2i Image::get_image_mipmap_size(int p_width, int p_height, Format p_format, int p_mipmap) {
 	int mm;
-	Size2i ret;
-	_get_dst_image_size(p_width, p_height, p_format, mm, p_mipmap, &ret.x, &ret.y);
-	return ret;
+	Size2i image_mipmap_size;
+	_get_dst_image_size(p_width, p_height, p_format, mm, p_mipmap, &image_mipmap_size.x, &image_mipmap_size.y);
+	return image_mipmap_size;
 }
 
 int64_t Image::get_image_mipmap_offset(int p_width, int p_height, Format p_format, int p_mipmap) {
@@ -3164,9 +3164,9 @@ Rect2i Image::get_used_rect() const {
 		return Rect2i(0, 0, width, height);
 	}
 
-	int len = data.size();
+	int length = data.size();
 
-	if (len == 0) {
+	if (length == 0) {
 		return Rect2i();
 	}
 
@@ -3265,14 +3265,14 @@ void Image::blit_rect(const Ref<Image> &p_src, const Rect2i &p_src_rect, const P
 	// If the rect width is equivalent for both src and dst and the x offset is 0, we can blit in a single memcpy.
 	// Else, we do a per-line copy.
 	if ((dest_rect.size.x == p_src->width) && (p_src->width == width) && (dest_rect.position.x == 0) && (src_rect.position.x == 0)) {
-		const uint8_t *src = &src_data_ptr[(src_rect.position.y * p_src->width) * pixel_size];
-		uint8_t *dst = &dst_data_ptr[(dest_rect.position.y * width) * pixel_size];
-		memcpy(dst, src, width * dest_rect.size.y * pixel_size);
+		const uint8_t *source = &src_data_ptr[(src_rect.position.y * p_src->width) * pixel_size];
+		uint8_t *destination = &dst_data_ptr[(dest_rect.position.y * width) * pixel_size];
+		memcpy(destination, source, width * dest_rect.size.y * pixel_size);
 	} else {
 		for (int i = 0; i < dest_rect.size.y; i++) {
-			const uint8_t *src = &src_data_ptr[((src_rect.position.y + i) * p_src->width + src_rect.position.x) * pixel_size];
-			uint8_t *dst = &dst_data_ptr[((dest_rect.position.y + i) * width + dest_rect.position.x) * pixel_size];
-			memcpy(dst, src, pixel_size * dest_rect.size.x);
+			const uint8_t *source = &src_data_ptr[((src_rect.position.y + i) * p_src->width + src_rect.position.x) * pixel_size];
+			uint8_t *destination = &dst_data_ptr[((dest_rect.position.y + i) * width + dest_rect.position.x) * pixel_size];
+			memcpy(destination, source, pixel_size * dest_rect.size.x);
 		}
 	}
 }
@@ -3316,11 +3316,11 @@ void Image::blit_rect_mask(const Ref<Image> &p_src, const Ref<Image> &p_mask, co
 				int dst_x = dest_rect.position.x + j;
 				int dst_y = dest_rect.position.y + i;
 
-				const uint8_t *src = &src_data_ptr[(src_y * p_src->width + src_x) * pixel_size];
-				uint8_t *dst = &dst_data_ptr[(dst_y * width + dst_x) * pixel_size];
+				const uint8_t *source = &src_data_ptr[(src_y * p_src->width + src_x) * pixel_size];
+				uint8_t *destination = &dst_data_ptr[(dst_y * width + dst_x) * pixel_size];
 
 				for (int k = 0; k < pixel_size; k++) {
-					dst[k] = src[k];
+					destination[k] = source[k];
 				}
 			}
 		}
@@ -3813,8 +3813,8 @@ Color Image::get_pixel(int p_x, int p_y) const {
 	ERR_FAIL_INDEX_V(p_y, height, Color());
 #endif
 
-	uint32_t ofs = p_y * width + p_x;
-	return _get_color_at_ofs(data.ptr(), ofs);
+	uint32_t offset = p_y * width + p_x;
+	return _get_color_at_ofs(data.ptr(), offset);
 }
 
 void Image::set_pixelv(const Point2i &p_point, const Color &p_color) {
@@ -3827,8 +3827,8 @@ void Image::set_pixel(int p_x, int p_y, const Color &p_color) {
 	ERR_FAIL_INDEX(p_y, height);
 #endif
 
-	uint32_t ofs = p_y * width + p_x;
-	_set_color_at_ofs(data.ptrw(), ofs, p_color);
+	uint32_t offset = p_y * width + p_x;
+	_set_color_at_ofs(data.ptrw(), offset, p_color);
 }
 
 const uint8_t *Image::ptr() const {
@@ -4170,10 +4170,10 @@ void Image::normal_map_to_xy() {
 	convert(Image::FORMAT_RGBA8);
 
 	{
-		int len = data.size() / 4;
+		int length = data.size() / 4;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i << 2) + 3] = data_ptr[(i << 2) + 0]; //x to w
 			data_ptr[(i << 2) + 0] = data_ptr[(i << 2) + 1]; //y to xz
 			data_ptr[(i << 2) + 2] = data_ptr[(i << 2) + 1];
@@ -4206,9 +4206,9 @@ Ref<Image> Image::rgbe_to_srgb() {
 }
 
 Ref<Image> Image::get_image_from_mipmap(int p_mipmap) const {
-	int64_t ofs, size;
+	int64_t offset, size;
 	int w, h;
-	get_mipmap_offset_size_and_dimensions(p_mipmap, ofs, size, w, h);
+	get_mipmap_offset_size_and_dimensions(p_mipmap, offset, size, w, h);
 
 	Vector<uint8_t> new_data;
 	new_data.resize(size);
@@ -4216,7 +4216,7 @@ Ref<Image> Image::get_image_from_mipmap(int p_mipmap) const {
 	{
 		uint8_t *wr = new_data.ptrw();
 		const uint8_t *rd = data.ptr();
-		memcpy(wr, rd + ofs, size);
+		memcpy(wr, rd + offset, size);
 	}
 
 	Ref<Image> image;
@@ -4364,20 +4364,20 @@ void Image::srgb_to_linear() {
 		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&Image::_srgb2lin_hft3, this, Math::division_round_up((int)(data.size() / 6), width), -1, true, String("SRGB2LIN3"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
 	} else if (format == FORMAT_RGBA8) {
-		int len = data.size() / 4;
+		int length = data.size() / 4;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i << 2) + 0] = srgb2lin[data_ptr[(i << 2) + 0]];
 			data_ptr[(i << 2) + 1] = srgb2lin[data_ptr[(i << 2) + 1]];
 			data_ptr[(i << 2) + 2] = srgb2lin[data_ptr[(i << 2) + 2]];
 		}
 
 	} else if (format == FORMAT_RGB8) {
-		int len = data.size() / 3;
+		int length = data.size() / 3;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i * 3) + 0] = srgb2lin[data_ptr[(i * 3) + 0]];
 			data_ptr[(i * 3) + 1] = srgb2lin[data_ptr[(i * 3) + 1]];
 			data_ptr[(i * 3) + 2] = srgb2lin[data_ptr[(i * 3) + 2]];
@@ -4444,20 +4444,20 @@ void Image::linear_to_srgb() {
 		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&Image::_lin2srgb_hft3, this, Math::division_round_up((int)(data.size() / 6), width), -1, true, String("LIN2SRGB3"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
 	} else if (format == FORMAT_RGBA8) {
-		int len = data.size() / 4;
+		int length = data.size() / 4;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i << 2) + 0] = lin2srgb[data_ptr[(i << 2) + 0]];
 			data_ptr[(i << 2) + 1] = lin2srgb[data_ptr[(i << 2) + 1]];
 			data_ptr[(i << 2) + 2] = lin2srgb[data_ptr[(i << 2) + 2]];
 		}
 
 	} else if (format == FORMAT_RGB8) {
-		int len = data.size() / 3;
+		int length = data.size() / 3;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i * 3) + 0] = lin2srgb[data_ptr[(i * 3) + 0]];
 			data_ptr[(i * 3) + 1] = lin2srgb[data_ptr[(i * 3) + 1]];
 			data_ptr[(i * 3) + 2] = lin2srgb[data_ptr[(i * 3) + 2]];

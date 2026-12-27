@@ -319,9 +319,9 @@ Error EditorExportPlatformExtension::export_pack_patch(const Ref<EditorExportPre
 		return ret;
 	}
 
-	Error err = save_pack_patch(p_preset, p_debug, p_path);
+	Error error = save_pack_patch(p_preset, p_debug, p_path);
 	_unload_patches();
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformExtension::export_zip_patch(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, const Vector<String> &p_patches, BitField<EditorExportPlatform::DebugFlags> p_flags) {
@@ -335,9 +335,9 @@ Error EditorExportPlatformExtension::export_zip_patch(const Ref<EditorExportPres
 		return ret;
 	}
 
-	Error err = save_zip_patch(p_preset, p_debug, p_path);
+	Error error = save_zip_patch(p_preset, p_debug, p_path);
 	_unload_patches();
-	return err;
+	return error;
 }
 
 void EditorExportPlatformExtension::get_platform_features(List<String> *r_features) const {

@@ -90,7 +90,7 @@ protected:
 	Quaternion angular_target_rotation;
 	bool has_angular_target_rotation = false;
 
-	virtual void _configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) override;
+	virtual void _configure_joint(RID p_joint, PhysicsBody3D *p_body_a, PhysicsBody3D *p_body_b) override;
 	static void _bind_methods();
 
 	static void _warn_if_deprecated_param(Param p_param);

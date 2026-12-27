@@ -51,13 +51,13 @@ Written by: Marcus Hennix
 
 #include "godot_cone_twist_joint_3d.h"
 
-GodotConeTwistJoint3D::GodotConeTwistJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &rbAFrame, const Transform3D &rbBFrame) :
+GodotConeTwistJoint3D::GodotConeTwistJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_rb_a_frame, const Transform3D &p_rb_b_frame) :
 		GodotJoint3D(_arr, 2) {
-	A = rbA;
-	B = rbB;
+	A = p_body_a;
+	B = p_body_b;
 
-	m_rbAFrame = rbAFrame;
-	m_rbBFrame = rbBFrame;
+	frame_in_a = p_rb_a_frame;
+	frame_in_b = p_rb_b_frame;
 
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
@@ -71,33 +71,33 @@ bool GodotConeTwistJoint3D::setup(real_t p_timestep) {
 		return false;
 	}
 
-	m_appliedImpulse = real_t(0.);
+	applied_impulse = real_t(0.);
 
 	//set bias, sign, clear accumulator
-	m_swingCorrection = real_t(0.);
-	m_twistLimitSign = real_t(0.);
-	m_solveTwistLimit = false;
-	m_solveSwingLimit = false;
-	m_accTwistLimitImpulse = real_t(0.);
-	m_accSwingLimitImpulse = real_t(0.);
+	swing_correction = real_t(0.);
+	twist_limit_sign = real_t(0.);
+	solve_twist_limit = false;
+	solve_swing_limit = false;
+	accumulated_twist_limit_impulse = real_t(0.);
+	accumulated_swing_limit_impulse = real_t(0.);
 
-	if (!m_angularOnly) {
-		Vector3 pivotAInW = A->get_transform().xform(m_rbAFrame.origin);
-		Vector3 pivotBInW = B->get_transform().xform(m_rbBFrame.origin);
-		Vector3 relPos = pivotBInW - pivotAInW;
+	if (!angular_only) {
+		Vector3 pivotAInW = A->get_transform().xform(frame_in_a.origin);
+		Vector3 pivotBInW = B->get_transform().xform(frame_in_b.origin);
+		Vector3 relative_position = pivotBInW - pivotAInW;
 
 		Vector3 normal[3];
-		if (Math::is_zero_approx(relPos.length_squared())) {
+		if (Math::is_zero_approx(relative_position.length_squared())) {
 			normal[0] = Vector3(real_t(1.0), 0, 0);
 		} else {
-			normal[0] = relPos.normalized();
+			normal[0] = relative_position.normalized();
 		}
 
 		plane_space(normal[0], normal[1], normal[2]);
 
 		for (int i = 0; i < 3; i++) {
 			memnew_placement(
-					&m_jac[i],
+					&linear_jacobians[i],
 					GodotJacobianEntry3D(
 							A->get_principal_inertia_axes().transposed(),
 							B->get_principal_inertia_axes().transposed(),
@@ -111,11 +111,11 @@ bool GodotConeTwistJoint3D::setup(real_t p_timestep) {
 		}
 	}
 
-	Vector3 b1Axis1, b1Axis2, b1Axis3;
-	Vector3 b2Axis1;
+	Vector3 b1_axis1, b1_axis2, b1_axis3;
+	Vector3 b2_axis1;
 
-	b1Axis1 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(0));
-	b2Axis1 = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(0));
+	b1_axis1 = A->get_transform().basis.xform(frame_in_a.basis.get_column(0));
+	b2_axis1 = B->get_transform().basis.xform(frame_in_b.basis.get_column(0));
 
 	real_t swing1 = real_t(0.), swing2 = real_t(0.);
 
@@ -124,72 +124,72 @@ bool GodotConeTwistJoint3D::setup(real_t p_timestep) {
 	real_t fact;
 
 	// Get Frame into world space
-	if (m_swingSpan1 >= real_t(0.05f)) {
-		b1Axis2 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(1));
+	if (swing_span_xy >= real_t(0.05f)) {
+		b1_axis2 = A->get_transform().basis.xform(frame_in_a.basis.get_column(1));
 		//swing1  = btAtan2Fast( b2Axis1.dot(b1Axis2),b2Axis1.dot(b1Axis1) );
-		swx = b2Axis1.dot(b1Axis1);
-		swy = b2Axis1.dot(b1Axis2);
+		swx = b2_axis1.dot(b1_axis1);
+		swy = b2_axis1.dot(b1_axis2);
 		swing1 = atan2fast(swy, swx);
 		fact = (swy * swy + swx * swx) * thresh * thresh;
 		fact = fact / (fact + real_t(1.0));
 		swing1 *= fact;
 	}
 
-	if (m_swingSpan2 >= real_t(0.05f)) {
-		b1Axis3 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
+	if (swing_span_xz >= real_t(0.05f)) {
+		b1_axis3 = A->get_transform().basis.xform(frame_in_a.basis.get_column(2));
 		//swing2 = btAtan2Fast( b2Axis1.dot(b1Axis3),b2Axis1.dot(b1Axis1) );
-		swx = b2Axis1.dot(b1Axis1);
-		swy = b2Axis1.dot(b1Axis3);
+		swx = b2_axis1.dot(b1_axis1);
+		swy = b2_axis1.dot(b1_axis3);
 		swing2 = atan2fast(swy, swx);
 		fact = (swy * swy + swx * swx) * thresh * thresh;
 		fact = fact / (fact + real_t(1.0));
 		swing2 *= fact;
 	}
 
-	real_t RMaxAngle1Sq = 1.0f / (m_swingSpan1 * m_swingSpan1);
-	real_t RMaxAngle2Sq = 1.0f / (m_swingSpan2 * m_swingSpan2);
-	real_t EllipseAngle = Math::abs(swing1 * swing1) * RMaxAngle1Sq + Math::abs(swing2 * swing2) * RMaxAngle2Sq;
+	real_t r_max_angle1_sq = 1.0f / (swing_span_xy * swing_span_xy);
+	real_t r_max_angle2_sq = 1.0f / (swing_span_xz * swing_span_xz);
+	real_t ellipse_angle = Math::abs(swing1 * swing1) * r_max_angle1_sq + Math::abs(swing2 * swing2) * r_max_angle2_sq;
 
-	if (EllipseAngle > 1.0f) {
-		m_swingCorrection = EllipseAngle - 1.0f;
-		m_solveSwingLimit = true;
+	if (ellipse_angle > 1.0f) {
+		swing_correction = ellipse_angle - 1.0f;
+		solve_swing_limit = true;
 
 		// Calculate necessary axis & factors
-		m_swingAxis = b2Axis1.cross(b1Axis2 * b2Axis1.dot(b1Axis2) + b1Axis3 * b2Axis1.dot(b1Axis3));
-		m_swingAxis.normalize();
+		swing_axis = b2_axis1.cross(b1_axis2 * b2_axis1.dot(b1_axis2) + b1_axis3 * b2_axis1.dot(b1_axis3));
+		swing_axis.normalize();
 
-		real_t swingAxisSign = (b2Axis1.dot(b1Axis1) >= 0.0f) ? 1.0f : -1.0f;
-		m_swingAxis *= swingAxisSign;
+		real_t swing_axis_sign = (b2_axis1.dot(b1_axis1) >= 0.0f) ? 1.0f : -1.0f;
+		swing_axis *= swing_axis_sign;
 
-		m_kSwing = real_t(1.) / (A->compute_angular_impulse_denominator(m_swingAxis) + B->compute_angular_impulse_denominator(m_swingAxis));
+		swing_impulse_factor = real_t(1.) / (A->compute_angular_impulse_denominator(swing_axis) + B->compute_angular_impulse_denominator(swing_axis));
 	}
 
 	// Twist limits
-	if (m_twistSpan >= real_t(0.)) {
-		Vector3 b2Axis22 = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(1));
-		Quaternion rotationArc = Quaternion(b2Axis1, b1Axis1);
-		Vector3 TwistRef = rotationArc.xform(b2Axis22);
-		real_t twist = atan2fast(TwistRef.dot(b1Axis3), TwistRef.dot(b1Axis2));
+	if (twist_span >= real_t(0.)) {
+		Vector3 b2_axis22 = B->get_transform().basis.xform(frame_in_b.basis.get_column(1));
+		Quaternion rotation_arc = Quaternion(b2_axis1, b1_axis1);
+		Vector3 twist_ref = rotation_arc.xform(b2_axis22);
+		real_t twist = atan2fast(twist_ref.dot(b1_axis3), twist_ref.dot(b1_axis2));
 
-		real_t lockedFreeFactor = (m_twistSpan > real_t(0.05f)) ? m_limitSoftness : real_t(0.);
-		if (twist <= -m_twistSpan * lockedFreeFactor) {
-			m_twistCorrection = -(twist + m_twistSpan);
-			m_solveTwistLimit = true;
+		real_t locked_free_factor = (twist_span > real_t(0.05f)) ? limit_softness : real_t(0.);
+		if (twist <= -twist_span * locked_free_factor) {
+			twist_correction = -(twist + twist_span);
+			solve_twist_limit = true;
 
-			m_twistAxis = (b2Axis1 + b1Axis1) * 0.5f;
-			m_twistAxis.normalize();
-			m_twistAxis *= -1.0f;
+			twist_axis = (b2_axis1 + b1_axis1) * 0.5f;
+			twist_axis.normalize();
+			twist_axis *= -1.0f;
 
-			m_kTwist = real_t(1.) / (A->compute_angular_impulse_denominator(m_twistAxis) + B->compute_angular_impulse_denominator(m_twistAxis));
+			twist_impulse_factor = real_t(1.) / (A->compute_angular_impulse_denominator(twist_axis) + B->compute_angular_impulse_denominator(twist_axis));
 
-		} else if (twist > m_twistSpan * lockedFreeFactor) {
-			m_twistCorrection = (twist - m_twistSpan);
-			m_solveTwistLimit = true;
+		} else if (twist > twist_span * locked_free_factor) {
+			twist_correction = (twist - twist_span);
+			solve_twist_limit = true;
 
-			m_twistAxis = (b2Axis1 + b1Axis1) * 0.5f;
-			m_twistAxis.normalize();
+			twist_axis = (b2_axis1 + b1_axis1) * 0.5f;
+			twist_axis.normalize();
 
-			m_kTwist = real_t(1.) / (A->compute_angular_impulse_denominator(m_twistAxis) + B->compute_angular_impulse_denominator(m_twistAxis));
+			twist_impulse_factor = real_t(1.) / (A->compute_angular_impulse_denominator(twist_axis) + B->compute_angular_impulse_denominator(twist_axis));
 		}
 	}
 
@@ -197,56 +197,56 @@ bool GodotConeTwistJoint3D::setup(real_t p_timestep) {
 }
 
 void GodotConeTwistJoint3D::solve(real_t p_timestep) {
-	Vector3 pivotAInW = A->get_transform().xform(m_rbAFrame.origin);
-	Vector3 pivotBInW = B->get_transform().xform(m_rbBFrame.origin);
+	Vector3 pivot_a_world = A->get_transform().xform(frame_in_a.origin);
+	Vector3 pivot_b_world = B->get_transform().xform(frame_in_b.origin);
 
 	real_t tau = real_t(0.3);
 
 	//linear part
-	if (!m_angularOnly) {
-		Vector3 rel_pos1 = pivotAInW - A->get_transform().origin;
-		Vector3 rel_pos2 = pivotBInW - B->get_transform().origin;
+	if (!angular_only) {
+		Vector3 rel_pos1 = pivot_a_world - A->get_transform().origin;
+		Vector3 rel_pos2 = pivot_b_world - B->get_transform().origin;
 
 		Vector3 vel1 = A->get_velocity_in_local_point(rel_pos1);
 		Vector3 vel2 = B->get_velocity_in_local_point(rel_pos2);
 		Vector3 vel = vel1 - vel2;
 
 		for (int i = 0; i < 3; i++) {
-			const Vector3 &normal = m_jac[i].m_linearJointAxis;
-			real_t jacDiagABInv = real_t(1.) / m_jac[i].getDiagonal();
+			const Vector3 &normal = linear_jacobians[i].linear_joint_axis;
+			real_t inverse_jacobian_diagonal = real_t(1.) / linear_jacobians[i].getDiagonal();
 
 			real_t rel_vel;
 			rel_vel = normal.dot(vel);
 			//positional error (zeroth order error)
-			real_t depth = -(pivotAInW - pivotBInW).dot(normal); //this is the error projected on the normal
-			real_t impulse = depth * tau / p_timestep * jacDiagABInv - rel_vel * jacDiagABInv;
-			m_appliedImpulse += impulse;
+			real_t depth = -(pivot_a_world - pivot_b_world).dot(normal); //this is the error projected on the normal
+			real_t impulse = depth * tau / p_timestep * inverse_jacobian_diagonal - rel_vel * inverse_jacobian_diagonal;
+			applied_impulse += impulse;
 			Vector3 impulse_vector = normal * impulse;
 			if (dynamic_A) {
-				A->apply_impulse(impulse_vector, pivotAInW - A->get_transform().origin);
+				A->apply_impulse(impulse_vector, pivot_a_world - A->get_transform().origin);
 			}
 			if (dynamic_B) {
-				B->apply_impulse(-impulse_vector, pivotBInW - B->get_transform().origin);
+				B->apply_impulse(-impulse_vector, pivot_b_world - B->get_transform().origin);
 			}
 		}
 	}
 
 	{
 		///solve angular part
-		const Vector3 &angVelA = A->get_angular_velocity();
-		const Vector3 &angVelB = B->get_angular_velocity();
+		const Vector3 &ang_vel_a = A->get_angular_velocity();
+		const Vector3 &ang_vel_b = B->get_angular_velocity();
 
 		// solve swing limit
-		if (m_solveSwingLimit) {
-			real_t amplitude = ((angVelB - angVelA).dot(m_swingAxis) * m_relaxationFactor * m_relaxationFactor + m_swingCorrection * (real_t(1.) / p_timestep) * m_biasFactor);
-			real_t impulseMag = amplitude * m_kSwing;
+		if (solve_swing_limit) {
+			real_t amplitude = ((ang_vel_b - ang_vel_a).dot(swing_axis) * relaxation_factor * relaxation_factor + swing_correction * (real_t(1.) / p_timestep) * bias_factor);
+			real_t impulseMag = amplitude * swing_impulse_factor;
 
 			// Clamp the accumulated impulse
-			real_t temp = m_accSwingLimitImpulse;
-			m_accSwingLimitImpulse = MAX(m_accSwingLimitImpulse + impulseMag, real_t(0.0));
-			impulseMag = m_accSwingLimitImpulse - temp;
+			real_t temp = accumulated_swing_limit_impulse;
+			accumulated_swing_limit_impulse = MAX(accumulated_swing_limit_impulse + impulseMag, real_t(0.0));
+			impulseMag = accumulated_swing_limit_impulse - temp;
 
-			Vector3 impulse = m_swingAxis * impulseMag;
+			Vector3 impulse = swing_axis * impulseMag;
 
 			if (dynamic_A) {
 				A->apply_torque_impulse(impulse);
@@ -257,16 +257,16 @@ void GodotConeTwistJoint3D::solve(real_t p_timestep) {
 		}
 
 		// solve twist limit
-		if (m_solveTwistLimit) {
-			real_t amplitude = ((angVelB - angVelA).dot(m_twistAxis) * m_relaxationFactor * m_relaxationFactor + m_twistCorrection * (real_t(1.) / p_timestep) * m_biasFactor);
-			real_t impulseMag = amplitude * m_kTwist;
+		if (solve_twist_limit) {
+			real_t amplitude = ((ang_vel_b - ang_vel_a).dot(twist_axis) * relaxation_factor * relaxation_factor + twist_correction * (real_t(1.) / p_timestep) * bias_factor);
+			real_t impulseMag = amplitude * twist_impulse_factor;
 
 			// Clamp the accumulated impulse
-			real_t temp = m_accTwistLimitImpulse;
-			m_accTwistLimitImpulse = MAX(m_accTwistLimitImpulse + impulseMag, real_t(0.0));
-			impulseMag = m_accTwistLimitImpulse - temp;
+			real_t temp = accumulated_twist_limit_impulse;
+			accumulated_twist_limit_impulse = MAX(accumulated_twist_limit_impulse + impulseMag, real_t(0.0));
+			impulseMag = accumulated_twist_limit_impulse - temp;
 
-			Vector3 impulse = m_twistAxis * impulseMag;
+			Vector3 impulse = twist_axis * impulseMag;
 
 			if (dynamic_A) {
 				A->apply_torque_impulse(impulse);
@@ -281,20 +281,20 @@ void GodotConeTwistJoint3D::solve(real_t p_timestep) {
 void GodotConeTwistJoint3D::set_param(PS3DE::ConeTwistJointParam p_param, real_t p_value) {
 	switch (p_param) {
 		case PS3DE::CONE_TWIST_JOINT_SWING_SPAN: {
-			m_swingSpan1 = p_value;
-			m_swingSpan2 = p_value;
+			swing_span_xy = p_value;
+			swing_span_xz = p_value;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_TWIST_SPAN: {
-			m_twistSpan = p_value;
+			twist_span = p_value;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_BIAS: {
-			m_biasFactor = p_value;
+			bias_factor = p_value;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_SOFTNESS: {
-			m_limitSoftness = p_value;
+			limit_softness = p_value;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_RELAXATION: {
-			m_relaxationFactor = p_value;
+			relaxation_factor = p_value;
 		} break;
 		case PS3DE::CONE_TWIST_MAX:
 			break; // Can't happen, but silences warning
@@ -304,19 +304,19 @@ void GodotConeTwistJoint3D::set_param(PS3DE::ConeTwistJointParam p_param, real_t
 real_t GodotConeTwistJoint3D::get_param(PS3DE::ConeTwistJointParam p_param) const {
 	switch (p_param) {
 		case PS3DE::CONE_TWIST_JOINT_SWING_SPAN: {
-			return m_swingSpan1;
+			return swing_span_xy;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_TWIST_SPAN: {
-			return m_twistSpan;
+			return twist_span;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_BIAS: {
-			return m_biasFactor;
+			return bias_factor;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_SOFTNESS: {
-			return m_limitSoftness;
+			return limit_softness;
 		} break;
 		case PS3DE::CONE_TWIST_JOINT_RELAXATION: {
-			return m_relaxationFactor;
+			return relaxation_factor;
 		} break;
 		case PS3DE::CONE_TWIST_MAX:
 			break; // Can't happen, but silences warning

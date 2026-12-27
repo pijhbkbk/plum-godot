@@ -51,8 +51,8 @@ private:
 
 	static PacketPeerDTLS *_create_func(bool p_notify_postinitialize);
 
-	static int bio_recv(void *ctx, unsigned char *buf, size_t len);
-	static int bio_send(void *ctx, const unsigned char *buf, size_t len);
+	static int bio_recv(void *p_context, unsigned char *r_buffer, size_t p_length);
+	static int bio_send(void *p_context, const unsigned char *p_buffer, size_t p_length);
 	void _cleanup();
 
 protected:

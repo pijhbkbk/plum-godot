@@ -182,16 +182,16 @@ int RendererCanvasCull::_count_ysort_children(RendererCanvasCull::Item *p_canvas
 	return ysort_children_count;
 }
 
-void RendererCanvasCull::_mark_ysort_dirty(RendererCanvasCull::Item *ysort_owner) {
+void RendererCanvasCull::_mark_ysort_dirty(RendererCanvasCull::Item *p_ysort_owner) {
 	do {
-		ysort_owner->ysort_children_count = -1;
-		ysort_owner = canvas_item_owner.owns(ysort_owner->parent) ? canvas_item_owner.get_or_null(ysort_owner->parent) : nullptr;
-	} while (ysort_owner && ysort_owner->sort_y);
+		p_ysort_owner->ysort_children_count = -1;
+		p_ysort_owner = canvas_item_owner.owns(p_ysort_owner->parent) ? canvas_item_owner.get_or_null(p_ysort_owner->parent) : nullptr;
+	} while (p_ysort_owner && p_ysort_owner->sort_y);
 }
 
-void RendererCanvasCull::_attach_canvas_item_for_draw(RendererCanvasCull::Item *ci, RendererCanvasCull::Item *p_canvas_clip, RendererCanvasRender::Item **r_z_list, RendererCanvasRender::Item **r_z_last_list, const Transform2D &p_transform, const Rect2 &p_clip_rect, Rect2 p_global_rect, const Color &p_modulate, int p_z, RendererCanvasCull::Item *p_material_owner, bool p_use_canvas_group, RendererCanvasRender::Item *r_canvas_group_from) {
-	if (ci->copy_back_buffer) {
-		ci->copy_back_buffer->screen_rect = p_transform.xform(ci->copy_back_buffer->rect).intersection(p_clip_rect);
+void RendererCanvasCull::_attach_canvas_item_for_draw(RendererCanvasCull::Item *p_canvas_item, RendererCanvasCull::Item *p_canvas_clip, RendererCanvasRender::Item **r_z_list, RendererCanvasRender::Item **r_z_last_list, const Transform2D &p_transform, const Rect2 &p_clip_rect, Rect2 p_global_rect, const Color &p_modulate, int p_z, RendererCanvasCull::Item *p_material_owner, bool p_use_canvas_group, RendererCanvasRender::Item *r_canvas_group_from) {
+	if (p_canvas_item->copy_back_buffer) {
+		p_canvas_item->copy_back_buffer->screen_rect = p_transform.xform(p_canvas_item->copy_back_buffer->rect).intersection(p_clip_rect);
 	}
 
 	if (p_use_canvas_group) {
@@ -222,82 +222,82 @@ void RendererCanvasCull::_attach_canvas_item_for_draw(RendererCanvasCull::Item *
 
 			// We have two choices now, if user has drawn something, we must assume users wants to draw the "mask", so compute the size based on this.
 			// If nothing has been drawn, we just take it over and draw it ourselves.
-			if (ci->canvas_group->fit_empty && (ci->commands == nullptr || (ci->commands->next == nullptr && ci->commands->type == RendererCanvasCull::Item::Command::TYPE_RECT && (static_cast<RendererCanvasCull::Item::CommandRect *>(ci->commands)->flags & RendererCanvasRender::CANVAS_RECT_IS_GROUP)))) {
+			if (p_canvas_item->canvas_group->fit_empty && (p_canvas_item->commands == nullptr || (p_canvas_item->commands->next == nullptr && p_canvas_item->commands->type == RendererCanvasCull::Item::Command::TYPE_RECT && (static_cast<RendererCanvasCull::Item::CommandRect *>(p_canvas_item->commands)->flags & RendererCanvasRender::CANVAS_RECT_IS_GROUP)))) {
 				// No commands, or sole command is the one used to draw, so we (re)create the draw command.
-				ci->clear();
+				p_canvas_item->clear();
 
 				if (rect_accum == Rect2()) {
 					rect_accum.size = Size2(1, 1);
 				}
 
-				rect_accum = rect_accum.grow(ci->canvas_group->fit_margin);
+				rect_accum = rect_accum.grow(p_canvas_item->canvas_group->fit_margin);
 
 				//draw it?
-				RendererCanvasRender::Item::CommandRect *crect = ci->alloc_command<RendererCanvasRender::Item::CommandRect>();
+				RendererCanvasRender::Item::CommandRect *crect = p_canvas_item->alloc_command<RendererCanvasRender::Item::CommandRect>();
 
 				crect->flags = RendererCanvasRender::CANVAS_RECT_IS_GROUP; // so we can recognize it later
 				crect->rect = p_transform.affine_inverse().xform(rect_accum);
 				crect->modulate = Color(1, 1, 1, 1);
 
 				//the global rect is used to do the copying, so update it
-				p_global_rect = rect_accum.grow(ci->canvas_group->clear_margin); //grow again by clear margin
+				p_global_rect = rect_accum.grow(p_canvas_item->canvas_group->clear_margin); //grow again by clear margin
 				p_global_rect.position += p_clip_rect.position;
 			} else {
 				p_global_rect.position -= p_clip_rect.position;
 
 				p_global_rect = p_global_rect.merge(rect_accum); //must use both rects for this
-				p_global_rect = p_global_rect.grow(ci->canvas_group->clear_margin); //grow by clear margin
+				p_global_rect = p_global_rect.grow(p_canvas_item->canvas_group->clear_margin); //grow by clear margin
 
 				p_global_rect.position += p_clip_rect.position;
 			}
 
 			// Very important that this is cleared after used in RendererCanvasRender to avoid
 			// potential crashes.
-			r_canvas_group_from->canvas_group_owner = ci;
+			r_canvas_group_from->canvas_group_owner = p_canvas_item;
 		}
 	}
 
-	if (((ci->commands != nullptr || ci->visibility_notifier) && p_clip_rect.intersects(p_global_rect, true)) || ci->vp_render || ci->copy_back_buffer) {
+	if (((p_canvas_item->commands != nullptr || p_canvas_item->visibility_notifier) && p_clip_rect.intersects(p_global_rect, true)) || p_canvas_item->vp_render || p_canvas_item->copy_back_buffer) {
 		// Something to draw?
 
-		if (ci->update_when_visible) {
+		if (p_canvas_item->update_when_visible) {
 			RenderingServerDefault::redraw_request();
 		}
 
-		if (ci->commands != nullptr || ci->copy_back_buffer) {
-			ci->final_transform = !ci->use_identity_transform ? p_transform : _current_camera_transform;
-			ci->final_modulate = p_modulate * ci->self_modulate;
-			ci->global_rect_cache = p_global_rect;
-			ci->global_rect_cache.position -= p_clip_rect.position;
-			ci->light_masked = false;
+		if (p_canvas_item->commands != nullptr || p_canvas_item->copy_back_buffer) {
+			p_canvas_item->final_transform = !p_canvas_item->use_identity_transform ? p_transform : _current_camera_transform;
+			p_canvas_item->final_modulate = p_modulate * p_canvas_item->self_modulate;
+			p_canvas_item->global_rect_cache = p_global_rect;
+			p_canvas_item->global_rect_cache.position -= p_clip_rect.position;
+			p_canvas_item->light_masked = false;
 
 			int zidx = p_z - RSE::CANVAS_ITEM_Z_MIN;
 
 			if (r_z_last_list[zidx]) {
-				r_z_last_list[zidx]->next = ci;
-				r_z_last_list[zidx] = ci;
+				r_z_last_list[zidx]->next = p_canvas_item;
+				r_z_last_list[zidx] = p_canvas_item;
 
 			} else {
-				r_z_list[zidx] = ci;
-				r_z_last_list[zidx] = ci;
+				r_z_list[zidx] = p_canvas_item;
+				r_z_last_list[zidx] = p_canvas_item;
 			}
 
-			ci->z_final = p_z;
+			p_canvas_item->z_final = p_z;
 
-			ci->next = nullptr;
+			p_canvas_item->next = nullptr;
 		}
 
-		if (ci->visibility_notifier) {
-			if (!ci->visibility_notifier->visible_element.in_list()) {
-				visibility_notifier_list.add(&ci->visibility_notifier->visible_element);
-				ci->visibility_notifier->just_visible = true;
+		if (p_canvas_item->visibility_notifier) {
+			if (!p_canvas_item->visibility_notifier->visible_element.in_list()) {
+				visibility_notifier_list.add(&p_canvas_item->visibility_notifier->visible_element);
+				p_canvas_item->visibility_notifier->just_visible = true;
 			}
 
-			ci->visibility_notifier->visible_in_frame = RSG::rasterizer->get_frame_number();
+			p_canvas_item->visibility_notifier->visible_in_frame = RSG::rasterizer->get_frame_number();
 		}
-	} else if (ci->repeat_source) {
+	} else if (p_canvas_item->repeat_source) {
 		// If repeat source does not draw itself it still needs transform updated as its child items' repeat offsets are relative to it.
-		ci->final_transform = p_transform;
+		p_canvas_item->final_transform = p_transform;
 	}
 }
 
@@ -492,7 +492,7 @@ void RendererCanvasCull::_cull_canvas_item(Item *p_canvas_item, const Transform2
 	}
 }
 
-void RendererCanvasCull::render_canvas(RID p_render_target, Canvas *p_canvas, const Transform2D &p_transform, RendererCanvasRender::Light *p_lights, RendererCanvasRender::Light *p_directional_lights, const Rect2 &p_clip_rect, RSE::CanvasItemTextureFilter p_default_filter, RSE::CanvasItemTextureRepeat p_default_repeat, bool p_snap_2d_transforms_to_pixel, bool p_snap_2d_vertices_to_pixel, uint32_t canvas_cull_mask, RenderingServerTypes::RenderInfo *r_render_info) {
+void RendererCanvasCull::render_canvas(RID p_render_target, Canvas *p_canvas, const Transform2D &p_transform, RendererCanvasRender::Light *p_lights, RendererCanvasRender::Light *p_directional_lights, const Rect2 &p_clip_rect, RSE::CanvasItemTextureFilter p_default_filter, RSE::CanvasItemTextureRepeat p_default_repeat, bool p_snap_2d_transforms_to_pixel, bool p_snap_2d_vertices_to_pixel, uint32_t p_canvas_cull_mask, RenderingServerTypes::RenderInfo *r_render_info) {
 	sdf_used = false;
 	snapping_2d_transforms_to_pixel = p_snap_2d_transforms_to_pixel;
 
@@ -504,7 +504,7 @@ void RendererCanvasCull::render_canvas(RID p_render_target, Canvas *p_canvas, co
 	int l = p_canvas->child_items.size();
 	Canvas::ChildItem *ci = p_canvas->child_items.ptrw();
 
-	_render_canvas_item_tree(p_render_target, ci, l, p_transform, p_clip_rect, p_canvas->modulate, p_lights, p_directional_lights, p_default_filter, p_default_repeat, p_snap_2d_vertices_to_pixel, canvas_cull_mask, r_render_info);
+	_render_canvas_item_tree(p_render_target, ci, l, p_transform, p_clip_rect, p_canvas->modulate, p_lights, p_directional_lights, p_default_filter, p_default_repeat, p_snap_2d_vertices_to_pixel, p_canvas_cull_mask, r_render_info);
 }
 
 bool RendererCanvasCull::was_sdf_used() {

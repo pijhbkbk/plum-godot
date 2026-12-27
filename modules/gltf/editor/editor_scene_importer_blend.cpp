@@ -58,11 +58,11 @@ static bool _get_blender_version(const String &p_path, int &r_major, int &r_mino
 		}
 		return false;
 	}
-	List<String> args;
-	args.push_back("--version");
+	List<String> arguments;
+	arguments.push_back("--version");
 	String pipe;
-	Error err = OS::get_singleton()->execute(p_path, args, &pipe);
-	if (err != OK) {
+	Error error = OS::get_singleton()->execute(p_path, arguments, &pipe);
+	if (error != OK) {
 		if (r_err) {
 			*r_err = TTR("Couldn't run Blender executable.");
 		}
@@ -440,9 +440,9 @@ bool EditorFileSystemImportFormatSupportQueryBlend::is_active() const {
 	return false;
 }
 Vector<String> EditorFileSystemImportFormatSupportQueryBlend::get_file_extensions() const {
-	Vector<String> ret;
-	ret.push_back("blend");
-	return ret;
+	Vector<String> file_extensions;
+	file_extensions.push_back("blend");
+	return file_extensions;
 }
 
 void EditorFileSystemImportFormatSupportQueryBlend::_validate_path(String p_path) {
@@ -489,8 +489,8 @@ bool EditorFileSystemImportFormatSupportQueryBlend::_autodetect_path() {
 		mdfind_args.push_back("kMDItemCFBundleIdentifier=org.blenderfoundation.blender");
 
 		String output;
-		Error err = OS::get_singleton()->execute("mdfind", mdfind_args, &output);
-		if (err == OK) {
+		Error error = OS::get_singleton()->execute("mdfind", mdfind_args, &output);
+		if (error == OK) {
 			for (const String &find_path : output.split("\n")) {
 				find_paths.push_back(find_path.path_join("Contents/MacOS/Blender"));
 			}

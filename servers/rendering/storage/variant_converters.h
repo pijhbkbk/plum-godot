@@ -178,10 +178,10 @@ struct VariantConverterStd140<Projection> {
 };
 
 template <typename T, typename P>
-T construct_vector(const std::initializer_list<P> &values) {
+T construct_vector(const std::initializer_list<P> &p_values) {
 	T vector{};
 	int index = 0;
-	for (P v : values) {
+	for (P v : p_values) {
 		vector[index++] = v;
 		if (index >= T::AXIS_COUNT) {
 			break;
@@ -234,12 +234,12 @@ inline bool is_number_array(const Array &p_array) {
 	return true;
 }
 
-inline bool is_convertible_array(Variant::Type type) {
-	return type == Variant::ARRAY ||
-			type == Variant::PACKED_VECTOR2_ARRAY ||
-			type == Variant::PACKED_VECTOR3_ARRAY ||
-			type == Variant::PACKED_COLOR_ARRAY ||
-			type == Variant::PACKED_VECTOR4_ARRAY;
+inline bool is_convertible_array(Variant::Type p_type) {
+	return p_type == Variant::ARRAY ||
+			p_type == Variant::PACKED_VECTOR2_ARRAY ||
+			p_type == Variant::PACKED_VECTOR3_ARRAY ||
+			p_type == Variant::PACKED_COLOR_ARRAY ||
+			p_type == Variant::PACKED_VECTOR4_ARRAY;
 }
 
 template <typename, typename = void>

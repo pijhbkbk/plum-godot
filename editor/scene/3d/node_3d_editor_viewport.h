@@ -112,8 +112,8 @@ class ViewportRotationControl : public Control {
 	};
 
 	struct Axis2DCompare {
-		_FORCE_INLINE_ bool operator()(const Axis2D &l, const Axis2D &r) const {
-			return l.z_axis < r.z_axis;
+		_FORCE_INLINE_ bool operator()(const Axis2D &p_left, const Axis2D &p_right) const {
+			return p_left.z_axis < p_right.z_axis;
 		}
 	};
 
@@ -498,14 +498,14 @@ private:
 	void _finish_gizmo_instances();
 	void _selection_result_pressed(int);
 	void _selection_menu_hide();
-	void _list_select(Ref<InputEventMouseButton> b);
+	void _list_select(Ref<InputEventMouseButton> p_b);
 
 	Vector3 _get_instance_position(const Point2 &p_pos, Node3D *p_node) const;
 	static AABB _calculate_spatial_bounds(const Node3D *p_parent, bool p_omit_top_level = false, const Transform3D *p_bounds_orientation = nullptr);
 
 	Node *_sanitize_preview_node(Node *p_node) const;
 
-	void _create_preview_node(const Vector<String> &files) const;
+	void _create_preview_node(const Vector<String> &p_files) const;
 	void _remove_preview_node();
 	bool _apply_preview_material(ObjectID p_target, const Point2 &p_point) const;
 	void _reset_preview_material() const;
@@ -525,7 +525,7 @@ private:
 
 	void _reset_transform(TransformType p_type);
 
-	void begin_transform(TransformMode p_mode, bool instant);
+	void begin_transform(TransformMode p_mode, bool p_instant);
 	void commit_transform();
 	void apply_transform(Vector3 p_motion, double p_snap);
 	void update_transform(bool p_shift);

@@ -70,7 +70,7 @@ public:
 	/// Returns the radius of a sphere that fully enclose this shape
 	virtual real_t get_enclosing_radius() const = 0;
 
-	void add_vertices_to_array(Vector<Vector3> &array, const Transform3D &p_xform);
+	void add_vertices_to_array(Vector<Vector3> &r_vertices, const Transform3D &p_xform);
 
 	void set_custom_solver_bias(real_t p_bias);
 	real_t get_custom_solver_bias() const;

@@ -186,7 +186,7 @@ public:
 	virtual void material_set_param(RID p_material, const StringName &p_param, const Variant &p_value) = 0;
 	virtual Variant material_get_param(RID p_material, const StringName &p_param) const = 0;
 
-	virtual void material_set_render_priority(RID p_material, int priority) = 0;
+	virtual void material_set_render_priority(RID p_material, int p_priority) = 0;
 
 	virtual void material_set_next_pass(RID p_material, RID p_next_material) = 0;
 
@@ -340,7 +340,7 @@ public:
 
 	virtual void light_area_set_size(RID p_light, const Vector2 &p_size) = 0;
 	virtual void light_area_set_normalize_energy(RID p_light, bool p_enabled) = 0;
-	virtual void light_area_set_texture(RID p_light, RID texture) = 0;
+	virtual void light_area_set_texture(RID p_light, RID p_texture) = 0;
 
 	// Shadow atlas
 
@@ -750,7 +750,7 @@ public:
 
 	virtual void instance_teleport(RID p_instance) = 0;
 
-	virtual void instance_set_custom_aabb(RID p_instance, AABB aabb) = 0;
+	virtual void instance_set_custom_aabb(RID p_instance, AABB p_aabb) = 0;
 
 	virtual void instance_attach_skeleton(RID p_instance, RID p_skeleton) = 0;
 
@@ -976,7 +976,7 @@ public:
 
 	virtual void request_frame_drawn_callback(const Callable &p_callable) = 0;
 
-	virtual void draw(bool p_swap_buffers = true, double frame_step = 0.0) = 0;
+	virtual void draw(bool p_swap_buffers = true, double p_frame_step_seconds = 0.0) = 0;
 	virtual void sync() = 0;
 	virtual bool has_changed() const = 0;
 	virtual void init();

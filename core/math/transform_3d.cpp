@@ -38,9 +38,9 @@ void Transform3D::affine_invert() {
 }
 
 Transform3D Transform3D::affine_inverse() const {
-	Transform3D ret = *this;
-	ret.affine_invert();
-	return ret;
+	Transform3D inverse_transform = *this;
+	inverse_transform.affine_invert();
+	return inverse_transform;
 }
 
 void Transform3D::invert() {
@@ -51,9 +51,9 @@ void Transform3D::invert() {
 Transform3D Transform3D::inverse() const {
 	// FIXME: this function assumes the basis is a rotation matrix, with no scaling.
 	// Transform3D::affine_inverse can handle matrices with scaling, so GDScript should eventually use that.
-	Transform3D ret = *this;
-	ret.invert();
-	return ret;
+	Transform3D inverse_transform = *this;
+	inverse_transform.invert();
+	return inverse_transform;
 }
 
 void Transform3D::rotate(const Vector3 &p_axis, real_t p_angle) {

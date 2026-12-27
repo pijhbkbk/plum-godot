@@ -51,65 +51,65 @@ class ProjectConverter3To4 {
 	uint64_t maximum_file_size;
 	uint64_t maximum_line_length;
 
-	void fix_tool_declaration(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	void fix_pause_mode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
+	void fix_tool_declaration(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	void fix_pause_mode(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
 
-	void rename_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	void convert_hexadecimal_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_colors(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_colors(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	void convert_hexadecimal_colors(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_colors(Vector<String> &p_lines, const RegExContainer &p_regex_container);
 
-	void rename_classes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_classes(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_classes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_classes(Vector<String> &r_lines, const RegExContainer &p_regex_container);
 
-	void rename_gdscript_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container, bool builtin);
-	Vector<String> check_for_rename_gdscript_functions(Vector<String> &lines, const RegExContainer &reg_container, bool builtin);
-	void process_gdscript_line(String &line, const RegExContainer &reg_container, bool builtin);
+	void rename_gdscript_functions(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container, bool p_builtin);
+	Vector<String> check_for_rename_gdscript_functions(Vector<String> &r_lines, const RegExContainer &p_regex_container, bool p_builtin);
+	void process_gdscript_line(String &r_line, const RegExContainer &p_regex_container, bool p_builtin);
 
-	void rename_csharp_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_csharp_functions(Vector<String> &lines, const RegExContainer &reg_container);
-	void process_csharp_line(String &line, const RegExContainer &reg_container);
+	void rename_csharp_functions(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_csharp_functions(Vector<String> &r_lines, const RegExContainer &p_regex_container);
+	void process_csharp_line(String &r_line, const RegExContainer &p_regex_container);
 
-	void rename_csharp_attributes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_csharp_attributes(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_csharp_attributes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_csharp_attributes(Vector<String> &r_lines, const RegExContainer &p_regex_container);
 
 	void rename_gdscript_keywords(Vector<SourceLine> &r_source_lines, const RegExContainer &p_reg_container, bool p_builtin);
 	Vector<String> check_for_rename_gdscript_keywords(Vector<String> &r_lines, const RegExContainer &p_reg_container, bool p_builtin);
 
-	void rename_input_map_scancode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_input_map_scancode(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_input_map_scancode(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_input_map_scancode(Vector<String> &p_lines, const RegExContainer &p_regex_container);
 
-	void rename_joypad_buttons_and_axes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_joypad_buttons_and_axes(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_joypad_buttons_and_axes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_joypad_buttons_and_axes(Vector<String> &p_lines, const RegExContainer &p_regex_container);
 
-	void rename_animation_suffixes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container);
-	Vector<String> check_for_rename_animation_suffixes(Vector<String> &lines, const RegExContainer &reg_container);
+	void rename_animation_suffixes(Vector<SourceLine> &r_source_lines, const RegExContainer &p_regex_container);
+	Vector<String> check_for_rename_animation_suffixes(Vector<String> &p_lines, const RegExContainer &p_regex_container);
 
-	void custom_rename(Vector<SourceLine> &source_lines, const String &from, const String &to);
-	Vector<String> check_for_custom_rename(Vector<String> &lines, const String &from, const String &to);
+	void custom_rename(Vector<SourceLine> &r_source_lines, const String &p_source, const String &p_destination);
+	Vector<String> check_for_custom_rename(Vector<String> &p_lines, const String &p_source, const String &p_destination);
 
-	void rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<SourceLine> &source_lines);
-	Vector<String> check_for_rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<String> &lines);
+	void rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &p_cached_regexes, Vector<SourceLine> &r_source_lines);
+	Vector<String> check_for_rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &p_cached_regexes, Vector<String> &p_lines);
 
 	Vector<String> check_for_files();
 
-	Vector<String> parse_arguments(const String &line);
-	int get_end_parenthesis(const String &line) const;
-	String connect_arguments(const Vector<String> &line, int from, int to = -1) const;
-	String get_starting_space(const String &line) const;
-	String get_object_of_execution(const String &line) const;
-	bool contains_function_call(const String &line, const String &function) const;
+	Vector<String> parse_arguments(const String &p_line);
+	int get_end_parenthesis(const String &p_line) const;
+	String connect_arguments(const Vector<String> &p_arguments, int p_begin_index, int p_end_index_exclusive = -1) const;
+	String get_starting_space(const String &p_line) const;
+	String get_object_of_execution(const String &p_line) const;
+	bool contains_function_call(const String &p_line, const String &p_function) const;
 
-	String line_formatter(int current_line, String from, String to, String line);
-	String simple_line_formatter(int current_line, String old_line, String line);
-	String collect_string_from_vector(Vector<SourceLine> &vector);
-	Vector<SourceLine> split_lines(const String &text);
+	String line_formatter(int p_current_line, String p_source, String p_destination, String p_line);
+	String simple_line_formatter(int p_current_line, String p_old_line, String p_line);
+	String collect_string_from_vector(Vector<SourceLine> &p_lines);
+	Vector<SourceLine> split_lines(const String &p_text);
 
-	bool test_single_array(const char *array[][2], bool ignore_second_check = false);
-	bool test_conversion_gdscript_builtin(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &what, const RegExContainer &reg_container, bool builtin);
-	bool test_conversion_with_regex(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &), const String &what, const RegExContainer &reg_container);
-	bool test_conversion_basic(const String &name, const String &expected, const char *array[][2], LocalVector<Ref<RegEx>> &regex_cache, const String &what);
+	bool test_single_array(const char *p_array[][2], bool p_ignore_second_check = false);
+	bool test_conversion_gdscript_builtin(const String &p_name, const String &p_expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &p_what, const RegExContainer &p_regex_container, bool p_builtin);
+	bool test_conversion_with_regex(const String &p_name, const String &p_expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &), const String &p_what, const RegExContainer &p_regex_container);
+	bool test_conversion_basic(const String &p_name, const String &p_expected, const char *p_array[][2], LocalVector<Ref<RegEx>> &p_regex_cache, const String &p_what);
 	bool test_array_names();
-	bool test_conversion(RegExContainer &reg_container);
+	bool test_conversion(RegExContainer &p_regex_container);
 
 public:
 	ProjectConverter3To4(int, int);

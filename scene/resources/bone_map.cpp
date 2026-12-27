@@ -130,9 +130,9 @@ void BoneMap::_validate_bone_map() {
 	Ref<SkeletonProfile> current_profile = get_profile();
 	if (current_profile.is_valid()) {
 		// Insert missing profile bones into bone map.
-		int len = current_profile->get_bone_size();
+		int length = current_profile->get_bone_size();
 		StringName profile_bone_name;
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			profile_bone_name = current_profile->get_bone_name(i);
 			if (!bone_map.has(profile_bone_name)) {
 				bone_map.insert(profile_bone_name, StringName());
@@ -149,8 +149,8 @@ void BoneMap::_validate_bone_map() {
 			}
 			++E;
 		}
-		len = delete_bones.size();
-		for (int i = 0; i < len; i++) {
+		length = delete_bones.size();
+		for (int i = 0; i < length; i++) {
 			bone_map.erase(delete_bones[i]);
 		}
 	} else {
@@ -174,12 +174,12 @@ void BoneMap::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("profile_updated"));
 }
 
-void BoneMap::_validate_property(PropertyInfo &property) const {
+void BoneMap::_validate_property(PropertyInfo &r_property) const {
 	if (!Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
-	if (property.name == "bonemap" || property.name == "profile") {
-		property.usage = PROPERTY_USAGE_NO_EDITOR;
+	if (r_property.name == "bonemap" || r_property.name == "profile") {
+		r_property.usage = PROPERTY_USAGE_NO_EDITOR;
 	}
 }
 

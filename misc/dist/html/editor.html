@@ -402,30 +402,30 @@ a:active {
 		</div>
 		<script>
 window.addEventListener('load', () => {
-	function notifyUpdate(sw) {
-		const btn = document.getElementById('btn-tab-update');
-		btn.onclick = function () {
+	function notifyUpdate(waitingWorker) {
+		const updateButton = document.getElementById('btn-tab-update');
+		updateButton.onclick = function () {
 			if (!window.confirm('Are you sure you want to update?\nClicking "OK" will reload all active instances!')) {
 				return;
 			}
-			sw.postMessage('update');
-			btn.innerHTML = 'Updating...';
-			btn.disabled = true;
+			waitingWorker.postMessage('update');
+			updateButton.innerHTML = 'Updating...';
+			updateButton.disabled = true;
 		};
-		btn.style.display = '';
+		updateButton.style.display = '';
 	}
 	if ('serviceWorker' in navigator) {
 		try {
-			navigator.serviceWorker.register('service.worker.js').then(function (reg) {
-				if (reg.waiting) {
-					notifyUpdate(reg.waiting);
+			navigator.serviceWorker.register('service.worker.js').then(function (registration) {
+				if (registration.waiting) {
+					notifyUpdate(registration.waiting);
 				}
-				reg.addEventListener('updatefound', function () {
-					const update = reg.installing;
+				registration.addEventListener('updatefound', function () {
+					const update = registration.installing;
 					update.addEventListener('statechange', function () {
 						if (update.state === 'installed') {
 							// It's a new install, claim and perform aggressive caching.
-							if (!reg.active) {
+							if (!registration.active) {
 								update.postMessage('claim');
 							} else {
 								notifyUpdate(update);
@@ -477,15 +477,15 @@ const fileSizes = ___GODOT_EDITOR_FILESIZES___;
 function clearPersistence() { // eslint-disable-line no-unused-vars
 	function deleteDB(path) {
 		return new Promise(function (resolve, reject) {
-			const req = indexedDB.deleteDatabase(path);
-			req.onsuccess = function () {
+			const deletionRequest = indexedDB.deleteDatabase(path);
+			deletionRequest.onsuccess = function () {
 				resolve();
 			};
-			req.onerror = function (err) {
-				reject(err);
+			deletionRequest.onerror = function (deletionError) {
+				reject(deletionError);
 			};
-			req.onblocked = function (err) {
-				reject(err);
+			deletionRequest.onblocked = function (blockedEvent) {
+				reject(blockedEvent);
 			};
 		});
 	}
@@ -497,7 +497,7 @@ function clearPersistence() { // eslint-disable-line no-unused-vars
 	]).then(function (results) {
 		localStorage.setItem('welcomeModalDismissed', 'false');
 		alert('Done.');
-	}).catch(function (err) {
+	}).catch(function (deletionError) {
 		alert('Error deleting local files. Please retry after reloading the page.');
 	});
 }
@@ -514,13 +514,13 @@ function LoadStatus(document) {
 
 	let animationCallbacks = [];
 
-	function animateStatusIndeterminate(ms) {
-		const i = Math.floor((ms / INDETERMINATE_STATUS_STEP_MS) % 8);
-		if (statusIndeterminate.children[i].style.borderTopColor === '') {
+	function animateStatusIndeterminate(timestampMs) {
+		const stepIndex = Math.floor((timestampMs / INDETERMINATE_STATUS_STEP_MS) % 8);
+		if (statusIndeterminate.children[stepIndex].style.borderTopColor === '') {
 			Array.prototype.slice.call(statusIndeterminate.children).forEach((child) => {
 				child.style.borderTopColor = '';
 			});
-			statusIndeterminate.children[i].style.borderTopColor = '#dfdfdf';
+			statusIndeterminate.children[stepIndex].style.borderTopColor = '#dfdfdf';
 		}
 	}
 
@@ -584,12 +584,12 @@ function LoadStatus(document) {
 		}
 	}
 
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
+	function displayFailureNotice(failure) {
+		console.error(failure);
+		if (failure instanceof Error) {
+			setStatusNotice(failure.message);
+		} else if (typeof failure === 'string') {
+			setStatusNotice(failure);
 		} else {
 			setStatusNotice('An unknown error occurred.');
 		}
@@ -725,27 +725,27 @@ function LoadStatus(document) {
 	function runGame(gameConfig) {
 		let session = null;
 		const onmessage = (event) => {
-			const cmd = event.data.cmd || '';
+			const gameCommand = event.data.cmd || '';
 			if (event.data.pid !== gameState.pid) {
 				console.error('Invalid event', event);
 				return;
 			}
-			if (cmd == 'started') {
+			if (gameCommand == 'started') {
 				gameState.active = true;
 				gameState.updateStatus();
 				editorState.addSession(session);
 				showTab('game');
-			} else if (cmd == 'error') {
+			} else if (gameCommand == 'error') {
 				gameState.setError(event.data.msg);
-			} else if (cmd == 'progress') {
+			} else if (gameCommand == 'progress') {
 				const [current, total] = event.data.msg;
 				gameState.progress = [current, total];
 				gameState.updateStatus();
-			} else if (cmd == 'stopped') {
+			} else if (gameCommand == 'stopped') {
 				gameState.reset();
 				setGameTabEnabled(false);
 				showTab('editor');
-			} else if (cmd == 'execute' || cmd == 'terminate') {
+			} else if (gameCommand == 'execute' || gameCommand == 'terminate') {
 				// Not implemented.
 			} else {
 				console.error('Invalid event', event);
@@ -767,33 +767,33 @@ function LoadStatus(document) {
 			showTab('loader');
 		};
 		const onmessage = (event) => {
-			const cmd = event.data.cmd || '';
+			const editorCommand = event.data.cmd || '';
 			if (editorState.pid !== event.data.pid) {
 				console.error('Invalid event', event);
 				return;
 			}
-			if (cmd == 'started') {
+			if (editorCommand == 'started') {
 				editorState.active = true;
 				editorState.updateStatus();
 				showTab('editor');
-			} else if (cmd == 'error') {
+			} else if (editorCommand == 'error') {
 				editorState.setError(event.data.msg);
-			} else if (cmd == 'stopped') {
+			} else if (editorCommand == 'stopped') {
 				OnEditorExit();
-			} else if (cmd == 'progress') {
+			} else if (editorCommand == 'progress') {
 				const [current, total] = event.data.msg;
 				editorState.progress = [current, total];
 				editorState.updateStatus();
-			} else if (cmd == 'execute') {
+			} else if (editorCommand == 'execute') {
 				const [newPid, path, args] = event.data.msg; // eslint-disable-line no-unused-vars
 				if (!Array.isArray(args)) {
 					console.error('Invalid event', event);
 					return;
 				}
-				const is_editor = args.findIndex((v) => (v === '--editor' || v === '-e')) !== -1;
-				const is_project_manager = args.findIndex((v) => v === '--project-manager') !== -1;
-				const is_game = !is_editor && !is_project_manager;
-				if (is_game) {
+				const requestsEditor = args.findIndex((v) => (v === '--editor' || v === '-e')) !== -1;
+				const requestsProjectManager = args.findIndex((v) => v === '--project-manager') !== -1;
+				const requestsGame = !requestsEditor && !requestsProjectManager;
+				if (requestsGame) {
 					const gameConfig = {
 						'pid': newPid,
 						'persistentPaths': persistentPaths,
@@ -808,7 +808,7 @@ function LoadStatus(document) {
 						runEditor(args);
 					};
 				}
-			} else if (cmd == 'terminate') {
+			} else if (editorCommand == 'terminate') {
 				if (gameState.pid !== event.data.msg) {
 					return;
 				}
@@ -823,9 +823,9 @@ function LoadStatus(document) {
 		// We need at least 6 free threads from the pool to start the editor.
 		// At least 4 more will be reserved for the godot thread pool (3 is the bare minimum with the multithreaded variant of the servers).
 		const concurrency = clamp(navigator.hardwareConcurrency ?? 1, 12, 24);
-		const pid = Math.round(Math.random() * (1 << 30));
+		const editorSessionId = Math.round(Math.random() * (1 << 30));
 		const editorConfig = {
-			'pid': pid,
+			'pid': editorSessionId,
 			'persistentPaths': persistentPaths,
 			'unloadAfterInit': true,
 			'canvasResizePolicy': 2,

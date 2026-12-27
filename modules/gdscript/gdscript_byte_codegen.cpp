@@ -122,8 +122,8 @@ uint32_t GDScriptByteCodeGenerator::add_temporary(const GDScriptDataType &p_type
 	List<int> &pool = temporaries_pool[temp_type];
 	if (pool.is_empty()) {
 		StackSlot new_temp(temp_type, temp_type == Variant::NIL);
-		int idx = temporaries.size();
-		pool.push_back(idx);
+		int index = temporaries.size();
+		pool.push_back(index);
 		temporaries.push_back(new_temp);
 	}
 	int slot = pool.front()->get();
@@ -950,12 +950,12 @@ void GDScriptByteCodeGenerator::write_assign_with_conversion(const Address &p_ta
 		case GDScriptDataType::SCRIPT:
 		case GDScriptDataType::GDSCRIPT: {
 			Variant script = p_target.type.script_type;
-			int idx = get_constant_pos(script) | (GDScriptFunction::ADDR_TYPE_CONSTANT << GDScriptFunction::ADDR_BITS);
+			int index = get_constant_pos(script) | (GDScriptFunction::ADDR_TYPE_CONSTANT << GDScriptFunction::ADDR_BITS);
 
 			append_opcode(GDScriptFunction::OPCODE_ASSIGN_TYPED_SCRIPT);
 			append(p_target);
 			append(p_source);
-			append(idx);
+			append(index);
 		} break;
 		default: {
 			ERR_PRINT("Compiler bug: unresolved assign.");

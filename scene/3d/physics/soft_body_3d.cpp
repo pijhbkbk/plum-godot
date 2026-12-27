@@ -108,18 +108,18 @@ void SoftBodyRenderingServerHandler::set_aabb(const AABB &p_aabb) {
 SoftBody3D::PinnedPoint::PinnedPoint() {
 }
 
-SoftBody3D::PinnedPoint::PinnedPoint(const PinnedPoint &obj_tocopy) {
-	point_index = obj_tocopy.point_index;
-	spatial_attachment_path = obj_tocopy.spatial_attachment_path;
-	spatial_attachment = obj_tocopy.spatial_attachment;
-	offset = obj_tocopy.offset;
+SoftBody3D::PinnedPoint::PinnedPoint(const PinnedPoint &p_object_to_copy) {
+	point_index = p_object_to_copy.point_index;
+	spatial_attachment_path = p_object_to_copy.spatial_attachment_path;
+	spatial_attachment = p_object_to_copy.spatial_attachment;
+	offset = p_object_to_copy.offset;
 }
 
-void SoftBody3D::PinnedPoint::operator=(const PinnedPoint &obj) {
-	point_index = obj.point_index;
-	spatial_attachment_path = obj.spatial_attachment_path;
-	spatial_attachment = obj.spatial_attachment;
-	offset = obj.offset;
+void SoftBody3D::PinnedPoint::operator=(const PinnedPoint &p_object) {
+	point_index = p_object.point_index;
+	spatial_attachment_path = p_object.spatial_attachment_path;
+	spatial_attachment = p_object.spatial_attachment;
+	offset = p_object.offset;
 }
 
 void SoftBody3D::_update_pickable() {
@@ -138,10 +138,10 @@ bool SoftBody3D::_set(const StringName &p_name, const Variant &p_value) {
 		return _set_property_pinned_points_indices(p_value);
 
 	} else if ("attachments" == which) {
-		int idx = name.get_slicec('/', 1).to_int();
+		int index = name.get_slicec('/', 1).to_int();
 		String what = name.get_slicec('/', 2);
 
-		return _set_property_pinned_points_attachment(idx, what, p_value);
+		return _set_property_pinned_points_attachment(index, what, p_value);
 	}
 
 	return false;
@@ -165,10 +165,10 @@ bool SoftBody3D::_get(const StringName &p_name, Variant &r_ret) const {
 		return true;
 
 	} else if ("attachments" == which) {
-		int idx = name.get_slicec('/', 1).to_int();
+		int index = name.get_slicec('/', 1).to_int();
 		String what = name.get_slicec('/', 2);
 
-		return _get_property_pinned_points(idx, what, r_ret);
+		return _get_property_pinned_points(index, what, r_ret);
 	}
 
 	return false;
@@ -612,14 +612,14 @@ Vector<SoftBody3D::PinnedPoint> SoftBody3D::get_pinned_points_indices() {
 TypedArray<PhysicsBody3D> SoftBody3D::get_collision_exceptions() {
 	List<RID> exceptions;
 	PhysicsServer3D::get_singleton()->soft_body_get_collision_exceptions(physics_rid, &exceptions);
-	TypedArray<PhysicsBody3D> ret;
+	TypedArray<PhysicsBody3D> collision_exceptions;
 	for (const RID &body : exceptions) {
 		ObjectID instance_id = PhysicsServer3D::get_singleton()->body_get_object_instance_id(body);
 		Object *obj = ObjectDB::get_instance(instance_id);
 		PhysicsBody3D *physics_body = Object::cast_to<PhysicsBody3D>(obj);
-		ret.append(physics_body);
+		collision_exceptions.append(physics_body);
 	}
-	return ret;
+	return collision_exceptions;
 }
 
 void SoftBody3D::add_collision_exception_with(RequiredParam<Node> p_node) {
@@ -722,18 +722,18 @@ void SoftBody3D::apply_central_force(const Vector3 &p_force) {
 	PhysicsServer3D::get_singleton()->soft_body_apply_central_force(physics_rid, p_force);
 }
 
-void SoftBody3D::pin_point(int p_point_index, bool pin, const NodePath &p_spatial_attachment_path, int p_insert_at) {
+void SoftBody3D::pin_point(int p_point_index, bool p_pin, const NodePath &p_spatial_attachment_path, int p_insert_at) {
 	ERR_FAIL_COND_MSG(p_insert_at < -1 || p_insert_at >= pinned_points.size(), "Invalid index for pin point insertion position.");
-	_pin_point_on_physics_server(p_point_index, pin);
-	if (pin) {
+	_pin_point_on_physics_server(p_point_index, p_pin);
+	if (p_pin) {
 		_add_pinned_point(p_point_index, p_spatial_attachment_path, p_insert_at);
 	} else {
 		_remove_pinned_point(p_point_index);
 	}
 }
 
-void SoftBody3D::_pin_point_deferred(int p_point_index, bool pin, const NodePath p_spatial_attachment_path) {
-	pin_point(p_point_index, pin, p_spatial_attachment_path);
+void SoftBody3D::_pin_point_deferred(int p_point_index, bool p_pin, const NodePath p_spatial_attachment_path) {
+	pin_point(p_point_index, p_pin, p_spatial_attachment_path);
 	_make_cache_dirty();
 }
 
@@ -781,8 +781,8 @@ void SoftBody3D::_update_cache_pin_points_datas() {
 	}
 }
 
-void SoftBody3D::_pin_point_on_physics_server(int p_point_index, bool pin) {
-	PhysicsServer3D::get_singleton()->soft_body_pin_point(physics_rid, p_point_index, pin);
+void SoftBody3D::_pin_point_on_physics_server(int p_point_index, bool p_pin) {
+	PhysicsServer3D::get_singleton()->soft_body_pin_point(physics_rid, p_point_index, p_pin);
 }
 
 void SoftBody3D::_add_pinned_point(int p_point_index, const NodePath &p_spatial_attachment_path, int p_insert_at) {

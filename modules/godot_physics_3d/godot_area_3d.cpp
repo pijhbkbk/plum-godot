@@ -262,8 +262,8 @@ void GodotArea3D::call_queries() {
 				E = next;
 
 				Callable::CallError ce;
-				Variant ret;
-				monitor_callback.callp((const Variant **)resptr, 5, ret, ce);
+				Variant callback_result;
+				monitor_callback.callp((const Variant **)resptr, 5, callback_result, ce);
 
 				if (ce.error != Callable::CallError::CALL_OK) {
 					ERR_PRINT_ONCE("Error calling monitor callback method " + Variant::get_callable_error_text(monitor_callback, (const Variant **)resptr, 5, ce));
@@ -304,8 +304,8 @@ void GodotArea3D::call_queries() {
 				E = next;
 
 				Callable::CallError ce;
-				Variant ret;
-				area_monitor_callback.callp((const Variant **)resptr, 5, ret, ce);
+				Variant callback_result;
+				area_monitor_callback.callp((const Variant **)resptr, 5, callback_result, ce);
 
 				if (ce.error != Callable::CallError::CALL_OK) {
 					ERR_PRINT_ONCE("Error calling area monitor callback method " + Variant::get_callable_error_text(area_monitor_callback, (const Variant **)resptr, 5, ce));

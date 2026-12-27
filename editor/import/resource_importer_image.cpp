@@ -72,12 +72,12 @@ Error ResourceImporterImage::import(ResourceUID::ID p_source_id, const String &p
 	Ref<FileAccess> f = FileAccess::open(p_source_file, FileAccess::READ);
 
 	ERR_FAIL_COND_V_MSG(f.is_null(), ERR_CANT_OPEN, "Cannot open file from path '" + p_source_file + "'.");
-	uint64_t len = f->get_length();
+	uint64_t length = f->get_length();
 
 	Vector<uint8_t> data;
-	data.resize(len);
+	data.resize(length);
 
-	f->get_buffer(data.ptrw(), len);
+	f->get_buffer(data.ptrw(), length);
 
 	f = FileAccess::open(p_save_path + ".image", FileAccess::WRITE);
 	ERR_FAIL_COND_V_MSG(f.is_null(), ERR_CANT_CREATE, "Cannot create file in path '" + p_save_path + ".image'.");
@@ -88,7 +88,7 @@ Error ResourceImporterImage::import(ResourceUID::ID p_source_id, const String &p
 	//SAVE the extension (so it can be recognized by the loader later
 	f->store_pascal_string(p_source_file.get_extension().to_lower());
 	//SAVE the actual image
-	f->store_buffer(data.ptr(), len);
+	f->store_buffer(data.ptr(), length);
 
 	return OK;
 }

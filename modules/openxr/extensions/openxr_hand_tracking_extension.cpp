@@ -226,14 +226,14 @@ void OpenXRHandTrackingExtension::on_process() {
 				next_pointer = &motion_range_info;
 			}
 
-			XrHandJointsLocateInfoEXT locateInfo = {
+			XrHandJointsLocateInfoEXT locate_info = {
 				XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT, // type
 				next_pointer, // next
 				OpenXRAPI::get_singleton()->get_play_space(), // baseSpace
 				time, // time
 			};
 
-			result = xrLocateHandJointsEXT(hand_trackers[i].hand_tracker, &locateInfo, &hand_trackers[i].locations);
+			result = xrLocateHandJointsEXT(hand_trackers[i].hand_tracker, &locate_info, &hand_trackers[i].locations);
 			if (XR_FAILED(result)) {
 				// not successful? then we do nothing.
 				print_line("OpenXR: Failed to get tracking for hand", i, "[", OpenXRAPI::get_singleton()->get_error_string(result), "]");

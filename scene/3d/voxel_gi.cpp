@@ -330,7 +330,7 @@ static bool is_node_voxel_bakeable(Node3D *p_node) {
 	return true;
 }
 
-void VoxelGI::_find_meshes(Node *p_at_node, List<PlotMesh> &plot_meshes) {
+void VoxelGI::_find_meshes(Node *p_at_node, List<PlotMesh> &r_plot_meshes) {
 	MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(p_at_node);
 	if (mi && is_node_voxel_bakeable(mi)) {
 		Ref<Mesh> mesh = mi->get_mesh();
@@ -347,7 +347,7 @@ void VoxelGI::_find_meshes(Node *p_at_node, List<PlotMesh> &plot_meshes) {
 					pm.instance_materials.push_back(mi->get_surface_override_material(i));
 				}
 				pm.override_material = mi->get_material_override();
-				plot_meshes.push_back(pm);
+				r_plot_meshes.push_back(pm);
 			}
 		}
 	}
@@ -378,7 +378,7 @@ void VoxelGI::_find_meshes(Node *p_at_node, List<PlotMesh> &plot_meshes) {
 					PlotMesh pm;
 					pm.local_xform = xf;
 					pm.mesh = mesh;
-					plot_meshes.push_back(pm);
+					r_plot_meshes.push_back(pm);
 				}
 			}
 		}
@@ -386,7 +386,7 @@ void VoxelGI::_find_meshes(Node *p_at_node, List<PlotMesh> &plot_meshes) {
 
 	for (int i = 0; i < p_at_node->get_child_count(); i++) {
 		Node *child = p_at_node->get_child(i);
-		_find_meshes(child, plot_meshes);
+		_find_meshes(child, r_plot_meshes);
 	}
 }
 
@@ -397,12 +397,12 @@ VoxelGI::BakeEndFunc VoxelGI::bake_end_function = nullptr;
 static int voxelizer_plot_bake_base = 0;
 static int voxelizer_plot_bake_total = 0;
 
-static bool voxelizer_plot_bake_step_function(int current, int) {
-	return VoxelGI::bake_step_function((voxelizer_plot_bake_base + current) * 500 / voxelizer_plot_bake_total, RTR("Plotting Meshes"));
+static bool voxelizer_plot_bake_step_function(int p_current, int) {
+	return VoxelGI::bake_step_function((voxelizer_plot_bake_base + p_current) * 500 / voxelizer_plot_bake_total, RTR("Plotting Meshes"));
 }
 
-static bool voxelizer_sdf_bake_step_function(int current, int total) {
-	return VoxelGI::bake_step_function(500 + current * 500 / total, RTR("Generating Distance Field"));
+static bool voxelizer_sdf_bake_step_function(int p_current, int p_total) {
+	return VoxelGI::bake_step_function(500 + p_current * 500 / p_total, RTR("Generating Distance Field"));
 }
 
 Vector3i VoxelGI::get_estimated_cell_size() const {

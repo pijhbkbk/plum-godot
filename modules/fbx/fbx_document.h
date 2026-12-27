@@ -51,7 +51,7 @@ public:
 	static Transform3D _as_xform(const ufbx_matrix &p_mat);
 	static String _as_string(const ufbx_string &p_string);
 	static Vector3 _as_vec3(const ufbx_vec3 &p_vector);
-	static String _gen_unique_name(HashSet<String> &unique_names, const String &p_name);
+	static String _gen_unique_name(HashSet<String> &r_unique_names, const String &p_name);
 
 public:
 	Error append_from_file(const String &p_path, Ref<GLTFState> p_state, uint32_t p_flags = 0, const String &p_base_path = String()) override;
@@ -67,8 +67,8 @@ public:
 
 private:
 	String _get_texture_path(const String &p_base_directory, const String &p_source_file_path) const;
-	void _process_uv_set(PackedVector2Array &uv_array);
-	void _zero_unused_elements(Vector<float> &cur_custom, int start, int end, int num_channels);
+	void _process_uv_set(PackedVector2Array &r_uv_array);
+	void _zero_unused_elements(Vector<float> &cur_custom, int p_start, int p_end, int p_num_channels);
 	Error _parse_scenes(Ref<FBXState> p_state);
 	Error _parse_nodes(Ref<FBXState> p_state);
 	String _sanitize_animation_name(const String &p_name);

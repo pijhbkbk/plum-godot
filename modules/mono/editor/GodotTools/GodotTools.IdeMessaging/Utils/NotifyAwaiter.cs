@@ -8,24 +8,24 @@ namespace GodotTools.IdeMessaging.Utils
 {
     public class NotifyAwaiter<T> : INotifyCompletion
     {
-        private Action? continuation;
-        private Exception? exception;
-        private T? result;
+        private Action? _continuation;
+        private Exception? _exception;
+        private T? _result;
 
         public bool IsCompleted { get; private set; }
 
         public T GetResult()
         {
-            if (exception != null)
-                throw exception;
-            return result!;
+            if (_exception != null)
+                throw _exception;
+            return _result!;
         }
 
         public void OnCompleted(Action continuation)
         {
-            if (this.continuation != null)
+            if (this._continuation != null)
                 throw new InvalidOperationException("This awaiter already has a continuation.");
-            this.continuation = continuation;
+            this._continuation = continuation;
         }
 
         public void SetResult(T result)
@@ -34,9 +34,9 @@ namespace GodotTools.IdeMessaging.Utils
                 throw new InvalidOperationException("This awaiter is already completed.");
 
             IsCompleted = true;
-            this.result = result;
+            this._result = result;
 
-            continuation?.Invoke();
+            _continuation?.Invoke();
         }
 
         public void SetException(Exception exception)
@@ -45,16 +45,16 @@ namespace GodotTools.IdeMessaging.Utils
                 throw new InvalidOperationException("This awaiter is already completed.");
 
             IsCompleted = true;
-            this.exception = exception;
+            this._exception = exception;
 
-            continuation?.Invoke();
+            _continuation?.Invoke();
         }
 
         public NotifyAwaiter<T> Reset()
         {
-            continuation = null;
-            exception = null;
-            result = default(T);
+            _continuation = null;
+            _exception = null;
+            _result = default(T);
             IsCompleted = false;
             return this;
         }

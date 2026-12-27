@@ -42,8 +42,8 @@ void EditorInterface::_popup_property_selector_bind_compat_94323(Object *p_objec
 	popup_property_selector(p_object, p_callback, p_type_filter, String());
 }
 
-void EditorInterface::_open_scene_from_path_bind_compat_90057(const String &scene_path) {
-	return open_scene_from_path(scene_path, false);
+void EditorInterface::_open_scene_from_path_bind_compat_90057(const String &p_scene_path) {
+	return open_scene_from_path(p_scene_path, false);
 }
 
 void EditorInterface::_bind_compatibility_methods() {

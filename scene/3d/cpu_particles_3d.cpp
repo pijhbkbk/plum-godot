@@ -631,16 +631,16 @@ void CPUParticles3D::_validate_property(PropertyInfo &p_property) const {
 	}
 }
 
-static uint32_t idhash(uint32_t x) {
-	x = ((x >> uint32_t(16)) ^ x) * uint32_t(0x45d9f3b);
-	x = ((x >> uint32_t(16)) ^ x) * uint32_t(0x45d9f3b);
-	x = (x >> uint32_t(16)) ^ x;
-	return x;
+static uint32_t idhash(uint32_t p_x) {
+	p_x = ((p_x >> uint32_t(16)) ^ p_x) * uint32_t(0x45d9f3b);
+	p_x = ((p_x >> uint32_t(16)) ^ p_x) * uint32_t(0x45d9f3b);
+	p_x = (p_x >> uint32_t(16)) ^ p_x;
+	return p_x;
 }
 
-static real_t rand_from_seed(uint32_t &seed) {
+static real_t rand_from_seed(uint32_t &r_seed) {
 	int k;
-	int s = int(seed);
+	int s = int(r_seed);
 	if (s == 0) {
 		s = 305420679;
 	}
@@ -649,8 +649,8 @@ static real_t rand_from_seed(uint32_t &seed) {
 	if (s < 0) {
 		s += 2147483647;
 	}
-	seed = uint32_t(s);
-	return (seed % uint32_t(65536)) / 65535.0;
+	r_seed = uint32_t(s);
+	return (r_seed % uint32_t(65536)) / 65535.0;
 }
 
 void CPUParticles3D::_update_internal() {
@@ -1095,8 +1095,8 @@ void CPUParticles3D::_particles_process(double p_delta) {
 				force += yx.length() > 0.0f ? Vector3(yx2.x, yx2.y, 0.0f) * (tex_tangential_accel * Math::lerp(parameters_min[PARAM_TANGENTIAL_ACCEL], parameters_max[PARAM_TANGENTIAL_ACCEL], rand_from_seed(alt_seed))) : Vector3();
 
 			} else {
-				Vector3 crossDiff = diff.normalized().cross(gravity.normalized());
-				force += crossDiff.length() > 0.0f ? crossDiff.normalized() * (tex_tangential_accel * Math::lerp(parameters_min[PARAM_TANGENTIAL_ACCEL], parameters_max[PARAM_TANGENTIAL_ACCEL], rand_from_seed(alt_seed))) : Vector3();
+				Vector3 cross_diff = diff.normalized().cross(gravity.normalized());
+				force += cross_diff.length() > 0.0f ? cross_diff.normalized() * (tex_tangential_accel * Math::lerp(parameters_min[PARAM_TANGENTIAL_ACCEL], parameters_max[PARAM_TANGENTIAL_ACCEL], rand_from_seed(alt_seed))) : Vector3();
 			}
 			//apply attractor forces
 			p.velocity += force * local_delta;
@@ -1313,15 +1313,15 @@ void CPUParticles3D::_update_particle_data_buffer() {
 	}
 
 	for (int i = 0; i < pc; i++) {
-		int idx = order ? order[i] : i;
+		int index = order ? order[i] : i;
 
-		Transform3D t = r[idx].transform;
+		Transform3D t = r[index].transform;
 
 		if (!local_coords) {
 			t = inv_emission_transform * t;
 		}
 
-		if (r[idx].active) {
+		if (r[index].active) {
 			ptr[0] = t.basis.rows[0][0];
 			ptr[1] = t.basis.rows[0][1];
 			ptr[2] = t.basis.rows[0][2];
@@ -1338,17 +1338,17 @@ void CPUParticles3D::_update_particle_data_buffer() {
 			memset(ptr, 0, sizeof(float) * 12);
 		}
 
-		Color c = r[idx].color;
+		Color c = r[index].color;
 
 		ptr[12] = c.r;
 		ptr[13] = c.g;
 		ptr[14] = c.b;
 		ptr[15] = c.a;
 
-		ptr[16] = r[idx].custom[0];
-		ptr[17] = r[idx].custom[1];
-		ptr[18] = r[idx].custom[2];
-		ptr[19] = r[idx].custom[3];
+		ptr[16] = r[index].custom[0];
+		ptr[17] = r[index].custom[1];
+		ptr[18] = r[index].custom[2];
+		ptr[19] = r[index].custom[3];
 
 		ptr += 20;
 	}
@@ -1509,12 +1509,12 @@ void CPUParticles3D::convert_from_particles(Node *p_particles) {
 	set_emission_ring_inner_radius(material->get_emission_ring_inner_radius());
 	set_emission_ring_cone_angle(material->get_emission_ring_cone_angle());
 
-	Ref<CurveXYZTexture> scale3D = material->get_param_texture(ParticleProcessMaterial::PARAM_SCALE);
-	if (scale3D.is_valid()) {
+	Ref<CurveXYZTexture> scale_3d = material->get_param_texture(ParticleProcessMaterial::PARAM_SCALE);
+	if (scale_3d.is_valid()) {
 		split_scale = true;
-		scale_curve_x = scale3D->get_curve_x();
-		scale_curve_y = scale3D->get_curve_y();
-		scale_curve_z = scale3D->get_curve_z();
+		scale_curve_x = scale_3d->get_curve_x();
+		scale_curve_y = scale_3d->get_curve_y();
+		scale_curve_z = scale_3d->get_curve_z();
 	}
 
 	set_gravity(material->get_gravity());

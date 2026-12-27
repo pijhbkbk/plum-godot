@@ -15,8 +15,8 @@ def run_closure_compiler(target, source, env, for_signature):
     )
     cmd = [WhereIs("node"), closure_bin]
     cmd.extend(["--compilation_level", "ADVANCED_OPTIMIZATIONS"])
-    for allow in ["header", "callback"]:
-        cmd.extend(["--extra_annotation_name", allow])
+    for annotation_name in ["header", "callback"]:
+        cmd.extend(["--extra_annotation_name", annotation_name])
     if env["warnings"] != "none":
         if env["werror"]:
             cmd.append("--jscomp_error='*'")
@@ -73,21 +73,21 @@ def create_template_zip(env, js, wasm, side):
             "inter-regular.woff2",
             "inter-bold.woff2",
         ]
-        opt_cache = ["godot.editor.wasm"]
+        optional_cache_files = ["godot.editor.wasm"]
 
         env["GODOT_WEB_FILESIZES"] = lambda: json.dumps({"godot.editor.wasm": wasm.get_size()})
         subst_dict = {
             "___GODOT_VERSION___": get_build_version(False),
             "___GODOT_NAME___": "GodotEngine",
             "___GODOT_CACHE___": json.dumps(cache),
-            "___GODOT_OPT_CACHE___": json.dumps(opt_cache),
+            "___GODOT_OPT_CACHE___": json.dumps(optional_cache_files),
             "___GODOT_OFFLINE_PAGE___": "offline.html",
             "___GODOT_THREADS_ENABLED___": "true" if env["threads"] else "false",
             "___GODOT_ENSURE_CROSSORIGIN_ISOLATION_HEADERS___": "true",
         }
-        subst_dict_sizes = dict(subst_dict)
-        subst_dict_sizes["___GODOT_EDITOR_FILESIZES___"] = "${GODOT_WEB_FILESIZES()}"
-        html = env.Substfile(target="#bin/godot${PROGSUFFIX}.html", source=html, SUBST_DICT=subst_dict_sizes)
+        size_substitutions = dict(subst_dict)
+        size_substitutions["___GODOT_EDITOR_FILESIZES___"] = "${GODOT_WEB_FILESIZES()}"
+        html = env.Substfile(target="#bin/godot${PROGSUFFIX}.html", source=html, SUBST_DICT=size_substitutions)
         env.Depends(html, wasm)
         in_files.append(html)
         out_files.append(zip_dir.File(binary_name + ".html"))

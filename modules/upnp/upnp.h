@@ -83,28 +83,28 @@ public:
 	}
 
 	virtual int get_device_count() const = 0;
-	virtual Ref<UPNPDevice> get_device(int index) const = 0;
-	virtual void add_device(Ref<UPNPDevice> device) = 0;
-	virtual void set_device(int index, Ref<UPNPDevice> device) = 0;
-	virtual void remove_device(int index) = 0;
+	virtual Ref<UPNPDevice> get_device(int p_index) const = 0;
+	virtual void add_device(Ref<UPNPDevice> p_device) = 0;
+	virtual void set_device(int p_index, Ref<UPNPDevice> p_device) = 0;
+	virtual void remove_device(int p_index) = 0;
 	virtual void clear_devices() = 0;
 
 	virtual Ref<UPNPDevice> get_gateway() const = 0;
 
-	virtual int discover(int timeout = 2000, int ttl = 2, const String &device_filter = "InternetGatewayDevice") = 0;
+	virtual int discover(int p_timeout = 2000, int p_ttl = 2, const String &p_device_filter = "InternetGatewayDevice") = 0;
 
 	virtual String query_external_address() const = 0;
 
-	virtual int add_port_mapping(int port, int port_internal = 0, String desc = "", String proto = "UDP", int duration = 0) const = 0;
-	virtual int delete_port_mapping(int port, String proto = "UDP") const = 0;
+	virtual int add_port_mapping(int p_port, int p_port_internal = 0, String p_description = "", String p_proto = "UDP", int p_duration = 0) const = 0;
+	virtual int delete_port_mapping(int p_port, String p_proto = "UDP") const = 0;
 
-	virtual void set_discover_multicast_if(const String &m_if) = 0;
+	virtual void set_discover_multicast_if(const String &p_m_if) = 0;
 	virtual String get_discover_multicast_if() const = 0;
 
-	virtual void set_discover_local_port(int port) = 0;
+	virtual void set_discover_local_port(int p_port) = 0;
 	virtual int get_discover_local_port() const = 0;
 
-	virtual void set_discover_ipv6(bool ipv6) = 0;
+	virtual void set_discover_ipv6(bool p_ipv6) = 0;
 	virtual bool is_discover_ipv6() const = 0;
 
 	UPNP() {}

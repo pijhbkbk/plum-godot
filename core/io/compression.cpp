@@ -84,10 +84,10 @@ int64_t Compression::compress(uint8_t *p_dst, const uint8_t *p_src, int64_t p_sr
 		case MODE_FASTLZ: {
 			ERR_FAIL_COND_V_MSG(p_src_size > INT32_MAX, -1, "Cannot compress a FastLZ/LZ77 file 2 GiB or larger. LZ77 supports larger files, but FastLZ's implementation uses C++ `int` so is limited to 2 GiB. Consider using Zstd instead.");
 			if (p_src_size < 16) {
-				uint8_t src[16];
-				memset(&src[p_src_size], 0, 16 - p_src_size);
-				memcpy(src, p_src, p_src_size);
-				return fastlz_compress(src, 16, p_dst);
+				uint8_t source[16];
+				memset(&source[p_src_size], 0, 16 - p_src_size);
+				memcpy(source, p_src, p_src_size);
+				return fastlz_compress(source, 16, p_dst);
 			} else {
 				return fastlz_compress(p_src, p_src_size, p_dst);
 			}
@@ -192,9 +192,9 @@ int64_t Compression::decompress(uint8_t *p_dst, int64_t p_dst_max_size, const ui
 			int ret_size = 0;
 
 			if (p_dst_max_size < 16) {
-				uint8_t dst[16];
-				fastlz_decompress(p_src, p_src_size, dst, 16);
-				memcpy(p_dst, dst, p_dst_max_size);
+				uint8_t destination[16];
+				fastlz_decompress(p_src, p_src_size, destination, 16);
+				memcpy(p_dst, destination, p_dst_max_size);
 				ret_size = p_dst_max_size;
 			} else {
 				ret_size = fastlz_decompress(p_src, p_src_size, p_dst, p_dst_max_size);
@@ -244,7 +244,7 @@ int64_t Compression::decompress(uint8_t *p_dst, int64_t p_dst_max_size, const ui
 	This is much slower however than using Compression::decompress because it may result in multiple full copies of the output buffer.
 */
 int Compression::decompress_dynamic(Vector<uint8_t> *p_dst_vect, int64_t p_max_dst_size, const uint8_t *p_src, int64_t p_src_size, Mode p_mode) {
-	uint8_t *dst = nullptr;
+	uint8_t *destination = nullptr;
 	int out_mark = 0;
 
 	ERR_FAIL_COND_V(p_src_size <= 0, Z_DATA_ERROR);
@@ -271,11 +271,11 @@ int Compression::decompress_dynamic(Vector<uint8_t> *p_dst_vect, int64_t p_max_d
 			// This forces a copy of the whole buffer.
 			p_dst_vect->resize(p_dst_vect->size() + gzip_chunk);
 			// Get pointer to the actual output buffer.
-			dst = p_dst_vect->ptrw();
+			destination = p_dst_vect->ptrw();
 
 			// Set the stream to the new output stream.
 			// Since it was copied, we need to reset the stream to the new buffer.
-			next_out = &(dst[out_mark]);
+			next_out = &(destination[out_mark]);
 			avail_out += gzip_chunk;
 
 			ret = BrotliDecoderDecompressStream(state, &avail_in, &next_in, &avail_out, &next_out, &total_out);
@@ -338,11 +338,11 @@ int Compression::decompress_dynamic(Vector<uint8_t> *p_dst_vect, int64_t p_max_d
 			// This forces a copy of the whole buffer.
 			p_dst_vect->resize(p_dst_vect->size() + gzip_chunk);
 			// Get pointer to the actual output buffer.
-			dst = p_dst_vect->ptrw();
+			destination = p_dst_vect->ptrw();
 
 			// Set the stream to the new output stream.
 			// Since it was copied, we need to reset the stream to the new buffer.
-			strm.next_out = &(dst[out_mark]);
+			strm.next_out = &(destination[out_mark]);
 			strm.avail_out = gzip_chunk;
 
 			// Run inflate() on input until output buffer is full and needs to be resized or input runs out.

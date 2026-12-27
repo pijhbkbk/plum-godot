@@ -135,8 +135,8 @@ public:
 
 	Vector2i get_atlas_tile_coords_at_pos(const Vector2 p_pos, bool p_clamp = false) const;
 
-	void add_control_over_atlas_tiles(Control *p_control, bool scaled = true) {
-		if (scaled) {
+	void add_control_over_atlas_tiles(Control *p_control, bool p_scaled = true) {
+		if (p_scaled) {
 			base_tiles_drawing_root->add_child(p_control);
 		} else {
 			base_tiles_root_control->add_child(p_control);
@@ -149,8 +149,8 @@ public:
 	Vector3i get_alternative_tile_at_pos(const Vector2 p_pos) const;
 	Rect2i get_alternative_tile_rect(const Vector2i p_coords, int p_alternative_tile);
 
-	void add_control_over_alternative_tiles(Control *p_control, bool scaled = true) {
-		if (scaled) {
+	void add_control_over_alternative_tiles(Control *p_control, bool p_scaled = true) {
+		if (p_scaled) {
 			alternative_tiles_drawing_root->add_child(p_control);
 		} else {
 			alternative_tiles_root_control->add_child(p_control);

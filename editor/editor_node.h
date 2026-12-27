@@ -613,7 +613,7 @@ private:
 	void _set_current_scene_nocheck(int p_idx, bool p_ignore_state = false);
 	void _nav_to_selected_scene();
 	bool _validate_scene_recursive(const String &p_filename, Node *p_node);
-	void _save_scene(String p_file, int idx = -1);
+	void _save_scene(String p_file, int p_index = -1);
 	void _save_all_scenes();
 	int _next_unsaved_scene(bool p_valid_filename, int p_start = 0);
 	void _discard_changes(const String &p_str = String());
@@ -638,7 +638,7 @@ private:
 	void _update_recent_scenes();
 	void _open_recent_scene(int p_idx);
 
-	void _add_dropped_files_recursive(const Vector<String> &p_files, String to_path);
+	void _add_dropped_files_recursive(const Vector<String> &p_files, String p_to_path);
 
 	void _update_vsync_mode();
 	void _update_from_settings();
@@ -662,12 +662,12 @@ private:
 
 	void _remove_edited_scene(bool p_change_tab = true);
 	void _remove_scene(int p_idx, bool p_change_tab = true);
-	bool _find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &processed, int32_t flags);
-	bool _find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &processed, int32_t flags);
-	void _save_edited_subresources(Node *scene, HashMap<Ref<Resource>, bool> &processed, int32_t flags);
+	bool _find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
+	bool _find_and_save_edited_subresources(Object *p_object, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
+	void _save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
 	void _mark_unsaved_scenes();
 
-	void _find_node_types(Node *p_node, int &count_2d, int &count_3d);
+	void _find_node_types(Node *p_node, int &r_count_2d, int &r_count_3d);
 	void _save_scene_with_preview(String p_file, int p_idx = -1);
 	void _close_save_scene_progress();
 

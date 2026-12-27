@@ -86,7 +86,7 @@ public:
 	virtual void on_instance_destroyed() override;
 	virtual void on_session_destroyed() override;
 
-	virtual bool on_event_polled(const XrEventDataBuffer &event) override;
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event) override;
 	virtual void on_sync_actions() override;
 
 	bool is_active() const;

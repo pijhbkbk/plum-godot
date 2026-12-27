@@ -51,8 +51,8 @@
 	bool need_redraw;
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid;
-- (void)setNeedRedraw:(bool)redraw;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id;
+- (void)setNeedRedraw:(bool)p_redraw;
 
 @end
 
@@ -71,10 +71,10 @@ GODOT_CLANG_WARNING_PUSH_AND_IGNORE("-Wdeprecated-declarations") // OpenGL is de
 	NSMutableSet<NSString *> *registered_observers;
 }
 
-- (void)processScrollEvent:(NSEvent *)event button:(MouseButton)button factor:(double)factor;
-- (void)processPanEvent:(NSEvent *)event dx:(double)dx dy:(double)dy;
-- (void)processMouseEvent:(NSEvent *)event index:(MouseButton)index pressed:(bool)pressed outofstream:(bool)outofstream;
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid;
+- (void)processScrollEvent:(NSEvent *)p_event button:(MouseButton)p_button factor:(double)p_factor;
+- (void)processPanEvent:(NSEvent *)p_event dx:(double)p_dx dy:(double)p_dy;
+- (void)processMouseEvent:(NSEvent *)p_event index:(MouseButton)p_index pressed:(bool)p_pressed outofstream:(bool)p_out_of_stream;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id;
 - (void)updateLayerDelegate;
 - (void)cancelComposition;
 

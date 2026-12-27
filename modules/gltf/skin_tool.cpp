@@ -49,12 +49,12 @@ SkinNodeIndex SkinTool::_find_highest_node(Vector<Ref<GLTFNode>> &r_nodes, const
 	return best_node;
 }
 
-bool SkinTool::_capture_nodes_in_skin(const Vector<Ref<GLTFNode>> &nodes, Ref<GLTFSkin> p_skin, const SkinNodeIndex p_node_index) {
+bool SkinTool::_capture_nodes_in_skin(const Vector<Ref<GLTFNode>> &p_nodes, Ref<GLTFSkin> p_skin, const SkinNodeIndex p_node_index) {
 	bool found_joint = false;
-	Ref<GLTFNode> current_node = nodes[p_node_index];
+	Ref<GLTFNode> current_node = p_nodes[p_node_index];
 
 	for (int i = 0; i < current_node->children.size(); ++i) {
-		found_joint |= _capture_nodes_in_skin(nodes, p_skin, current_node->children[i]);
+		found_joint |= _capture_nodes_in_skin(p_nodes, p_skin, current_node->children[i]);
 	}
 
 	if (found_joint) {
@@ -93,14 +93,14 @@ void SkinTool::_capture_nodes_for_multirooted_skin(Vector<Ref<GLTFNode>> &r_node
 		return;
 	}
 
-	int maxHeight = -1;
+	int max_height = -1;
 
 	// Determine the max height rooted tree
 	for (int i = 0; i < roots.size(); ++i) {
 		const SkinNodeIndex root = roots[i];
 
-		if (maxHeight == -1 || r_nodes[root]->height < maxHeight) {
-			maxHeight = r_nodes[root]->height;
+		if (max_height == -1 || r_nodes[root]->height < max_height) {
+			max_height = r_nodes[root]->height;
 		}
 	}
 
@@ -108,7 +108,7 @@ void SkinTool::_capture_nodes_for_multirooted_skin(Vector<Ref<GLTFNode>> &r_node
 	// This sucks, but 99% of all game engines (not just Godot) would have this same issue.
 	for (int i = 0; i < roots.size(); ++i) {
 		SkinNodeIndex current_node = roots[i];
-		while (r_nodes[current_node]->height > maxHeight) {
+		while (r_nodes[current_node]->height > max_height) {
 			SkinNodeIndex parent = r_nodes[current_node]->parent;
 
 			if (r_nodes[parent]->joint && !p_skin->joints.has(parent)) {
@@ -560,22 +560,22 @@ Error SkinTool::_determine_skeleton_roots(
 }
 
 Error SkinTool::_create_skeletons(
-		HashSet<String> &unique_names,
+		HashSet<String> &r_unique_names,
 		Vector<Ref<GLTFSkin>> &skins,
 		Vector<Ref<GLTFNode>> &nodes,
-		HashMap<ObjectID, GLTFSkeletonIndex> &skeleton3d_to_gltf_skeleton,
+		HashMap<ObjectID, GLTFSkeletonIndex> &r_skeleton_to_gltf_skeleton,
 		Vector<Ref<GLTFSkeleton>> &skeletons,
 		HashMap<GLTFNodeIndex, Node *> &scene_nodes,
 		int p_naming_version) {
 	// This is the syntax to duplicate a Godot HashSet.
-	HashSet<String> unique_node_names(unique_names);
+	HashSet<String> unique_node_names(r_unique_names);
 	for (SkinSkeletonIndex skel_i = 0; skel_i < skeletons.size(); ++skel_i) {
 		Ref<GLTFSkeleton> gltf_skeleton = skeletons.write[skel_i];
 		HashSet<String> skel_unique_names(unique_node_names);
 
 		Skeleton3D *skeleton = memnew(Skeleton3D);
 		gltf_skeleton->godot_skeleton = skeleton;
-		skeleton3d_to_gltf_skeleton[skeleton->get_instance_id()] = skel_i;
+		r_skeleton_to_gltf_skeleton[skeleton->get_instance_id()] = skel_i;
 
 		// Make a unique name, no gltf node represents this skeleton
 		skeleton->set_name("Skeleton3D");
@@ -620,13 +620,13 @@ Error SkinTool::_create_skeletons(
 			}
 
 			if (p_naming_version < 2) {
-				node->set_name(_gen_unique_bone_name(unique_names, node->get_name()));
+				node->set_name(_gen_unique_bone_name(r_unique_names, node->get_name()));
 			} else {
 				// Make sure the bone name is unique in the skeleton and unique compared
 				// to scene nodes, but bone names may be duplicated between skeletons.
 				// Example: Two skeletons with a "Head" bone should not have one become "Head_2".
 				const String unique_bone_name = _gen_unique_bone_name(skel_unique_names, node->get_name());
-				unique_names.insert(unique_bone_name);
+				r_unique_names.insert(unique_bone_name);
 				node->set_name(unique_bone_name);
 			}
 
@@ -681,7 +681,7 @@ Error SkinTool::_map_skin_joints_indices_to_skeleton_bone_indices(
 	return OK;
 }
 
-Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool use_named_skin_binds, HashSet<String> &unique_names) {
+Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &r_unique_names) {
 	for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
 		Ref<GLTFSkin> gltf_skin = skins.write[skin_i];
 		ERR_CONTINUE(gltf_skin.is_null());
@@ -701,7 +701,7 @@ Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>
 				xform = gltf_skin->inverse_binds[joint_i];
 			}
 
-			if (use_named_skin_binds) {
+			if (p_use_named_skin_binds) {
 				skin->add_named_bind(bone_name, xform);
 			} else {
 				int32_t bone_i = gltf_skin->joint_i_to_bone_i[joint_i];
@@ -722,7 +722,7 @@ Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>
 		ERR_CONTINUE(skin.is_null());
 		if (skin->get_name().is_empty()) {
 			// Make a unique name, no node represents this skin
-			skin->set_name(_gen_unique_name(unique_names, "Skin"));
+			skin->set_name(_gen_unique_name(r_unique_names, "Skin"));
 		}
 	}
 
@@ -731,7 +731,7 @@ Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>
 
 // FIXME: Duplicated from FBXDocument, very similar code in GLTFDocument too,
 // and even below in this class for bone names.
-String SkinTool::_gen_unique_name(HashSet<String> &unique_names, const String &p_name) {
+String SkinTool::_gen_unique_name(HashSet<String> &r_unique_names, const String &p_name) {
 	const String s_name = p_name.validate_node_name();
 
 	String u_name;
@@ -742,13 +742,13 @@ String SkinTool::_gen_unique_name(HashSet<String> &unique_names, const String &p
 		if (index > 1) {
 			u_name += itos(index);
 		}
-		if (!unique_names.has(u_name)) {
+		if (!r_unique_names.has(u_name)) {
 			break;
 		}
 		index++;
 	}
 
-	unique_names.insert(u_name);
+	r_unique_names.insert(u_name);
 
 	return u_name;
 }
@@ -816,22 +816,22 @@ String SkinTool::_gen_unique_bone_name(HashSet<String> &r_unique_names, const St
 }
 
 Error SkinTool::_asset_parse_skins(
-		const Vector<SkinNodeIndex> &input_skin_indices,
-		const Vector<Ref<GLTFSkin>> &input_skins,
-		const Vector<Ref<GLTFNode>> &input_nodes,
-		Vector<SkinNodeIndex> &output_skin_indices,
-		Vector<Ref<GLTFSkin>> &output_skins,
+		const Vector<SkinNodeIndex> &p_input_skin_indices,
+		const Vector<Ref<GLTFSkin>> &p_input_skins,
+		const Vector<Ref<GLTFNode>> &p_input_nodes,
+		Vector<SkinNodeIndex> &r_skin_indices,
+		Vector<Ref<GLTFSkin>> &r_skins,
 		HashMap<GLTFNodeIndex, bool> &joint_mapping) {
-	output_skin_indices.clear();
-	output_skins.clear();
+	r_skin_indices.clear();
+	r_skins.clear();
 	joint_mapping.clear();
 
-	for (int i = 0; i < input_skin_indices.size(); ++i) {
-		SkinNodeIndex skin_index = input_skin_indices[i];
-		if (skin_index >= 0 && skin_index < input_skins.size()) {
-			output_skin_indices.push_back(skin_index);
-			output_skins.push_back(input_skins[skin_index]);
-			Ref<GLTFSkin> skin = input_skins[skin_index];
+	for (int i = 0; i < p_input_skin_indices.size(); ++i) {
+		SkinNodeIndex skin_index = p_input_skin_indices[i];
+		if (skin_index >= 0 && skin_index < p_input_skins.size()) {
+			r_skin_indices.push_back(skin_index);
+			r_skins.push_back(p_input_skins[skin_index]);
+			Ref<GLTFSkin> skin = p_input_skins[skin_index];
 			Vector<SkinNodeIndex> skin_joints = skin->get_joints();
 			for (int j = 0; j < skin_joints.size(); ++j) {
 				SkinNodeIndex joint_index = skin_joints[j];

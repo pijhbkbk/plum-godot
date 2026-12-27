@@ -100,17 +100,17 @@ void SceneCacheInterface::process_simplify_path(int p_from, const uint8_t *p_pac
 	ERR_FAIL_COND_MSG(p_packet_len < 38, "Invalid packet received. Size too small.");
 	Node *root_node = SceneTree::get_singleton()->get_root()->get_node(multiplayer->get_root_path());
 	ERR_FAIL_NULL(root_node);
-	int ofs = 1;
+	int offset = 1;
 
-	String methods_md5 = String::utf8((const char *)(p_packet + ofs), 32);
-	ofs += 33;
+	String methods_md5 = String::utf8((const char *)(p_packet + offset), 32);
+	offset += 33;
 
-	int id = decode_uint32(&p_packet[ofs]);
-	ofs += 4;
+	int id = decode_uint32(&p_packet[offset]);
+	offset += 4;
 
 	ERR_FAIL_COND_MSG(peers_info[p_from].recv_nodes.has(id), vformat("Duplicate remote cache ID %d for peer %d", id, p_from));
 
-	String paths = String::utf8((const char *)(p_packet + ofs), p_packet_len - ofs);
+	String paths = String::utf8((const char *)(p_packet + offset), p_packet_len - offset);
 
 	const NodePath path = paths;
 
@@ -178,16 +178,16 @@ Error SceneCacheInterface::_send_confirm_path(Node *p_node, NodeCache &p_cache, 
 
 	Vector<uint8_t> packet;
 	packet.resize(1 + 4 + path_len + methods_md5_len);
-	int ofs = 0;
+	int offset = 0;
 
-	packet.write[ofs] = SceneMultiplayer::NETWORK_COMMAND_SIMPLIFY_PATH;
-	ofs += 1;
+	packet.write[offset] = SceneMultiplayer::NETWORK_COMMAND_SIMPLIFY_PATH;
+	offset += 1;
 
-	ofs += encode_cstring(methods_md5.utf8().get_data(), &packet.write[ofs]);
+	offset += encode_cstring(methods_md5.utf8().get_data(), &packet.write[offset]);
 
-	ofs += encode_uint32(p_cache.cache_id, &packet.write[ofs]);
+	offset += encode_uint32(p_cache.cache_id, &packet.write[offset]);
 
-	ofs += encode_cstring(path.get_data(), &packet.write[ofs]);
+	offset += encode_cstring(path.get_data(), &packet.write[offset]);
 
 	Ref<MultiplayerPeer> multiplayer_peer = multiplayer->get_multiplayer_peer();
 	ERR_FAIL_COND_V(multiplayer_peer.is_null(), ERR_BUG);

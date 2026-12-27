@@ -9,9 +9,9 @@ import methods
 # Generate disabled classes
 def disabled_class_builder(target, source, env):
     with methods.generated_wrapper(str(target[0])) as file:
-        for c in source[0].read():
-            if cs := c.strip():
-                file.write(f"class {cs}; template <> struct is_class_enabled<{cs}> : std::false_type {{}};\n")
+        for raw_name in source[0].read():
+            if name := raw_name.strip():
+                file.write(f"class {name}; template <> struct is_class_enabled<{name}> : std::false_type {{}};\n")
 
 
 # Generate version info
@@ -73,7 +73,7 @@ uint8_t script_encryption_key[32] = {{
 
 def make_certs_header(target, source, env):
     buffer = methods.get_buffer(str(source[0]))
-    decomp_size = len(buffer)
+    uncompressed_size_bytes = len(buffer)
     buffer = methods.compress_buffer_zstd(buffer, env)
 
     with methods.generated_wrapper(str(target[0])) as file:
@@ -85,7 +85,7 @@ def make_certs_header(target, source, env):
 #define BUILTIN_CERTS_ENABLED
 
 inline constexpr int _certs_compressed_size = {len(buffer)};
-inline constexpr int _certs_uncompressed_size = {decomp_size};
+inline constexpr int _certs_uncompressed_size = {uncompressed_size_bytes};
 inline constexpr unsigned char _certs_compressed[] = {{
 	{methods.format_buffer(buffer, 1)}
 }};
