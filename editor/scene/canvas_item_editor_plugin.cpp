@@ -375,7 +375,7 @@ Rect2 CanvasItemEditor::_get_encompassing_rect_from_list(const List<CanvasItem *
 	return rect;
 }
 
-void CanvasItemEditor::_expand_encompassing_rect_using_children(Rect2 &r_rect, const Node *p_node, bool &r_first, const Transform2D &p_parent_xform, const Transform2D &p_canvas_xform, bool include_locked_nodes) {
+void CanvasItemEditor::_expand_encompassing_rect_using_children(Rect2 &r_rect, const Node *p_node, bool &r_first, const Transform2D &p_parent_xform, const Transform2D &p_canvas_xform, bool p_include_locked_nodes) {
 	if (!p_node) {
 		return;
 	}
@@ -394,7 +394,7 @@ void CanvasItemEditor::_expand_encompassing_rect_using_children(Rect2 &r_rect, c
 		}
 	}
 
-	if (ci && ci->is_visible_in_tree() && (include_locked_nodes || !CanvasItemManipulator::is_node_locked(ci))) {
+	if (ci && ci->is_visible_in_tree() && (p_include_locked_nodes || !CanvasItemManipulator::is_node_locked(ci))) {
 		Transform2D xform = p_canvas_xform;
 		if (!ci->is_set_as_top_level()) {
 			xform *= p_parent_xform;
@@ -508,31 +508,31 @@ List<CanvasItem *> CanvasItemEditor::_get_edited_canvas_items(bool p_retrieve_lo
 	}
 }
 
-Vector2 CanvasItemEditor::_anchor_to_position(const Control *p_control, Vector2 anchor) {
+Vector2 CanvasItemEditor::_anchor_to_position(const Control *p_control, Vector2 p_anchor) {
 	ERR_FAIL_NULL_V(p_control, Vector2());
 
 	Transform2D parent_transform = p_control->get_transform().affine_inverse();
 	Rect2 parent_rect = p_control->get_parent_anchorable_rect();
 
 	if (p_control->is_layout_rtl()) {
-		return parent_transform.xform(parent_rect.position + Vector2(parent_rect.size.x - parent_rect.size.x * anchor.x, parent_rect.size.y * anchor.y));
+		return parent_transform.xform(parent_rect.position + Vector2(parent_rect.size.x - parent_rect.size.x * p_anchor.x, parent_rect.size.y * p_anchor.y));
 	} else {
-		return parent_transform.xform(parent_rect.position + Vector2(parent_rect.size.x * anchor.x, parent_rect.size.y * anchor.y));
+		return parent_transform.xform(parent_rect.position + Vector2(parent_rect.size.x * p_anchor.x, parent_rect.size.y * p_anchor.y));
 	}
 }
 
-Vector2 CanvasItemEditor::_position_to_anchor(const Control *p_control, Vector2 position) {
+Vector2 CanvasItemEditor::_position_to_anchor(const Control *p_control, Vector2 p_position) {
 	ERR_FAIL_NULL_V(p_control, Vector2());
 
 	Rect2 parent_rect = p_control->get_parent_anchorable_rect();
 
 	Vector2 output;
 	if (p_control->is_layout_rtl()) {
-		output.x = (parent_rect.size.x == 0) ? 0.0 : (parent_rect.size.x - p_control->get_transform().xform(position).x - parent_rect.position.x) / parent_rect.size.x;
+		output.x = (parent_rect.size.x == 0) ? 0.0 : (parent_rect.size.x - p_control->get_transform().xform(p_position).x - parent_rect.position.x) / parent_rect.size.x;
 	} else {
-		output.x = (parent_rect.size.x == 0) ? 0.0 : (p_control->get_transform().xform(position).x - parent_rect.position.x) / parent_rect.size.x;
+		output.x = (parent_rect.size.x == 0) ? 0.0 : (p_control->get_transform().xform(p_position).x - parent_rect.position.x) / parent_rect.size.x;
 	}
-	output.y = (parent_rect.size.y == 0) ? 0.0 : (p_control->get_transform().xform(position).y - parent_rect.position.y) / parent_rect.size.y;
+	output.y = (parent_rect.size.y == 0) ? 0.0 : (p_control->get_transform().xform(p_position).y - parent_rect.position.y) / parent_rect.size.y;
 	return output;
 }
 
@@ -599,12 +599,12 @@ void CanvasItemEditor::_selection_menu_requested(const Array &p_selection, const
 			suffix = " (" + TTR("Grouped") + ")";
 		}
 
-		int idx = selection_menu->get_item_count();
+		int index = selection_menu->get_item_count();
 		selection_menu->add_item((String)node->get_name() + suffix);
-		selection_menu->set_item_icon(idx, icon);
-		selection_menu->set_item_icon_max_width(idx, icon_max_width);
-		selection_menu->set_item_metadata(idx, node_path);
-		selection_menu->set_item_tooltip(idx, String(node->get_name()) + "\nType: " + node->get_class() + "\nPath: " + node_path);
+		selection_menu->set_item_icon(index, icon);
+		selection_menu->set_item_icon_max_width(index, icon_max_width);
+		selection_menu->set_item_metadata(index, node_path);
+		selection_menu->set_item_tooltip(index, String(node->get_name()) + "\nType: " + node->get_class() + "\nPath: " + node_path);
 	}
 
 	selection_results_menu = p_selection;
@@ -1757,26 +1757,26 @@ void CanvasItemEditor::_draw_ruler_tool() {
 	}
 }
 
-void CanvasItemEditor::_draw_control_anchors(Control *control) {
-	Transform2D xform = transform * control->get_screen_transform();
+void CanvasItemEditor::_draw_control_anchors(Control *p_control) {
+	Transform2D xform = transform * p_control->get_screen_transform();
 	RID ci = viewport->get_canvas_item();
-	if (ci_manipulator->get_tool() == CanvasItemManipulator::TOOL_SELECT && !Object::cast_to<Container>(control->get_parent())) {
+	if (ci_manipulator->get_tool() == CanvasItemManipulator::TOOL_SELECT && !Object::cast_to<Container>(p_control->get_parent())) {
 		// Compute the anchors.
 		real_t anchors_values[4];
-		anchors_values[0] = control->get_anchor(SIDE_LEFT);
-		anchors_values[1] = control->get_anchor(SIDE_TOP);
-		anchors_values[2] = control->get_anchor(SIDE_RIGHT);
-		anchors_values[3] = control->get_anchor(SIDE_BOTTOM);
+		anchors_values[0] = p_control->get_anchor(SIDE_LEFT);
+		anchors_values[1] = p_control->get_anchor(SIDE_TOP);
+		anchors_values[2] = p_control->get_anchor(SIDE_RIGHT);
+		anchors_values[3] = p_control->get_anchor(SIDE_BOTTOM);
 
 		Vector2 anchors_pos[4];
 		for (int i = 0; i < 4; i++) {
 			Vector2 value = Vector2((i % 2 == 0) ? anchors_values[i] : anchors_values[(i + 1) % 4], (i % 2 == 1) ? anchors_values[i] : anchors_values[(i + 1) % 4]);
-			anchors_pos[i] = xform.xform(_anchor_to_position(control, value));
+			anchors_pos[i] = xform.xform(_anchor_to_position(p_control, value));
 		}
 
 		// Draw the anchors handles.
 		Rect2 anchor_rects[4];
-		if (control->is_layout_rtl()) {
+		if (p_control->is_layout_rtl()) {
 			anchor_rects[0] = Rect2(anchors_pos[0] - Vector2(0.0, anchor_handle->get_size().y), Point2(-anchor_handle->get_size().x, anchor_handle->get_size().y));
 			anchor_rects[1] = Rect2(anchors_pos[1] - anchor_handle->get_size(), anchor_handle->get_size());
 			anchor_rects[2] = Rect2(anchors_pos[2] - Vector2(anchor_handle->get_size().x, 0.0), Point2(anchor_handle->get_size().x, -anchor_handle->get_size().y));
@@ -1794,24 +1794,24 @@ void CanvasItemEditor::_draw_control_anchors(Control *control) {
 	}
 }
 
-void CanvasItemEditor::_draw_control_helpers(Control *control) {
-	Transform2D xform = transform * control->get_screen_transform();
-	if (ci_manipulator->get_tool() == CanvasItemManipulator::TOOL_SELECT && show_helpers && !Object::cast_to<Container>(control->get_parent())) {
+void CanvasItemEditor::_draw_control_helpers(Control *p_control) {
+	Transform2D xform = transform * p_control->get_screen_transform();
+	if (ci_manipulator->get_tool() == CanvasItemManipulator::TOOL_SELECT && show_helpers && !Object::cast_to<Container>(p_control->get_parent())) {
 		// Draw the helpers.
 		Color color_base = Color(0.8, 0.8, 0.8, 0.5);
 
 		// Compute the anchors.
 		real_t anchors_values[4];
-		anchors_values[0] = control->get_anchor(SIDE_LEFT);
-		anchors_values[1] = control->get_anchor(SIDE_TOP);
-		anchors_values[2] = control->get_anchor(SIDE_RIGHT);
-		anchors_values[3] = control->get_anchor(SIDE_BOTTOM);
+		anchors_values[0] = p_control->get_anchor(SIDE_LEFT);
+		anchors_values[1] = p_control->get_anchor(SIDE_TOP);
+		anchors_values[2] = p_control->get_anchor(SIDE_RIGHT);
+		anchors_values[3] = p_control->get_anchor(SIDE_BOTTOM);
 
 		Vector2 anchors[4];
 		Vector2 anchors_pos[4];
 		for (int i = 0; i < 4; i++) {
 			anchors[i] = Vector2((i % 2 == 0) ? anchors_values[i] : anchors_values[(i + 1) % 4], (i % 2 == 1) ? anchors_values[i] : anchors_values[(i + 1) % 4]);
-			anchors_pos[i] = xform.xform(_anchor_to_position(control, anchors[i]));
+			anchors_pos[i] = xform.xform(_anchor_to_position(p_control, anchors[i]));
 		}
 
 		CanvasItemManipulator::DragType drag_type = ci_manipulator->get_drag_type();
@@ -1842,7 +1842,7 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 
 			Vector2 corners_pos[4];
 			for (int i = 0; i < 4; i++) {
-				corners_pos[i] = xform.xform(_anchor_to_position(control, Vector2((i == 0 || i == 3) ? ANCHOR_BEGIN : ANCHOR_END, (i <= 1) ? ANCHOR_BEGIN : ANCHOR_END)));
+				corners_pos[i] = xform.xform(_anchor_to_position(p_control, Vector2((i == 0 || i == 3) ? ANCHOR_BEGIN : ANCHOR_END, (i <= 1) ? ANCHOR_BEGIN : ANCHOR_END)));
 			}
 
 			Vector2 line_starts[4];
@@ -1876,21 +1876,21 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 
 		// Draw the margin values and the node width/height when dragging control side.
 		const real_t ratio = 0.33;
-		Transform2D parent_transform = xform * control->get_transform().affine_inverse();
+		Transform2D parent_transform = xform * p_control->get_transform().affine_inverse();
 		real_t node_pos_in_parent[4];
 
-		Rect2 parent_rect = control->get_parent_anchorable_rect();
+		Rect2 parent_rect = p_control->get_parent_anchorable_rect();
 
-		node_pos_in_parent[1] = control->get_anchor(SIDE_TOP) * parent_rect.size.height + control->get_offset(SIDE_TOP) + parent_rect.position.y;
-		node_pos_in_parent[3] = control->get_anchor(SIDE_BOTTOM) * parent_rect.size.height + control->get_offset(SIDE_BOTTOM) + parent_rect.position.y;
+		node_pos_in_parent[1] = p_control->get_anchor(SIDE_TOP) * parent_rect.size.height + p_control->get_offset(SIDE_TOP) + parent_rect.position.y;
+		node_pos_in_parent[3] = p_control->get_anchor(SIDE_BOTTOM) * parent_rect.size.height + p_control->get_offset(SIDE_BOTTOM) + parent_rect.position.y;
 
-		bool rtl = control->is_layout_rtl();
+		bool rtl = p_control->is_layout_rtl();
 		if (rtl) {
-			node_pos_in_parent[0] = (parent_rect.size.width - control->get_anchor(SIDE_LEFT) * parent_rect.size.width) - control->get_offset(SIDE_LEFT) + parent_rect.position.x;
-			node_pos_in_parent[2] = (parent_rect.size.width - control->get_anchor(SIDE_RIGHT) * parent_rect.size.width) - control->get_offset(SIDE_RIGHT) + parent_rect.position.x;
+			node_pos_in_parent[0] = (parent_rect.size.width - p_control->get_anchor(SIDE_LEFT) * parent_rect.size.width) - p_control->get_offset(SIDE_LEFT) + parent_rect.position.x;
+			node_pos_in_parent[2] = (parent_rect.size.width - p_control->get_anchor(SIDE_RIGHT) * parent_rect.size.width) - p_control->get_offset(SIDE_RIGHT) + parent_rect.position.x;
 		} else {
-			node_pos_in_parent[0] = control->get_anchor(SIDE_LEFT) * parent_rect.size.width + control->get_offset(SIDE_LEFT) + parent_rect.position.x;
-			node_pos_in_parent[2] = control->get_anchor(SIDE_RIGHT) * parent_rect.size.width + control->get_offset(SIDE_RIGHT) + parent_rect.position.x;
+			node_pos_in_parent[0] = p_control->get_anchor(SIDE_LEFT) * parent_rect.size.width + p_control->get_offset(SIDE_LEFT) + parent_rect.position.x;
+			node_pos_in_parent[2] = p_control->get_anchor(SIDE_RIGHT) * parent_rect.size.width + p_control->get_offset(SIDE_RIGHT) + parent_rect.position.x;
 		}
 
 		Point2 start, end;
@@ -1898,17 +1898,17 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 			case CanvasItemManipulator::DRAG_LEFT:
 			case CanvasItemManipulator::DRAG_TOP_LEFT:
 			case CanvasItemManipulator::DRAG_BOTTOM_LEFT:
-				_draw_margin_at_position(control->get_size().width, parent_transform.xform(Vector2((node_pos_in_parent[0] + node_pos_in_parent[2]) / 2, node_pos_in_parent[3])) + Vector2(0, 5), SIDE_BOTTOM);
+				_draw_margin_at_position(p_control->get_size().width, parent_transform.xform(Vector2((node_pos_in_parent[0] + node_pos_in_parent[2]) / 2, node_pos_in_parent[3])) + Vector2(0, 5), SIDE_BOTTOM);
 				[[fallthrough]];
 			case CanvasItemManipulator::DRAG_MOVE:
 				if (rtl) {
 					start = Vector2(node_pos_in_parent[2], Math::lerp(node_pos_in_parent[3], node_pos_in_parent[1], ratio));
-					end = start + Vector2(control->get_offset(SIDE_RIGHT), 0);
-					_draw_margin_at_position(control->get_offset(SIDE_RIGHT), parent_transform.xform((start + end) / 2), SIDE_BOTTOM);
+					end = start + Vector2(p_control->get_offset(SIDE_RIGHT), 0);
+					_draw_margin_at_position(p_control->get_offset(SIDE_RIGHT), parent_transform.xform((start + end) / 2), SIDE_BOTTOM);
 				} else {
 					start = Vector2(node_pos_in_parent[0], Math::lerp(node_pos_in_parent[1], node_pos_in_parent[3], ratio));
-					end = start - Vector2(control->get_offset(SIDE_LEFT), 0);
-					_draw_margin_at_position(control->get_offset(SIDE_LEFT), parent_transform.xform((start + end) / 2), SIDE_TOP);
+					end = start - Vector2(p_control->get_offset(SIDE_LEFT), 0);
+					_draw_margin_at_position(p_control->get_offset(SIDE_LEFT), parent_transform.xform((start + end) / 2), SIDE_TOP);
 				}
 				viewport->draw_line(parent_transform.xform(start), parent_transform.xform(end), color_base, Math::round(EDSCALE));
 				break;
@@ -1919,17 +1919,17 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 			case CanvasItemManipulator::DRAG_RIGHT:
 			case CanvasItemManipulator::DRAG_TOP_RIGHT:
 			case CanvasItemManipulator::DRAG_BOTTOM_RIGHT:
-				_draw_margin_at_position(control->get_size().width, parent_transform.xform(Vector2((node_pos_in_parent[0] + node_pos_in_parent[2]) / 2, node_pos_in_parent[3])) + Vector2(0, 5), SIDE_BOTTOM);
+				_draw_margin_at_position(p_control->get_size().width, parent_transform.xform(Vector2((node_pos_in_parent[0] + node_pos_in_parent[2]) / 2, node_pos_in_parent[3])) + Vector2(0, 5), SIDE_BOTTOM);
 				[[fallthrough]];
 			case CanvasItemManipulator::DRAG_MOVE:
 				if (rtl) {
 					start = Vector2(node_pos_in_parent[0], Math::lerp(node_pos_in_parent[1], node_pos_in_parent[3], ratio));
-					end = start + Vector2(control->get_offset(SIDE_LEFT), 0);
-					_draw_margin_at_position(control->get_offset(SIDE_LEFT), parent_transform.xform((start + end) / 2), SIDE_TOP);
+					end = start + Vector2(p_control->get_offset(SIDE_LEFT), 0);
+					_draw_margin_at_position(p_control->get_offset(SIDE_LEFT), parent_transform.xform((start + end) / 2), SIDE_TOP);
 				} else {
 					start = Vector2(node_pos_in_parent[2], Math::lerp(node_pos_in_parent[3], node_pos_in_parent[1], ratio));
-					end = start - Vector2(control->get_offset(SIDE_RIGHT), 0);
-					_draw_margin_at_position(control->get_offset(SIDE_RIGHT), parent_transform.xform((start + end) / 2), SIDE_BOTTOM);
+					end = start - Vector2(p_control->get_offset(SIDE_RIGHT), 0);
+					_draw_margin_at_position(p_control->get_offset(SIDE_RIGHT), parent_transform.xform((start + end) / 2), SIDE_BOTTOM);
 				}
 				viewport->draw_line(parent_transform.xform(start), parent_transform.xform(end), color_base, Math::round(EDSCALE));
 				break;
@@ -1940,12 +1940,12 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 			case CanvasItemManipulator::DRAG_TOP:
 			case CanvasItemManipulator::DRAG_TOP_LEFT:
 			case CanvasItemManipulator::DRAG_TOP_RIGHT:
-				_draw_margin_at_position(control->get_size().height, parent_transform.xform(Vector2(node_pos_in_parent[2], (node_pos_in_parent[1] + node_pos_in_parent[3]) / 2)) + Vector2(5, 0), SIDE_RIGHT);
+				_draw_margin_at_position(p_control->get_size().height, parent_transform.xform(Vector2(node_pos_in_parent[2], (node_pos_in_parent[1] + node_pos_in_parent[3]) / 2)) + Vector2(5, 0), SIDE_RIGHT);
 				[[fallthrough]];
 			case CanvasItemManipulator::DRAG_MOVE:
 				start = Vector2(Math::lerp(node_pos_in_parent[0], node_pos_in_parent[2], ratio), node_pos_in_parent[1]);
-				end = start - Vector2(0, control->get_offset(SIDE_TOP));
-				_draw_margin_at_position(control->get_offset(SIDE_TOP), parent_transform.xform((start + end) / 2), SIDE_LEFT);
+				end = start - Vector2(0, p_control->get_offset(SIDE_TOP));
+				_draw_margin_at_position(p_control->get_offset(SIDE_TOP), parent_transform.xform((start + end) / 2), SIDE_LEFT);
 				viewport->draw_line(parent_transform.xform(start), parent_transform.xform(end), color_base, Math::round(EDSCALE));
 				break;
 			default:
@@ -1955,12 +1955,12 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 			case CanvasItemManipulator::DRAG_BOTTOM:
 			case CanvasItemManipulator::DRAG_BOTTOM_LEFT:
 			case CanvasItemManipulator::DRAG_BOTTOM_RIGHT:
-				_draw_margin_at_position(control->get_size().height, parent_transform.xform(Vector2(node_pos_in_parent[2], (node_pos_in_parent[1] + node_pos_in_parent[3]) / 2) + Vector2(5, 0)), SIDE_RIGHT);
+				_draw_margin_at_position(p_control->get_size().height, parent_transform.xform(Vector2(node_pos_in_parent[2], (node_pos_in_parent[1] + node_pos_in_parent[3]) / 2) + Vector2(5, 0)), SIDE_RIGHT);
 				[[fallthrough]];
 			case CanvasItemManipulator::DRAG_MOVE:
 				start = Vector2(Math::lerp(node_pos_in_parent[2], node_pos_in_parent[0], ratio), node_pos_in_parent[3]);
-				end = start - Vector2(0, control->get_offset(SIDE_BOTTOM));
-				_draw_margin_at_position(control->get_offset(SIDE_BOTTOM), parent_transform.xform((start + end) / 2), SIDE_RIGHT);
+				end = start - Vector2(0, p_control->get_offset(SIDE_BOTTOM));
+				_draw_margin_at_position(p_control->get_offset(SIDE_BOTTOM), parent_transform.xform((start + end) / 2), SIDE_RIGHT);
 				viewport->draw_line(parent_transform.xform(start), parent_transform.xform(end), color_base, Math::round(EDSCALE));
 				break;
 			default:
@@ -1978,8 +1978,8 @@ void CanvasItemEditor::_draw_control_helpers(Control *control) {
 			case CanvasItemManipulator::DRAG_BOTTOM:
 			case CanvasItemManipulator::DRAG_BOTTOM_LEFT:
 			case CanvasItemManipulator::DRAG_MOVE:
-				if (control->get_rotation() != 0.0 || control->get_scale() != Vector2(1, 1)) {
-					Rect2 rect = Rect2(Vector2(node_pos_in_parent[0], node_pos_in_parent[1]), control->get_size());
+				if (p_control->get_rotation() != 0.0 || p_control->get_scale() != Vector2(1, 1)) {
+					Rect2 rect = Rect2(Vector2(node_pos_in_parent[0], node_pos_in_parent[1]), p_control->get_size());
 					viewport->draw_rect(parent_transform.xform(rect), color_base, false, Math::round(EDSCALE));
 				}
 				break;
@@ -2096,10 +2096,10 @@ void CanvasItemEditor::_draw_selection() {
 					xform.xform(rect.position + Vector2(0, rect.size.y))
 				};
 				for (int i = 0; i < 4; i++) {
-					int prev = (i + 3) % 4;
+					int previous = (i + 3) % 4;
 					int next = (i + 1) % 4;
 
-					Vector2 ofs = ((endpoints[i] - endpoints[prev]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
+					Vector2 ofs = ((endpoints[i] - endpoints[previous]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
 					ofs *= Math::SQRT2 * (select_handle->get_size().width / 2);
 
 					select_handle->draw(vp_ci, (endpoints[i] + ofs - (select_handle->get_size() / 2)).floor());
@@ -4561,8 +4561,8 @@ void CanvasItemEditorViewport::_on_mouse_exit() {
 	}
 }
 
-void CanvasItemEditorViewport::_on_select_texture_node_type(Object *selected) {
-	CheckBox *check = Object::cast_to<CheckBox>(selected);
+void CanvasItemEditorViewport::_on_select_texture_node_type(Object *p_selected) {
+	CheckBox *check = Object::cast_to<CheckBox>(p_selected);
 	String type = check->get_text();
 	texture_node_type_selector->set_title(vformat(TTR("Add %s"), type));
 	tooltip_panel->set_text(vformat(TTR("Adding %s..."), type));
@@ -4579,11 +4579,11 @@ void CanvasItemEditorViewport::_on_change_type_confirmed() {
 	texture_node_type_selector->hide();
 }
 
-void CanvasItemEditorViewport::_create_preview(const Vector<String> &files) const {
+void CanvasItemEditorViewport::_create_preview(const Vector<String> &p_files) const {
 	bool add_preview = false;
 
-	for (int i = 0; i < files.size(); i++) {
-		Ref<Resource> res = ResourceLoader::load(files[i]);
+	for (int i = 0; i < p_files.size(); i++) {
+		Ref<Resource> res = ResourceLoader::load(p_files[i]);
 		ERR_CONTINUE(res.is_null());
 
 		Ref<Texture2D> texture = res;
@@ -4866,8 +4866,8 @@ void CanvasItemEditorViewport::_perform_drop_data() {
 		Ref<PackedScene> scene = res;
 		if (scene.is_valid()) {
 			// Without root node act the same as "Load Inherited Scene".
-			Error err = EditorNode::get_singleton()->open_scene(path, false, true);
-			if (err != OK) {
+			Error error = EditorNode::get_singleton()->open_scene(path, false, true);
+			if (error != OK) {
 				accept->set_text(vformat(TTR("Error instantiating scene from %s."), path.get_file()));
 				accept->popup_centered();
 			}

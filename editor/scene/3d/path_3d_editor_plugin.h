@@ -182,7 +182,7 @@ public:
 	bool mirror_angle_enabled() { return mirror_handle_angle; }
 	bool mirror_length_enabled() { return mirror_handle_length; }
 	bool is_handle_clicked() { return handle_clicked; }
-	void set_handle_clicked(bool clicked) { handle_clicked = clicked; }
+	void set_handle_clicked(bool p_clicked) { handle_clicked = p_clicked; }
 
 	Path3DEditorPlugin();
 

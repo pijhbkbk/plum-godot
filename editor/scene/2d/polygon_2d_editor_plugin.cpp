@@ -742,11 +742,11 @@ void Polygon2DEditor::_canvas_input(const Ref<InputEvent> &p_input) {
 						Vector<Vector2> polys;
 						polys.resize(points.size());
 						for (int j = 0; j < polys.size(); j++) {
-							int idx = points[j];
-							if (idx < 0 || idx >= editing_points.size()) {
+							int index = points[j];
+							if (index < 0 || index >= editing_points.size()) {
 								continue;
 							}
-							polys.write[j] = mtx.xform(editing_points[idx]);
+							polys.write[j] = mtx.xform(editing_points[index]);
 						}
 
 						if (Geometry2D::is_point_in_polygon(mb->get_position(), polys)) {
@@ -1240,17 +1240,17 @@ void Polygon2DEditor::_canvas_draw() {
 		for (int j = 0; j < points.size(); j++) {
 			int next = (j + 1) % points.size();
 
-			int idx = points[j];
+			int index = points[j];
 			int idx_next = points[next];
-			if (idx < 0 || idx >= uvs.size()) {
+			if (index < 0 || index >= uvs.size()) {
 				continue;
 			}
-			polypoints.push_back(mtx.xform(uvs[idx]));
+			polypoints.push_back(mtx.xform(uvs[index]));
 
 			if (idx_next < 0 || idx_next >= uvs.size()) {
 				continue;
 			}
-			canvas->draw_line(mtx.xform(uvs[idx]), mtx.xform(uvs[idx_next]), polygon_line_color, Math::round(EDSCALE));
+			canvas->draw_line(mtx.xform(uvs[index]), mtx.xform(uvs[idx_next]), polygon_line_color, Math::round(EDSCALE));
 		}
 		if (points.size() >= 3) {
 			canvas->draw_colored_polygon(polypoints, polygon_fill_color);

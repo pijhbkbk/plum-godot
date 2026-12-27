@@ -1469,17 +1469,17 @@ static Key _get_key_modifier_setting(const String &p_property) {
 	return Key::NONE;
 }
 
-static Key _get_key_modifier(Ref<InputEventWithModifiers> e) {
-	if (e->is_shift_pressed()) {
+static Key _get_key_modifier(Ref<InputEventWithModifiers> p_e) {
+	if (p_e->is_shift_pressed()) {
 		return Key::SHIFT;
 	}
-	if (e->is_alt_pressed()) {
+	if (p_e->is_alt_pressed()) {
 		return Key::ALT;
 	}
-	if (e->is_ctrl_pressed()) {
+	if (p_e->is_ctrl_pressed()) {
 		return Key::CTRL;
 	}
-	if (e->is_meta_pressed()) {
+	if (p_e->is_meta_pressed()) {
 		return Key::META;
 	}
 	return Key::NONE;
@@ -2363,9 +2363,9 @@ void Node3DEditorViewport::_sinput(const Ref<InputEvent> &p_event) {
 					bool can_select_gizmos = spatial_editor->get_single_selected_node();
 
 					{
-						int idx = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
+						int index = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
 						int idx2 = view_display_menu->get_popup()->get_item_index(VIEW_TRANSFORM_GIZMO);
-						can_select_gizmos = can_select_gizmos && view_display_menu->get_popup()->is_item_checked(idx);
+						can_select_gizmos = can_select_gizmos && view_display_menu->get_popup()->is_item_checked(index);
 						transform_gizmo_visible = view_display_menu->get_popup()->is_item_checked(idx2);
 					}
 
@@ -5675,9 +5675,9 @@ Node *Node3DEditorViewport::_sanitize_preview_node(Node *p_node) const {
 	return p_node;
 }
 
-void Node3DEditorViewport::_create_preview_node(const Vector<String> &files) const {
+void Node3DEditorViewport::_create_preview_node(const Vector<String> &p_files) const {
 	bool add_preview = false;
-	for (const String &path : files) {
+	for (const String &path : p_files) {
 		Ref<Resource> res = ResourceLoader::load(path);
 		ERR_CONTINUE(res.is_null());
 
@@ -5848,8 +5848,8 @@ bool Node3DEditorViewport::_cyclical_dependency_exists(const String &p_target_sc
 		return true;
 	}
 
-	int childCount = p_desired_node->get_child_count();
-	for (int i = 0; i < childCount; i++) {
+	int child_count = p_desired_node->get_child_count();
+	for (int i = 0; i < child_count; i++) {
 		Node *child = p_desired_node->get_child(i);
 		if (_cyclical_dependency_exists(p_target_scene_path, child)) {
 			return true;
@@ -6329,7 +6329,7 @@ void Node3DEditorViewport::drop_data_fw(const Point2 &p_point, const Variant &p_
 	_perform_drop_data();
 }
 
-void Node3DEditorViewport::begin_transform(TransformMode p_mode, bool instant) {
+void Node3DEditorViewport::begin_transform(TransformMode p_mode, bool p_instant) {
 	if (previewing) {
 		return;
 	}
@@ -6342,7 +6342,7 @@ void Node3DEditorViewport::begin_transform(TransformMode p_mode, bool instant) {
 
 		_edit.mode = p_mode;
 		_compute_edit(_edit.mouse_pos);
-		_edit.instant = instant;
+		_edit.instant = p_instant;
 		_edit.initial_click_vector = Vector3();
 		_edit.previous_rotation_vector = Vector3();
 		_edit.accumulated_rotation_angle = 0.0;
@@ -6363,7 +6363,7 @@ void Node3DEditorViewport::begin_transform(TransformMode p_mode, bool instant) {
 				break;
 		}
 		update_transform_gizmo_view();
-		set_process_input(instant);
+		set_process_input(p_instant);
 		surface->queue_redraw();
 	}
 }
@@ -6872,8 +6872,8 @@ void Node3DEditorViewport::shortcut_changed_callback(const Ref<Shortcut> p_short
 
 void Node3DEditorViewport::_set_lock_view_rotation(bool p_lock_rotation) {
 	view_3d_controller->set_lock_rotation(p_lock_rotation);
-	int idx = view_display_menu->get_popup()->get_item_index(VIEW_LOCK_ROTATION);
-	view_display_menu->get_popup()->set_item_checked(idx, p_lock_rotation);
+	int index = view_display_menu->get_popup()->get_item_index(VIEW_LOCK_ROTATION);
+	view_display_menu->get_popup()->set_item_checked(index, p_lock_rotation);
 	if (p_lock_rotation) {
 		locked_label->show();
 	} else {

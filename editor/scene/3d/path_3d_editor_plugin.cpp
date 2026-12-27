@@ -90,20 +90,20 @@ Variant Path3DGizmo::get_handle_value(int p_id, bool p_secondary) const {
 
 	// Secondary handles: in, out, tilt.
 	const HandleInfo info = _secondary_handles_info[p_id];
-	Vector3 ofs;
+	Vector3 offset;
 	switch (info.type) {
 		case HandleType::HANDLE_TYPE_TILT:
 			return c->get_point_tilt(info.point_idx);
 		case HandleType::HANDLE_TYPE_IN:
-			ofs = c->get_point_in(info.point_idx);
+			offset = c->get_point_in(info.point_idx);
 			break;
 		case HandleType::HANDLE_TYPE_OUT:
-			ofs = c->get_point_out(info.point_idx);
+			offset = c->get_point_out(info.point_idx);
 			break;
 	}
 
-	original = ofs + c->get_point_position(info.point_idx);
-	return ofs;
+	original = offset + c->get_point_position(info.point_idx);
+	return offset;
 }
 
 void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, const Point2 &p_point) {
@@ -642,7 +642,7 @@ EditorPlugin::AfterGUIInput Path3DEditorPlugin::forward_3d_gui_input(Camera3D *p
 			Vector3 closest_seg_point;
 
 			if (rc >= 2) {
-				int idx = 0;
+				int index = 0;
 				const Vector3 *r = v3a.ptr();
 				float closest_d = 1e20;
 
@@ -652,7 +652,7 @@ EditorPlugin::AfterGUIInput Path3DEditorPlugin::forward_3d_gui_input(Camera3D *p
 
 				for (int i = 0; i < c->get_point_count() - 1; i++) {
 					//find the offset and point index of the place to break up
-					int j = idx;
+					int j = index;
 					if (viewport->point_to_screen(gt.xform(c->get_point_position(i + 1))).distance_to(mbpos) < click_dist) {
 						return EditorPlugin::AFTER_GUI_INPUT_PASS; //nope, existing
 					}
@@ -683,10 +683,10 @@ EditorPlugin::AfterGUIInput Path3DEditorPlugin::forward_3d_gui_input(Camera3D *p
 						}
 						j++;
 					}
-					if (idx == j) {
-						idx++; //force next
+					if (index == j) {
+						index++; //force next
 					} else {
-						idx = j; //swap
+						index = j; //swap
 					}
 
 					if (j == rc) {
@@ -1201,10 +1201,10 @@ int Path3DGizmoPlugin::subgizmos_intersect_ray(const EditorNode3DGizmo *p_gizmo,
 
 	int ret = -1;
 	if (Path3DEditorPlugin::singleton->curve_edit->is_pressed()) {
-		for (int idx = 0; idx < curve->get_point_count(); ++idx) {
-			Vector3 pos = path->get_global_transform().xform(curve->get_point_position(idx));
+		for (int index = 0; index < curve->get_point_count(); ++index) {
+			Vector3 pos = path->get_global_transform().xform(curve->get_point_position(index));
 			if (p_camera->unproject_position(pos).distance_to(p_point) < 20) {
-				ret = idx;
+				ret = index;
 				break;
 			}
 		}
@@ -1226,8 +1226,8 @@ Vector<int> Path3DGizmoPlugin::subgizmos_intersect_frustum(const EditorNode3DGiz
 	ERR_FAIL_COND_V(curve.is_null(), contained_points);
 
 	if (Path3DEditorPlugin::singleton->curve_edit->is_pressed()) {
-		for (int idx = 0; idx < curve->get_point_count(); ++idx) {
-			Vector3 pos = path->get_global_transform().xform(curve->get_point_position(idx));
+		for (int index = 0; index < curve->get_point_count(); ++index) {
+			Vector3 pos = path->get_global_transform().xform(curve->get_point_position(index));
 			bool is_contained_in_frustum = true;
 			for (int i = 0; i < p_frustum.size(); ++i) {
 				if (p_frustum[i].distance_to(pos) > 0) {
@@ -1237,7 +1237,7 @@ Vector<int> Path3DGizmoPlugin::subgizmos_intersect_frustum(const EditorNode3DGiz
 			}
 
 			if (is_contained_in_frustum) {
-				contained_points.push_back(idx);
+				contained_points.push_back(index);
 			}
 		}
 	}
@@ -1296,9 +1296,9 @@ void Path3DGizmoPlugin::commit_subgizmos(const EditorNode3DGizmo *p_gizmo, const
 	undo_redo->create_action(TTR("Set Curve Point Position"));
 
 	for (int i = 0; i < p_ids.size(); ++i) {
-		const int idx = p_ids[i];
-		undo_redo->add_do_method(curve.ptr(), "set_point_position", idx, curve->get_point_position(idx));
-		undo_redo->add_undo_method(curve.ptr(), "set_point_position", idx, p_restore[i].origin);
+		const int index = p_ids[i];
+		undo_redo->add_do_method(curve.ptr(), "set_point_position", index, curve->get_point_position(index));
+		undo_redo->add_undo_method(curve.ptr(), "set_point_position", index, p_restore[i].origin);
 	}
 	undo_redo->commit_action();
 }

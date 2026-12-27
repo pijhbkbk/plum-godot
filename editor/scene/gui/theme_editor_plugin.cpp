@@ -821,13 +821,13 @@ void ThemeItemImportTree::_import_selected() {
 
 	ProgressDialog::get_singleton()->add_task("import_theme_items", TTR("Importing Theme Items"), selected_items.size() + 2);
 
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<ThemeItem, ItemCheckedState> &E : selected_items) {
 		// Arbitrary number of items to skip from reporting.
 		// Reduces the number of UI updates that this causes when copying large themes.
-		if (idx % 10 == 0) {
-			Array arr = { idx + 1, selected_items.size() };
-			ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Importing items {n}/{n}").format(arr, "{n}"), idx);
+		if (index % 10 == 0) {
+			Array arr = { index + 1, selected_items.size() };
+			ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Importing items {n}/{n}").format(arr, "{n}"), index);
 		}
 
 		ItemCheckedState cs = E.value;
@@ -876,14 +876,14 @@ void ThemeItemImportTree::_import_selected() {
 			new_snapshot->set_theme_item(ti.data_type, ti.item_name, ti.type_name, item_value);
 		}
 
-		idx++;
+		index++;
 	}
 
 	// Allow changes to be reported now that the operation is finished.
-	ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Updating the editor"), idx++);
+	ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Updating the editor"), index++);
 
 	// Make sure the task is not ended before the editor freezes to update the Inspector.
-	ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Finalizing"), idx++);
+	ProgressDialog::get_singleton()->task_step("import_theme_items", TTR("Finalizing"), index++);
 
 	ProgressDialog::get_singleton()->end_task("import_theme_items");
 

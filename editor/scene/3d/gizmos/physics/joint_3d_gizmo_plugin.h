@@ -85,7 +85,7 @@ public:
 class JointGizmosDrawer {
 public:
 	static Basis look_body(const Transform3D &p_joint_transform, const Transform3D &p_body_transform);
-	static Basis look_body_toward(Vector3::Axis p_axis, const Transform3D &joint_transform, const Transform3D &body_transform);
+	static Basis look_body_toward(Vector3::Axis p_axis, const Transform3D &p_joint_transform, const Transform3D &p_body_transform);
 	static Basis look_body_toward_x(const Transform3D &p_joint_transform, const Transform3D &p_body_transform);
 	static Basis look_body_toward_y(const Transform3D &p_joint_transform, const Transform3D &p_body_transform);
 	/// Special function just used for physics joints, it returns a basis constrained toward Joint Z axis

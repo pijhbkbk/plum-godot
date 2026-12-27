@@ -331,8 +331,8 @@ private:
 	void _restore_canvas_state_requested(const Array &p_selection, bool p_restore_bones);
 	void _commit_canvas_state_requested(const Array &p_selection, const String &p_message, bool p_commit_bones);
 
-	Vector2 _anchor_to_position(const Control *p_control, Vector2 anchor);
-	Vector2 _position_to_anchor(const Control *p_control, Vector2 position);
+	Vector2 _anchor_to_position(const Control *p_control, Vector2 p_anchor);
+	Vector2 _position_to_anchor(const Control *p_control, Vector2 p_position);
 
 	void _prepare_view_menu();
 	void _popup_callback(int p_op);
@@ -366,7 +366,7 @@ private:
 
 	List<CanvasItem *> _get_edited_canvas_items(bool p_retrieve_locked = false, bool p_remove_canvas_item_if_parent_in_selection = true, bool *r_has_locked_items = nullptr) const;
 	Rect2 _get_encompassing_rect_from_list(const List<CanvasItem *> &p_list);
-	void _expand_encompassing_rect_using_children(Rect2 &r_rect, const Node *p_node, bool &r_first, const Transform2D &p_parent_xform = Transform2D(), const Transform2D &p_canvas_xform = Transform2D(), bool include_locked_nodes = true);
+	void _expand_encompassing_rect_using_children(Rect2 &r_rect, const Node *p_node, bool &r_first, const Transform2D &p_parent_xform = Transform2D(), const Transform2D &p_canvas_xform = Transform2D(), bool p_include_locked_nodes = true);
 	Rect2 _get_encompassing_rect(const Node *p_node);
 
 	Object *_get_editor_data(Object *p_what);
@@ -388,8 +388,8 @@ private:
 	void _draw_focus();
 	void _draw_grid();
 	void _draw_ruler_tool();
-	void _draw_control_anchors(Control *control);
-	void _draw_control_helpers(Control *control);
+	void _draw_control_anchors(Control *p_control);
+	void _draw_control_helpers(Control *p_control);
 	void _draw_selection();
 	void _draw_axis();
 	void _draw_invisible_nodes_positions(Node *p_node, const Transform2D &p_parent_xform = Transform2D(), const Transform2D &p_canvas_xform = Transform2D());
@@ -569,10 +569,10 @@ class CanvasItemEditorViewport : public Control {
 	bool show_frame_time = false;
 
 	void _on_mouse_exit();
-	void _on_select_texture_node_type(Object *selected);
+	void _on_select_texture_node_type(Object *p_selected);
 	void _on_change_type_confirmed();
 
-	void _create_preview(const Vector<String> &files) const;
+	void _create_preview(const Vector<String> &p_files) const;
 	void _remove_preview();
 
 	bool _is_any_texture_selected() const;

@@ -470,8 +470,8 @@ void Particles2DEditorPlugin::_validate_textures() {
 
 	Ref<Image> mask_img;
 	mask_img.instantiate();
-	Error err = ImageLoader::load_image(mask_img_path_line_edit->get_text(), mask_img);
-	if (err != OK) {
+	Error error = ImageLoader::load_image(mask_img_path_line_edit->get_text(), mask_img);
+	if (error != OK) {
 		error_message->show();
 		error_message->set_text(TTRC("Failed to load mask texture."));
 		emission_mask_dialog->reset_size();
@@ -505,9 +505,9 @@ void Particles2DEditorPlugin::_validate_textures() {
 
 		Ref<Image> direction_img;
 		direction_img.instantiate();
-		err = ImageLoader::load_image(direction_img_path_line_edit->get_text(), direction_img);
+		error = ImageLoader::load_image(direction_img_path_line_edit->get_text(), direction_img);
 
-		if (err != OK) {
+		if (error != OK) {
 			error_message->show();
 			error_message->set_text(TTRC("Failed to load direction texture."));
 			emission_mask_dialog->reset_size();

@@ -185,8 +185,8 @@ void MeshLibraryEditor::edit(const Ref<MeshLibrary> &p_mesh_library) {
 	}
 }
 
-Error MeshLibraryEditor::update_library_file(Node *p_base_scene, Ref<MeshLibrary> ml, bool p_merge, bool p_apply_xforms) {
-	_import_scene(p_base_scene, ml, p_merge, p_apply_xforms);
+Error MeshLibraryEditor::update_library_file(Node *p_base_scene, Ref<MeshLibrary> p_ml, bool p_merge, bool p_apply_xforms) {
+	_import_scene(p_base_scene, p_ml, p_merge, p_apply_xforms);
 	return OK;
 }
 
@@ -263,11 +263,11 @@ void MeshLibraryEditor::_update_mesh_items(bool p_reselect, Ref<MeshLibrary> p_l
 			}
 		}
 
-		String idx = "#" + itos(id);
+		String index = "#" + itos(id);
 		if (name.is_empty()) {
-			name = idx;
+			name = index;
 		} else {
-			mesh_items->set_item_tooltip(item, name + "\n" + idx);
+			mesh_items->set_item_tooltip(item, name + "\n" + index);
 		}
 
 		mesh_items->set_item_text(item, name);
@@ -484,11 +484,11 @@ void MeshLibraryEditor::_import_scene(Node *p_scene, Ref<MeshLibrary> p_library,
 	}
 
 	Vector<Ref<Texture2D>> textures = EditorInterface::get_singleton()->make_mesh_previews(meshes, &transforms, EDITOR_GET("editors/grid_map/preview_size"));
-	int idx = 0;
+	int index = 0;
 	for (const int &E : ids) {
 		if (mesh_instances.find(E)) {
-			p_library->set_item_preview(E, textures[idx]);
-			idx++;
+			p_library->set_item_preview(E, textures[index]);
+			index++;
 		}
 	}
 }

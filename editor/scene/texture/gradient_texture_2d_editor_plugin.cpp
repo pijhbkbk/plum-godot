@@ -204,9 +204,9 @@ void GradientTexture2DEdit::_draw() {
 	if (snap_enabled || (Input::get_singleton()->is_key_pressed(Key::CMD_OR_CTRL) && grabbed != HANDLE_NONE)) {
 		const Color line_color = Color(0.5, 0.5, 0.5, 0.5);
 
-		for (int idx = 0; idx < snap_count + 1; idx++) {
-			float x = float(idx * size.width) / snap_count;
-			float y = float(idx * size.height) / snap_count;
+		for (int index = 0; index < snap_count + 1; index++) {
+			float x = float(index * size.width) / snap_count;
+			float y = float(index * size.height) / snap_count;
 			draw_line(Point2(x, 0), Point2(x, size.height), line_color);
 			draw_line(Point2(0, y), Point2(size.width, y), line_color);
 		}

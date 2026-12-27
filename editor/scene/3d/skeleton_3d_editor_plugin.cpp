@@ -646,8 +646,8 @@ void Skeleton3DEditor::create_physical_skeleton() {
 	ur->commit_action();
 }
 
-PhysicalBone3D *Skeleton3DEditor::create_physical_bone(int bone_id, int bone_child_id, const Vector<BoneInfo> &bones_infos) {
-	const Transform3D child_rest = skeleton->get_bone_rest(bone_child_id);
+PhysicalBone3D *Skeleton3DEditor::create_physical_bone(int p_bone_id, int p_bone_child_id, const Vector<BoneInfo> &p_bones_infos) {
+	const Transform3D child_rest = skeleton->get_bone_rest(p_bone_child_id);
 
 	const real_t half_height(child_rest.origin.length() * 0.5);
 	const real_t radius(half_height * 0.2);
@@ -682,7 +682,7 @@ PhysicalBone3D *Skeleton3DEditor::create_physical_bone(int bone_id, int bone_chi
 
 	PhysicalBone3D *physical_bone = memnew(PhysicalBone3D);
 	physical_bone->add_child(bone_shape);
-	physical_bone->set_name("Physical Bone " + skeleton->get_bone_name(bone_id));
+	physical_bone->set_name("Physical Bone " + skeleton->get_bone_name(p_bone_id));
 	physical_bone->set_body_offset(body_transform);
 	physical_bone->set_joint_offset(joint_transform);
 	return physical_bone;
@@ -750,9 +750,9 @@ void Skeleton3DEditor::_file_selected(const String &p_file) {
 		}
 	}
 
-	Error err = ResourceSaver::save(sp, p_file);
+	Error error = ResourceSaver::save(sp, p_file);
 
-	if (err != OK) {
+	if (error != OK) {
 		EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving file: %s"), p_file));
 		return;
 	}
@@ -1381,13 +1381,13 @@ void Skeleton3DEditor::_disconnect_from_tree() {
 	}
 }
 
-void Skeleton3DEditor::edit_mode_toggled(const bool pressed) {
-	edit_mode = pressed;
+void Skeleton3DEditor::edit_mode_toggled(const bool p_pressed) {
+	edit_mode = p_pressed;
 	_update_gizmo_visible();
 }
 
-Skeleton3DEditor::Skeleton3DEditor(EditorInspectorPluginSkeleton *e_plugin, Skeleton3D *p_skeleton) :
-		editor_plugin(e_plugin),
+Skeleton3DEditor::Skeleton3DEditor(EditorInspectorPluginSkeleton *p_editor_plugin, Skeleton3D *p_skeleton) :
+		editor_plugin(p_editor_plugin),
 		skeleton(p_skeleton) {
 	singleton = this;
 

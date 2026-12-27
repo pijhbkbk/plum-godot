@@ -223,12 +223,12 @@ bool Particles3DEditorPlugin::_generate(Vector<Vector3> &r_points, Vector<Vector
 			for (int j = 0; j < attempts; j++) {
 				Vector3 dir;
 				dir[Math::rand() % 3] = 1.0;
-				Vector3 ofs = (Vector3(1, 1, 1) - dir) * Vector3(Math::randf(), Math::randf(), Math::randf()) * aabb.size + aabb.position;
+				Vector3 offset = (Vector3(1, 1, 1) - dir) * Vector3(Math::randf(), Math::randf(), Math::randf()) * aabb.size + aabb.position;
 
-				Vector3 ofsv = ofs + aabb.size * dir;
+				Vector3 ofsv = offset + aabb.size * dir;
 
 				//space it a little
-				ofs -= dir;
+				offset -= dir;
 				ofsv += dir;
 
 				float max = -1e7, min = 1e7;
@@ -237,8 +237,8 @@ bool Particles3DEditorPlugin::_generate(Vector<Vector3> &r_points, Vector<Vector
 					const Face3 &f3 = r[k];
 
 					Vector3 res;
-					if (f3.intersects_segment(ofs, ofsv, &res)) {
-						res -= ofs;
+					if (f3.intersects_segment(offset, ofsv, &res)) {
+						res -= offset;
 						float d = dir.dot(res);
 
 						if (d < min) {
@@ -256,7 +256,7 @@ bool Particles3DEditorPlugin::_generate(Vector<Vector3> &r_points, Vector<Vector
 
 				float val = min + (max - min) * Math::randf();
 
-				Vector3 point = ofs + dir * val;
+				Vector3 point = offset + dir * val;
 
 				r_points.push_back(point);
 				break;

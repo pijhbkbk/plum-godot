@@ -171,23 +171,23 @@ void TextureRegionEditor::_texture_overlay_draw() {
 		mtx.basis_xform(raw_endpoints[3])
 	};
 	for (int i = 0; i < 4; i++) {
-		int prev = (i + 3) % 4;
+		int previous = (i + 3) % 4;
 		int next = (i + 1) % 4;
 
-		Vector2 ofs = ((endpoints[i] - endpoints[prev]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
-		ofs *= Math::SQRT2 * (select_handle->get_size().width / 2);
+		Vector2 offset = ((endpoints[i] - endpoints[previous]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
+		offset *= Math::SQRT2 * (select_handle->get_size().width / 2);
 
 		texture_overlay->draw_line(endpoints[i] - draw_ofs * draw_zoom, endpoints[next] - draw_ofs * draw_zoom, color, 2);
 
 		if (snap_mode != SNAP_AUTOSLICE) {
-			texture_overlay->draw_texture(select_handle, (endpoints[i] + ofs - (select_handle->get_size() / 2)).floor() - draw_ofs * draw_zoom);
+			texture_overlay->draw_texture(select_handle, (endpoints[i] + offset - (select_handle->get_size() / 2)).floor() - draw_ofs * draw_zoom);
 		}
 
-		ofs = (endpoints[next] - endpoints[i]) / 2;
-		ofs += (endpoints[next] - endpoints[i]).orthogonal().normalized() * (select_handle->get_size().width / 2);
+		offset = (endpoints[next] - endpoints[i]) / 2;
+		offset += (endpoints[next] - endpoints[i]).orthogonal().normalized() * (select_handle->get_size().width / 2);
 
 		if (snap_mode != SNAP_AUTOSLICE) {
-			texture_overlay->draw_texture(select_handle, (endpoints[i] + ofs - (select_handle->get_size() / 2)).floor() - draw_ofs * draw_zoom);
+			texture_overlay->draw_texture(select_handle, (endpoints[i] + offset - (select_handle->get_size() / 2)).floor() - draw_ofs * draw_zoom);
 		}
 
 		scroll_rect.expand_to(raw_endpoints[i]);
@@ -781,9 +781,9 @@ void TextureRegionEditor::_zoom_on_position(float p_zoom, Point2 p_position) {
 
 	float prev_zoom = draw_zoom;
 	draw_zoom = p_zoom;
-	Point2 ofs = p_position;
-	ofs = ofs / prev_zoom - ofs / draw_zoom;
-	draw_ofs = (draw_ofs + ofs).round();
+	Point2 offset = p_position;
+	offset = offset / prev_zoom - offset / draw_zoom;
+	draw_ofs = (draw_ofs + offset).round();
 
 	texture_preview->queue_redraw();
 	texture_overlay->queue_redraw();

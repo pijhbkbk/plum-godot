@@ -63,7 +63,7 @@ void Sprite2DEditor::_node_removed(Node *p_node) {
 	}
 }
 
-Vector<Vector2> expand(const Vector<Vector2> &points, const Rect2i &rect, float epsilon = 2.0) {
+Vector<Vector2> expand(const Vector<Vector2> &points, const Rect2i &p_rect, float p_epsilon = 2.0) {
 	int size = points.size();
 	ERR_FAIL_COND_V(size < 2, Vector<Vector2>());
 
@@ -72,17 +72,17 @@ Vector<Vector2> expand(const Vector<Vector2> &points, const Rect2i &rect, float 
 		subj[i] = Clipper2Lib::PointD(points[i].x, points[i].y);
 	}
 
-	Clipper2Lib::PathsD solution = Clipper2Lib::InflatePaths({ subj }, epsilon, Clipper2Lib::JoinType::Miter, Clipper2Lib::EndType::Polygon, 2.0, PRECISION, 0.0);
+	Clipper2Lib::PathsD solution = Clipper2Lib::InflatePaths({ subj }, p_epsilon, Clipper2Lib::JoinType::Miter, Clipper2Lib::EndType::Polygon, 2.0, PRECISION, 0.0);
 	// Here the miter_limit = 2.0 and arc_tolerance = 0.0 are Clipper2 defaults,
 	// and PRECISION is used to scale points up internally, to attain the desired precision.
 
 	ERR_FAIL_COND_V(solution.size() == 0, points);
 
 	// Clamp into the specified rect.
-	Clipper2Lib::RectD clamp(rect.position.x,
-			rect.position.y,
-			rect.position.x + rect.size.width,
-			rect.position.y + rect.size.height);
+	Clipper2Lib::RectD clamp(p_rect.position.x,
+			p_rect.position.y,
+			p_rect.position.x + p_rect.size.width,
+			p_rect.position.y + p_rect.size.height);
 	Clipper2Lib::PathsD out = Clipper2Lib::RectClip(clamp, solution[0], PRECISION);
 	// Here PRECISION is used to scale points up internally, to attain the desired precision.
 
@@ -90,18 +90,18 @@ Vector<Vector2> expand(const Vector<Vector2> &points, const Rect2i &rect, float 
 
 	const Clipper2Lib::PathD &p2 = out[0];
 
-	Vector<Vector2> outPoints;
+	Vector<Vector2> out_points;
 
 	int lasti = p2.size() - 1;
-	Vector2 prev = Vector2(p2[lasti].x, p2[lasti].y);
+	Vector2 previous = Vector2(p2[lasti].x, p2[lasti].y);
 	for (uint64_t i = 0; i < p2.size(); i++) {
 		Vector2 cur = Vector2(p2[i].x, p2[i].y);
-		if (cur.distance_to(prev) > 0.5f) {
-			outPoints.push_back(cur);
-			prev = cur;
+		if (cur.distance_to(previous) > 0.5f) {
+			out_points.push_back(cur);
+			previous = cur;
 		}
 	}
-	return outPoints;
+	return out_points;
 }
 
 void Sprite2DEditor::_menu_option(int p_option) {
@@ -237,12 +237,12 @@ void Sprite2DEditor::_update_mesh_data() {
 
 			for (int i = 0; i < poly.size(); i += 3) {
 				for (int k = 0; k < 3; k++) {
-					int idx = i + k;
+					int index = i + k;
 					int idxn = i + (k + 1) % 3;
-					uv_lines.push_back(lines[j][poly[idx]] + rect.position);
+					uv_lines.push_back(lines[j][poly[index]] + rect.position);
 					uv_lines.push_back(lines[j][poly[idxn]] + rect.position);
 
-					computed_indices.push_back(poly[idx] + index_ofs);
+					computed_indices.push_back(poly[index] + index_ofs);
 				}
 			}
 		}
