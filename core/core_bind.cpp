@@ -86,12 +86,12 @@ Ref<Resource> ResourceLoader::load(const String &p_path, const String &p_type_hi
 Vector<String> ResourceLoader::get_recognized_extensions_for_type(const String &p_type) {
 	List<String> exts;
 	::ResourceLoader::get_recognized_extensions_for_type(p_type, &exts);
-	Vector<String> ret;
+	Vector<String> recognized_extensions_for_type;
 	for (const String &E : exts) {
-		ret.push_back(E);
+		recognized_extensions_for_type.push_back(E);
 	}
 
-	return ret;
+	return recognized_extensions_for_type;
 }
 
 void ResourceLoader::add_resource_format_loader(RequiredParam<ResourceFormatLoader> p_format_loader, bool p_at_front) {
@@ -112,12 +112,12 @@ PackedStringArray ResourceLoader::get_dependencies(const String &p_path) {
 	List<String> deps;
 	::ResourceLoader::get_dependencies(p_path, &deps);
 
-	PackedStringArray ret;
+	PackedStringArray dependencies;
 	for (const String &E : deps) {
-		ret.push_back(E);
+		dependencies.push_back(E);
 	}
 
-	return ret;
+	return dependencies;
 }
 
 bool ResourceLoader::has_cached(const String &p_path) {
@@ -190,11 +190,11 @@ Vector<String> ResourceSaver::get_recognized_extensions(RequiredParam<Resource> 
 	EXTRACT_PARAM_OR_FAIL_V(resource, p_resource, Vector<String>());
 	List<String> exts;
 	::ResourceSaver::get_recognized_extensions(resource, &exts);
-	Vector<String> ret;
+	Vector<String> recognized_extensions;
 	for (const String &E : exts) {
-		ret.push_back(E);
+		recognized_extensions.push_back(E);
 	}
-	return ret;
+	return recognized_extensions;
 }
 
 void ResourceSaver::add_resource_format_saver(RequiredParam<ResourceFormatSaver> p_format_saver, bool p_at_front) {
@@ -1489,13 +1489,13 @@ void Thread::_start_func(void *p_ud) {
 	t = Ref<Thread>();
 
 	Callable::CallError ce;
-	Variant ret;
-	target_callable.callp(nullptr, 0, ret, ce);
+	Variant call_result;
+	target_callable.callp(nullptr, 0, call_result, ce);
 	// If script properly kept a reference to the thread, we should be able to re-reference it now
 	// (well, or if the call failed, since we had to break chains anyway because the outcome isn't known upfront).
 	t = ObjectDB::get_ref<Thread>(th_instance_id);
 	if (t.is_valid()) {
-		t->ret = ret;
+		t->ret = call_result;
 		t->running.clear();
 	} else {
 		// We could print a warning here, but the Thread object will be eventually destroyed
@@ -1594,14 +1594,14 @@ PackedStringArray ClassDB::get_inheriters_from_class(const StringName &p_class) 
 	LocalVector<StringName> classes;
 	::ClassDB::get_inheriters_from_class(p_class, classes);
 
-	PackedStringArray ret;
-	ret.resize(classes.size());
+	PackedStringArray derived_classes;
+	derived_classes.resize(classes.size());
 	int index = 0;
 	for (const StringName &E : classes) {
-		ret.set(index++, E);
+		derived_classes.set(index++, E);
 	}
 
-	return ret;
+	return derived_classes;
 }
 
 StringName ClassDB::get_parent_class(const StringName &p_class) const {
@@ -1667,12 +1667,12 @@ TypedArray<Dictionary> ClassDB::class_get_signal_list(const StringName &p_class,
 TypedArray<Dictionary> ClassDB::class_get_property_list(const StringName &p_class, bool p_no_inheritance) const {
 	List<PropertyInfo> plist;
 	::ClassDB::get_property_list(p_class, &plist, p_no_inheritance);
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> properties;
 	for (const PropertyInfo &E : plist) {
-		ret.push_back(E.operator Dictionary());
+		properties.push_back(E.operator Dictionary());
 	}
 
-	return ret;
+	return properties;
 }
 
 StringName ClassDB::class_get_property_getter(const StringName &p_class, const StringName &p_property) {
@@ -1685,9 +1685,9 @@ StringName ClassDB::class_get_property_setter(const StringName &p_class, const S
 
 Variant ClassDB::class_get_property(RequiredParam<Object> p_object, const StringName &p_property) const {
 	EXTRACT_PARAM_OR_FAIL_V(object, p_object, Variant());
-	Variant ret;
-	::ClassDB::get_property(object, p_property, ret);
-	return ret;
+	Variant property_value;
+	::ClassDB::get_property(object, p_property, property_value);
+	return property_value;
 }
 
 Error ClassDB::class_set_property(RequiredParam<Object> p_object, const StringName &p_property, const Variant &p_value) const {
@@ -1703,9 +1703,9 @@ Error ClassDB::class_set_property(RequiredParam<Object> p_object, const StringNa
 
 Variant ClassDB::class_get_property_default_value(const StringName &p_class, const StringName &p_property) const {
 	bool valid;
-	Variant ret = ::ClassDB::class_get_default_property_value(p_class, p_property, &valid);
+	Variant default_value = ::ClassDB::class_get_default_property_value(p_class, p_property, &valid);
 	if (valid) {
-		return ret;
+		return default_value;
 	}
 	return Variant();
 }
@@ -1769,14 +1769,14 @@ PackedStringArray ClassDB::class_get_integer_constant_list(const StringName &p_c
 	List<String> constants;
 	::ClassDB::get_integer_constant_list(p_class, &constants, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(constants.size());
+	PackedStringArray integer_constants;
+	integer_constants.resize(constants.size());
 	int index = 0;
 	for (const String &E : constants) {
-		ret.set(index++, E);
+		integer_constants.set(index++, E);
 	}
 
-	return ret;
+	return integer_constants;
 }
 
 bool ClassDB::class_has_integer_constant(const StringName &p_class, const StringName &p_name) const {
@@ -1800,28 +1800,28 @@ PackedStringArray ClassDB::class_get_enum_list(const StringName &p_class, bool p
 	List<StringName> enums;
 	::ClassDB::get_enum_list(p_class, &enums, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(enums.size());
+	PackedStringArray enum_names;
+	enum_names.resize(enums.size());
 	int index = 0;
 	for (const StringName &E : enums) {
-		ret.set(index++, E);
+		enum_names.set(index++, E);
 	}
 
-	return ret;
+	return enum_names;
 }
 
 PackedStringArray ClassDB::class_get_enum_constants(const StringName &p_class, const StringName &p_enum, bool p_no_inheritance) const {
 	List<StringName> constants;
 	::ClassDB::get_enum_constants(p_class, p_enum, &constants, p_no_inheritance);
 
-	PackedStringArray ret;
-	ret.resize(constants.size());
+	PackedStringArray enum_constants;
+	enum_constants.resize(constants.size());
 	int index = 0;
 	for (const StringName &E : constants) {
-		ret.set(index++, E);
+		enum_constants.set(index++, E);
 	}
 
-	return ret;
+	return enum_constants;
 }
 
 StringName ClassDB::class_get_integer_constant_enum(const StringName &p_class, const StringName &p_name, bool p_no_inheritance) const {
@@ -2051,11 +2051,11 @@ void Engine::unregister_singleton(const StringName &p_name) {
 Vector<String> Engine::get_singleton_list() const {
 	List<::Engine::Singleton> singletons;
 	::Engine::get_singleton()->get_singletons(&singletons);
-	Vector<String> ret;
+	Vector<String> singleton_list;
 	for (const ::Engine::Singleton &E : singletons) {
-		ret.push_back(E.name);
+		singleton_list.push_back(E.name);
 	}
-	return ret;
+	return singleton_list;
 }
 
 Error Engine::register_script_language(RequiredParam<ScriptLanguage> p_language) {
