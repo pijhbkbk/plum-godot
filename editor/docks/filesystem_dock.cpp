@@ -1342,8 +1342,8 @@ void FileSystemDock::_select_file(const String &p_path, bool p_select_in_favorit
 		if (FileAccess::exists(fpath + ".import")) {
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(fpath + ".import");
-			if (err == OK) {
+			Error error = config->load(fpath + ".import");
+			if (error == OK) {
 				if (config->has_section_key("remap", "importer")) {
 					String importer = config->get_value("remap", "importer");
 					if (importer == "keep" || importer == "skip") {
@@ -1379,9 +1379,9 @@ void FileSystemDock::_select_file(const String &p_path, bool p_select_in_favorit
 			int order;
 			bool can_threads;
 			String name;
-			Error err = ResourceFormatImporter::get_singleton()->get_import_order_threads_and_importer(fpath, order, can_threads, name);
+			Error error = ResourceFormatImporter::get_singleton()->get_import_order_threads_and_importer(fpath, order, can_threads, name);
 			bool used_advanced_settings = false;
-			if (err == OK) {
+			if (error == OK) {
 				Ref<ResourceImporter> importer = ResourceFormatImporter::get_singleton()->get_importer_by_name(name);
 				if (importer.is_valid() && importer->has_advanced_options()) {
 					importer->show_advanced_options(fpath);
@@ -1651,14 +1651,14 @@ void FileSystemDock::_try_duplicate_item(const FileOrFolder &p_item, const Strin
 		// Create the directory structure.
 		EditorFileSystem::get_singleton()->make_dir_recursive(p_new_path.get_base_dir());
 
-		Error err = EditorFileSystem::get_singleton()->copy_file(old_path, new_path);
-		if (err != OK) {
-			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[err]) + "\n");
+		Error error = EditorFileSystem::get_singleton()->copy_file(old_path, new_path);
+		if (error != OK) {
+			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[error]) + "\n");
 		}
 	} else {
-		Error err = EditorFileSystem::get_singleton()->copy_directory(old_path, new_path);
-		if (err != OK) {
-			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating directory:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[err]) + "\n");
+		Error error = EditorFileSystem::get_singleton()->copy_directory(old_path, new_path);
+		if (error != OK) {
+			EditorNode::get_singleton()->add_io_error(TTR("Error duplicating directory:") + "\n" + old_path + U" → " + new_path + ": " + TTR(error_names[error]) + "\n");
 		}
 	}
 }
@@ -3365,20 +3365,20 @@ void FileSystemDock::drop_data_fw(const Point2 &p_point, const Variant &p_data, 
 	}
 }
 
-void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favorites, const Point2 &p_point, Control *p_from) const {
-	target = String();
-	target_favorites = false;
+void FileSystemDock::_get_drag_target_folder(String &r_target, bool &r_is_favorite_target, const Point2 &p_point, Control *p_from) const {
+	r_target = String();
+	r_is_favorite_target = false;
 
 	// In the file list.
 	if (p_from == files) {
 		int pos = (p_point == Vector2(Math::INF, Math::INF)) ? -1 : files->get_item_at_position(p_point, true);
 		if (pos == -1) {
-			target = get_current_directory();
+			r_target = get_current_directory();
 			return;
 		}
 
 		String ltarget = files->get_item_metadata(pos);
-		target = ltarget.ends_with("/") ? ltarget : current_path.get_base_dir();
+		r_target = ltarget.ends_with("/") ? ltarget : current_path.get_base_dir();
 		return;
 	}
 
@@ -3390,21 +3390,21 @@ void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favori
 
 			// Check the favorites first.
 			if (ti == tree->get_root()->get_first_child() && section >= 0) {
-				target_favorites = true;
+				r_is_favorite_target = true;
 				return;
 			} else if (ti->get_parent() == tree->get_root()->get_first_child()) {
-				target_favorites = true;
+				r_is_favorite_target = true;
 				return;
 			} else {
 				String fpath = ti->get_metadata(0);
 				if (section == 0 || section == 2) {
 					if (fpath.ends_with("/")) {
 						// We drop on a folder.
-						target = fpath;
+						r_target = fpath;
 						return;
 					} else {
 						// We drop on the folder that the target file is in.
-						target = fpath.get_base_dir();
+						r_target = fpath.get_base_dir();
 						return;
 					}
 				} else {
@@ -3415,7 +3415,7 @@ void FileSystemDock::_get_drag_target_folder(String &target, bool &target_favori
 							if (fpath.ends_with("/")) {
 								fpath = fpath.substr(0, fpath.length() - 1);
 							}
-							target = fpath.get_base_dir();
+							r_target = fpath.get_base_dir();
 							return;
 						}
 					}
