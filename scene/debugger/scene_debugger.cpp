@@ -203,7 +203,7 @@ void SceneDebugger::_on_window_size_changed() {
 	_msg_window_request_size(Array());
 }
 
-void SceneDebugger::_on_output_max_linear_value_changed(float max_linear_value) {
+void SceneDebugger::_on_output_max_linear_value_changed(float p_max_linear_value) {
 	_msg_hdr_output_request_state(Array());
 }
 
@@ -449,13 +449,13 @@ Error SceneDebugger::_msg_live_res_prop(const Array &p_args) {
 
 Error SceneDebugger::_msg_live_node_call(const Array &p_args) {
 	ERR_FAIL_COND_V(p_args.size() < 2, ERR_INVALID_DATA);
-	LocalVector<Variant> args;
+	LocalVector<Variant> arguments;
 	LocalVector<Variant *> argptrs;
-	args.resize(p_args.size() - 2);
-	argptrs.resize(args.size());
-	for (uint32_t i = 0; i < args.size(); i++) {
-		args[i] = p_args[i + 2];
-		argptrs[i] = &args[i];
+	arguments.resize(p_args.size() - 2);
+	argptrs.resize(arguments.size());
+	for (uint32_t i = 0; i < arguments.size(); i++) {
+		arguments[i] = p_args[i + 2];
+		argptrs[i] = &arguments[i];
 	}
 	LiveEditor::get_singleton()->_node_call_func(p_args[0], p_args[1], argptrs.size() ? (const Variant **)argptrs.ptr() : nullptr, argptrs.size());
 	return OK;
@@ -463,13 +463,13 @@ Error SceneDebugger::_msg_live_node_call(const Array &p_args) {
 
 Error SceneDebugger::_msg_live_res_call(const Array &p_args) {
 	ERR_FAIL_COND_V(p_args.size() < 2, ERR_INVALID_DATA);
-	LocalVector<Variant> args;
+	LocalVector<Variant> arguments;
 	LocalVector<Variant *> argptrs;
-	args.resize(p_args.size() - 2);
-	argptrs.resize(args.size());
-	for (uint32_t i = 0; i < args.size(); i++) {
-		args[i] = p_args[i + 2];
-		argptrs[i] = &args[i];
+	arguments.resize(p_args.size() - 2);
+	argptrs.resize(arguments.size());
+	for (uint32_t i = 0; i < arguments.size(); i++) {
+		arguments[i] = p_args[i + 2];
+		argptrs[i] = &arguments[i];
 	}
 	LiveEditor::get_singleton()->_res_call_func(p_args[0], p_args[1], argptrs.size() ? (const Variant **)argptrs.ptr() : nullptr, argptrs.size());
 	return OK;
@@ -774,8 +774,8 @@ void SceneDebugger::_init_message_handlers() {
 	message_handlers["report_window_focused"] = _msg_report_window_focused;
 }
 
-void SceneDebugger::_save_node(ObjectID id, const String &p_path) {
-	Node *node = ObjectDB::get_instance<Node>(id);
+void SceneDebugger::_save_node(ObjectID p_id, const String &p_path) {
+	Node *node = ObjectDB::get_instance<Node>(p_id);
 	ERR_FAIL_NULL(node);
 
 #ifdef TOOLS_ENABLED

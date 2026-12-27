@@ -567,19 +567,19 @@ bool CanvasItemManipulator::_gui_input_resize(const Ref<InputEvent> &p_event) {
 				real_t radius = handle_ofs * 1.5;
 
 				for (int i = 0; i < 4; i++) {
-					int prev = (i + 3) % 4;
+					int previous = (i + 3) % 4;
 					int next = (i + 1) % 4;
 
-					Point2 ofs = ((endpoints[i] - endpoints[prev]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
-					ofs *= handle_ofs;
-					ofs += endpoints[i];
-					if (ofs.distance_to(b->get_position()) < radius) {
+					Point2 offset = ((endpoints[i] - endpoints[previous]).normalized() + ((endpoints[i] - endpoints[next]).normalized())).normalized();
+					offset *= handle_ofs;
+					offset += endpoints[i];
+					if (offset.distance_to(b->get_position()) < radius) {
 						resize_drag = dragger[i * 2];
 					}
 
-					ofs = (endpoints[i] + endpoints[next]) / 2;
-					ofs += (endpoints[next] - endpoints[i]).orthogonal().normalized() * handle_ofs;
-					if (ofs.distance_to(b->get_position()) < radius) {
+					offset = (endpoints[i] + endpoints[next]) / 2;
+					offset += (endpoints[next] - endpoints[i]).orthogonal().normalized() * handle_ofs;
+					if (offset.distance_to(b->get_position()) < radius) {
 						resize_drag = dragger[i * 2 + 1];
 					}
 				}
@@ -1510,9 +1510,9 @@ void CanvasItemManipulator::_snap_if_closer_point(
 		Point2 p_value,
 		Point2 &r_current_snap, SnapTarget (&r_current_snap_target)[2],
 		Point2 p_target_value, const SnapTarget p_snap_target,
-		const real_t rotation,
+		const real_t p_rotation,
 		const real_t p_radius) {
-	Transform2D rot_trans = Transform2D(rotation, Point2());
+	Transform2D rot_trans = Transform2D(p_rotation, Point2());
 	p_value = rot_trans.inverse().xform(p_value);
 	p_target_value = rot_trans.inverse().xform(p_target_value);
 	r_current_snap = rot_trans.inverse().xform(r_current_snap);

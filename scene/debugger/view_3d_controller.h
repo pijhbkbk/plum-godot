@@ -263,8 +263,8 @@ private:
 	};
 
 	struct ShortcutCheckSetComparator {
-		_FORCE_INLINE_ bool operator()(const ShortcutCheck &A, const ShortcutCheck &B) const {
-			return A.input_count > B.input_count;
+		_FORCE_INLINE_ bool operator()(const ShortcutCheck &p_left, const ShortcutCheck &p_right) const {
+			return p_left.input_count > p_right.input_count;
 		}
 	};
 

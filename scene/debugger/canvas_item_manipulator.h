@@ -225,7 +225,7 @@ private:
 			Point2 p_value,
 			Point2 &r_current_snap, SnapTarget (&r_current_snap_target)[2],
 			Point2 p_target_value, const SnapTarget p_snap_target,
-			const real_t rotation = 0.0,
+			const real_t p_rotation = 0.0,
 			const real_t p_radius = 10.0);
 	void _snap_other_nodes(
 			const Point2 p_value,
