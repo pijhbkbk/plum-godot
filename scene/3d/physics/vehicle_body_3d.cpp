@@ -35,7 +35,7 @@
 
 #define ROLLING_INFLUENCE_FIX
 
-class btVehicleJacobianEntry {
+class VehicleJacobianEntry {
 public:
 	Vector3 linear_joint_axis;
 	Vector3 angular_jacobian_a;
@@ -47,9 +47,9 @@ public:
 
 	real_t get_diagonal() const { return jacobian_diagonal; }
 
-	btVehicleJacobianEntry() {}
+	VehicleJacobianEntry() {}
 	//constraint between two different rigidbodies
-	btVehicleJacobianEntry(
+	VehicleJacobianEntry(
 			const Basis &p_world_to_a,
 			const Basis &p_world_to_b,
 			const Vector3 &p_relative_position_a,
@@ -625,7 +625,7 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_s
 		b2av = p_body2->get_angular_velocity();
 	}
 
-	btVehicleJacobianEntry jac(p_body_state->get_transform().basis.transposed(),
+	VehicleJacobianEntry jac(p_body_state->get_transform().basis.transposed(),
 			b2trans,
 			rel_pos1,
 			rel_pos2,
@@ -665,7 +665,7 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_s
 #endif
 }
 
-VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse) :
+VehicleBody3D::WheelContactPoint::WheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse) :
 		chassis_state(p_body_state),
 		ground_body(p_body1),
 		friction_position_world(p_friction_pos_world),
@@ -695,7 +695,7 @@ VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDir
 	friction_impulse_factor = relaxation / (denom0 + denom1);
 }
 
-real_t VehicleBody3D::_calc_rolling_friction(btVehicleWheelContactPoint &contactPoint) {
+real_t VehicleBody3D::_calc_rolling_friction(WheelContactPoint &contactPoint) {
 	real_t j1 = 0.f;
 
 	const Vector3 &contact_position_world = contactPoint.friction_position_world;
@@ -791,7 +791,7 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *p_body_state) {
 				} else {
 					real_t default_rolling_friction_impulse = 0.f;
 					real_t max_impulse = wheelInfo.brake ? wheelInfo.brake : default_rolling_friction_impulse;
-					btVehicleWheelContactPoint contact_point_world(p_body_state, wheelInfo.raycast_info.ground_body, wheelInfo.raycast_info.contact_point_world, forward_directions_world[wheel], max_impulse);
+					WheelContactPoint contact_point_world(p_body_state, wheelInfo.raycast_info.ground_body, wheelInfo.raycast_info.contact_point_world, forward_directions_world[wheel], max_impulse);
 					rolling_friction = _calc_rolling_friction(contact_point_world);
 				}
 			}

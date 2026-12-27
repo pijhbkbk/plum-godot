@@ -211,7 +211,7 @@ class VehicleBody3D : public RigidBody3D {
 	Vector<real_t> forward_impulses;
 	Vector<real_t> side_impulses;
 
-	struct btVehicleWheelContactPoint {
+	struct WheelContactPoint {
 		PhysicsDirectBodyState3D *chassis_state = nullptr;
 		PhysicsBody3D *ground_body = nullptr;
 		Vector3 friction_position_world;
@@ -219,11 +219,11 @@ class VehicleBody3D : public RigidBody3D {
 		real_t friction_impulse_factor = 0.0;
 		real_t max_impulse = 0.0;
 
-		btVehicleWheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse);
+		WheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse);
 	};
 
 	void _resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_state, const Vector3 &p_pos1, PhysicsBody3D *p_body2, const Vector3 &p_pos2, const Vector3 &p_normal, real_t &impulse, const real_t p_roll_influence);
-	real_t _calc_rolling_friction(btVehicleWheelContactPoint &contactPoint);
+	real_t _calc_rolling_friction(WheelContactPoint &contactPoint);
 
 	void _update_friction(PhysicsDirectBodyState3D *p_body_state);
 	void _update_suspension(PhysicsDirectBodyState3D *p_body_state);
