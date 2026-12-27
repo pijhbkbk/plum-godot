@@ -117,9 +117,9 @@ Vector<String> Translation::_get_message_list() const {
 
 	Vector<String> keys;
 	keys.resize(msgstrs.size());
-	int idx = 0;
+	int index = 0;
 	for (const StringName &msgstr : msgstrs) {
-		keys.write[idx++] = msgstr;
+		keys.write[index++] = msgstr;
 	}
 	return keys;
 }

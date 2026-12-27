@@ -94,25 +94,25 @@ StringBuffer<SHORT_BUFFER_SIZE> &StringBuffer<SHORT_BUFFER_SIZE>::append(const S
 
 template <int SHORT_BUFFER_SIZE>
 StringBuffer<SHORT_BUFFER_SIZE> &StringBuffer<SHORT_BUFFER_SIZE>::append(const char *p_str) {
-	int len = strlen(p_str);
-	reserve(string_length + len + 1);
+	int length = strlen(p_str);
+	reserve(string_length + length + 1);
 
-	char32_t *buf = current_buffer_ptr();
+	char32_t *buffer = current_buffer_ptr();
 	for (const char *c_ptr = p_str; *c_ptr; ++c_ptr) {
-		buf[string_length++] = *c_ptr;
+		buffer[string_length++] = *c_ptr;
 	}
 	return *this;
 }
 
 template <int SHORT_BUFFER_SIZE>
 StringBuffer<SHORT_BUFFER_SIZE> &StringBuffer<SHORT_BUFFER_SIZE>::append(const char32_t *p_str, int p_clip_to_len) {
-	int len = 0;
-	while ((p_clip_to_len < 0 || len < p_clip_to_len) && p_str[len]) {
-		++len;
+	int length = 0;
+	while ((p_clip_to_len < 0 || length < p_clip_to_len) && p_str[length]) {
+		++length;
 	}
-	reserve(string_length + len + 1);
-	memcpy(&(current_buffer_ptr()[string_length]), p_str, len * sizeof(char32_t));
-	string_length += len;
+	reserve(string_length + length + 1);
+	memcpy(&(current_buffer_ptr()[string_length]), p_str, length * sizeof(char32_t));
+	string_length += length;
 
 	return *this;
 }

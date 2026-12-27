@@ -58,17 +58,17 @@ int PluralRules::_find_unquoted(const String &p_src, char32_t p_chr) const {
 		return -1;
 	}
 
-	const char32_t *src = p_src.get_data();
+	const char32_t *source = p_src.get_data();
 	bool in_quote = false;
 	for (int i = 0; i < len; i++) {
 		if (in_quote) {
-			if (src[i] == ')') {
+			if (source[i] == ')') {
 				in_quote = false;
 			}
 		} else {
-			if (src[i] == '(') {
+			if (source[i] == '(') {
 				in_quote = true;
-			} else if (src[i] == p_chr) {
+			} else if (source[i] == p_chr) {
 				return i;
 			}
 		}

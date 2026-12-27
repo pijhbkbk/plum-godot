@@ -169,19 +169,19 @@ void String::append_latin1(const Span<char> &p_cstr) {
 
 	const char *src = p_cstr.ptr();
 	const char *end = src + p_cstr.size();
-	char32_t *dst = ptrw() + prev_length;
+	char32_t *destination = ptrw() + prev_length;
 
-	for (; src < end; ++src, ++dst) {
+	for (; src < end; ++src, ++destination) {
 		// If char is int8_t, a set sign bit will be reinterpreted as 256 - val implicitly.
 		if (unlikely(*src == '\0')) {
 			// NUL in string is allowed by the unicode standard, but unsupported in our implementation right now.
 			print_unicode_error("Unexpected NUL character", true);
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 		} else {
-			*dst = static_cast<uint8_t>(*src);
+			*destination = static_cast<uint8_t>(*src);
 		}
 	}
-	*dst = 0;
+	*destination = 0;
 }
 
 Error String::append_utf32(const Span<char32_t> &p_cstr) {
@@ -193,31 +193,31 @@ Error String::append_utf32(const Span<char32_t> &p_cstr) {
 
 	const int prev_length = length();
 	resize_uninitialized(prev_length + p_cstr.size() + 1);
-	const char32_t *src = p_cstr.ptr();
+	const char32_t *source = p_cstr.ptr();
 	const char32_t *end = p_cstr.ptr() + p_cstr.size();
-	char32_t *dst = ptrw() + prev_length;
+	char32_t *destination = ptrw() + prev_length;
 
 	// Copy the string, and check for UTF-32 problems.
-	for (; src < end; ++src, ++dst) {
-		const char32_t chr = *src;
+	for (; source < end; ++source, ++destination) {
+		const char32_t chr = *source;
 		if (unlikely(chr == U'\0')) {
 			// NUL in string is allowed by the unicode standard, but unsupported in our implementation right now.
 			print_unicode_error("Unexpected NUL character", true);
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 			error = ERR_PARSE_ERROR;
 		} else if (unlikely((chr & 0xfffff800) == 0xd800)) {
 			print_unicode_error(vformat("Unpaired surrogate (%x)", (uint32_t)chr), true);
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 			error = ERR_PARSE_ERROR;
 		} else if (unlikely(chr > 0x10ffff)) {
 			print_unicode_error(vformat("Invalid unicode codepoint (%x)", (uint32_t)chr), true);
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 			error = ERR_PARSE_ERROR;
 		} else {
-			*dst = chr;
+			*destination = chr;
 		}
 	}
-	*dst = 0;
+	*destination = 0;
 	return error;
 }
 
@@ -228,9 +228,9 @@ void String::append_utf32_unchecked(const Span<char32_t> &p_span) {
 	}
 	const int prev_length = length();
 	resize_uninitialized(prev_length + p_span.size() + 1); // + 1 for \0
-	char32_t *dst = ptrw() + prev_length;
-	memcpy(dst, p_span.ptr(), p_span.size() * sizeof(char32_t));
-	*(dst + p_span.size()) = _null;
+	char32_t *destination = ptrw() + prev_length;
+	memcpy(destination, p_span.ptr(), p_span.size() * sizeof(char32_t));
+	*(destination + p_span.size()) = _null;
 }
 
 String String::operator+(const String &p_str) const {
@@ -955,17 +955,17 @@ String String::get_slicec(char32_t p_splitter, int p_slice) const {
 
 	const char32_t *c = ptr();
 	int i = 0;
-	int prev = 0;
+	int previous = 0;
 	int count = 0;
 	while (true) {
 		if (c[i] == 0 || c[i] == p_splitter) {
 			if (p_slice == count) {
-				return substr(prev, i - prev);
+				return substr(previous, i - previous);
 			} else if (c[i] == 0) {
 				return String();
 			} else {
 				count++;
-				prev = i + 1;
+				previous = i + 1;
 			}
 		}
 
@@ -1237,13 +1237,13 @@ Vector<float> String::split_floats_mk(const Vector<String> &p_splitters, bool p_
 
 	String buffer = *this;
 	while (true) {
-		int idx = 0;
-		int end = findmk(p_splitters, from, &idx);
+		int index = 0;
+		int end = findmk(p_splitters, from, &index);
 		int spl_len = 1;
 		if (end < 0) {
 			end = len;
 		} else {
-			spl_len = p_splitters[idx].length();
+			spl_len = p_splitters[index].length();
 		}
 
 		if (p_allow_empty || (end > from)) {
@@ -1298,13 +1298,13 @@ Vector<int> String::split_ints_mk(const Vector<String> &p_splitters, bool p_allo
 	}
 
 	while (true) {
-		int idx = 0;
-		int end = findmk(p_splitters, from, &idx);
+		int index = 0;
+		int end = findmk(p_splitters, from, &index);
 		int spl_len = 1;
 		if (end < 0) {
 			end = len;
 		} else {
-			spl_len = p_splitters[idx].length();
+			spl_len = p_splitters[index].length();
 		}
 
 		if (p_allow_empty || (end > from)) {
@@ -1729,27 +1729,27 @@ Error String::append_ascii(const Span<char> &p_range) {
 	const int prev_length = length();
 	resize_uninitialized(prev_length + p_range.size() + 1); // Include \0
 
-	const char *src = p_range.ptr();
-	const char *end = src + p_range.size();
-	char32_t *dst = ptrw() + prev_length;
+	const char *source = p_range.ptr();
+	const char *end = source + p_range.size();
+	char32_t *destination = ptrw() + prev_length;
 	bool decode_failed = false;
 
-	for (; src < end; ++src, ++dst) {
+	for (; source < end; ++source, ++destination) {
 		// If char is int8_t, a set sign bit will be reinterpreted as 256 - val implicitly.
-		const uint8_t chr = *src;
+		const uint8_t chr = *source;
 		if (unlikely(chr == '\0')) {
 			// NUL in string is allowed by the unicode standard, but unsupported in our implementation right now.
 			print_unicode_error("Unexpected NUL character", true);
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 		} else if (unlikely(chr > 127)) {
 			print_unicode_error(vformat("Invalid ASCII codepoint (%x)", (uint32_t)chr), true);
 			decode_failed = true;
-			*dst = _replacement_char;
+			*destination = _replacement_char;
 		} else {
-			*dst = chr;
+			*destination = chr;
 		}
 	}
-	*dst = _null;
+	*destination = _null;
 	return decode_failed ? ERR_INVALID_DATA : OK;
 }
 
@@ -1777,7 +1777,7 @@ Error String::append_utf8(const char *p_utf8, int p_len) {
 	const int prev_length = length();
 	// If all utf8 characters maps to ASCII, then the max size will be p_len, and we add +1 for the null termination.
 	resize_uninitialized(prev_length + p_len + 1);
-	char32_t *dst = ptrw() + prev_length;
+	char32_t *destination = ptrw() + prev_length;
 
 	Error result = Error::OK;
 
@@ -1912,12 +1912,12 @@ Error String::append_utf8(const char *p_utf8, int p_len) {
 			result = Error::ERR_INVALID_DATA;
 		}
 
-		(*dst++) = unicode;
+		(*destination++) = unicode;
 		ptrtmp += size;
 	}
 
-	(*dst++) = 0;
-	resize_uninitialized(dst - ptr());
+	(*destination++) = 0;
+	resize_uninitialized(destination - ptr());
 
 	return result;
 }
@@ -2090,8 +2090,8 @@ Error String::append_utf16(const char16_t *p_utf16, int p_len, bool p_default_li
 
 	const int prev_length = length();
 	resize_uninitialized(prev_length + str_size + 1);
-	char32_t *dst = ptrw() + prev_length;
-	dst[str_size] = 0;
+	char32_t *destination = ptrw() + prev_length;
+	destination[str_size] = 0;
 
 	bool skip = false;
 	uint32_t c_prev = 0;
@@ -2100,18 +2100,18 @@ Error String::append_utf16(const char16_t *p_utf16, int p_len, bool p_default_li
 
 		if ((c & 0xfffffc00) == 0xd800) { // lead surrogate
 			if (skip) {
-				*(dst++) = c_prev; // unpaired, store as is
+				*(destination++) = c_prev; // unpaired, store as is
 			}
 			skip = true;
 		} else if ((c & 0xfffffc00) == 0xdc00) { // trail surrogate
 			if (skip) {
-				*(dst++) = (c_prev << 10UL) + c - ((0xd800 << 10UL) + 0xdc00 - 0x10000); // decode pair
+				*(destination++) = (c_prev << 10UL) + c - ((0xd800 << 10UL) + 0xdc00 - 0x10000); // decode pair
 			} else {
-				*(dst++) = c; // unpaired, store as is
+				*(destination++) = c; // unpaired, store as is
 			}
 			skip = false;
 		} else {
-			*(dst++) = c;
+			*(destination++) = c;
 			skip = false;
 		}
 
@@ -2121,7 +2121,7 @@ Error String::append_utf16(const char16_t *p_utf16, int p_len, bool p_default_li
 	}
 
 	if (skip) {
-		*(dst++) = c_prev;
+		*(destination++) = c_prev;
 	}
 
 	if (decode_error) {
@@ -2382,11 +2382,11 @@ static double built_in_strtod(
 	 * exponent larger than this will already
 	 * produce underflow or overflow, so there's
 	 * no need to worry about additional digits. */
-	static const int maxExponent = 511;
+	static const int max_exponent = 511;
 	/* Table giving binary powers of 10. Entry
 	 * is 10^2^i. Used to convert decimal
 	 * exponents into floating-point numbers. */
-	static const double powersOf10[] = {
+	static const double powers_of_ten[] = {
 		10.,
 		100.,
 		1.0e4,
@@ -2398,8 +2398,8 @@ static double built_in_strtod(
 		1.0e256
 	};
 
-	bool sign, expSign = false;
-	double fraction, dblExp;
+	bool sign, exponent_sign = false;
+	double fraction, decimal_exponent;
 	const double *d;
 	const C *p;
 	int c;
@@ -2414,13 +2414,13 @@ static double built_in_strtod(
 	 * unnecessary overflow on I alone). In this
 	 * case, fracExp is incremented one for each
 	 * dropped digit. */
-	int fracExp = 0;
+	int fraction_exponent = 0;
 	/* Number of digits in mantissa. */
-	int mantSize;
+	int mantissa_size;
 	/* Number of mantissa digits BEFORE decimal point. */
-	int decPt;
+	int decimal_point;
 	/* Temporarily holds location of exponent in string. */
-	const C *pExp;
+	const C *exponent_start;
 
 	/*
 	 * Strip off leading blanks and check for a sign.
@@ -2445,14 +2445,14 @@ static double built_in_strtod(
 	 * point), and also locate the decimal point.
 	 */
 
-	decPt = -1;
-	for (mantSize = 0;; mantSize += 1) {
+	decimal_point = -1;
+	for (mantissa_size = 0;; mantissa_size += 1) {
 		c = *p;
 		if (!is_digit(c)) {
-			if ((c != '.') || (decPt >= 0)) {
+			if ((c != '.') || (decimal_point >= 0)) {
 				break;
 			}
-			decPt = mantSize;
+			decimal_point = mantissa_size;
 		}
 		p += 1;
 	}
@@ -2464,20 +2464,20 @@ static double built_in_strtod(
 	 * value anyway.
 	 */
 
-	pExp = p;
-	p -= mantSize;
-	if (decPt < 0) {
-		decPt = mantSize;
+	exponent_start = p;
+	p -= mantissa_size;
+	if (decimal_point < 0) {
+		decimal_point = mantissa_size;
 	} else {
-		mantSize -= 1; /* One of the digits was the point. */
+		mantissa_size -= 1; /* One of the digits was the point. */
 	}
-	if (mantSize > 18) {
-		fracExp = decPt - 18;
-		mantSize = 18;
+	if (mantissa_size > 18) {
+		fraction_exponent = decimal_point - 18;
+		mantissa_size = 18;
 	} else {
-		fracExp = decPt - mantSize;
+		fraction_exponent = decimal_point - mantissa_size;
 	}
-	if (mantSize == 0) {
+	if (mantissa_size == 0) {
 		fraction = 0.0;
 		p = p_string;
 		goto done;
@@ -2485,7 +2485,7 @@ static double built_in_strtod(
 		int frac1, frac2;
 
 		frac1 = 0;
-		for (; mantSize > 9; mantSize -= 1) {
+		for (; mantissa_size > 9; mantissa_size -= 1) {
 			c = *p;
 			p += 1;
 			if (c == '.') {
@@ -2495,7 +2495,7 @@ static double built_in_strtod(
 			frac1 = 10 * frac1 + (c - '0');
 		}
 		frac2 = 0;
-		for (; mantSize > 0; mantSize -= 1) {
+		for (; mantissa_size > 0; mantissa_size -= 1) {
 			c = *p;
 			p += 1;
 			if (c == '.') {
@@ -2511,20 +2511,20 @@ static double built_in_strtod(
 	 * Skim off the exponent.
 	 */
 
-	p = pExp;
+	p = exponent_start;
 	if ((*p == 'E') || (*p == 'e')) {
 		p += 1;
 		if (*p == '-') {
-			expSign = true;
+			exponent_sign = true;
 			p += 1;
 		} else {
 			if (*p == '+') {
 				p += 1;
 			}
-			expSign = false;
+			exponent_sign = false;
 		}
 		if (!is_digit(char32_t(*p))) {
-			p = pExp;
+			p = exponent_start;
 			goto done;
 		}
 		while (is_digit(char32_t(*p))) {
@@ -2532,10 +2532,10 @@ static double built_in_strtod(
 			p += 1;
 		}
 	}
-	if (expSign) {
-		exp = fracExp - exp;
+	if (exponent_sign) {
+		exp = fraction_exponent - exp;
 	} else {
-		exp = fracExp + exp;
+		exp = fraction_exponent + exp;
 	}
 
 	/*
@@ -2545,26 +2545,26 @@ static double built_in_strtod(
 	 */
 
 	if (exp < 0) {
-		expSign = true;
+		exponent_sign = true;
 		exp = -exp;
 	} else {
-		expSign = false;
+		exponent_sign = false;
 	}
 
-	if (exp > maxExponent) {
-		exp = maxExponent;
+	if (exp > max_exponent) {
+		exp = max_exponent;
 		WARN_PRINT("Exponent too high");
 	}
-	dblExp = 1.0;
-	for (d = powersOf10; exp != 0; exp >>= 1, ++d) {
+	decimal_exponent = 1.0;
+	for (d = powers_of_ten; exp != 0; exp >>= 1, ++d) {
 		if (exp & 01) {
-			dblExp *= *d;
+			decimal_exponent *= *d;
 		}
 	}
-	if (expSign) {
-		fraction /= dblExp;
+	if (exponent_sign) {
+		fraction /= decimal_exponent;
 	} else {
-		fraction *= dblExp;
+		fraction *= decimal_exponent;
 	}
 
 done:
@@ -3097,7 +3097,7 @@ int String::findmk(const Vector<String> &p_keys, int p_from, int *r_key) const {
 		return -1; // won't find anything!
 	}
 
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 
 	for (int i = p_from; i < len; i++) {
 		for (int k = 0; k < key_count; k++) {
@@ -3108,7 +3108,7 @@ int String::findmk(const Vector<String> &p_keys, int p_from, int *r_key) const {
 			}
 
 			const char32_t *str = keys[k].get_data();
-			if (are_spans_equal(src + i, str, str_len)) {
+			if (are_spans_equal(source + i, str, str_len)) {
 				if (r_key) {
 					*r_key = k;
 				}
@@ -3131,11 +3131,11 @@ int String::findn(const String &p_str, int p_from) const {
 		return -1; // Still out of bounds
 	}
 
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 	const char32_t *str = p_str.get_data();
 
 	for (int i = p_from; i <= (len - str_len); i++) {
-		if (strings_equal_lower(src + i, str, str_len)) {
+		if (strings_equal_lower(source + i, str, str_len)) {
 			return i;
 		}
 	}
@@ -3154,10 +3154,10 @@ int String::findn(const char *p_str, int p_from) const {
 		return -1; // Still out of bounds
 	}
 
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 
 	for (int i = p_from; i <= (len - str_len); i++) {
-		if (strings_equal_lower(src + i, p_str, str_len)) {
+		if (strings_equal_lower(source + i, p_str, str_len)) {
 			return i;
 		}
 	}
@@ -3224,11 +3224,11 @@ int String::rfindn(const String &p_str, int p_from) const {
 		return -1; // Still out of bounds
 	}
 
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 	const char32_t *str = p_str.get_data();
 
 	for (int i = p_from; i >= 0; i--) {
-		if (strings_equal_lower(src + i, str, str_len)) {
+		if (strings_equal_lower(source + i, str, str_len)) {
 			return i;
 		}
 	}
@@ -3247,10 +3247,10 @@ int String::rfindn(const char *p_str, int p_from) const {
 		return -1; // Still out of bounds
 	}
 
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 
 	for (int i = p_from; i >= 0; i--) {
-		if (strings_equal_lower(src + i, p_str, str_len)) {
+		if (strings_equal_lower(source + i, p_str, str_len)) {
 			return i;
 		}
 	}
@@ -3381,10 +3381,10 @@ int String::_count(const String &p_string, int p_from, int p_to, bool p_case_ins
 		return 0;
 	}
 	int c = 0;
-	int idx = 0;
-	while ((idx = p_case_insensitive ? str.findn(p_string, idx) : str.find(p_string, idx)) != -1) {
+	int index = 0;
+	while ((index = p_case_insensitive ? str.findn(p_string, index) : str.find(p_string, index)) != -1) {
 		// Skip the occurrence itself.
-		idx += slen;
+		index += slen;
 		++c;
 	}
 	return c;
@@ -3417,10 +3417,10 @@ int String::_count(const char *p_string, int p_from, int p_to, bool p_case_insen
 		return 0;
 	}
 	int c = 0;
-	int idx = 0;
-	while ((idx = p_case_insensitive ? str.findn(p_string, idx) : str.find(p_string, idx)) != -1) {
+	int index = 0;
+	while ((index = p_case_insensitive ? str.findn(p_string, index) : str.find(p_string, index)) != -1) {
 		// Skip the occurrence itself.
-		idx += substring_length;
+		index += substring_length;
 		++c;
 	}
 	return c;
@@ -3453,21 +3453,21 @@ bool String::_base_is_subsequence_of(const String &p_string, bool p_case_insensi
 		return false;
 	}
 
-	const char32_t *src = &operator[](0);
+	const char32_t *source = &operator[](0);
 	const char32_t *tgt = &p_string[0];
 
-	for (; *src && *tgt; tgt++) {
+	for (; *source && *tgt; tgt++) {
 		bool match = false;
 		if (p_case_insensitive) {
-			char32_t srcc = _find_lower(*src);
+			char32_t srcc = _find_lower(*source);
 			char32_t tgtc = _find_lower(*tgt);
 			match = srcc == tgtc;
 		} else {
-			match = *src == *tgt;
+			match = *source == *tgt;
 		}
 		if (match) {
-			src++;
-			if (!*src) {
+			source++;
+			if (!*source) {
 				return true;
 			}
 		}
@@ -3945,15 +3945,15 @@ String String::repeat(int p_count) const {
 	String new_string = *this;
 	new_string.resize_uninitialized(p_count * len + 1);
 
-	char32_t *dst = new_string.ptrw();
+	char32_t *destination = new_string.ptrw();
 	int offset = 1;
 	int stride = 1;
 	while (offset < p_count) {
-		memcpy(dst + offset * len, dst, stride * len * sizeof(char32_t));
+		memcpy(destination + offset * len, destination, stride * len * sizeof(char32_t));
 		offset += stride;
 		stride = MIN(stride * 2, p_count - offset);
 	}
-	dst[p_count * len] = _null;
+	destination[p_count * len] = _null;
 	return new_string;
 }
 
@@ -3965,12 +3965,12 @@ String String::reverse() const {
 	String new_string;
 	new_string.resize_uninitialized(len + 1);
 
-	const char32_t *src = ptr();
-	char32_t *dst = new_string.ptrw();
+	const char32_t *source = ptr();
+	char32_t *destination = new_string.ptrw();
 	for (int i = 0; i < len; i++) {
-		dst[i] = src[len - i - 1];
+		destination[i] = source[len - i - 1];
 	}
-	dst[len] = _null;
+	destination[len] = _null;
 	return new_string;
 }
 
@@ -4396,10 +4396,10 @@ bool String::is_valid_unicode_identifier() const {
 
 bool String::is_valid_string() const {
 	int l = length();
-	const char32_t *src = get_data();
+	const char32_t *source = get_data();
 	bool valid = true;
 	for (int i = 0; i < l; i++) {
-		valid = valid && (src[i] < 0xd800 || (src[i] > 0xdfff && src[i] <= 0x10ffff));
+		valid = valid && (source[i] < 0xd800 || (source[i] > 0xdfff && source[i] <= 0x10ffff));
 	}
 	return valid;
 }
@@ -4542,7 +4542,7 @@ for (int i=1;i<32;i++) {
 }
 
 static _FORCE_INLINE_ int _xml_unescape(const char32_t *p_src, int p_src_len, char32_t *p_dst) {
-	int len = 0;
+	int length = 0;
 	while (p_src_len) {
 		if (*p_src == '&') {
 			int eat = 0;
@@ -4638,7 +4638,7 @@ static _FORCE_INLINE_ int _xml_unescape(const char32_t *p_src, int p_src_len, ch
 				p_dst++;
 			}
 
-			len++;
+			length++;
 			p_src += eat;
 			p_src_len -= eat;
 		} else {
@@ -4646,13 +4646,13 @@ static _FORCE_INLINE_ int _xml_unescape(const char32_t *p_src, int p_src_len, ch
 				*p_dst = *p_src;
 				p_dst++;
 			}
-			len++;
+			length++;
 			p_src++;
 			p_src_len--;
 		}
 	}
 
-	return len;
+	return length;
 }
 
 String String::xml_unescape() const {
@@ -4853,10 +4853,10 @@ bool String::is_valid_float() const {
 
 String String::path_to_file(const String &p_path) const {
 	// Don't get base dir for src, this is expected to be a dir already.
-	String src = replace_char('\\', '/');
-	String dst = p_path.replace_char('\\', '/').get_base_dir();
-	String rel = src.path_to(dst);
-	if (rel == dst) { // failed
+	String source = replace_char('\\', '/');
+	String destination = p_path.replace_char('\\', '/').get_base_dir();
+	String rel = source.path_to(destination);
+	if (rel == destination) { // failed
 		return p_path;
 	} else {
 		return rel + p_path.get_file();
@@ -4864,41 +4864,41 @@ String String::path_to_file(const String &p_path) const {
 }
 
 String String::path_to(const String &p_path) const {
-	String src = replace_char('\\', '/');
-	String dst = p_path.replace_char('\\', '/');
-	if (!src.ends_with("/")) {
-		src += "/";
+	String source = replace_char('\\', '/');
+	String destination = p_path.replace_char('\\', '/');
+	if (!source.ends_with("/")) {
+		source += "/";
 	}
-	if (!dst.ends_with("/")) {
-		dst += "/";
+	if (!destination.ends_with("/")) {
+		destination += "/";
 	}
 
-	if (src.begins_with("res://") && dst.begins_with("res://")) {
-		src = src.replace("res://", "/");
-		dst = dst.replace("res://", "/");
+	if (source.begins_with("res://") && destination.begins_with("res://")) {
+		source = source.replace("res://", "/");
+		destination = destination.replace("res://", "/");
 
-	} else if (src.begins_with("user://") && dst.begins_with("user://")) {
-		src = src.replace("user://", "/");
-		dst = dst.replace("user://", "/");
+	} else if (source.begins_with("user://") && destination.begins_with("user://")) {
+		source = source.replace("user://", "/");
+		destination = destination.replace("user://", "/");
 
-	} else if (src.begins_with("/") && dst.begins_with("/")) {
+	} else if (source.begins_with("/") && destination.begins_with("/")) {
 		//nothing
 	} else {
 		//dos style
-		String src_begin = src.get_slicec('/', 0);
-		String dst_begin = dst.get_slicec('/', 0);
+		String src_begin = source.get_slicec('/', 0);
+		String dst_begin = destination.get_slicec('/', 0);
 
 		if (src_begin != dst_begin) {
 			return p_path; //impossible to do this
 		}
 
-		src = src.substr(src_begin.length());
-		dst = dst.substr(dst_begin.length());
+		source = source.substr(src_begin.length());
+		destination = destination.substr(dst_begin.length());
 	}
 
 	//remove leading and trailing slash and split
-	Vector<String> src_dirs = src.substr(1, src.length() - 2).split("/");
-	Vector<String> dst_dirs = dst.substr(1, dst.length() - 2).split("/");
+	Vector<String> src_dirs = source.substr(1, source.length() - 2).split("/");
+	Vector<String> dst_dirs = destination.substr(1, destination.length() - 2).split("/");
 
 	//find common parent
 	int common_parent = 0;
@@ -5108,11 +5108,11 @@ String String::validate_node_name() const {
 		return String();
 	}
 	bool valid = true;
-	uint32_t idx = 0;
-	while (cn[idx]) {
+	uint32_t index = 0;
+	while (cn[index]) {
 		const char32_t *c = invalid_node_name_characters;
 		while (*c) {
-			if (cn[idx] == *c) {
+			if (cn[index] == *c) {
 				valid = false;
 				break;
 			}
@@ -5121,7 +5121,7 @@ String String::validate_node_name() const {
 		if (!valid) {
 			break;
 		}
-		idx++;
+		index++;
 	}
 
 	if (valid) {
@@ -5130,16 +5130,16 @@ String String::validate_node_name() const {
 
 	String validated = *this;
 	char32_t *nn = validated.ptrw();
-	while (nn[idx]) {
+	while (nn[index]) {
 		const char32_t *c = invalid_node_name_characters;
 		while (*c) {
-			if (nn[idx] == *c) {
-				nn[idx] = '_';
+			if (nn[index] == *c) {
+				nn[index] = '_';
 				break;
 			}
 			c++;
 		}
-		idx++;
+		index++;
 	}
 
 	return validated;

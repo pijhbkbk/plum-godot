@@ -80,7 +80,7 @@ bool OptimizedTranslation::generate(const Ref<Translation> &p_from) {
 	buckets.resize(size);
 	compressed.resize(keys.size());
 
-	int idx = 0;
+	int index = 0;
 	int total_compression_size = 0;
 
 	for (const StringName &E : keys) {
@@ -88,7 +88,7 @@ bool OptimizedTranslation::generate(const Ref<Translation> &p_from) {
 		CharString cs = E.string().utf8();
 		uint32_t h = hash(0, cs.get_data());
 		Pair<int, CharString> p;
-		p.first = idx;
+		p.first = index;
 		p.second = cs;
 		buckets.write[h % size].push_back(p);
 
@@ -117,9 +117,9 @@ bool OptimizedTranslation::generate(const Ref<Translation> &p_from) {
 			ps.compressed[0] = 0;
 		}
 
-		compressed.write[idx] = ps;
+		compressed.write[index] = ps;
 		total_compression_size += ps.compressed.size();
-		idx++;
+		index++;
 	}
 
 	int bucket_table_size = 0;
@@ -285,20 +285,20 @@ StringName OptimizedTranslation::get_message(const StringName &p_src_text, const
 
 	h = hash(bucket->func, str.get_data());
 
-	int idx = -1;
+	int index = -1;
 
 	for (int i = 0; i < bucket->size; i++) {
 		if (bucket->elem[i].key == h) {
-			idx = i;
+			index = i;
 			break;
 		}
 	}
 
-	if (idx == -1) {
+	if (index == -1) {
 		return StringName();
 	}
 
-	return _get_string(bucket->elem[idx]);
+	return _get_string(bucket->elem[index]);
 }
 
 Vector<String> OptimizedTranslation::get_translated_message_list() const {

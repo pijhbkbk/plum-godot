@@ -43,101 +43,101 @@
 void TranslationServer::init_locale_info() {
 	// Init locale info.
 	language_map.clear();
-	int idx = 0;
-	while (language_list[idx][0] != nullptr) {
-		language_map[language_list[idx][0]] = String::utf8(language_list[idx][1]);
-		idx++;
+	int index = 0;
+	while (language_list[index][0] != nullptr) {
+		language_map[language_list[index][0]] = String::utf8(language_list[index][1]);
+		index++;
 	}
 
 	// Init locale-script map.
 	locale_script_info.clear();
-	idx = 0;
-	while (locale_scripts[idx][0] != nullptr) {
+	index = 0;
+	while (locale_scripts[index][0] != nullptr) {
 		LocaleScriptInfo info;
-		info.name = locale_scripts[idx][0];
-		info.script = locale_scripts[idx][1];
-		info.default_country = locale_scripts[idx][2];
-		Vector<String> supported_countries = String(locale_scripts[idx][3]).split(",", false);
+		info.name = locale_scripts[index][0];
+		info.script = locale_scripts[index][1];
+		info.default_country = locale_scripts[index][2];
+		Vector<String> supported_countries = String(locale_scripts[index][3]).split(",", false);
 		for (int i = 0; i < supported_countries.size(); i++) {
 			info.supported_countries.insert(supported_countries[i]);
 		}
 		locale_script_info.push_back(info);
-		idx++;
+		index++;
 	}
 
 	// Init supported script list.
 	script_map.clear();
-	idx = 0;
-	while (script_list[idx][0] != nullptr) {
-		script_map[script_list[idx][1]] = String::utf8(script_list[idx][0]);
-		idx++;
+	index = 0;
+	while (script_list[index][0] != nullptr) {
+		script_map[script_list[index][1]] = String::utf8(script_list[index][0]);
+		index++;
 	}
 
 	// Init regional variant map.
 	variant_map.clear();
-	idx = 0;
-	while (locale_variants[idx][0] != nullptr) {
-		variant_map[locale_variants[idx][0]] = locale_variants[idx][1];
-		idx++;
+	index = 0;
+	while (locale_variants[index][0] != nullptr) {
+		variant_map[locale_variants[index][0]] = locale_variants[index][1];
+		index++;
 	}
 
 	// Init locale renames.
 	locale_rename_map.clear();
-	idx = 0;
-	while (locale_renames[idx][0] != nullptr) {
-		if (!String(locale_renames[idx][1]).is_empty()) {
-			locale_rename_map[locale_renames[idx][0]] = locale_renames[idx][1];
+	index = 0;
+	while (locale_renames[index][0] != nullptr) {
+		if (!String(locale_renames[index][1]).is_empty()) {
+			locale_rename_map[locale_renames[index][0]] = locale_renames[index][1];
 		}
-		idx++;
+		index++;
 	}
 
 	// Init locale scripts.
 	language_script_map.clear();
-	idx = 0;
-	while (language_script_list[idx][0] != nullptr) {
-		HashSet<String> &set = language_script_map[language_script_list[idx][0]];
-		Vector<String> scripts = String(language_script_list[idx][1]).split(" ");
+	index = 0;
+	while (language_script_list[index][0] != nullptr) {
+		HashSet<String> &set = language_script_map[language_script_list[index][0]];
+		Vector<String> scripts = String(language_script_list[index][1]).split(" ");
 		for (const String &s : scripts) {
 			set.insert(s);
 		}
-		idx++;
+		index++;
 	}
 
 	// Init country names.
 	country_name_map.clear();
-	idx = 0;
-	while (country_names[idx][0] != nullptr) {
-		country_name_map[String(country_names[idx][0])] = String::utf8(country_names[idx][1]);
-		idx++;
+	index = 0;
+	while (country_names[index][0] != nullptr) {
+		country_name_map[String(country_names[index][0])] = String::utf8(country_names[index][1]);
+		index++;
 	}
 
 	// Init country renames.
 	country_rename_map.clear();
-	idx = 0;
-	while (country_renames[idx][0] != nullptr) {
-		if (!String(country_renames[idx][1]).is_empty()) {
-			country_rename_map[country_renames[idx][0]] = country_renames[idx][1];
+	index = 0;
+	while (country_renames[index][0] != nullptr) {
+		if (!String(country_renames[index][1]).is_empty()) {
+			country_rename_map[country_renames[index][0]] = country_renames[index][1];
 		}
-		idx++;
+		index++;
 	}
 
 	// Init plural rules.
 	plural_rules_map.clear();
-	idx = 0;
-	while (plural_rules[idx][0] != nullptr) {
-		const Vector<String> rule_locs = String(plural_rules[idx][0]).split(" ");
-		const String rule = String(plural_rules[idx][1]);
+	index = 0;
+	while (plural_rules[index][0] != nullptr) {
+		const Vector<String> rule_locs = String(plural_rules[index][0]).split(" ");
+		const String rule = String(plural_rules[index][1]);
 		for (const String &l : rule_locs) {
 			plural_rules_map[l] = rule;
 		}
-		idx++;
+		index++;
 	}
 
 	// Init number systems.
 	num_system_map.clear();
-	idx = 0;
-	while (num_system_data[idx].locales != nullptr) {
-		const NumSystemData &nsd = num_system_data[idx];
+	index = 0;
+	while (num_system_data[index].locales != nullptr) {
+		const NumSystemData &nsd = num_system_data[index];
 
 		// These fields must not be empty.
 		DEV_ASSERT(nsd.percent_sign && nsd.percent_sign[0] != '\0');
@@ -148,9 +148,9 @@ void TranslationServer::init_locale_info() {
 
 		const Vector<String> locales = String(nsd.locales).split(" ");
 		for (const String &l : locales) {
-			num_system_map[l] = idx;
+			num_system_map[l] = index;
 		}
-		idx++;
+		index++;
 	}
 }
 
