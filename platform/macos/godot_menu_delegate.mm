@@ -78,7 +78,7 @@
 	}
 }
 
-- (BOOL)menuHasKeyEquivalent:(NSMenu *)p_menu forEvent:(NSEvent *)p_event target:(id *)p_target action:(SEL *)p_action {
+- (BOOL)menuHasKeyEquivalent:(NSMenu *)p_menu forEvent:(NSEvent *)p_event target:(id *)r_target action:(SEL *)r_action {
 	NSString *ev_key = [[p_event charactersIgnoringModifiers] lowercaseString];
 	NSUInteger ev_modifiers = [p_event modifierFlags] & NSEventModifierFlagDeviceIndependentFlagsMask;
 	for (int i = 0; i < [p_menu numberOfItems]; i++) {
@@ -111,8 +111,8 @@
 					}
 
 					// Suppress default menu action.
-					*p_target = self;
-					*p_action = @selector(doNothing:);
+					*r_target = self;
+					*r_action = @selector(doNothing:);
 				}
 				return YES;
 			}
