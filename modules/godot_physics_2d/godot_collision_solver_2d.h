@@ -34,7 +34,7 @@
 
 class GodotCollisionSolver2D {
 public:
-	typedef void (*CallbackResult)(const Vector2 &p_point_A, const Vector2 &p_point_B, void *p_userdata);
+	typedef void (*CallbackResult)(const Vector2 &p_point_a, const Vector2 &p_point_b, void *p_userdata);
 
 private:
 	static bool solve_static_world_boundary(const GodotShape2D *p_shape_a, const Transform2D &p_transform_a, const GodotShape2D *p_shape_b, const Transform2D &p_transform_b, const Vector2 &p_motion_b, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin = 0);

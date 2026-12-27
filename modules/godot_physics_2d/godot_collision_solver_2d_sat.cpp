@@ -74,7 +74,7 @@ struct _generate_contacts_Pair {
 	bool a = false;
 	int idx = 0;
 	real_t d = 0.0;
-	_FORCE_INLINE_ bool operator<(const _generate_contacts_Pair &l) const { return d < l.d; }
+	_FORCE_INLINE_ bool operator<(const _generate_contacts_Pair &p_other) const { return d < p_other.d; }
 };
 
 _FORCE_INLINE_ static void _generate_contacts_edge_edge(const Vector2 *p_points_a, int p_point_count_A, const Vector2 *p_points_b, int p_point_count_B, _CollectorCallback2D *p_collector) {
@@ -1094,7 +1094,7 @@ static void _collision_convex_polygon_convex_polygon(const GodotShape2D *p_a, co
 
 ////////
 
-bool sat_2d_calculate_penetration(const GodotShape2D *p_shape_A, const Transform2D &p_transform_a, const Vector2 &p_motion_a, const GodotShape2D *p_shape_B, const Transform2D &p_transform_b, const Vector2 &p_motion_b, GodotCollisionSolver2D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, Vector2 *sep_axis, real_t p_margin_a, real_t p_margin_b) {
+bool sat_2d_calculate_penetration(const GodotShape2D *p_shape_A, const Transform2D &p_transform_a, const Vector2 &p_motion_a, const GodotShape2D *p_shape_B, const Transform2D &p_transform_b, const Vector2 &p_motion_b, GodotCollisionSolver2D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, Vector2 *r_separating_axis, real_t p_margin_a, real_t p_margin_b) {
 	PS2DE::ShapeType type_A = p_shape_A->get_type();
 
 	ERR_FAIL_COND_V(type_A == PS2DE::SHAPE_WORLD_BOUNDARY, false);
@@ -1141,7 +1141,7 @@ bool sat_2d_calculate_penetration(const GodotShape2D *p_shape_A, const Transform
 	callback.swap = p_swap;
 	callback.userdata = p_userdata;
 	callback.collided = false;
-	callback.sep_axis = sep_axis;
+	callback.sep_axis = r_separating_axis;
 
 	const GodotShape2D *A = p_shape_A;
 	const GodotShape2D *B = p_shape_B;
