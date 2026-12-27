@@ -420,18 +420,18 @@ Vector<int> AnimationNodeBlendSpace2D::_get_triangles() const {
 bool AnimationNodeBlendSpace2D::_set(const StringName &p_name, const Variant &p_value) {
 	String prop = p_name;
 	if (prop.begins_with("blend_point_")) {
-		int idx = prop.get_slicec('_', 2).to_int();
+		int index = prop.get_slicec('_', 2).to_int();
 		String what = prop.get_slicec('/', 1);
-		if (idx == blend_points_used && what == "node") {
-			add_blend_point(p_value, Vector2(), -1, StringName(itos(idx)));
+		if (index == blend_points_used && what == "node") {
+			add_blend_point(p_value, Vector2(), -1, StringName(itos(index)));
 			return true;
 		}
 		if (what == "node") {
-			set_blend_point_node(idx, p_value);
+			set_blend_point_node(index, p_value);
 		} else if (what == "pos") {
-			set_blend_point_position(idx, p_value);
+			set_blend_point_position(index, p_value);
 		} else if (what == "name") {
-			set_blend_point_name(idx, p_value);
+			set_blend_point_name(index, p_value);
 		} else {
 			return false;
 		}

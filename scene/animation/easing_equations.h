@@ -57,388 +57,388 @@
  */
 
 namespace Linear {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c * t / d + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * p_elapsed / p_duration + p_initial_value;
 }
 }; // namespace Linear
 
 namespace Sine {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return -c * Math::cos(t / d * (Math::PI / 2)) + c + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return -p_change * Math::cos(p_elapsed / p_duration * (Math::PI / 2)) + p_change + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	return c * Math::sin(t / d * (Math::PI / 2)) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * Math::sin(p_elapsed / p_duration * (Math::PI / 2)) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	return -c / 2 * (Math::cos(Math::PI * t / d) - 1) + b;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return -p_change / 2 * (Math::cos(Math::PI * p_elapsed / p_duration) - 1) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Sine
 
 namespace Quint {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c * Math::pow(t / d, 5) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * Math::pow(p_elapsed / p_duration, 5) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	return c * (Math::pow(t / d - 1, 5) + 1) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * (Math::pow(p_elapsed / p_duration - 1, 5) + 1) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	t = t / d * 2;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed = p_elapsed / p_duration * 2;
 
-	if (t < 1) {
-		return c / 2 * Math::pow(t, 5) + b;
+	if (p_elapsed < 1) {
+		return p_change / 2 * Math::pow(p_elapsed, 5) + p_initial_value;
 	}
-	return c / 2 * (Math::pow(t - 2, 5) + 2) + b;
+	return p_change / 2 * (Math::pow(p_elapsed - 2, 5) + 2) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Quint
 
 namespace Quart {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c * Math::pow(t / d, 4) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * Math::pow(p_elapsed / p_duration, 4) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	return -c * (Math::pow(t / d - 1, 4) - 1) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return -p_change * (Math::pow(p_elapsed / p_duration - 1, 4) - 1) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	t = t / d * 2;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed = p_elapsed / p_duration * 2;
 
-	if (t < 1) {
-		return c / 2 * Math::pow(t, 4) + b;
+	if (p_elapsed < 1) {
+		return p_change / 2 * Math::pow(p_elapsed, 4) + p_initial_value;
 	}
-	return -c / 2 * (Math::pow(t - 2, 4) - 2) + b;
+	return -p_change / 2 * (Math::pow(p_elapsed - 2, 4) - 2) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Quart
 
 namespace Quad {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c * Math::pow(t / d, 2) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change * Math::pow(p_elapsed / p_duration, 2) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	t /= d;
-	return -c * t * (t - 2) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration;
+	return -p_change * p_elapsed * (p_elapsed - 2) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	t = t / d * 2;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed = p_elapsed / p_duration * 2;
 
-	if (t < 1) {
-		return c / 2 * Math::pow(t, 2) + b;
+	if (p_elapsed < 1) {
+		return p_change / 2 * Math::pow(p_elapsed, 2) + p_initial_value;
 	}
-	return -c / 2 * ((t - 1) * (t - 3) - 1) + b;
+	return -p_change / 2 * ((p_elapsed - 1) * (p_elapsed - 3) - 1) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Quad
 
 namespace Expo {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	if (t == 0) {
-		return b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == 0) {
+		return p_initial_value;
 	}
-	return c * Math::pow(2, 10 * (t / d - 1)) + b - c * 0.001;
+	return p_change * Math::pow(2, 10 * (p_elapsed / p_duration - 1)) + p_initial_value - p_change * 0.001;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	if (t == d) {
-		return b + c;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == p_duration) {
+		return p_initial_value + p_change;
 	}
-	return c * 1.001 * (-Math::pow(2, -10 * t / d) + 1) + b;
+	return p_change * 1.001 * (-Math::pow(2, -10 * p_elapsed / p_duration) + 1) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	if (t == 0) {
-		return b;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == 0) {
+		return p_initial_value;
 	}
 
-	if (t == d) {
-		return b + c;
+	if (p_elapsed == p_duration) {
+		return p_initial_value + p_change;
 	}
 
-	t = t / d * 2;
+	p_elapsed = p_elapsed / p_duration * 2;
 
-	if (t < 1) {
-		return c / 2 * Math::pow(2, 10 * (t - 1)) + b - c * 0.0005;
+	if (p_elapsed < 1) {
+		return p_change / 2 * Math::pow(2, 10 * (p_elapsed - 1)) + p_initial_value - p_change * 0.0005;
 	}
-	return c / 2 * 1.0005 * (-Math::pow(2, -10 * (t - 1)) + 2) + b;
+	return p_change / 2 * 1.0005 * (-Math::pow(2, -10 * (p_elapsed - 1)) + 2) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Expo
 
 namespace Elastic {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	if (t == 0) {
-		return b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == 0) {
+		return p_initial_value;
 	}
 
-	t /= d;
-	if (t == 1) {
-		return b + c;
+	p_elapsed /= p_duration;
+	if (p_elapsed == 1) {
+		return p_initial_value + p_change;
 	}
 
-	t -= 1;
-	float p = d * 0.3f;
-	float a = c * Math::pow(2, 10 * t);
+	p_elapsed -= 1;
+	float p = p_duration * 0.3f;
+	float a = p_change * Math::pow(2, 10 * p_elapsed);
 	float s = p / 4;
 
-	return -(a * Math::sin((t * d - s) * (2 * Math::PI) / p)) + b;
+	return -(a * Math::sin((p_elapsed * p_duration - s) * (2 * Math::PI) / p)) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	if (t == 0) {
-		return b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == 0) {
+		return p_initial_value;
 	}
 
-	t /= d;
-	if (t == 1) {
-		return b + c;
+	p_elapsed /= p_duration;
+	if (p_elapsed == 1) {
+		return p_initial_value + p_change;
 	}
 
-	float p = d * 0.3f;
+	float p = p_duration * 0.3f;
 	float s = p / 4;
 
-	return (c * Math::pow(2, -10 * t) * Math::sin((t * d - s) * (2 * Math::PI) / p) + c + b);
+	return (p_change * Math::pow(2, -10 * p_elapsed) * Math::sin((p_elapsed * p_duration - s) * (2 * Math::PI) / p) + p_change + p_initial_value);
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	if (t == 0) {
-		return b;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed == 0) {
+		return p_initial_value;
 	}
 
-	if ((t /= d / 2) == 2) {
-		return b + c;
+	if ((p_elapsed /= p_duration / 2) == 2) {
+		return p_initial_value + p_change;
 	}
 
-	float p = d * (0.3f * 1.5f);
-	float a = c;
+	float p = p_duration * (0.3f * 1.5f);
+	float a = p_change;
 	float s = p / 4;
 
-	if (t < 1) {
-		t -= 1;
-		a *= Math::pow(2, 10 * t);
-		return -0.5f * (a * Math::sin((t * d - s) * (2 * Math::PI) / p)) + b;
+	if (p_elapsed < 1) {
+		p_elapsed -= 1;
+		a *= Math::pow(2, 10 * p_elapsed);
+		return -0.5f * (a * Math::sin((p_elapsed * p_duration - s) * (2 * Math::PI) / p)) + p_initial_value;
 	}
 
-	t -= 1;
-	a *= Math::pow(2, -10 * t);
-	return a * Math::sin((t * d - s) * (2 * Math::PI) / p) * 0.5f + c + b;
+	p_elapsed -= 1;
+	a *= Math::pow(2, -10 * p_elapsed);
+	return a * Math::sin((p_elapsed * p_duration - s) * (2 * Math::PI) / p) * 0.5f + p_change + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Elastic
 
 namespace Cubic {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	t /= d;
-	return c * t * t * t + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration;
+	return p_change * p_elapsed * p_elapsed * p_elapsed + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	t = t / d - 1;
-	return c * (t * t * t + 1) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed = p_elapsed / p_duration - 1;
+	return p_change * (p_elapsed * p_elapsed * p_elapsed + 1) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	t /= d / 2;
-	if (t < 1) {
-		return c / 2 * t * t * t + b;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration / 2;
+	if (p_elapsed < 1) {
+		return p_change / 2 * p_elapsed * p_elapsed * p_elapsed + p_initial_value;
 	}
 
-	t -= 2;
-	return c / 2 * (t * t * t + 2) + b;
+	p_elapsed -= 2;
+	return p_change / 2 * (p_elapsed * p_elapsed * p_elapsed + 2) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Cubic
 
 namespace Circ {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	t /= d;
-	return -c * (Math::sqrt(1 - t * t) - 1) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration;
+	return -p_change * (Math::sqrt(1 - p_elapsed * p_elapsed) - 1) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	t = t / d - 1;
-	return c * Math::sqrt(1 - t * t) + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed = p_elapsed / p_duration - 1;
+	return p_change * Math::sqrt(1 - p_elapsed * p_elapsed) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	t /= d / 2;
-	if (t < 1) {
-		return -c / 2 * (Math::sqrt(1 - t * t) - 1) + b;
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration / 2;
+	if (p_elapsed < 1) {
+		return -p_change / 2 * (Math::sqrt(1 - p_elapsed * p_elapsed) - 1) + p_initial_value;
 	}
 
-	t -= 2;
-	return c / 2 * (Math::sqrt(1 - t * t) + 1) + b;
+	p_elapsed -= 2;
+	return p_change / 2 * (Math::sqrt(1 - p_elapsed * p_elapsed) + 1) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Circ
 
 namespace Bounce {
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	t /= d;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration;
 
-	if (t < (1 / 2.75f)) {
-		return c * (7.5625f * t * t) + b;
+	if (p_elapsed < (1 / 2.75f)) {
+		return p_change * (7.5625f * p_elapsed * p_elapsed) + p_initial_value;
 	}
 
-	if (t < (2 / 2.75f)) {
-		t -= 1.5f / 2.75f;
-		return c * (7.5625f * t * t + 0.75f) + b;
+	if (p_elapsed < (2 / 2.75f)) {
+		p_elapsed -= 1.5f / 2.75f;
+		return p_change * (7.5625f * p_elapsed * p_elapsed + 0.75f) + p_initial_value;
 	}
 
-	if (t < (2.5 / 2.75)) {
-		t -= 2.25f / 2.75f;
-		return c * (7.5625f * t * t + 0.9375f) + b;
+	if (p_elapsed < (2.5 / 2.75)) {
+		p_elapsed -= 2.25f / 2.75f;
+		return p_change * (7.5625f * p_elapsed * p_elapsed + 0.9375f) + p_initial_value;
 	}
 
-	t -= 2.625f / 2.75f;
-	return c * (7.5625f * t * t + 0.984375f) + b;
+	p_elapsed -= 2.625f / 2.75f;
+	return p_change * (7.5625f * p_elapsed * p_elapsed + 0.984375f) + p_initial_value;
 }
 
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c - out(d - t, 0, c, d) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change - out(p_duration - p_elapsed, 0, p_change, p_duration) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return in(t * 2, b, c / 2, d);
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return in(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return out(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return out(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Bounce
 
 namespace Back {
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
 	float s = 1.70158f;
-	t /= d;
+	p_elapsed /= p_duration;
 
-	return c * t * t * ((s + 1) * t - s) + b;
+	return p_change * p_elapsed * p_elapsed * ((s + 1) * p_elapsed - s) + p_initial_value;
 }
 
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
 	float s = 1.70158f;
-	t = t / d - 1;
+	p_elapsed = p_elapsed / p_duration - 1;
 
-	return c * (t * t * ((s + 1) * t + s) + 1) + b;
+	return p_change * (p_elapsed * p_elapsed * ((s + 1) * p_elapsed + s) + 1) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
 	float s = 1.70158f * 1.525f;
-	t /= d / 2;
+	p_elapsed /= p_duration / 2;
 
-	if (t < 1) {
-		return c / 2 * (t * t * ((s + 1) * t - s)) + b;
+	if (p_elapsed < 1) {
+		return p_change / 2 * (p_elapsed * p_elapsed * ((s + 1) * p_elapsed - s)) + p_initial_value;
 	}
 
-	t -= 2;
-	return c / 2 * (t * t * ((s + 1) * t + s) + 2) + b;
+	p_elapsed -= 2;
+	return p_change / 2 * (p_elapsed * p_elapsed * ((s + 1) * p_elapsed + s) + 2) + p_initial_value;
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Back
 
 namespace Spring {
-inline real_t out(real_t t, real_t b, real_t c, real_t d) {
-	t /= d;
-	real_t s = 1.0 - t;
-	t = (Math::sin(t * Math::PI * (0.2 + 2.5 * t * t * t)) * Math::pow(s, (real_t)2.2) + t) * (1.0 + (1.2 * s));
-	return c * t + b;
+inline real_t out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	p_elapsed /= p_duration;
+	real_t s = 1.0 - p_elapsed;
+	p_elapsed = (Math::sin(p_elapsed * Math::PI * (0.2 + 2.5 * p_elapsed * p_elapsed * p_elapsed)) * Math::pow(s, (real_t)2.2) + p_elapsed) * (1.0 + (1.2 * s));
+	return p_change * p_elapsed + p_initial_value;
 }
 
-inline real_t in(real_t t, real_t b, real_t c, real_t d) {
-	return c - out(d - t, 0, c, d) + b;
+inline real_t in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	return p_change - out(p_duration - p_elapsed, 0, p_change, p_duration) + p_initial_value;
 }
 
-inline real_t in_out(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return in(t * 2, b, c / 2, d);
+inline real_t in_out(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return in(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return out(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return out(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 
-inline real_t out_in(real_t t, real_t b, real_t c, real_t d) {
-	if (t < d / 2) {
-		return out(t * 2, b, c / 2, d);
+inline real_t out_in(real_t p_elapsed, real_t p_initial_value, real_t p_change, real_t p_duration) {
+	if (p_elapsed < p_duration / 2) {
+		return out(p_elapsed * 2, p_initial_value, p_change / 2, p_duration);
 	}
-	real_t h = c / 2;
-	return in(t * 2 - d, b + h, h, d);
+	real_t h = p_change / 2;
+	return in(p_elapsed * 2 - p_duration, p_initial_value + h, h, p_duration);
 }
 }; // namespace Spring

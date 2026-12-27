@@ -1839,12 +1839,12 @@ bool AnimationNodeBlendTree::_get(const StringName &p_name, Variant &r_ret) cons
 		Array conns;
 		conns.resize(nc.size() * 3);
 
-		int idx = 0;
+		int index = 0;
 		for (const NodeConnection &E : nc) {
-			conns[idx * 3 + 0] = E.input_node;
-			conns[idx * 3 + 1] = E.input_index;
-			conns[idx * 3 + 2] = E.output_node;
-			idx++;
+			conns[index * 3 + 0] = E.input_node;
+			conns[index * 3 + 1] = E.input_index;
+			conns[index * 3 + 2] = E.output_node;
+			index++;
 		}
 
 		r_ret = conns;

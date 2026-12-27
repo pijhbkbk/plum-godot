@@ -105,14 +105,14 @@ private:
 		static uint32_t hash(const BlendKey &p_key) {
 			return hash_one_uint64((uint64_t(p_key.from.hash()) << 32) | uint32_t(p_key.to.hash()));
 		}
-		bool operator==(const BlendKey &bk) const {
-			return from == bk.from && to == bk.to;
+		bool operator==(const BlendKey &p_blend_key) const {
+			return from == p_blend_key.from && to == p_blend_key.to;
 		}
-		bool operator<(const BlendKey &bk) const {
-			if (from == bk.from) {
-				return StringName::AlphCompare()(to, bk.to);
+		bool operator<(const BlendKey &p_blend_key) const {
+			if (from == p_blend_key.from) {
+				return StringName::AlphCompare()(to, p_blend_key.to);
 			} else {
-				return StringName::AlphCompare()(from, bk.from);
+				return StringName::AlphCompare()(from, p_blend_key.from);
 			}
 		}
 	};

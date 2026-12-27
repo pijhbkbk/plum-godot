@@ -991,10 +991,10 @@ bool AnimationMixer::_update_caches() {
 
 	track_map.clear();
 
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<Animation::TrackCacheID, TrackCache *> &K : track_cache) {
-		track_map[K.value->path] = idx;
-		idx++;
+		track_map[K.value->path] = index;
+		index++;
 	}
 
 	for (KeyValue<Animation::TrackCacheID, TrackCache *> &K : track_cache) {
@@ -1012,7 +1012,7 @@ bool AnimationMixer::_update_caches() {
 		_create_track_num_to_track_cache_for_animation(anim);
 	}
 
-	track_count = idx;
+	track_count = index;
 
 	cache_valid = true;
 
@@ -2088,10 +2088,10 @@ void AnimationMixer::_blend_apply() {
 void AnimationMixer::_call_object(ObjectID p_object_id, const StringName &p_method, const Vector<Variant> &p_params, bool p_deferred) {
 	// Separate function to use alloca() more efficiently
 	const Variant **argptrs = (const Variant **)alloca(sizeof(Variant *) * p_params.size());
-	const Variant *args = p_params.ptr();
+	const Variant *arguments = p_params.ptr();
 	uint32_t argcount = p_params.size();
 	for (uint32_t i = 0; i < argcount; i++) {
-		argptrs[i] = &args[i];
+		argptrs[i] = &arguments[i];
 	}
 	Object *t_obj = ObjectDB::get_instance(p_object_id);
 	if (!t_obj) {
