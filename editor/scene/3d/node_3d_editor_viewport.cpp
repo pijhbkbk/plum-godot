@@ -1926,9 +1926,9 @@ bool Node3DEditorViewport::_is_node_locked(const Node *p_node) const {
 	return p_node->get_meta("_edit_lock_", false);
 }
 
-void Node3DEditorViewport::_list_select(Ref<InputEventMouseButton> b) {
+void Node3DEditorViewport::_list_select(Ref<InputEventMouseButton> p_b) {
 	Vector<_RayResult> potential_selection_results;
-	_find_items_at_pos(b->get_position(), potential_selection_results, b->is_alt_pressed());
+	_find_items_at_pos(p_b->get_position(), potential_selection_results, p_b->is_alt_pressed());
 
 	Node *edited_scene = EditorNode::get_singleton()->get_edited_scene();
 
@@ -1952,14 +1952,14 @@ void Node3DEditorViewport::_list_select(Ref<InputEventMouseButton> b) {
 		}
 	}
 
-	clicked_wants_append = b->is_shift_pressed();
+	clicked_wants_append = p_b->is_shift_pressed();
 
 	if (selection_results.size() == 1) {
 		clicked = selection_results[0]->get_instance_id();
 		selection_results.clear();
 
 		if (clicked.is_valid()) {
-			_select_clicked(b->is_alt_pressed());
+			_select_clicked(p_b->is_alt_pressed());
 		}
 	} else if (!selection_results.is_empty()) {
 		NodePath root_path = get_tree()->get_edited_scene_root()->get_path();
@@ -2003,7 +2003,7 @@ void Node3DEditorViewport::_list_select(Ref<InputEventMouseButton> b) {
 		}
 
 		selection_results_menu = selection_results;
-		selection_menu->set_position(get_screen_position() + b->get_position());
+		selection_menu->set_position(get_screen_position() + p_b->get_position());
 		selection_menu->reset_size();
 		selection_menu->popup();
 	}

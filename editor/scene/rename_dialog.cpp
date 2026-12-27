@@ -416,18 +416,18 @@ void RenameDialog::_update_preview(const String &p_new_text) {
 	remove_error_handler(&eh);
 }
 
-String RenameDialog::_apply_rename(const Node *node, int p_count) {
+String RenameDialog::_apply_rename(const Node *p_node, int p_count) {
 	String search = lne_search->get_text();
 	String replace = lne_replace->get_text();
 	String prefix = lne_prefix->get_text();
 	String suffix = lne_suffix->get_text();
-	String new_name = node->get_name();
+	String new_name = p_node->get_name();
 
 	if (cbut_substitute->is_pressed()) {
-		search = _substitute(search, node, p_count);
-		replace = _substitute(replace, node, p_count);
-		prefix = _substitute(prefix, node, p_count);
-		suffix = _substitute(suffix, node, p_count);
+		search = _substitute(search, p_node, p_count);
+		replace = _substitute(replace, p_node, p_count);
+		prefix = _substitute(prefix, p_node, p_count);
+		suffix = _substitute(suffix, p_node, p_count);
 	}
 
 	if (cbut_regex->is_pressed()) {
@@ -445,12 +445,12 @@ String RenameDialog::_apply_rename(const Node *node, int p_count) {
 	return new_name;
 }
 
-String RenameDialog::_substitute(const String &p_subject, const Node *node, int p_count) {
+String RenameDialog::_substitute(const String &p_subject, const Node *p_node, int p_count) {
 	String result = p_subject.replace("${COUNTER}", vformat("%0" + itos(spn_count_padding->get_value()) + "d", p_count));
 
-	if (node) {
-		result = result.replace("${NAME}", node->get_name());
-		result = result.replace("${TYPE}", node->get_class());
+	if (p_node) {
+		result = result.replace("${NAME}", p_node->get_name());
+		result = result.replace("${TYPE}", p_node->get_class());
 	}
 
 	int current = EditorNode::get_editor_data().get_edited_scene();
@@ -463,10 +463,10 @@ String RenameDialog::_substitute(const String &p_subject, const Node *node, int 
 	if (root_node) {
 		result = result.replace("${ROOT}", root_node->get_name());
 	}
-	if (node) {
-		Node *parent_node = node->get_parent();
+	if (p_node) {
+		Node *parent_node = p_node->get_parent();
 		if (parent_node) {
-			if (node == root_node) {
+			if (p_node == root_node) {
 				// Can not substitute parent of root.
 				result = result.replace("${PARENT}", "");
 			} else {
@@ -551,13 +551,13 @@ String RenameDialog::_postprocess(const String &p_subject) {
 	return result;
 }
 
-void RenameDialog::_iterate_scene(const Node *p_node, const Array &p_selection, int *counter) {
+void RenameDialog::_iterate_scene(const Node *p_node, const Array &p_selection, int *r_counter) {
 	if (!p_node) {
 		return;
 	}
 
 	if (p_selection.has(p_node)) {
-		String new_name = _apply_rename(p_node, *counter);
+		String new_name = _apply_rename(p_node, *r_counter);
 
 		if (p_node->get_name() != new_name) {
 			Pair<NodePath, String> rename_item;
@@ -566,10 +566,10 @@ void RenameDialog::_iterate_scene(const Node *p_node, const Array &p_selection, 
 			to_rename.push_back(rename_item);
 		}
 
-		*counter += spn_count_step->get_value();
+		*r_counter += spn_count_step->get_value();
 	}
 
-	int *cur_counter = counter;
+	int *cur_counter = r_counter;
 	int level_counter = spn_count_start->get_value();
 
 	if (chk_per_level_counter->is_pressed()) {

@@ -52,7 +52,7 @@ class RenameDialog : public ConfirmationDialog {
 	void _update_substitute();
 	bool _is_main_field(LineEdit *p_line_edit);
 
-	void _iterate_scene(const Node *p_node, const Array &p_selection, int *count);
+	void _iterate_scene(const Node *p_node, const Array &p_selection, int *r_counter);
 	String _apply_rename(const Node *p_node, int p_count);
 	String _substitute(const String &p_subject, const Node *p_node, int p_count);
 	String _regex(const String &p_pattern, const String &p_subject, const String &p_replacement);

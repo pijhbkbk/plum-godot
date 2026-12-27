@@ -414,8 +414,8 @@ void ScriptCreateDialog::_load_exist() {
 	hide();
 }
 
-void ScriptCreateDialog::_language_changed(int l) {
-	language = ScriptServer::get_language(l);
+void ScriptCreateDialog::_language_changed(int p_language_index) {
+	language = ScriptServer::get_language(p_language_index);
 	if (language == nullptr) {
 		return;
 	}

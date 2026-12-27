@@ -2052,13 +2052,13 @@ void ScriptTextEditor::_set_drop_info_text(const Dictionary &p_info) const {
 	}
 }
 
-static Node *_find_script_node(Node *p_current_node, const Ref<Script> &script) {
-	if (p_current_node->get_script() == script) {
+static Node *_find_script_node(Node *p_current_node, const Ref<Script> &p_script) {
+	if (p_current_node->get_script() == p_script) {
 		return p_current_node;
 	}
 
 	for (int i = 0; i < p_current_node->get_child_count(); i++) {
-		Node *n = _find_script_node(p_current_node->get_child(i), script);
+		Node *n = _find_script_node(p_current_node->get_child(i), p_script);
 		if (n) {
 			return n;
 		}

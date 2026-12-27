@@ -107,7 +107,7 @@ void EditorFolding::load_resource_folding(Ref<Resource> p_resource, const String
 	}
 }
 
-void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p_folds, Array &r_resource_folds, Array &r_folded_nodes, HashSet<Ref<Resource>> &resources, HashSet<Ref<Animation>> &animations, Array &r_folded_animation_groups, HashSet<Ref<Animation>> &r_external_anims) {
+void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p_folds, Array &r_resource_folds, Array &r_folded_nodes, HashSet<Ref<Resource>> &r_visited_resources, HashSet<Ref<Animation>> &r_visited_animations, Array &r_folded_animation_groups, HashSet<Ref<Animation>> &r_external_anims) {
 	if (p_root != p_node) {
 		if (!p_node->get_owner()) {
 			return; //not owned, bye
@@ -133,7 +133,7 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 		anim_mixer->get_animation_list(&anim_names);
 		for (const StringName &anim_name : anim_names) {
 			Ref<Animation> anim = anim_mixer->get_animation(anim_name);
-			if (anim.is_valid() && !animations.has(anim) && !anim->get_path().is_empty()) {
+			if (anim.is_valid() && !r_visited_animations.has(anim) && !anim->get_path().is_empty()) {
 				if (anim->get_path().is_resource_file()) {
 					// Save .cfg separate from external animation resource.
 					if (anim->editor_is_folding_dirty()) {
@@ -144,7 +144,7 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 					r_folded_animation_groups.push_back(anim->get_path());
 					r_folded_animation_groups.push_back(anim_folds);
 				}
-				animations.insert(anim);
+				r_visited_animations.insert(anim);
 			}
 		}
 	}
@@ -155,18 +155,18 @@ void EditorFolding::_fill_folds(const Node *p_root, const Node *p_node, Array &p
 		if (E.usage & PROPERTY_USAGE_EDITOR) {
 			if (E.type == Variant::OBJECT) {
 				Ref<Resource> res = p_node->get(E.name);
-				if (res.is_valid() && !resources.has(res) && !res->get_path().is_empty() && !res->get_path().is_resource_file()) {
+				if (res.is_valid() && !r_visited_resources.has(res) && !res->get_path().is_empty() && !res->get_path().is_resource_file()) {
 					Vector<String> res_unfolds = _get_unfolds(res.ptr());
 					r_resource_folds.push_back(res->get_path());
 					r_resource_folds.push_back(res_unfolds);
-					resources.insert(res);
+					r_visited_resources.insert(res);
 				}
 			}
 		}
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_fill_folds(p_root, p_node->get_child(i), p_folds, r_resource_folds, r_folded_nodes, resources, animations, r_folded_animation_groups, r_external_anims);
+		_fill_folds(p_root, p_node->get_child(i), p_folds, r_resource_folds, r_folded_nodes, r_visited_resources, r_visited_animations, r_folded_animation_groups, r_external_anims);
 	}
 }
 
@@ -283,7 +283,7 @@ bool EditorFolding::has_folding_data(const String &p_path) {
 	return FileAccess::exists(file);
 }
 
-void EditorFolding::_do_object_unfolds(Object *p_object, HashSet<Ref<Resource>> &resources) {
+void EditorFolding::_do_object_unfolds(Object *p_object, HashSet<Ref<Resource>> &r_visited_resources) {
 	List<PropertyInfo> plist;
 	p_object->get_property_list(&plist);
 	String group_base;
@@ -325,9 +325,9 @@ void EditorFolding::_do_object_unfolds(Object *p_object, HashSet<Ref<Resource>> 
 
 			if (E.type == Variant::OBJECT) {
 				Ref<Resource> res = p_object->get(E.name);
-				if (res.is_valid() && !resources.has(res) && !res->get_path().is_empty() && !res->get_path().is_resource_file()) {
-					resources.insert(res);
-					_do_object_unfolds(res.ptr(), resources);
+				if (res.is_valid() && !r_visited_resources.has(res) && !res->get_path().is_empty() && !res->get_path().is_resource_file()) {
+					r_visited_resources.insert(res);
+					_do_object_unfolds(res.ptr(), r_visited_resources);
 				}
 			}
 		}
@@ -338,7 +338,7 @@ void EditorFolding::_do_object_unfolds(Object *p_object, HashSet<Ref<Resource>> 
 	}
 }
 
-void EditorFolding::_do_node_unfolds(Node *p_root, Node *p_node, HashSet<Ref<Resource>> &resources) {
+void EditorFolding::_do_node_unfolds(Node *p_root, Node *p_node, HashSet<Ref<Resource>> &r_visited_resources) {
 	if (p_root != p_node) {
 		if (!p_node->get_owner()) {
 			return; //not owned, bye
@@ -348,10 +348,10 @@ void EditorFolding::_do_node_unfolds(Node *p_root, Node *p_node, HashSet<Ref<Res
 		}
 	}
 
-	_do_object_unfolds(p_node, resources);
+	_do_object_unfolds(p_node, r_visited_resources);
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_do_node_unfolds(p_root, p_node->get_child(i), resources);
+		_do_node_unfolds(p_root, p_node->get_child(i), r_visited_resources);
 	}
 }
 
