@@ -49,10 +49,10 @@ struct VisionOSHandTracking {
 	ar_hand_anchor_t left_hand_anchor = nullptr;
 	ar_hand_anchor_t right_hand_anchor = nullptr;
 
-	void initialize(XRServer *xr_server);
-	void update_hand_trackers_from_arkit(CFTimeInterval trackable_anchor_time);
-	void reset_hand_tracker_data(Ref<XRHandTracker> hand_tracker);
-	void set_hand_tracker_data_from_arkit(Ref<XRHandTracker> hand_tracker, ar_hand_anchor_t hand_anchor);
+	void initialize(XRServer *p_xr_server);
+	void update_hand_trackers_from_arkit(CFTimeInterval p_trackable_anchor_time);
+	void reset_hand_tracker_data(Ref<XRHandTracker> p_hand_tracker);
+	void set_hand_tracker_data_from_arkit(Ref<XRHandTracker> p_hand_tracker, ar_hand_anchor_t p_hand_anchor);
 };
 
 #endif // VISIONOS_ENABLED

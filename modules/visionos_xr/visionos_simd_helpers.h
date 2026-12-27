@@ -41,24 +41,24 @@
 
 namespace MTL {
 
-_FORCE_INLINE_ static Transform3D simd_to_transform3D(const simd_float4x4 &matrix) {
-	Transform3D transform(Vector3(matrix.columns[0].x, matrix.columns[0].y, matrix.columns[0].z),
-			Vector3(matrix.columns[1].x, matrix.columns[1].y, matrix.columns[1].z),
-			Vector3(matrix.columns[2].x, matrix.columns[2].y, matrix.columns[2].z),
-			Vector3(matrix.columns[3].x, matrix.columns[3].y, matrix.columns[3].z));
+_FORCE_INLINE_ static Transform3D simd_to_transform3D(const simd_float4x4 &p_matrix) {
+	Transform3D transform(Vector3(p_matrix.columns[0].x, p_matrix.columns[0].y, p_matrix.columns[0].z),
+			Vector3(p_matrix.columns[1].x, p_matrix.columns[1].y, p_matrix.columns[1].z),
+			Vector3(p_matrix.columns[2].x, p_matrix.columns[2].y, p_matrix.columns[2].z),
+			Vector3(p_matrix.columns[3].x, p_matrix.columns[3].y, p_matrix.columns[3].z));
 	return transform;
 }
 
-_FORCE_INLINE_ static Projection simd_to_projection(const simd_float4x4 &matrix) {
-	Projection projection(Vector4(matrix.columns[0].x, matrix.columns[0].y, matrix.columns[0].z, matrix.columns[0].w),
-			Vector4(matrix.columns[1].x, matrix.columns[1].y, matrix.columns[1].z, matrix.columns[1].w),
-			Vector4(matrix.columns[2].x, matrix.columns[2].y, matrix.columns[2].z, matrix.columns[2].w),
-			Vector4(matrix.columns[3].x, matrix.columns[3].y, matrix.columns[3].z, matrix.columns[3].w));
+_FORCE_INLINE_ static Projection simd_to_projection(const simd_float4x4 &p_matrix) {
+	Projection projection(Vector4(p_matrix.columns[0].x, p_matrix.columns[0].y, p_matrix.columns[0].z, p_matrix.columns[0].w),
+			Vector4(p_matrix.columns[1].x, p_matrix.columns[1].y, p_matrix.columns[1].z, p_matrix.columns[1].w),
+			Vector4(p_matrix.columns[2].x, p_matrix.columns[2].y, p_matrix.columns[2].z, p_matrix.columns[2].w),
+			Vector4(p_matrix.columns[3].x, p_matrix.columns[3].y, p_matrix.columns[3].z, p_matrix.columns[3].w));
 	return projection;
 }
 
-_FORCE_INLINE_ static Rect2i rect_from_mtl_viewport(MTLViewport viewport) {
-	return Rect2i(viewport.originX, viewport.originY, viewport.width, viewport.height);
+_FORCE_INLINE_ static Rect2i rect_from_mtl_viewport(MTLViewport p_viewport) {
+	return Rect2i(p_viewport.originX, p_viewport.originY, p_viewport.width, p_viewport.height);
 }
 
 _FORCE_INLINE_ static RenderingDevice::TextureType texture_type_from_metal(MTLTextureType p_type) {
