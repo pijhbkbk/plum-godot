@@ -158,15 +158,15 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 				int uv_x = CLAMP(int(Math::fposmod(uv.x, (real_t)1.0) * bake_texture_size), 0, bake_texture_size - 1);
 				int uv_y = CLAMP(int(Math::fposmod(uv.y, (real_t)1.0) * bake_texture_size), 0, bake_texture_size - 1);
 
-				int ofs = uv_y * bake_texture_size + uv_x;
-				albedo_accum.r += p_material.albedo[ofs].r;
-				albedo_accum.g += p_material.albedo[ofs].g;
-				albedo_accum.b += p_material.albedo[ofs].b;
-				albedo_accum.a += p_material.albedo[ofs].a;
+				int offset = uv_y * bake_texture_size + uv_x;
+				albedo_accum.r += p_material.albedo[offset].r;
+				albedo_accum.g += p_material.albedo[offset].g;
+				albedo_accum.b += p_material.albedo[offset].b;
+				albedo_accum.a += p_material.albedo[offset].a;
 
-				emission_accum.r += p_material.emission[ofs].r;
-				emission_accum.g += p_material.emission[ofs].g;
-				emission_accum.b += p_material.emission[ofs].b;
+				emission_accum.r += p_material.emission[offset].r;
+				emission_accum.g += p_material.emission[offset].g;
+				emission_accum.b += p_material.emission[offset].b;
 
 				normal_accum += lnormal;
 
@@ -190,18 +190,18 @@ void Voxelizer::_plot_face(int p_idx, int p_level, int p_x, int p_y, int p_z, co
 			int uv_x = CLAMP(Math::fposmod(uv.x, (real_t)1.0) * bake_texture_size, 0, bake_texture_size - 1);
 			int uv_y = CLAMP(Math::fposmod(uv.y, (real_t)1.0) * bake_texture_size, 0, bake_texture_size - 1);
 
-			int ofs = uv_y * bake_texture_size + uv_x;
+			int offset = uv_y * bake_texture_size + uv_x;
 
 			alpha = 1.0 / (color_scan_cell_width * color_scan_cell_width);
 
-			albedo_accum.r = p_material.albedo[ofs].r * alpha;
-			albedo_accum.g = p_material.albedo[ofs].g * alpha;
-			albedo_accum.b = p_material.albedo[ofs].b * alpha;
-			albedo_accum.a = p_material.albedo[ofs].a * alpha;
+			albedo_accum.r = p_material.albedo[offset].r * alpha;
+			albedo_accum.g = p_material.albedo[offset].g * alpha;
+			albedo_accum.b = p_material.albedo[offset].b * alpha;
+			albedo_accum.a = p_material.albedo[offset].a * alpha;
 
-			emission_accum.r = p_material.emission[ofs].r * alpha;
-			emission_accum.g = p_material.emission[ofs].g * alpha;
-			emission_accum.b = p_material.emission[ofs].b * alpha;
+			emission_accum.r = p_material.emission[offset].r * alpha;
+			emission_accum.g = p_material.emission[offset].g * alpha;
+			emission_accum.b = p_material.emission[offset].b * alpha;
 
 			normal_accum = lnormal * alpha;
 
@@ -956,19 +956,19 @@ Voxelizer::BakeResult Voxelizer::get_sdf_3d_image(Vector<uint8_t> &r_image, Bake
 
 #undef BIG_VAL
 
-void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<MultiMesh> &p_multimesh, int &idx) {
+void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<MultiMesh> &p_multimesh, int &r_instance_index) {
 	if (p_level == cell_subdiv - 1) {
 		Vector3 center = p_aabb.get_center();
 		Transform3D xform;
 		xform.origin = center;
 		xform.basis.scale(p_aabb.size * 0.5);
-		p_multimesh->set_instance_transform(idx, xform);
+		p_multimesh->set_instance_transform(r_instance_index, xform);
 		Color col;
 		col = Color(bake_cells[p_idx].albedo[0], bake_cells[p_idx].albedo[1], bake_cells[p_idx].albedo[2]);
 		//Color col = Color(bake_cells[p_idx].emission[0], bake_cells[p_idx].emission[1], bake_cells[p_idx].emission[2]);
-		p_multimesh->set_instance_color(idx, col);
+		p_multimesh->set_instance_color(r_instance_index, col);
 
-		idx++;
+		r_instance_index++;
 
 	} else {
 		for (int i = 0; i < 8; i++) {
@@ -991,7 +991,7 @@ void Voxelizer::_debug_mesh(int p_idx, int p_level, const AABB &p_aabb, Ref<Mult
 				aabb.position.z += aabb.size.z;
 			}
 
-			_debug_mesh(bake_cells[p_idx].children[i], p_level + 1, aabb, p_multimesh, idx);
+			_debug_mesh(bake_cells[p_idx].children[i], p_level + 1, aabb, p_multimesh, r_instance_index);
 		}
 	}
 }
