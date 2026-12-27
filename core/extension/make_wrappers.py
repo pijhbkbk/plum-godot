@@ -8,49 +8,49 @@ _FORCE_INLINE_ virtual $RETVAL m_name($FUNCARGS) $CONST override { \\
 
 
 def generate_mod_version(argcount, const=False, returns=False):
-    s = proto_mod
-    sproto = str(argcount)
+    wrapper = proto_mod
+    macro_suffix = str(argcount)
     if returns:
-        sproto += "R"
-        s = s.replace("$RETTYPE", "m_ret, ")
-        s = s.replace("$RETVAL", "m_ret")
-        s = s.replace("$RETX", "return")
+        macro_suffix += "R"
+        wrapper = wrapper.replace("$RETTYPE", "m_ret, ")
+        wrapper = wrapper.replace("$RETVAL", "m_ret")
+        wrapper = wrapper.replace("$RETX", "return")
 
     else:
-        s = s.replace("$RETTYPE", "")
-        s = s.replace("$RETVAL", "void")
-        s = s.replace("$RETX", "")
+        wrapper = wrapper.replace("$RETTYPE", "")
+        wrapper = wrapper.replace("$RETVAL", "void")
+        wrapper = wrapper.replace("$RETX", "")
 
     if const:
-        sproto += "C"
-        s = s.replace("$CONST", "const")
+        macro_suffix += "C"
+        wrapper = wrapper.replace("$CONST", "const")
     else:
-        s = s.replace("$CONST", "")
+        wrapper = wrapper.replace("$CONST", "")
 
-    s = s.replace("$VER", sproto)
-    argtext = ""
-    funcargs = ""
-    callargs = ""
+    wrapper = wrapper.replace("$VER", macro_suffix)
+    macro_parameters = ""
+    parameter_declarations = ""
+    call_arguments = ""
 
     for i in range(argcount):
         if i > 0:
-            funcargs += ", "
-            callargs += ", "
+            parameter_declarations += ", "
+            call_arguments += ", "
 
-        argtext += ", m_type" + str(i + 1)
-        funcargs += "m_type" + str(i + 1) + " arg" + str(i + 1)
-        callargs += "arg" + str(i + 1)
+        macro_parameters += ", m_type" + str(i + 1)
+        parameter_declarations += "m_type" + str(i + 1) + " arg" + str(i + 1)
+        call_arguments += "arg" + str(i + 1)
 
     if argcount:
-        s = s.replace("$ARG", argtext)
-        s = s.replace("$FUNCARGS", funcargs)
-        s = s.replace("$CALLARGS", callargs)
+        wrapper = wrapper.replace("$ARG", macro_parameters)
+        wrapper = wrapper.replace("$FUNCARGS", parameter_declarations)
+        wrapper = wrapper.replace("$CALLARGS", call_arguments)
     else:
-        s = s.replace("$ARG", "")
-        s = s.replace("$FUNCARGS", funcargs)
-        s = s.replace("$CALLARGS", callargs)
+        wrapper = wrapper.replace("$ARG", "")
+        wrapper = wrapper.replace("$FUNCARGS", parameter_declarations)
+        wrapper = wrapper.replace("$CALLARGS", call_arguments)
 
-    return s
+    return wrapper
 
 
 proto_ex = """
@@ -65,75 +65,75 @@ virtual $RETVAL m_name($FUNCARGS) $CONST override { \\
 
 
 def generate_ex_version(argcount, const=False, returns=False):
-    s = proto_ex
-    sproto = str(argcount)
+    wrapper = proto_ex
+    macro_suffix = str(argcount)
     if returns:
-        sproto += "R"
-        s = s.replace("$RETTYPE", "m_ret, ")
-        s = s.replace("$RETVAL", "m_ret")
-        s = s.replace("$RETPRE", "m_ret ret; ZeroInitializer<m_ret>::initialize(ret);\\\n")
-        s = s.replace("$RETPOST", "return ret;\\\n")
+        macro_suffix += "R"
+        wrapper = wrapper.replace("$RETTYPE", "m_ret, ")
+        wrapper = wrapper.replace("$RETVAL", "m_ret")
+        wrapper = wrapper.replace("$RETPRE", "m_ret ret; ZeroInitializer<m_ret>::initialize(ret);\\\n")
+        wrapper = wrapper.replace("$RETPOST", "return ret;\\\n")
 
     else:
-        s = s.replace("$RETTYPE", "")
-        s = s.replace("$RETVAL", "void")
-        s = s.replace("$RETPRE", "")
-        s = s.replace("$RETPOST", "return;")
+        wrapper = wrapper.replace("$RETTYPE", "")
+        wrapper = wrapper.replace("$RETVAL", "void")
+        wrapper = wrapper.replace("$RETPRE", "")
+        wrapper = wrapper.replace("$RETPOST", "return;")
 
     if const:
-        sproto += "C"
-        s = s.replace("$CONST", "const")
+        macro_suffix += "C"
+        wrapper = wrapper.replace("$CONST", "const")
     else:
-        s = s.replace("$CONST", "")
+        wrapper = wrapper.replace("$CONST", "")
 
-    s = s.replace("$VER", sproto)
-    argtext = ""
-    funcargs = ""
-    callargs = ""
+    wrapper = wrapper.replace("$VER", macro_suffix)
+    macro_parameters = ""
+    parameter_declarations = ""
+    call_arguments = ""
 
     for i in range(argcount):
         if i > 0:
-            funcargs += ", "
+            parameter_declarations += ", "
 
-        argtext += ", m_type" + str(i + 1)
-        funcargs += "m_type" + str(i + 1) + " arg" + str(i + 1)
-        callargs += ", arg" + str(i + 1)
+        macro_parameters += ", m_type" + str(i + 1)
+        parameter_declarations += "m_type" + str(i + 1) + " arg" + str(i + 1)
+        call_arguments += ", arg" + str(i + 1)
 
     if argcount:
-        s = s.replace("$ARG", argtext)
-        s = s.replace("$FUNCARGS", funcargs)
-        s = s.replace("$CALLARGS", callargs)
+        wrapper = wrapper.replace("$ARG", macro_parameters)
+        wrapper = wrapper.replace("$FUNCARGS", parameter_declarations)
+        wrapper = wrapper.replace("$CALLARGS", call_arguments)
     else:
-        s = s.replace("$ARG", "")
-        s = s.replace("$FUNCARGS", funcargs)
-        s = s.replace("$CALLARGS", callargs)
+        wrapper = wrapper.replace("$ARG", "")
+        wrapper = wrapper.replace("$FUNCARGS", parameter_declarations)
+        wrapper = wrapper.replace("$CALLARGS", call_arguments)
 
     if returns:
-        s = s.replace("$RETREF", ", ret")
+        wrapper = wrapper.replace("$RETREF", ", ret")
     else:
-        s = s.replace("$RETREF", "")
+        wrapper = wrapper.replace("$RETREF", "")
 
-    return s
+    return wrapper
 
 
 def run(target, source, env):
-    max_versions = 12
+    max_argument_count = 12
 
-    txt = "#pragma once"
+    header_text = "#pragma once"
 
-    for i in range(max_versions + 1):
-        txt += "\n/* Extension Wrapper " + str(i) + " Arguments */\n"
-        txt += generate_ex_version(i, False, False)
-        txt += generate_ex_version(i, False, True)
-        txt += generate_ex_version(i, True, False)
-        txt += generate_ex_version(i, True, True)
+    for i in range(max_argument_count + 1):
+        header_text += "\n/* Extension Wrapper " + str(i) + " Arguments */\n"
+        header_text += generate_ex_version(i, False, False)
+        header_text += generate_ex_version(i, False, True)
+        header_text += generate_ex_version(i, True, False)
+        header_text += generate_ex_version(i, True, True)
 
-    for i in range(max_versions + 1):
-        txt += "\n/* Module Wrapper " + str(i) + " Arguments */\n"
-        txt += generate_mod_version(i, False, False)
-        txt += generate_mod_version(i, False, True)
-        txt += generate_mod_version(i, True, False)
-        txt += generate_mod_version(i, True, True)
+    for i in range(max_argument_count + 1):
+        header_text += "\n/* Module Wrapper " + str(i) + " Arguments */\n"
+        header_text += generate_mod_version(i, False, False)
+        header_text += generate_mod_version(i, False, True)
+        header_text += generate_mod_version(i, True, False)
+        header_text += generate_mod_version(i, True, True)
 
     with open(str(target[0]), "w", encoding="utf-8", newline="\n") as f:
-        f.write(txt)
+        f.write(header_text)

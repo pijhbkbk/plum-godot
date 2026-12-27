@@ -65,68 +65,68 @@ proto = """#define GDVIRTUAL$VER($ALIAS $RET m_name $ARG)\\
 
 
 def generate_version(argcount, const=False, returns=False, required=False, compat=False):
-    s = proto
+    wrapper = proto
     if compat:
-        s = s.replace("$SCRIPTCALL", "")
-        s = s.replace("$SCRIPTHASMETHOD", "")
+        wrapper = wrapper.replace("$SCRIPTCALL", "")
+        wrapper = wrapper.replace("$SCRIPTHASMETHOD", "")
     else:
-        s = s.replace("$SCRIPTCALL", script_call)
-        s = s.replace("$SCRIPTHASMETHOD", script_has_method)
+        wrapper = wrapper.replace("$SCRIPTCALL", script_call)
+        wrapper = wrapper.replace("$SCRIPTHASMETHOD", script_has_method)
 
-    sproto = str(argcount)
+    macro_suffix = str(argcount)
     method_info = ""
     method_flags = "METHOD_FLAG_VIRTUAL"
     if returns:
-        sproto += "R"
-        s = s.replace("$RET", "m_ret,")
-        s = s.replace("$RVOID", "(void)r_ret;")  # If required, may lead to uninitialized errors
-        s = s.replace("$CALLPTRRETDEF", "PtrToArg<m_ret>::EncodeT ret;")
+        macro_suffix += "R"
+        wrapper = wrapper.replace("$RET", "m_ret,")
+        wrapper = wrapper.replace("$RVOID", "(void)r_ret;")  # If required, may lead to uninitialized errors
+        wrapper = wrapper.replace("$CALLPTRRETDEF", "PtrToArg<m_ret>::EncodeT ret;")
         method_info += "method_info.return_val = GetTypeInfo<m_ret>::get_class_info();\\\n"
         method_info += "\t\tmethod_info.return_val_metadata = GetTypeInfo<m_ret>::METADATA;"
     else:
-        s = s.replace("$RET ", "")
-        s = s.replace("\t\t$RVOID\\\n", "")
-        s = s.replace("\t\t\t$CALLPTRRETDEF\\\n", "")
+        wrapper = wrapper.replace("$RET ", "")
+        wrapper = wrapper.replace("\t\t$RVOID\\\n", "")
+        wrapper = wrapper.replace("\t\t\t$CALLPTRRETDEF\\\n", "")
 
     if const:
-        sproto += "C"
+        macro_suffix += "C"
         method_flags += " | METHOD_FLAG_CONST"
-        s = s.replace("$CONST", "const")
+        wrapper = wrapper.replace("$CONST", "const")
     else:
-        s = s.replace("$CONST ", "")
+        wrapper = wrapper.replace("$CONST ", "")
 
     if required:
-        sproto += "_REQUIRED"
+        macro_suffix += "_REQUIRED"
         method_flags += " | METHOD_FLAG_VIRTUAL_REQUIRED"
-        s = s.replace(
+        wrapper = wrapper.replace(
             "$REQCHECK",
             "static bool _gdvirtual_required_error_shown = false;\\\n\t\t_gdvirtual_print_required_error(this, _gdvirtual_##m_name##_sn, _gdvirtual_required_error_shown);",
         )
     else:
-        s = s.replace("\t\t$REQCHECK\\\n", "")
+        wrapper = wrapper.replace("\t\t$REQCHECK\\\n", "")
 
     if compat:
-        sproto += "_COMPAT"
-        s = s.replace("$COMPAT", "true")
-        s = s.replace("$ALIAS", "m_alias,")
-        s = s.replace("$VARNAME", "m_alias")
+        macro_suffix += "_COMPAT"
+        wrapper = wrapper.replace("$COMPAT", "true")
+        wrapper = wrapper.replace("$ALIAS", "m_alias,")
+        wrapper = wrapper.replace("$VARNAME", "m_alias")
     else:
-        s = s.replace("$COMPAT", "false")
-        s = s.replace("$ALIAS ", "")
-        s = s.replace("$VARNAME", "m_name")
+        wrapper = wrapper.replace("$COMPAT", "false")
+        wrapper = wrapper.replace("$ALIAS ", "")
+        wrapper = wrapper.replace("$VARNAME", "m_name")
 
-    s = s.replace("$METHOD_FLAGS", method_flags)
-    s = s.replace("$VER", sproto)
-    argtext = ""
-    callargtext = ""
-    callsiargs = ""
-    callsiargptrs = ""
-    callptrargsptr = ""
+    wrapper = wrapper.replace("$METHOD_FLAGS", method_flags)
+    wrapper = wrapper.replace("$VER", macro_suffix)
+    macro_parameters = ""
+    parameter_declarations = ""
+    script_arguments = ""
+    script_argument_pointers = ""
+    encoded_argument_pointers = ""
     if argcount > 0:
-        argtext += ", "
-        callsiargs = f"Variant vargs[{argcount}] = {{ "
-        callsiargptrs = f"\t\t\tconst Variant *vargptrs[{argcount}] = {{ "
-        callptrargsptr = f"\t\t\tGDExtensionConstTypePtr argptrs[{argcount}] = {{ "
+        macro_parameters += ", "
+        script_arguments = f"Variant vargs[{argcount}] = {{ "
+        script_argument_pointers = f"\t\t\tconst Variant *vargptrs[{argcount}] = {{ "
+        encoded_argument_pointers = f"\t\t\tGDExtensionConstTypePtr argptrs[{argcount}] = {{ "
 
         if method_info:
             method_info += "\\\n\t\t"
@@ -136,64 +136,64 @@ def generate_version(argcount, const=False, returns=False, required=False, compa
             + ">(method_info);"
         )
 
-    callptrargs = ""
+    argument_encoding = ""
     for i in range(argcount):
         if i > 0:
-            argtext += ", "
-            callargtext += ", "
-            callsiargs += ", "
-            callsiargptrs += ", "
-            callptrargs += "\t\t\t"
-            callptrargsptr += ", "
-        argtext += f"m_type{i + 1}"
-        callargtext += f"m_type{i + 1} arg{i + 1}"
-        callsiargs += f"VariantInternal::make(arg{i + 1})"
-        callsiargptrs += f"&vargs[{i}]"
-        callptrargs += f"PtrToArg<m_type{i + 1}>::EncodeT argval{i + 1}; PtrToArg<m_type{i + 1}>::encode(arg{i + 1}, &argval{i + 1});\\\n"
-        callptrargsptr += f"&argval{i + 1}"
+            macro_parameters += ", "
+            parameter_declarations += ", "
+            script_arguments += ", "
+            script_argument_pointers += ", "
+            argument_encoding += "\t\t\t"
+            encoded_argument_pointers += ", "
+        macro_parameters += f"m_type{i + 1}"
+        parameter_declarations += f"m_type{i + 1} arg{i + 1}"
+        script_arguments += f"VariantInternal::make(arg{i + 1})"
+        script_argument_pointers += f"&vargs[{i}]"
+        argument_encoding += f"PtrToArg<m_type{i + 1}>::EncodeT argval{i + 1}; PtrToArg<m_type{i + 1}>::encode(arg{i + 1}, &argval{i + 1});\\\n"
+        encoded_argument_pointers += f"&argval{i + 1}"
 
     if argcount:
-        callsiargs += " };\\\n"
-        callsiargptrs += " };"
-        s = s.replace("$CALLSIARGS", callsiargs + callsiargptrs)
-        s = s.replace("$CALLSIARGPASS", f"(const Variant **)vargptrs, {argcount}")
-        callptrargsptr += " };"
-        s = s.replace("$CALLPTRARGS", callptrargs + callptrargsptr)
-        s = s.replace("$CALLPTRARGPASS", "reinterpret_cast<GDExtensionConstTypePtr *>(argptrs)")
+        script_arguments += " };\\\n"
+        script_argument_pointers += " };"
+        wrapper = wrapper.replace("$CALLSIARGS", script_arguments + script_argument_pointers)
+        wrapper = wrapper.replace("$CALLSIARGPASS", f"(const Variant **)vargptrs, {argcount}")
+        encoded_argument_pointers += " };"
+        wrapper = wrapper.replace("$CALLPTRARGS", argument_encoding + encoded_argument_pointers)
+        wrapper = wrapper.replace("$CALLPTRARGPASS", "reinterpret_cast<GDExtensionConstTypePtr *>(argptrs)")
     else:
-        s = s.replace("\t\t\t$CALLSIARGS\\\n", "")
-        s = s.replace("$CALLSIARGPASS", "nullptr, 0")
-        s = s.replace("\t\t\t$CALLPTRARGS\\\n", "")
-        s = s.replace("$CALLPTRARGPASS", "nullptr")
+        wrapper = wrapper.replace("\t\t\t$CALLSIARGS\\\n", "")
+        wrapper = wrapper.replace("$CALLSIARGPASS", "nullptr, 0")
+        wrapper = wrapper.replace("\t\t\t$CALLPTRARGS\\\n", "")
+        wrapper = wrapper.replace("$CALLPTRARGPASS", "nullptr")
 
     if returns:
         if argcount > 0:
-            callargtext += ", "
-        callargtext += "m_ret &r_ret"
-        s = s.replace("$CALLSIBEGIN", "Variant ret = ")
-        s = s.replace("$CALLSIRET", "r_ret = VariantCaster<m_ret>::cast(ret);")
-        s = s.replace("$CALLPTRRETPASS", "&ret")
-        s = s.replace("$CALLPTRRET", "r_ret = (m_ret)ret;")
+            parameter_declarations += ", "
+        parameter_declarations += "m_ret &r_ret"
+        wrapper = wrapper.replace("$CALLSIBEGIN", "Variant ret = ")
+        wrapper = wrapper.replace("$CALLSIRET", "r_ret = VariantCaster<m_ret>::cast(ret);")
+        wrapper = wrapper.replace("$CALLPTRRETPASS", "&ret")
+        wrapper = wrapper.replace("$CALLPTRRET", "r_ret = (m_ret)ret;")
     else:
-        s = s.replace("$CALLSIBEGIN", "")
-        s = s.replace("\t\t\t\t$CALLSIRET\\\n", "")
-        s = s.replace("$CALLPTRRETPASS", "nullptr")
-        s = s.replace("\t\t\t\t$CALLPTRRET\\\n", "")
+        wrapper = wrapper.replace("$CALLSIBEGIN", "")
+        wrapper = wrapper.replace("\t\t\t\t$CALLSIRET\\\n", "")
+        wrapper = wrapper.replace("$CALLPTRRETPASS", "nullptr")
+        wrapper = wrapper.replace("\t\t\t\t$CALLPTRRET\\\n", "")
 
-    s = s.replace(" $ARG", argtext)
-    s = s.replace("$CALLARGS", callargtext)
+    wrapper = wrapper.replace(" $ARG", macro_parameters)
+    wrapper = wrapper.replace("$CALLARGS", parameter_declarations)
     if method_info:
-        s = s.replace("$FILL_METHOD_INFO", method_info)
+        wrapper = wrapper.replace("$FILL_METHOD_INFO", method_info)
     else:
-        s = s.replace("\t\t$FILL_METHOD_INFO\\\n", method_info)
+        wrapper = wrapper.replace("\t\t$FILL_METHOD_INFO\\\n", method_info)
 
-    return s
+    return wrapper
 
 
 def run(target, source, env):
-    max_versions = 12
+    max_argument_count = 12
 
-    txt = """/* THIS FILE IS GENERATED DO NOT EDIT */
+    header_text = """/* THIS FILE IS GENERATED DO NOT EDIT */
 #pragma once
 
 // IWYU pragma: begin_keep
@@ -221,20 +221,20 @@ _NO_INLINE_ inline void _gdvirtual_print_required_error(const Object *p_object, 
 
 """
 
-    for i in range(max_versions + 1):
-        txt += f"/* {i} Arguments */\n\n"
-        txt += generate_version(i, False, False)
-        txt += generate_version(i, False, True)
-        txt += generate_version(i, True, False)
-        txt += generate_version(i, True, True)
-        txt += generate_version(i, False, False, True)
-        txt += generate_version(i, False, True, True)
-        txt += generate_version(i, True, False, True)
-        txt += generate_version(i, True, True, True)
-        txt += generate_version(i, False, False, False, True)
-        txt += generate_version(i, False, True, False, True)
-        txt += generate_version(i, True, False, False, True)
-        txt += generate_version(i, True, True, False, True)
+    for i in range(max_argument_count + 1):
+        header_text += f"/* {i} Arguments */\n\n"
+        header_text += generate_version(i, False, False)
+        header_text += generate_version(i, False, True)
+        header_text += generate_version(i, True, False)
+        header_text += generate_version(i, True, True)
+        header_text += generate_version(i, False, False, True)
+        header_text += generate_version(i, False, True, True)
+        header_text += generate_version(i, True, False, True)
+        header_text += generate_version(i, True, True, True)
+        header_text += generate_version(i, False, False, False, True)
+        header_text += generate_version(i, False, True, False, True)
+        header_text += generate_version(i, True, False, False, True)
+        header_text += generate_version(i, True, True, False, True)
 
     with open(str(target[0]), "w", encoding="utf-8", newline="\n") as f:
-        f.write(txt)
+        f.write(header_text)
