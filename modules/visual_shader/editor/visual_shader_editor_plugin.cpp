@@ -120,9 +120,9 @@ void VisualShaderNodePlugin::set_editor(VisualShaderEditor *p_editor) {
 }
 
 Control *VisualShaderNodePlugin::create_editor(const Ref<Resource> &p_parent_resource, const Ref<VisualShaderNode> &p_node) {
-	Object *ret = nullptr;
-	GDVIRTUAL_CALL(_create_editor, p_parent_resource, p_node, ret);
-	return Object::cast_to<Control>(ret);
+	Object *editor_object = nullptr;
+	GDVIRTUAL_CALL(_create_editor, p_parent_resource, p_node, editor_object);
+	return Object::cast_to<Control>(editor_object);
 }
 
 void VisualShaderNodePlugin::_bind_methods() {

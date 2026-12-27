@@ -70,9 +70,9 @@ Error GLTFDocumentExtension::import_preflight(Ref<GLTFState> p_state, const Vect
 }
 
 Vector<String> GLTFDocumentExtension::get_supported_extensions() {
-	Vector<String> ret;
-	GDVIRTUAL_CALL(_get_supported_extensions, ret);
-	return ret;
+	Vector<String> supported_extensions;
+	GDVIRTUAL_CALL(_get_supported_extensions, supported_extensions);
+	return supported_extensions;
 }
 
 Error GLTFDocumentExtension::parse_node_extensions(Ref<GLTFState> p_state, Ref<GLTFNode> p_gltf_node, const Dictionary &p_extensions) {
@@ -92,9 +92,9 @@ Error GLTFDocumentExtension::parse_image_data(Ref<GLTFState> p_state, const Pack
 }
 
 String GLTFDocumentExtension::get_image_file_extension() {
-	String ret;
-	GDVIRTUAL_CALL(_get_image_file_extension, ret);
-	return ret;
+	String image_extension;
+	GDVIRTUAL_CALL(_get_image_file_extension, image_extension);
+	return image_extension;
 }
 
 Error GLTFDocumentExtension::parse_texture_json(Ref<GLTFState> p_state, const Dictionary &p_texture_json, Ref<GLTFTexture> r_gltf_texture) {
@@ -204,9 +204,9 @@ Ref<GLTFObjectModelProperty> GLTFDocumentExtension::export_object_model_property
 }
 
 Vector<String> GLTFDocumentExtension::get_saveable_image_formats() {
-	Vector<String> ret;
-	GDVIRTUAL_CALL(_get_saveable_image_formats, ret);
-	return ret;
+	Vector<String> saveable_formats;
+	GDVIRTUAL_CALL(_get_saveable_image_formats, saveable_formats);
+	return saveable_formats;
 }
 
 PackedByteArray GLTFDocumentExtension::serialize_image_to_bytes(Ref<GLTFState> p_state, Ref<Image> p_image, Dictionary &r_image_dict, const String &p_image_format, float p_lossy_quality) {
@@ -220,9 +220,9 @@ PackedByteArray GLTFDocumentExtension::serialize_image_to_bytes(Ref<GLTFState> p
 Error GLTFDocumentExtension::save_image_at_path(Ref<GLTFState> p_state, Ref<Image> p_image, const String &p_file_path, const String &p_image_format, float p_lossy_quality) {
 	ERR_FAIL_COND_V(p_state.is_null(), ERR_INVALID_PARAMETER);
 	ERR_FAIL_COND_V(p_image.is_null(), ERR_INVALID_PARAMETER);
-	Error ret = OK;
-	GDVIRTUAL_CALL(_save_image_at_path, p_state, p_image, p_file_path, p_image_format, p_lossy_quality, ret);
-	return ret;
+	Error save_error = OK;
+	GDVIRTUAL_CALL(_save_image_at_path, p_state, p_image, p_file_path, p_image_format, p_lossy_quality, save_error);
+	return save_error;
 }
 
 Error GLTFDocumentExtension::serialize_texture_json(Ref<GLTFState> p_state, Dictionary &r_texture_json, Ref<GLTFTexture> p_gltf_texture, const String &p_image_format) {

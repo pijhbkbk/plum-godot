@@ -278,10 +278,10 @@ void *OpenXRExtensionWrapper::set_spatial_container_views_locate_info_and_get_ne
 }
 
 PackedStringArray OpenXRExtensionWrapper::get_suggested_tracker_names() {
-	PackedStringArray ret;
+	PackedStringArray suggested_tracker_names;
 
-	if (GDVIRTUAL_CALL(_get_suggested_tracker_names, ret)) {
-		return ret;
+	if (GDVIRTUAL_CALL(_get_suggested_tracker_names, suggested_tracker_names)) {
+		return suggested_tracker_names;
 	}
 
 	return PackedStringArray();
