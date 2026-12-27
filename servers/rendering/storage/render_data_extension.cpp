@@ -76,39 +76,39 @@ void RenderSceneDataExtension::_bind_methods() {
 }
 
 Transform3D RenderSceneDataExtension::get_cam_transform() const {
-	Transform3D ret;
-	GDVIRTUAL_CALL(_get_cam_transform, ret);
-	return ret;
+	Transform3D camera_transform;
+	GDVIRTUAL_CALL(_get_cam_transform, camera_transform);
+	return camera_transform;
 }
 
 Projection RenderSceneDataExtension::get_cam_projection() const {
-	Projection ret;
-	GDVIRTUAL_CALL(_get_cam_projection, ret);
-	return ret;
+	Projection camera_projection;
+	GDVIRTUAL_CALL(_get_cam_projection, camera_projection);
+	return camera_projection;
 }
 
 uint32_t RenderSceneDataExtension::get_view_count() const {
-	uint32_t ret = 0;
-	GDVIRTUAL_CALL(_get_view_count, ret);
-	return ret;
+	uint32_t view_count = 0;
+	GDVIRTUAL_CALL(_get_view_count, view_count);
+	return view_count;
 }
 
 Vector3 RenderSceneDataExtension::get_view_eye_offset(uint32_t p_view) const {
-	Vector3 ret;
-	GDVIRTUAL_CALL(_get_view_eye_offset, p_view, ret);
-	return ret;
+	Vector3 eye_offset;
+	GDVIRTUAL_CALL(_get_view_eye_offset, p_view, eye_offset);
+	return eye_offset;
 }
 
 Projection RenderSceneDataExtension::get_view_projection(uint32_t p_view) const {
-	Projection ret;
-	GDVIRTUAL_CALL(_get_view_projection, p_view, ret);
-	return ret;
+	Projection view_projection;
+	GDVIRTUAL_CALL(_get_view_projection, p_view, view_projection);
+	return view_projection;
 }
 
 RID RenderSceneDataExtension::get_uniform_buffer() const {
-	RID ret;
-	GDVIRTUAL_CALL(_get_uniform_buffer, ret);
-	return ret;
+	RID uniform_buffer_rid;
+	GDVIRTUAL_CALL(_get_uniform_buffer, uniform_buffer_rid);
+	return uniform_buffer_rid;
 }
 
 // RenderDataExtension
@@ -121,25 +121,25 @@ void RenderDataExtension::_bind_methods() {
 }
 
 Ref<RenderSceneBuffers> RenderDataExtension::get_render_scene_buffers() const {
-	Ref<RenderSceneBuffers> ret;
-	GDVIRTUAL_CALL(_get_render_scene_buffers, ret);
-	return ret;
+	Ref<RenderSceneBuffers> scene_buffers;
+	GDVIRTUAL_CALL(_get_render_scene_buffers, scene_buffers);
+	return scene_buffers;
 }
 
 RenderSceneData *RenderDataExtension::get_render_scene_data() const {
-	RenderSceneData *ret = nullptr;
-	GDVIRTUAL_CALL(_get_render_scene_data, ret);
-	return ret;
+	RenderSceneData *scene_data = nullptr;
+	GDVIRTUAL_CALL(_get_render_scene_data, scene_data);
+	return scene_data;
 }
 
 RID RenderDataExtension::get_environment() const {
-	RID ret;
-	GDVIRTUAL_CALL(_get_environment, ret);
-	return ret;
+	RID environment_rid;
+	GDVIRTUAL_CALL(_get_environment, environment_rid);
+	return environment_rid;
 }
 
 RID RenderDataExtension::get_camera_attributes() const {
-	RID ret;
-	GDVIRTUAL_CALL(_get_camera_attributes, ret);
-	return ret;
+	RID camera_attributes_rid;
+	GDVIRTUAL_CALL(_get_camera_attributes, camera_attributes_rid);
+	return camera_attributes_rid;
 }
