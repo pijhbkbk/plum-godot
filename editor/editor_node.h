@@ -662,12 +662,12 @@ private:
 
 	void _remove_edited_scene(bool p_change_tab = true);
 	void _remove_scene(int p_idx, bool p_change_tab = true);
-	bool _find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags);
-	bool _find_and_save_edited_subresources(Object *p_object, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags);
-	void _save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags);
+	bool _find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
+	bool _find_and_save_edited_subresources(Object *p_object, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
+	void _save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags);
 	void _mark_unsaved_scenes();
 
-	void _find_node_types(Node *p_node, int &count_2d, int &count_3d);
+	void _find_node_types(Node *p_node, int &r_count_2d, int &r_count_3d);
 	void _save_scene_with_preview(String p_file, int p_idx = -1);
 	void _close_save_scene_progress();
 

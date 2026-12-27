@@ -2225,33 +2225,33 @@ void EditorNode::_save_editor_states(const String &p_file, int p_idx) {
 	ERR_FAIL_COND_MSG(err != OK, "Cannot save config file to '" + path + "'.");
 }
 
-bool EditorNode::_find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags) {
+bool EditorNode::_find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
 	if (p_res.is_null()) {
 		return false;
 	}
 
-	if (processed.has(p_res)) {
-		return processed[p_res];
+	if (r_processed_resources.has(p_res)) {
+		return r_processed_resources[p_res];
 	}
 
 	bool changed = p_res->is_edited();
 	p_res->set_edited(false);
 
-	bool subchanged = _find_and_save_edited_subresources(p_res.ptr(), processed, p_flags);
+	bool subchanged = _find_and_save_edited_subresources(p_res.ptr(), r_processed_resources, p_flags);
 
 	if (p_res->get_path().is_resource_file()) {
 		if (changed || subchanged) {
 			ResourceSaver::save(p_res, p_res->get_path(), p_flags);
 		}
-		processed[p_res] = false; // Because it's a file.
+		r_processed_resources[p_res] = false; // Because it's a file.
 		return false;
 	} else {
-		processed[p_res] = changed;
+		r_processed_resources[p_res] = changed;
 		return changed;
 	}
 }
 
-bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags) {
+bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
 	bool ret_changed = false;
 	List<PropertyInfo> pi;
 	obj->get_property_list(&pi);
@@ -2264,7 +2264,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 			case Variant::OBJECT: {
 				Ref<Resource> res = obj->get(E.name);
 
-				if (_find_and_save_resource(res, processed, p_flags)) {
+				if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 					ret_changed = true;
 				}
 
@@ -2275,7 +2275,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 				for (int i = 0; i < length; i++) {
 					const Variant &v = varray.get(i);
 					Ref<Resource> res = v;
-					if (_find_and_save_resource(res, processed, p_flags)) {
+					if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 						ret_changed = true;
 					}
 				}
@@ -2285,7 +2285,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 				Dictionary d = obj->get(E.name);
 				for (const KeyValue<Variant, Variant> &kv : d) {
 					Ref<Resource> res = kv.value;
-					if (_find_and_save_resource(res, processed, p_flags)) {
+					if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 						ret_changed = true;
 					}
 				}
@@ -2298,31 +2298,31 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 	return ret_changed;
 }
 
-void EditorNode::_save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &processed, int32_t p_flags) {
-	_find_and_save_edited_subresources(p_scene, processed, p_flags);
+void EditorNode::_save_edited_subresources(Node *p_scene, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
+	_find_and_save_edited_subresources(p_scene, r_processed_resources, p_flags);
 
 	for (int i = 0; i < p_scene->get_child_count(); i++) {
 		Node *n = p_scene->get_child(i);
 		if (n->get_owner() != editor_data.get_edited_scene_root()) {
 			continue;
 		}
-		_save_edited_subresources(n, processed, p_flags);
+		_save_edited_subresources(n, r_processed_resources, p_flags);
 	}
 }
 
-void EditorNode::_find_node_types(Node *p_node, int &count_2d, int &count_3d) {
+void EditorNode::_find_node_types(Node *p_node, int &r_count_2d, int &r_count_3d) {
 	if (p_node->is_class("Viewport") || (p_node != editor_data.get_edited_scene_root() && p_node->get_owner() != editor_data.get_edited_scene_root())) {
 		return;
 	}
 
 	if (p_node->is_class("CanvasItem")) {
-		count_2d++;
+		r_count_2d++;
 	} else if (p_node->is_class("Node3D")) {
-		count_3d++;
+		r_count_3d++;
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_find_node_types(p_node->get_child(i), count_2d, count_3d);
+		_find_node_types(p_node->get_child(i), r_count_2d, r_count_3d);
 	}
 }
 
@@ -2861,8 +2861,8 @@ void EditorNode::_dialog_action(String p_file) {
 
 			MeshLibraryEditor::update_library_file(editor_data.get_edited_scene_root(), ml, merge_with_existing_library, apply_mesh_instance_transforms);
 
-			Error err = ResourceSaver::save(ml, p_file);
-			if (err) {
+			Error error = ResourceSaver::save(ml, p_file);
+			if (error) {
 				show_warning(TTR("Error saving MeshLibrary!"));
 				return;
 			} else if (ResourceCache::has(p_file)) {
@@ -2899,11 +2899,11 @@ void EditorNode::_dialog_action(String p_file) {
 
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
 
-			if (err == ERR_FILE_CANT_OPEN || err == ERR_FILE_NOT_FOUND) {
+			if (error == ERR_FILE_CANT_OPEN || error == ERR_FILE_NOT_FOUND) {
 				config.instantiate();
-			} else if (err != OK) {
+			} else if (error != OK) {
 				show_warning(TTR("An error occurred while trying to save the editor layout.\nMake sure the editor's user data path is writable."));
 				return;
 			}
@@ -2924,8 +2924,8 @@ void EditorNode::_dialog_action(String p_file) {
 			Ref<ConfigFile> config;
 			config.instantiate();
 
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err != OK || !config->has_section(p_file)) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error != OK || !config->has_section(p_file)) {
 				show_warning(TTR("Layout name not found!"));
 				return;
 			}
@@ -6865,8 +6865,8 @@ void EditorNode::_layout_menu_option(int p_id) {
 			// Check if the default layout was overridden, and if so, select that instead.
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err == OK && config->has_section("Default")) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error == OK && config->has_section("Default")) {
 				editor_dock_manager->load_docks_from_config(config, "Default");
 				_save_editor_layout();
 
@@ -6880,8 +6880,8 @@ void EditorNode::_layout_menu_option(int p_id) {
 		default: {
 			Ref<ConfigFile> config;
 			config.instantiate();
-			Error err = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
-			if (err == OK) {
+			Error error = config->load(EditorSettings::get_singleton()->get_editor_layouts_config());
+			if (error == OK) {
 				editor_dock_manager->load_docks_from_config(config, editor_layouts->get_item_text(p_id));
 				_save_editor_layout();
 			}

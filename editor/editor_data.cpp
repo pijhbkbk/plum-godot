@@ -720,7 +720,7 @@ void EditorData::set_scene_resource(int p_idx, const Ref<PackedScene> &p_scene) 
 	scene_info.scene = p_scene;
 }
 
-bool EditorData::_find_updated_instances(Node *p_root, Node *p_node, HashSet<String> &checked_paths) {
+bool EditorData::_find_updated_instances(Node *p_root, Node *p_node, HashSet<String> &r_checked_paths) {
 	Ref<SceneState> ss;
 
 	if (p_node == p_root) {
@@ -732,18 +732,18 @@ bool EditorData::_find_updated_instances(Node *p_root, Node *p_node, HashSet<Str
 	if (ss.is_valid()) {
 		String path = ss->get_path();
 
-		if (!checked_paths.has(path)) {
+		if (!r_checked_paths.has(path)) {
 			uint64_t modified_time = FileAccess::get_modified_time(path);
 			if (modified_time != ss->get_last_modified_time()) {
 				return true; //external scene changed
 			}
 
-			checked_paths.insert(path);
+			r_checked_paths.insert(path);
 		}
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		bool found = _find_updated_instances(p_root, p_node->get_child(i), checked_paths);
+		bool found = _find_updated_instances(p_root, p_node->get_child(i), r_checked_paths);
 		if (found) {
 			return true;
 		}
