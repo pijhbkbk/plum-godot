@@ -320,8 +320,8 @@ uint trace_ray_closest_hit_triangle_albedo_alpha(vec3 p_from, vec3 p_to, out vec
 	uint tidx;
 	vec3 barycentric;
 
-	uint ret = trace_ray(p_from, p_to, false, distance, normal, tidx, barycentric);
-	if (ret != RAY_MISS) {
+	uint hit_kind = trace_ray(p_from, p_to, false, distance, normal, tidx, barycentric);
+	if (hit_kind != RAY_MISS) {
 		Vertex vert0 = vertices.data[triangles.data[tidx].indices.x];
 		Vertex vert1 = vertices.data[triangles.data[tidx].indices.y];
 		Vertex vert2 = vertices.data[triangles.data[tidx].indices.z];
@@ -332,7 +332,7 @@ uint trace_ray_closest_hit_triangle_albedo_alpha(vec3 p_from, vec3 p_to, out vec
 		hit_position = barycentric.x * vert0.position + barycentric.y * vert1.position + barycentric.z * vert2.position;
 	}
 
-	return ret;
+	return hit_kind;
 }
 
 uint trace_ray_closest_hit_distance(vec3 p_from, vec3 p_to, out float r_distance, out vec3 r_normal) {
@@ -537,8 +537,8 @@ void trace_direct_light(vec3 p_position, vec3 p_normal, uint p_light_index, bool
 		const float shadowing_ray_count_sqrt = sqrt(float(total_ray_count));
 
 		// Setup tangent pass to calculate AA samples over the current texel.
-		vec3 aux = p_normal.y < 0.777 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-		vec3 tangent = normalize(cross(p_normal, aux));
+		vec3 reference_axis = p_normal.y < 0.777 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+		vec3 tangent = normalize(cross(p_normal, reference_axis));
 		vec3 bitan = normalize(cross(p_normal, tangent));
 
 		// Setup light tangent pass to calculate samples over disk aligned towards the light
@@ -591,15 +591,15 @@ void trace_direct_light(vec3 p_position, vec3 p_normal, uint p_light_index, bool
 						vec4 hit_albedo = vec4(1.0);
 						vec3 hit_position;
 						// Offset the ray origin for AA, offset the light position for soft shadows.
-						uint ret = trace_ray_closest_hit_triangle_albedo_alpha(origin - light_disk_to_point * (bake_params.bias + length(disk_sample)), p_position - light_disk_to_point * dist, hit_albedo, hit_position);
-						if (ret == RAY_MISS) {
+						uint hit_kind = trace_ray_closest_hit_triangle_albedo_alpha(origin - light_disk_to_point * (bake_params.bias + length(disk_sample)), p_position - light_disk_to_point * dist, hit_albedo, hit_position);
+						if (hit_kind == RAY_MISS) {
 							if (!sample_did_hit) {
 								sample_penumbra = 1.0;
 							}
 							soft_shadow_hits += 1;
 							break;
-						} else if (ret == RAY_FRONT || ret == RAY_BACK) {
-							bool contribute = ret == RAY_FRONT || !sample_did_hit;
+						} else if (hit_kind == RAY_FRONT || hit_kind == RAY_BACK) {
+							bool contribute = hit_kind == RAY_FRONT || !sample_did_hit;
 							if (!sample_did_hit) {
 								sample_penumbra = 1.0;
 								sample_did_hit = true;
@@ -632,14 +632,14 @@ void trace_direct_light(vec3 p_position, vec3 p_normal, uint p_light_index, bool
 					vec4 hit_albedo = vec4(1.0);
 					vec3 hit_position;
 					// Offset the ray origin for AA, offset the light position for soft shadows.
-					uint ret = trace_ray_closest_hit_triangle_albedo_alpha(origin + light_dir * (bake_params.bias + length(disk_sample)), light_pos, hit_albedo, hit_position);
-					if (ret == RAY_MISS) {
+					uint hit_kind = trace_ray_closest_hit_triangle_albedo_alpha(origin + light_dir * (bake_params.bias + length(disk_sample)), light_pos, hit_albedo, hit_position);
+					if (hit_kind == RAY_MISS) {
 						if (!sample_did_hit) {
 							sample_penumbra = 1.0;
 						}
 						break;
-					} else if (ret == RAY_FRONT || ret == RAY_BACK) {
-						bool contribute = ret == RAY_FRONT || !sample_did_hit;
+					} else if (hit_kind == RAY_FRONT || hit_kind == RAY_BACK) {
+						bool contribute = hit_kind == RAY_FRONT || !sample_did_hit;
 						if (!sample_did_hit) {
 							sample_penumbra = 1.0;
 							sample_did_hit = true;
@@ -672,14 +672,14 @@ void trace_direct_light(vec3 p_position, vec3 p_normal, uint p_light_index, bool
 		for (uint iter = 0; iter < bake_params.transparency_rays; iter++) {
 			vec4 hit_albedo = vec4(1.0);
 			vec3 hit_position;
-			uint ret = trace_ray_closest_hit_triangle_albedo_alpha(p_position + shadow_dir * bake_params.bias, light_pos, hit_albedo, hit_position);
-			if (ret == RAY_MISS) {
+			uint hit_kind = trace_ray_closest_hit_triangle_albedo_alpha(p_position + shadow_dir * bake_params.bias, light_pos, hit_albedo, hit_position);
+			if (hit_kind == RAY_MISS) {
 				if (!did_hit) {
 					penumbra = 1.0;
 				}
 				break;
-			} else if (ret == RAY_FRONT || ret == RAY_BACK) {
-				bool contribute = (ret == RAY_FRONT || !did_hit);
+			} else if (hit_kind == RAY_FRONT || hit_kind == RAY_BACK) {
+				bool contribute = (hit_kind == RAY_FRONT || !did_hit);
 				if (!did_hit) {
 					penumbra = 1.0;
 					did_hit = true;
