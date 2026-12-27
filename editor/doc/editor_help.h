@@ -186,6 +186,8 @@ class EditorHelp : public VBoxContainer {
 	void _search(bool p_search_previous = false);
 
 	inline static int doc_generation_count = 0;
+	inline static int doc_lifetime_start_generation = 0;
+	inline static bool script_cache_load_pending = false;
 	inline static String doc_version_hash;
 	inline static Thread worker_thread;
 	inline static Thread loader_thread; // Only load scripts here to avoid deadlocking with main thread.
@@ -198,7 +200,9 @@ class EditorHelp : public VBoxContainer {
 	static void _wait_for_thread(Thread &p_thread = worker_thread);
 	static void _load_doc_thread(void *p_udata);
 	static void _gen_doc_thread(void *p_udata);
-	static void _gen_extensions_docs();
+	static void _finish_doc_cache_load(int p_generation, bool p_cache_valid);
+	static void _load_pending_script_docs(int p_generation);
+	static void _regenerate_script_docs_if_active(int p_generation);
 	static void _process_postponed_docs();
 	static void _load_script_doc_cache_thread(void *p_udata);
 	static void _regen_script_doc_thread(void *p_udata);
