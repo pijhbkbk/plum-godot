@@ -9,12 +9,12 @@ namespace GodotTools.IdeMessaging.CLI
 {
     public class ForwarderMessageHandler : IMessageHandler
     {
-        private readonly StreamWriter outputWriter;
-        private readonly SemaphoreSlim outputWriteSem = new SemaphoreSlim(1);
+        private readonly StreamWriter _outputWriter;
+        private readonly SemaphoreSlim _outputWriteSemaphore = new SemaphoreSlim(1);
 
         public ForwarderMessageHandler(StreamWriter outputWriter)
         {
-            this.outputWriter = outputWriter;
+            this._outputWriter = outputWriter;
         }
 
         public async Task<MessageContent> HandleRequest(Peer peer, string id, MessageContent content, ILogger logger)
@@ -25,34 +25,34 @@ namespace GodotTools.IdeMessaging.CLI
 
         private async Task WriteRequestToOutput(string id, MessageContent content)
         {
-            using (await outputWriteSem.UseAsync())
+            using (await _outputWriteSemaphore.UseAsync())
             {
-                await outputWriter.WriteLineAsync("======= Request =======");
-                await outputWriter.WriteLineAsync(id);
-                await outputWriter.WriteLineAsync(content.Body.Count(c => c == '\n').ToString(CultureInfo.InvariantCulture));
-                await outputWriter.WriteLineAsync(content.Body);
-                await outputWriter.WriteLineAsync("=======================");
-                await outputWriter.FlushAsync();
+                await _outputWriter.WriteLineAsync("======= Request =======");
+                await _outputWriter.WriteLineAsync(id);
+                await _outputWriter.WriteLineAsync(content.Body.Count(c => c == '\n').ToString(CultureInfo.InvariantCulture));
+                await _outputWriter.WriteLineAsync(content.Body);
+                await _outputWriter.WriteLineAsync("=======================");
+                await _outputWriter.FlushAsync();
             }
         }
 
         public async Task WriteResponseToOutput(string id, MessageContent content)
         {
-            using (await outputWriteSem.UseAsync())
+            using (await _outputWriteSemaphore.UseAsync())
             {
-                await outputWriter.WriteLineAsync("======= Response =======");
-                await outputWriter.WriteLineAsync(id);
-                await outputWriter.WriteLineAsync(content.Body.Count(c => c == '\n').ToString(CultureInfo.InvariantCulture));
-                await outputWriter.WriteLineAsync(content.Body);
-                await outputWriter.WriteLineAsync("========================");
-                await outputWriter.FlushAsync();
+                await _outputWriter.WriteLineAsync("======= Response =======");
+                await _outputWriter.WriteLineAsync(id);
+                await _outputWriter.WriteLineAsync(content.Body.Count(c => c == '\n').ToString(CultureInfo.InvariantCulture));
+                await _outputWriter.WriteLineAsync(content.Body);
+                await _outputWriter.WriteLineAsync("========================");
+                await _outputWriter.FlushAsync();
             }
         }
 
         public async Task WriteLineToOutput(string eventName)
         {
-            using (await outputWriteSem.UseAsync())
-                await outputWriter.WriteLineAsync($"======= {eventName} =======");
+            using (await _outputWriteSemaphore.UseAsync())
+                await _outputWriter.WriteLineAsync($"======= {eventName} =======");
         }
     }
 }

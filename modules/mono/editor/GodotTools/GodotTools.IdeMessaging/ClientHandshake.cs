@@ -5,16 +5,16 @@ namespace GodotTools.IdeMessaging
 {
     public class ClientHandshake : IHandshake
     {
-        private static readonly string ClientHandshakeBase = $"{Peer.ClientHandshakeName},Version={Peer.ProtocolVersionMajor}.{Peer.ProtocolVersionMinor}.{Peer.ProtocolVersionRevision}";
-        private static readonly string ServerHandshakePattern = $@"{Regex.Escape(Peer.ServerHandshakeName)},Version=([0-9]+)\.([0-9]+)\.([0-9]+),([_a-zA-Z][_a-zA-Z0-9]{{0,63}})";
+        private static readonly string _clientHandshakeBase = $"{Peer.ClientHandshakeName},Version={Peer.ProtocolVersionMajor}.{Peer.ProtocolVersionMinor}.{Peer.ProtocolVersionRevision}";
+        private static readonly string _serverHandshakePattern = $@"{Regex.Escape(Peer.ServerHandshakeName)},Version=([0-9]+)\.([0-9]+)\.([0-9]+),([_a-zA-Z][_a-zA-Z0-9]{{0,63}})";
 
-        public string GetHandshakeLine(string identity) => $"{ClientHandshakeBase},{identity}";
+        public string GetHandshakeLine(string identity) => $"{_clientHandshakeBase},{identity}";
 
         public bool IsValidPeerHandshake(string handshake, [NotNullWhen(true)] out string? identity, ILogger logger)
         {
             identity = null;
 
-            var match = Regex.Match(handshake, ServerHandshakePattern);
+            var match = Regex.Match(handshake, _serverHandshakePattern);
 
             if (!match.Success)
                 return false;

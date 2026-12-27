@@ -39,15 +39,15 @@ namespace GodotTools.IdeMessaging
 
         public delegate Task<Response> RequestHandler(Peer peer, MessageContent content);
 
-        private readonly TcpClient tcpClient;
+        private readonly TcpClient _tcpClient;
 
-        private readonly TextReader clientReader;
-        private readonly TextWriter clientWriter;
+        private readonly TextReader _clientReader;
+        private readonly TextWriter _clientWriter;
 
-        private readonly SemaphoreSlim writeSem = new SemaphoreSlim(1);
+        private readonly SemaphoreSlim _writeSemaphore = new SemaphoreSlim(1);
 
-        private string? remoteIdentity;
-        public string RemoteIdentity => remoteIdentity ??= string.Empty;
+        private string? _remoteIdentity;
+        public string RemoteIdentity => _remoteIdentity ??= string.Empty;
 
         public event Action? Connected;
         public event Action? Disconnected;
@@ -56,29 +56,29 @@ namespace GodotTools.IdeMessaging
 
         public bool IsDisposed { get; private set; }
 
-        public bool IsTcpClientConnected => tcpClient.Client != null && tcpClient.Client.Connected;
+        public bool IsTcpClientConnected => _tcpClient.Client != null && _tcpClient.Client.Connected;
 
         private bool IsConnected { get; set; }
 
-        private readonly IHandshake handshake;
-        private readonly IMessageHandler messageHandler;
+        private readonly IHandshake _handshake;
+        private readonly IMessageHandler _messageHandler;
 
-        private readonly Dictionary<string, Queue<ResponseAwaiter>> requestAwaiterQueues = new Dictionary<string, Queue<ResponseAwaiter>>();
-        private readonly SemaphoreSlim requestsSem = new SemaphoreSlim(1);
+        private readonly Dictionary<string, Queue<ResponseAwaiter>> _requestAwaiterQueues = new Dictionary<string, Queue<ResponseAwaiter>>();
+        private readonly SemaphoreSlim _requestsSemaphore = new SemaphoreSlim(1);
 
         public Peer(TcpClient tcpClient, IHandshake handshake, IMessageHandler messageHandler, ILogger logger)
         {
-            this.tcpClient = tcpClient;
-            this.handshake = handshake;
-            this.messageHandler = messageHandler;
+            this._tcpClient = tcpClient;
+            this._handshake = handshake;
+            this._messageHandler = messageHandler;
 
             Logger = logger;
 
             NetworkStream clientStream = tcpClient.GetStream();
             clientStream.WriteTimeout = ClientWriteTimeout;
 
-            clientReader = new StreamReader(clientStream, Encoding.UTF8);
-            clientWriter = new StreamWriter(clientStream, Encoding.UTF8) { NewLine = "\n" };
+            _clientReader = new StreamReader(clientStream, Encoding.UTF8);
+            _clientWriter = new StreamWriter(clientStream, Encoding.UTF8) { NewLine = "\n" };
         }
 
         public async Task Process()
@@ -107,16 +107,16 @@ namespace GodotTools.IdeMessaging
                     {
                         if (msg!.Kind == MessageKind.Request)
                         {
-                            var responseContent = await messageHandler.HandleRequest(this, msg.Id, msg.Content, Logger);
+                            var responseContent = await _messageHandler.HandleRequest(this, msg.Id, msg.Content, Logger);
                             await WriteMessage(new Message(MessageKind.Response, msg.Id, responseContent));
                         }
                         else if (msg.Kind == MessageKind.Response)
                         {
                             ResponseAwaiter responseAwaiter;
 
-                            using (await requestsSem.UseAsync())
+                            using (await _requestsSemaphore.UseAsync())
                             {
-                                if (!requestAwaiterQueues.TryGetValue(msg.Id, out var queue) || queue.Count <= 0)
+                                if (!_requestAwaiterQueues.TryGetValue(msg.Id, out var queue) || queue.Count <= 0)
                                 {
                                     Logger.LogError($"Received unexpected response: {msg.Id}");
                                     return;
@@ -149,7 +149,7 @@ namespace GodotTools.IdeMessaging
 
         public async Task<bool> DoHandshake(string identity)
         {
-            if (!await WriteLine(handshake.GetHandshakeLine(identity)))
+            if (!await WriteLine(_handshake.GetHandshakeLine(identity)))
             {
                 Logger.LogError("Could not write handshake");
                 return false;
@@ -165,7 +165,7 @@ namespace GodotTools.IdeMessaging
 
             string? peerHandshake = await readHandshakeTask;
 
-            if (peerHandshake == null || !handshake.IsValidPeerHandshake(peerHandshake, out remoteIdentity, Logger))
+            if (peerHandshake == null || !_handshake.IsValidPeerHandshake(peerHandshake, out _remoteIdentity, Logger))
             {
                 Logger.LogError("Received invalid handshake: " + peerHandshake);
                 return false;
@@ -183,7 +183,7 @@ namespace GodotTools.IdeMessaging
         {
             try
             {
-                return await clientReader.ReadLineAsync();
+                return await _clientReader.ReadLineAsync();
             }
             catch (Exception e)
             {
@@ -221,17 +221,17 @@ namespace GodotTools.IdeMessaging
         {
             ResponseAwaiter responseAwaiter;
 
-            using (await requestsSem.UseAsync())
+            using (await _requestsSemaphore.UseAsync())
             {
                 bool written = await WriteMessage(new Message(MessageKind.Request, id, new MessageContent(body)));
 
                 if (!written)
                     return null;
 
-                if (!requestAwaiterQueues.TryGetValue(id, out var queue))
+                if (!_requestAwaiterQueues.TryGetValue(id, out var queue))
                 {
                     queue = new Queue<ResponseAwaiter>();
-                    requestAwaiterQueues.Add(id, queue);
+                    _requestAwaiterQueues.Add(id, queue);
                 }
 
                 responseAwaiter = new ResponseAwaiter<TResponse>();
@@ -246,12 +246,12 @@ namespace GodotTools.IdeMessaging
             if (IsDisposed || !IsTcpClientConnected)
                 return false;
 
-            using (await writeSem.UseAsync())
+            using (await _writeSemaphore.UseAsync())
             {
                 try
                 {
-                    await clientWriter.WriteLineAsync(text);
-                    await clientWriter.FlushAsync();
+                    await _clientWriter.WriteLineAsync(text);
+                    await _clientWriter.FlushAsync();
                 }
                 catch (Exception e)
                 {
@@ -274,7 +274,7 @@ namespace GodotTools.IdeMessaging
         // ReSharper disable once UnusedMember.Global
         public void ShutdownSocketSend()
         {
-            tcpClient.Client.Shutdown(SocketShutdown.Send);
+            _tcpClient.Client.Shutdown(SocketShutdown.Send);
         }
 
         public void Dispose()
@@ -290,9 +290,9 @@ namespace GodotTools.IdeMessaging
                     Disconnected?.Invoke();
             }
 
-            clientReader.Dispose();
-            clientWriter.Dispose();
-            ((IDisposable)tcpClient).Dispose();
+            _clientReader.Dispose();
+            _clientWriter.Dispose();
+            ((IDisposable)_tcpClient).Dispose();
         }
     }
 }

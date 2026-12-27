@@ -11,7 +11,7 @@ namespace GodotTools.IdeMessaging.CLI
 {
     internal static class Program
     {
-        private static readonly ILogger Logger = new CustomLogger();
+        private static readonly ILogger _logger = new CustomLogger();
 
         public static int Main(string[] args)
         {
@@ -23,7 +23,7 @@ namespace GodotTools.IdeMessaging.CLI
             }
             catch (Exception ex)
             {
-                Logger.LogError("Unhandled exception: ", ex);
+                _logger.LogError("Unhandled exception: ", ex);
                 return 1;
             }
         }
@@ -37,7 +37,7 @@ namespace GodotTools.IdeMessaging.CLI
             {
                 if (args.Length == 0)
                 {
-                    Logger.LogError("Expected at least 1 argument");
+                    _logger.LogError("Expected at least 1 argument");
                     return 1;
                 }
 
@@ -45,13 +45,13 @@ namespace GodotTools.IdeMessaging.CLI
 
                 if (!Directory.Exists(godotProjectDir))
                 {
-                    Logger.LogError($"The specified Godot project directory does not exist: {godotProjectDir}");
+                    _logger.LogError($"The specified Godot project directory does not exist: {godotProjectDir}");
                     return 1;
                 }
 
                 var forwarder = new ForwarderMessageHandler(outputWriter);
 
-                using (var fwdClient = new Client("VisualStudioCode", godotProjectDir, forwarder, Logger))
+                using (var fwdClient = new Client("VisualStudioCode", godotProjectDir, forwarder, _logger))
                 {
                     fwdClient.Start();
 
@@ -75,13 +75,13 @@ namespace GodotTools.IdeMessaging.CLI
 
                         if (messageArgcLine == null)
                         {
-                            Logger.LogInfo("EOF when expecting argument count");
+                            _logger.LogInfo("EOF when expecting argument count");
                             goto ExitMainLoop;
                         }
 
                         if (!int.TryParse(messageArgcLine, out int messageArgc))
                         {
-                            Logger.LogError("Received invalid line for argument count: " + firstLine);
+                            _logger.LogError("Received invalid line for argument count: " + firstLine);
                             continue;
                         }
 
@@ -93,7 +93,7 @@ namespace GodotTools.IdeMessaging.CLI
 
                             if (bodyLine == null)
                             {
-                                Logger.LogInfo($"EOF when expecting body line #{i + 1}");
+                                _logger.LogInfo($"EOF when expecting body line #{i + 1}");
                                 goto ExitMainLoop;
                             }
 
@@ -104,7 +104,7 @@ namespace GodotTools.IdeMessaging.CLI
 
                         if (response == null)
                         {
-                            Logger.LogError($"Failed to write message to the server: {messageId}");
+                            _logger.LogError($"Failed to write message to the server: {messageId}");
                         }
                         else
                         {
@@ -121,7 +121,7 @@ namespace GodotTools.IdeMessaging.CLI
             }
             catch (Exception e)
             {
-                Logger.LogError("Unhandled exception", e);
+                _logger.LogError("Unhandled exception", e);
                 return 1;
             }
         }
@@ -164,9 +164,9 @@ namespace GodotTools.IdeMessaging.CLI
             private static string ThisAppPath => Assembly.GetExecutingAssembly().Location;
             private static string ThisAppPathWithoutExtension => Path.ChangeExtension(ThisAppPath, null);
 
-            private static readonly string LogPath = $"{ThisAppPathWithoutExtension}.log";
+            private static readonly string _logPath = $"{ThisAppPathWithoutExtension}.log";
 
-            private static StreamWriter NewWriter() => new StreamWriter(LogPath, append: true, encoding: Encoding.UTF8);
+            private static StreamWriter NewWriter() => new StreamWriter(_logPath, append: true, encoding: Encoding.UTF8);
 
             private static void Log(StreamWriter writer, string message)
             {

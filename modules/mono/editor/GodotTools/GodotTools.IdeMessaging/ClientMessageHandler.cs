@@ -8,16 +8,16 @@ namespace GodotTools.IdeMessaging
     // ReSharper disable once UnusedType.Global
     public abstract class ClientMessageHandler : IMessageHandler
     {
-        private readonly Dictionary<string, Peer.RequestHandler> requestHandlers;
+        private readonly Dictionary<string, Peer.RequestHandler> _requestHandlers;
 
         protected ClientMessageHandler()
         {
-            requestHandlers = InitializeRequestHandlers();
+            _requestHandlers = InitializeRequestHandlers();
         }
 
         public async Task<MessageContent> HandleRequest(Peer peer, string id, MessageContent content, ILogger logger)
         {
-            if (!requestHandlers.TryGetValue(id, out var handler))
+            if (!_requestHandlers.TryGetValue(id, out var handler))
             {
                 logger.LogError($"Received unknown request: {id}");
                 return new MessageContent(MessageStatus.RequestNotSupported, "null");

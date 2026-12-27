@@ -15,17 +15,17 @@ namespace GodotTools.IdeMessaging.Utils
 
         private readonly struct SemaphoreSlimWaitReleaseWrapper : IDisposable
         {
-            private readonly SemaphoreSlim semaphoreSlim;
+            private readonly SemaphoreSlim _semaphore;
 
             public SemaphoreSlimWaitReleaseWrapper(SemaphoreSlim semaphoreSlim, out Task waitAsyncTask, CancellationToken cancellationToken = default(CancellationToken))
             {
-                this.semaphoreSlim = semaphoreSlim;
-                waitAsyncTask = this.semaphoreSlim.WaitAsync(cancellationToken);
+                this._semaphore = semaphoreSlim;
+                waitAsyncTask = this._semaphore.WaitAsync(cancellationToken);
             }
 
             public void Dispose()
             {
-                semaphoreSlim.Release();
+                _semaphore.Release();
             }
         }
     }
