@@ -198,33 +198,33 @@ void EditorExportPlugin::_export_end_script() {
 // Customization
 
 bool EditorExportPlugin::_begin_customize_resources(const Ref<EditorExportPlatform> &p_platform, const Vector<String> &p_features) {
-	bool ret = false;
-	GDVIRTUAL_CALL(_begin_customize_resources, p_platform, p_features, ret);
-	return ret;
+	bool should_customize_resources = false;
+	GDVIRTUAL_CALL(_begin_customize_resources, p_platform, p_features, should_customize_resources);
+	return should_customize_resources;
 }
 
 Ref<Resource> EditorExportPlugin::_customize_resource(const Ref<Resource> &p_resource, const String &p_path) {
-	Ref<Resource> ret;
-	GDVIRTUAL_CALL(_customize_resource, p_resource, p_path, ret);
-	return ret;
+	Ref<Resource> customized_resource;
+	GDVIRTUAL_CALL(_customize_resource, p_resource, p_path, customized_resource);
+	return customized_resource;
 }
 
 bool EditorExportPlugin::_begin_customize_scenes(const Ref<EditorExportPlatform> &p_platform, const Vector<String> &p_features) {
-	bool ret = false;
-	GDVIRTUAL_CALL(_begin_customize_scenes, p_platform, p_features, ret);
-	return ret;
+	bool should_customize_scenes = false;
+	GDVIRTUAL_CALL(_begin_customize_scenes, p_platform, p_features, should_customize_scenes);
+	return should_customize_scenes;
 }
 
 Node *EditorExportPlugin::_customize_scene(Node *p_root, const String &p_path) {
-	Node *ret = nullptr;
-	GDVIRTUAL_CALL(_customize_scene, p_root, p_path, ret);
-	return ret;
+	Node *customized_root = nullptr;
+	GDVIRTUAL_CALL(_customize_scene, p_root, p_path, customized_root);
+	return customized_root;
 }
 
 uint64_t EditorExportPlugin::_get_customization_configuration_hash() const {
-	uint64_t ret = 0;
-	GDVIRTUAL_CALL(_get_customization_configuration_hash, ret);
-	return ret;
+	uint64_t customization_hash = 0;
+	GDVIRTUAL_CALL(_get_customization_configuration_hash, customization_hash);
+	return customization_hash;
 }
 
 void EditorExportPlugin::_end_customize_scenes() {
@@ -236,15 +236,15 @@ void EditorExportPlugin::_end_customize_resources() {
 }
 
 String EditorExportPlugin::get_name() const {
-	String ret;
-	GDVIRTUAL_CALL(_get_name, ret);
-	return ret;
+	String plugin_name;
+	GDVIRTUAL_CALL(_get_name, plugin_name);
+	return plugin_name;
 }
 
 bool EditorExportPlugin::supports_platform(const Ref<EditorExportPlatform> &p_export_platform) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_supports_platform, p_export_platform, ret);
-	return ret;
+	bool platform_supported = false;
+	GDVIRTUAL_CALL(_supports_platform, p_export_platform, platform_supported);
+	return platform_supported;
 }
 
 PackedStringArray EditorExportPlugin::get_export_features(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
@@ -252,51 +252,51 @@ PackedStringArray EditorExportPlugin::get_export_features(const Ref<EditorExport
 }
 
 PackedStringArray EditorExportPlugin::get_android_dependencies(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	PackedStringArray ret;
-	GDVIRTUAL_CALL(_get_android_dependencies, p_export_platform, p_debug, ret);
-	return ret;
+	PackedStringArray android_dependencies;
+	GDVIRTUAL_CALL(_get_android_dependencies, p_export_platform, p_debug, android_dependencies);
+	return android_dependencies;
 }
 
 PackedStringArray EditorExportPlugin::get_android_dependencies_maven_repos(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	PackedStringArray ret;
-	GDVIRTUAL_CALL(_get_android_dependencies_maven_repos, p_export_platform, p_debug, ret);
-	return ret;
+	PackedStringArray maven_repositories;
+	GDVIRTUAL_CALL(_get_android_dependencies_maven_repos, p_export_platform, p_debug, maven_repositories);
+	return maven_repositories;
 }
 
 PackedStringArray EditorExportPlugin::get_android_libraries(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	PackedStringArray ret;
-	GDVIRTUAL_CALL(_get_android_libraries, p_export_platform, p_debug, ret);
-	return ret;
+	PackedStringArray android_libraries;
+	GDVIRTUAL_CALL(_get_android_libraries, p_export_platform, p_debug, android_libraries);
+	return android_libraries;
 }
 
 String EditorExportPlugin::get_android_manifest_activity_element_contents(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_android_manifest_activity_element_contents, p_export_platform, p_debug, ret);
-	return ret;
+	String activity_contents;
+	GDVIRTUAL_CALL(_get_android_manifest_activity_element_contents, p_export_platform, p_debug, activity_contents);
+	return activity_contents;
 }
 
 String EditorExportPlugin::get_android_manifest_application_element_contents(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_android_manifest_application_element_contents, p_export_platform, p_debug, ret);
-	return ret;
+	String application_contents;
+	GDVIRTUAL_CALL(_get_android_manifest_application_element_contents, p_export_platform, p_debug, application_contents);
+	return application_contents;
 }
 
 String EditorExportPlugin::get_android_manifest_element_contents(const Ref<EditorExportPlatform> &p_export_platform, bool p_debug) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_android_manifest_element_contents, p_export_platform, p_debug, ret);
-	return ret;
+	String manifest_contents;
+	GDVIRTUAL_CALL(_get_android_manifest_element_contents, p_export_platform, p_debug, manifest_contents);
+	return manifest_contents;
 }
 
 PackedByteArray EditorExportPlugin::update_android_prebuilt_manifest(const Ref<EditorExportPlatform> &p_export_platform, const PackedByteArray &p_manifest_data) const {
-	PackedByteArray ret;
-	GDVIRTUAL_CALL(_update_android_prebuilt_manifest, p_export_platform, p_manifest_data, ret);
-	return ret;
+	PackedByteArray updated_manifest;
+	GDVIRTUAL_CALL(_update_android_prebuilt_manifest, p_export_platform, p_manifest_data, updated_manifest);
+	return updated_manifest;
 }
 
 PackedStringArray EditorExportPlugin::_get_export_features(const Ref<EditorExportPlatform> &p_platform, bool p_debug) const {
-	PackedStringArray ret;
-	GDVIRTUAL_CALL(_get_export_features, p_platform, p_debug, ret);
-	return ret;
+	PackedStringArray export_features;
+	GDVIRTUAL_CALL(_get_export_features, p_platform, p_debug, export_features);
+	return export_features;
 }
 
 void EditorExportPlugin::_get_export_options(const Ref<EditorExportPlatform> &p_platform, List<EditorExportPlatform::ExportOption> *r_options) const {
@@ -314,27 +314,27 @@ void EditorExportPlugin::_get_export_options(const Ref<EditorExportPlatform> &p_
 }
 
 bool EditorExportPlugin::_should_update_export_options(const Ref<EditorExportPlatform> &p_platform) const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_should_update_export_options, p_platform, ret);
-	return ret;
+	bool needs_option_refresh = false;
+	GDVIRTUAL_CALL(_should_update_export_options, p_platform, needs_option_refresh);
+	return needs_option_refresh;
 }
 
 bool EditorExportPlugin::_get_export_option_visibility(const Ref<EditorExportPlatform> &p_export_platform, const String &p_option_name) const {
-	bool ret = true;
-	GDVIRTUAL_CALL(_get_export_option_visibility, p_export_platform, p_option_name, ret);
-	return ret;
+	bool option_visible = true;
+	GDVIRTUAL_CALL(_get_export_option_visibility, p_export_platform, p_option_name, option_visible);
+	return option_visible;
 }
 
 String EditorExportPlugin::_get_export_option_warning(const Ref<EditorExportPlatform> &p_export_platform, const String &p_option_name) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_export_option_warning, p_export_platform, p_option_name, ret);
-	return ret;
+	String option_warning;
+	GDVIRTUAL_CALL(_get_export_option_warning, p_export_platform, p_option_name, option_warning);
+	return option_warning;
 }
 
 Dictionary EditorExportPlugin::_get_export_options_overrides(const Ref<EditorExportPlatform> &p_platform) const {
-	Dictionary ret;
-	GDVIRTUAL_CALL(_get_export_options_overrides, p_platform, ret);
-	return ret;
+	Dictionary option_overrides;
+	GDVIRTUAL_CALL(_get_export_options_overrides, p_platform, option_overrides);
+	return option_overrides;
 }
 
 void EditorExportPlugin::_export_file(const String &p_path, const String &p_type, const HashSet<String> &p_features) {
