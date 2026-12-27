@@ -148,42 +148,42 @@ bool CanvasItemManipulator::_gui_input_rulers_and_guides(const Ref<InputEvent> &
 
 				Point2 edited = snap_point(Transform2D(global_transform_callback.call()).affine_inverse().xform(b->get_position()), SNAP_GRID | SNAP_PIXEL | SNAP_OTHER_NODES);
 				if (drag_type == DRAG_V_GUIDE) {
-					String msg;
+					String message;
 					if (b->get_position().x > ruler_width) { // Add/move a vertical guide.
 						if (dragged_guide_index >= 0) {
 							vguides[dragged_guide_index] = edited.x;
-							msg = "Move Vertical Guide";
+							message = "Move Vertical Guide";
 						} else {
 							vguides.push_back(edited.x);
-							msg = "Create Vertical Guide";
+							message = "Create Vertical Guide";
 						}
 					} else if (dragged_guide_index >= 0) {
 						vguides.remove_at(dragged_guide_index);
-						msg = "Remove Vertical Guide";
+						message = "Remove Vertical Guide";
 					}
 
 					Dictionary dict;
 					dict["_edit_vertical_guides_"] = vguides;
-					emit_signal("commit_guide_meta_requested", RTR(msg), dict);
+					emit_signal("commit_guide_meta_requested", RTR(message), dict);
 
 				} else if (drag_type == DRAG_H_GUIDE) { // Add/move a horizontal guide.
-					String msg;
+					String message;
 					if (b->get_position().y > ruler_width) {
 						if (dragged_guide_index >= 0) {
 							hguides[dragged_guide_index] = edited.y;
-							msg = "Move Horizontal Guide";
+							message = "Move Horizontal Guide";
 						} else {
 							hguides.push_back(edited.y);
-							msg = "Create Horizontal Guide";
+							message = "Create Horizontal Guide";
 						}
 					} else if (dragged_guide_index >= 0) {
 						hguides.remove_at(dragged_guide_index);
-						msg = "Remove Horizontal Guide";
+						message = "Remove Horizontal Guide";
 					}
 
 					Dictionary dict;
 					dict["_edit_horizontal_guides_"] = hguides;
-					emit_signal("commit_guide_meta_requested", RTR(msg), dict);
+					emit_signal("commit_guide_meta_requested", RTR(message), dict);
 
 				} else if (drag_type == DRAG_DOUBLE_GUIDE) { // Add/move a double guide.
 					if (b->get_position().x > ruler_width && b->get_position().y > ruler_width) {
