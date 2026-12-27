@@ -56,7 +56,7 @@ public:
 	virtual void on_state_ready() override;
 	virtual void on_state_stopping() override;
 
-	virtual bool on_event_polled(const XrEventDataBuffer &event) override;
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event) override;
 
 	bool is_user_present() const;
 	bool is_active() const;

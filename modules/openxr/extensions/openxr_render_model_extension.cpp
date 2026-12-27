@@ -143,13 +143,13 @@ void OpenXRRenderModelExtension::on_session_destroyed() {
 	xr_sync_has_run = false;
 }
 
-bool OpenXRRenderModelExtension::on_event_polled(const XrEventDataBuffer &event) {
-	if (event.type == XR_TYPE_EVENT_DATA_INTERACTION_RENDER_MODELS_CHANGED_EXT) {
+bool OpenXRRenderModelExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	if (p_event.type == XR_TYPE_EVENT_DATA_INTERACTION_RENDER_MODELS_CHANGED_EXT) {
 		// Mark interaction data as dirty so that we update it on sync.
 		_interaction_data_dirty = true;
 
 		return true;
-	} else if (event.type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED) {
+	} else if (p_event.type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED) {
 		// If our controller bindings changed, its likely our render models change too.
 		// We should be getting a XR_TYPE_EVENT_DATA_INTERACTION_RENDER_MODELS_CHANGED_EXT
 		// but checking for this scenario just in case.
@@ -757,8 +757,8 @@ bool OpenXRRenderModelData::parse_gltf_document(const PackedByteArray &p_bytes) 
 	Ref<GLTFDocument> new_gltf_document;
 	new_gltf_document.instantiate();
 
-	Error err = new_gltf_document->append_from_buffer(p_bytes, "", new_state);
-	if (err != OK) {
+	Error error = new_gltf_document->append_from_buffer(p_bytes, "", new_state);
+	if (error != OK) {
 		ERR_FAIL_V_MSG(false, "OpenXR: Failed to parse GLTF data.");
 	}
 

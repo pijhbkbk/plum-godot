@@ -66,10 +66,10 @@ void OpenXRDisplayRefreshRateExtension::on_instance_destroyed() {
 	display_refresh_rate_ext = false;
 }
 
-bool OpenXRDisplayRefreshRateExtension::on_event_polled(const XrEventDataBuffer &event) {
-	switch (event.type) {
+bool OpenXRDisplayRefreshRateExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	switch (p_event.type) {
 		case XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB: {
-			const XrEventDataDisplayRefreshRateChangedFB *event_fb = (XrEventDataDisplayRefreshRateChangedFB *)&event;
+			const XrEventDataDisplayRefreshRateChangedFB *event_fb = (XrEventDataDisplayRefreshRateChangedFB *)&p_event;
 
 			OpenXRInterface *xr_interface = OpenXRAPI::get_singleton()->get_xr_interface();
 			if (xr_interface) {

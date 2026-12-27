@@ -328,16 +328,16 @@ String OpenXRAPI::get_error_string(XrResult p_result) const {
 	}
 
 	if (instance == XR_NULL_HANDLE) {
-		Array args = { Variant(p_result) };
-		return String("Error code {0}").format(args);
+		Array arguments = { Variant(p_result) };
+		return String("Error code {0}").format(arguments);
 	}
 
-	char resultString[XR_MAX_RESULT_STRING_SIZE];
-	XrResult result = xrResultToString(instance, p_result, resultString);
+	char result_string[XR_MAX_RESULT_STRING_SIZE];
+	XrResult result = xrResultToString(instance, p_result, result_string);
 	if (XR_FAILED(result)) {
 		XR_ENUM_SWITCH(XrResult, p_result);
 	} else {
-		return String(resultString);
+		return String(result_string);
 	}
 }
 
@@ -701,7 +701,7 @@ bool OpenXRAPI::create_instance() {
 	}
 	ERR_FAIL_COND_V_MSG(XR_FAILED(result), false, "Failed to create XR instance [" + get_error_string(result) + "].");
 
-	XrInstanceProperties instanceProps = {
+	XrInstanceProperties instance_props = {
 		XR_TYPE_INSTANCE_PROPERTIES, // type;
 		nullptr, // next
 		0, // runtimeVersion, from here will be set by our get call
@@ -710,7 +710,7 @@ bool OpenXRAPI::create_instance() {
 
 	OPENXR_API_INIT_XR_FUNC_V(xrGetInstanceProperties);
 
-	result = xrGetInstanceProperties(instance, &instanceProps);
+	result = xrGetInstanceProperties(instance, &instance_props);
 	if (XR_FAILED(result)) {
 		// not fatal probably
 		print_line("OpenXR: Failed to get XR instance properties [", get_error_string(result), "]");
@@ -718,8 +718,8 @@ bool OpenXRAPI::create_instance() {
 		runtime_name = "";
 		runtime_version = "";
 	} else {
-		runtime_name = instanceProps.runtimeName;
-		runtime_version = OpenXRUtil::make_xr_version_string(instanceProps.runtimeVersion);
+		runtime_name = instance_props.runtimeName;
+		runtime_version = OpenXRUtil::make_xr_version_string(instance_props.runtimeVersion);
 		print_line("OpenXR: Running on OpenXR runtime: ", runtime_name, " ", runtime_version);
 	}
 
@@ -1029,7 +1029,7 @@ bool OpenXRAPI::is_reference_space_supported(XrReferenceSpaceType p_reference_sp
 bool OpenXRAPI::setup_play_space() {
 	ERR_FAIL_COND_V(session == XR_NULL_HANDLE, false);
 
-	XrPosef identityPose = {
+	XrPosef identity_pose = {
 		{ 0.0, 0.0, 0.0, 1.0 },
 		{ 0.0, 0.0, 0.0 }
 	};
@@ -1057,7 +1057,7 @@ bool OpenXRAPI::setup_play_space() {
 				XR_TYPE_REFERENCE_SPACE_CREATE_INFO, // type
 				nullptr, // next
 				XR_REFERENCE_SPACE_TYPE_LOCAL, // referenceSpaceType
-				identityPose, // poseInReferenceSpace
+				identity_pose, // poseInReferenceSpace
 			};
 
 			XrResult result = xrCreateReferenceSpace(session, &create_info, &local_floor_emulation.local_space);
@@ -1074,7 +1074,7 @@ bool OpenXRAPI::setup_play_space() {
 				XR_TYPE_REFERENCE_SPACE_CREATE_INFO, // type
 				nullptr, // next
 				XR_REFERENCE_SPACE_TYPE_STAGE, // referenceSpaceType
-				identityPose, // poseInReferenceSpace
+				identity_pose, // poseInReferenceSpace
 			};
 
 			XrResult result = xrCreateReferenceSpace(session, &create_info, &local_floor_emulation.stage_space);
@@ -1116,7 +1116,7 @@ bool OpenXRAPI::setup_play_space() {
 			XR_TYPE_REFERENCE_SPACE_CREATE_INFO, // type
 			next_pointer, // next
 			new_reference_space, // referenceSpaceType
-			identityPose, // poseInReferenceSpace
+			identity_pose, // poseInReferenceSpace
 		};
 
 		XrResult result = xrCreateReferenceSpace(session, &play_space_create_info, &new_play_space);
@@ -1157,7 +1157,7 @@ bool OpenXRAPI::setup_view_space() {
 		return false;
 	}
 
-	XrPosef identityPose = {
+	XrPosef identity_pose = {
 		{ 0.0, 0.0, 0.0, 1.0 },
 		{ 0.0, 0.0, 0.0 }
 	};
@@ -1174,7 +1174,7 @@ bool OpenXRAPI::setup_view_space() {
 		XR_TYPE_REFERENCE_SPACE_CREATE_INFO, // type
 		next_pointer, // next
 		XR_REFERENCE_SPACE_TYPE_VIEW, // referenceSpaceType
-		identityPose // poseInReferenceSpace
+		identity_pose // poseInReferenceSpace
 	};
 
 	XrResult result = xrCreateReferenceSpace(session, &view_space_create_info, &view_space);
@@ -2319,8 +2319,8 @@ bool OpenXRAPI::poll_events() {
 	runtimeEvent.next = nullptr;
 	// runtimeEvent.varying = ...
 
-	XrResult pollResult = xrPollEvent(instance, &runtimeEvent);
-	while (pollResult == XR_SUCCESS) {
+	XrResult poll_result = xrPollEvent(instance, &runtimeEvent);
+	while (poll_result == XR_SUCCESS) {
 		bool handled = false;
 		for (OpenXRExtensionWrapper *wrapper : registered_extension_wrappers) {
 			handled |= wrapper->on_event_polled(runtimeEvent);
@@ -2423,10 +2423,10 @@ bool OpenXRAPI::poll_events() {
 		}
 
 		runtimeEvent.type = XR_TYPE_EVENT_DATA_BUFFER;
-		pollResult = xrPollEvent(instance, &runtimeEvent);
+		poll_result = xrPollEvent(instance, &runtimeEvent);
 	}
 
-	if (pollResult == XR_EVENT_UNAVAILABLE) {
+	if (poll_result == XR_EVENT_UNAVAILABLE) {
 		// processed all events in the queue
 		return true;
 	} else {
@@ -2678,12 +2678,12 @@ void OpenXRAPI::set_render_state_near_and_far(uint32_t p_view, double p_z_near, 
 	rendering_server->call_on_render_thread(callable_mp_static(&OpenXRAPI::_set_render_state_near_and_far).bind(p_view, p_z_near, p_z_far));
 }
 
-void OpenXRAPI::set_projection_view_swapchain_rt(uint32_t p_view, XrSwapchain p_swapchain, uint32_t image_array_index, Size2i p_size) {
+void OpenXRAPI::set_projection_view_swapchain_rt(uint32_t p_view, XrSwapchain p_swapchain, uint32_t p_image_array_index, Size2i p_size) {
 	ERR_NOT_ON_RENDER_THREAD;
 	ERR_FAIL_UNSIGNED_INDEX(p_view, render_state.projection_views.size());
 
 	render_state.projection_views[p_view].subImage.swapchain = p_swapchain;
-	render_state.projection_views[p_view].subImage.imageArrayIndex = image_array_index;
+	render_state.projection_views[p_view].subImage.imageArrayIndex = p_image_array_index;
 	render_state.projection_views[p_view].subImage.imageRect.offset.x = 0;
 	render_state.projection_views[p_view].subImage.imageRect.offset.y = 0;
 	render_state.projection_views[p_view].subImage.imageRect.extent.width = p_size.width;
@@ -3195,9 +3195,9 @@ double OpenXRAPI::get_render_target_size_multiplier() const {
 	return render_target_size_multiplier;
 }
 
-void OpenXRAPI::set_render_target_size_multiplier(double multiplier) {
-	render_target_size_multiplier = multiplier;
-	set_render_state_multiplier(multiplier);
+void OpenXRAPI::set_render_target_size_multiplier(double p_multiplier) {
+	render_target_size_multiplier = p_multiplier;
+	set_render_state_multiplier(p_multiplier);
 }
 
 Rect2i OpenXRAPI::get_render_region() const {
@@ -3504,10 +3504,10 @@ bool OpenXRAPI::xr_result(XrResult p_result, const char *p_format, const Array &
 		return true;
 	}
 
-	char resultString[XR_MAX_RESULT_STRING_SIZE];
-	xrResultToString(instance, p_result, resultString);
+	char result_string[XR_MAX_RESULT_STRING_SIZE];
+	xrResultToString(instance, p_result, result_string);
 
-	print_error(String("OpenXR ") + String(p_format).format(p_args) + String(" [") + String(resultString) + String("]"));
+	print_error(String("OpenXR ") + String(p_format).format(p_args) + String(" [") + String(result_string) + String("]"));
 
 	return false;
 }

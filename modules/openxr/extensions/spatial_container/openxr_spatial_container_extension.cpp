@@ -175,7 +175,7 @@ void *OpenXRSpatialContainerExtension::set_system_properties_and_get_next_pointe
 	return &spatial_container_properties;
 }
 
-bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &event) {
+bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &p_event) {
 	if (!is_enabled()) {
 		return false;
 	}
@@ -183,9 +183,9 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 	OpenXRAPI *openxr_api = OpenXRAPI::get_singleton();
 	ERR_FAIL_NULL_V(openxr_api, false);
 
-	switch ((int)event.type) {
+	switch ((int)p_event.type) {
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_BOUNDS_CHANGED_EXT: {
-			const XrEventDataSpatialContainerBoundsChangedEXT *event_data = (XrEventDataSpatialContainerBoundsChangedEXT *)&event;
+			const XrEventDataSpatialContainerBoundsChangedEXT *event_data = (XrEventDataSpatialContainerBoundsChangedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container bounds changed...");
 				XrSpatialContainerBoundsModeEXT new_bounds_mode = event_data->boundsMode;
@@ -204,7 +204,7 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 		} break;
 
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_BOUNDS_MODE_REQUEST_DENIED_EXT: {
-			const XrEventDataSpatialContainerBoundsModeRequestDeniedEXT *event_data = (XrEventDataSpatialContainerBoundsModeRequestDeniedEXT *)&event;
+			const XrEventDataSpatialContainerBoundsModeRequestDeniedEXT *event_data = (XrEventDataSpatialContainerBoundsModeRequestDeniedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container bounds mode request denied...");
 				emit_signal(SNAME("spatial_container_bounds_mode_request_denied"), spatial_container_data.spatial_container_rid);
@@ -214,7 +214,7 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 		} break;
 
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_CLOSED_EXT: {
-			const XrEventDataSpatialContainerClosedEXT *event_data = (XrEventDataSpatialContainerClosedEXT *)&event;
+			const XrEventDataSpatialContainerClosedEXT *event_data = (XrEventDataSpatialContainerClosedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container closed...");
 				emit_signal(SNAME("spatial_container_closed"), spatial_container_data.spatial_container_rid);
@@ -229,7 +229,7 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 		} break;
 
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_INTERACTABLE_CHANGED_EXT: {
-			const XrEventDataSpatialContainerInteractableChangedEXT *event_data = (XrEventDataSpatialContainerInteractableChangedEXT *)&event;
+			const XrEventDataSpatialContainerInteractableChangedEXT *event_data = (XrEventDataSpatialContainerInteractableChangedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container interactability changed...");
 				emit_signal(SNAME("spatial_container_interactable_changed"), spatial_container_data.spatial_container_rid, event_data->interactable);
@@ -249,7 +249,7 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 		} break;
 
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_VISIBLE_CHANGED_EXT: {
-			const XrEventDataSpatialContainerVisibleChangedEXT *event_data = (XrEventDataSpatialContainerVisibleChangedEXT *)&event;
+			const XrEventDataSpatialContainerVisibleChangedEXT *event_data = (XrEventDataSpatialContainerVisibleChangedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container visibility changed...");
 				emit_signal(SNAME("spatial_container_visible_changed"), spatial_container_data.spatial_container_rid, event_data->visible);
@@ -273,7 +273,7 @@ bool OpenXRSpatialContainerExtension::on_event_polled(const XrEventDataBuffer &e
 		} break;
 
 		case XR_TYPE_EVENT_DATA_SPATIAL_CONTAINER_VISIBLE_REQUEST_DENIED_EXT: {
-			const XrEventDataSpatialContainerVisibleRequestDeniedEXT *event_data = (XrEventDataSpatialContainerVisibleRequestDeniedEXT *)&event;
+			const XrEventDataSpatialContainerVisibleRequestDeniedEXT *event_data = (XrEventDataSpatialContainerVisibleRequestDeniedEXT *)&p_event;
 			if (event_data->spatialContainer == spatial_container_data.spatial_container_handle) {
 				print_verbose("OpenXR: Spatial container visibility request denied...");
 				emit_signal(SNAME("spatial_container_visible_request_denied"), spatial_container_data.spatial_container_rid);

@@ -44,7 +44,7 @@ public:
 	virtual HashMap<String, bool *> get_requested_extensions(XrVersion p_version) override;
 
 	virtual void on_instance_created(const XrInstance p_instance) override;
-	virtual bool on_event_polled(const XrEventDataBuffer &event) override;
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event) override;
 
 	bool is_available();
 

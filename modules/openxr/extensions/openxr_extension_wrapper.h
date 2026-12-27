@@ -210,7 +210,7 @@ public:
 
 	// `on_event_polled` is called when there is an OpenXR event to process.
 	// Should return true if the event was handled, false otherwise.
-	virtual bool on_event_polled(const XrEventDataBuffer &event);
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event);
 
 	GDVIRTUAL1R(bool, _on_event_polled, GDExtensionPtr<const void>);
 

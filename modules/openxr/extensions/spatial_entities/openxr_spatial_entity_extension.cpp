@@ -345,7 +345,7 @@ bool OpenXRSpatialEntityExtension::_supports_component_type(Capability p_capabil
 	return supports_component_type((XrSpatialCapabilityEXT)p_capability, (XrSpatialComponentTypeEXT)p_component_type);
 }
 
-bool OpenXRSpatialEntityExtension::on_event_polled(const XrEventDataBuffer &event) {
+bool OpenXRSpatialEntityExtension::on_event_polled(const XrEventDataBuffer &p_event) {
 	if (!get_active()) {
 		return false;
 	}
@@ -353,9 +353,9 @@ bool OpenXRSpatialEntityExtension::on_event_polled(const XrEventDataBuffer &even
 	OpenXRAPI *openxr_api = OpenXRAPI::get_singleton();
 	ERR_FAIL_NULL_V(openxr_api, false);
 
-	switch (event.type) {
+	switch (p_event.type) {
 		case XR_TYPE_EVENT_DATA_SPATIAL_DISCOVERY_RECOMMENDED_EXT: {
-			const XrEventDataSpatialDiscoveryRecommendedEXT *eventdata = (const XrEventDataSpatialDiscoveryRecommendedEXT *)&event;
+			const XrEventDataSpatialDiscoveryRecommendedEXT *eventdata = (const XrEventDataSpatialDiscoveryRecommendedEXT *)&p_event;
 
 			// TODO: Should maybe keep a HashMap for a reverse lookup.
 
@@ -522,10 +522,10 @@ Ref<OpenXRFutureResult> OpenXRSpatialEntityExtension::discover_spatial_entities_
 	// Skip OpenXRSpatialQueryResultData and copy the other component types
 	Vector<XrSpatialComponentTypeEXT> component_types;
 	component_types.resize(p_component_data.size() - 1);
-	XrSpatialComponentTypeEXT *dst = component_types.ptrw();
+	XrSpatialComponentTypeEXT *destination = component_types.ptrw();
 	for (int i = 0; i < component_types.size(); ++i) {
 		Ref<OpenXRSpatialComponentData> ele = p_component_data[i + 1];
-		dst[i] = ele->get_component_type();
+		destination[i] = ele->get_component_type();
 	}
 
 	return discover_spatial_entities(p_spatial_context, component_types, p_next, p_user_callback);

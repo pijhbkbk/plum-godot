@@ -389,11 +389,11 @@ void OpenXRPlaneTracker::set_mesh_data_with_buffer_ids(const Transform3D &p_orig
 
 				int offset = 1;
 				mesh.indices.resize(count);
-				int32_t *idx = mesh.indices.ptrw();
+				int32_t *index = mesh.indices.ptrw();
 				for (int i = 0; i < count; i += 3) {
-					idx[i + 0] = 0;
-					idx[i + 2] = offset++;
-					idx[i + 1] = offset;
+					index[i + 0] = 0;
+					index[i + 2] = offset++;
+					index[i + 1] = offset;
 				}
 			}
 		} else {

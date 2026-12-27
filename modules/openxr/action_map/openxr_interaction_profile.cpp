@@ -156,9 +156,9 @@ void OpenXRIPBinding::add_binding_modifier(const Ref<OpenXRActionBindingModifier
 }
 
 void OpenXRIPBinding::remove_binding_modifier(const Ref<OpenXRActionBindingModifier> &p_binding_modifier) {
-	int idx = binding_modifiers.find(p_binding_modifier);
-	if (idx != -1) {
-		binding_modifiers.remove_at(idx);
+	int index = binding_modifiers.find(p_binding_modifier);
+	if (index != -1) {
+		binding_modifiers.remove_at(index);
 
 		ERR_FAIL_COND_MSG(p_binding_modifier->ip_binding != this, "Removing binding modifier that belongs to this binding but had incorrect binding pointer."); // This should never happen!
 		p_binding_modifier->ip_binding = nullptr;
@@ -329,9 +329,9 @@ void OpenXRInteractionProfile::add_binding(const Ref<OpenXRIPBinding> &p_binding
 }
 
 void OpenXRInteractionProfile::remove_binding(const Ref<OpenXRIPBinding> &p_binding) {
-	int idx = bindings.find(p_binding);
-	if (idx != -1) {
-		bindings.remove_at(idx);
+	int index = bindings.find(p_binding);
+	if (index != -1) {
+		bindings.remove_at(index);
 		emit_changed();
 	}
 }
@@ -425,9 +425,9 @@ void OpenXRInteractionProfile::add_binding_modifier(const Ref<OpenXRIPBindingMod
 }
 
 void OpenXRInteractionProfile::remove_binding_modifier(const Ref<OpenXRIPBindingModifier> &p_binding_modifier) {
-	int idx = binding_modifiers.find(p_binding_modifier);
-	if (idx != -1) {
-		binding_modifiers.remove_at(idx);
+	int index = binding_modifiers.find(p_binding_modifier);
+	if (index != -1) {
+		binding_modifiers.remove_at(index);
 
 		ERR_FAIL_COND_MSG(p_binding_modifier->interaction_profile != this, "Removing binding modifier that belongs to this interaction profile but had incorrect interaction profile pointer."); // This should never happen!
 		p_binding_modifier->interaction_profile = nullptr;

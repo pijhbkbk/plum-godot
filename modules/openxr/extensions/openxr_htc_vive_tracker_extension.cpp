@@ -133,8 +133,8 @@ void OpenXRHTCViveTrackerExtension::on_register_metadata(OpenXRInteractionProfil
 	}
 }
 
-bool OpenXRHTCViveTrackerExtension::on_event_polled(const XrEventDataBuffer &event) {
-	switch (event.type) {
+bool OpenXRHTCViveTrackerExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	switch (p_event.type) {
 		case XR_TYPE_EVENT_DATA_VIVE_TRACKER_CONNECTED_HTCX: {
 			// Investigate if we need to do more here
 			print_verbose("OpenXR EVENT: VIVE tracker connected");

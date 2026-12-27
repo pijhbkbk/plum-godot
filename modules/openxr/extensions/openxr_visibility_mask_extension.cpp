@@ -149,9 +149,9 @@ void OpenXRVisibilityMaskExtension::on_pre_render() {
 	_update_mesh();
 }
 
-bool OpenXRVisibilityMaskExtension::on_event_polled(const XrEventDataBuffer &event) {
-	if (event.type == XR_TYPE_EVENT_DATA_VISIBILITY_MASK_CHANGED_KHR) {
-		XrEventDataVisibilityMaskChangedKHR *vismask_event = (XrEventDataVisibilityMaskChangedKHR *)&event;
+bool OpenXRVisibilityMaskExtension::on_event_polled(const XrEventDataBuffer &p_event) {
+	if (p_event.type == XR_TYPE_EVENT_DATA_VISIBILITY_MASK_CHANGED_KHR) {
+		XrEventDataVisibilityMaskChangedKHR *vismask_event = (XrEventDataVisibilityMaskChangedKHR *)&p_event;
 
 		print_verbose("OpenXR EVENT: Visibility mask changed for view " + String::num_uint64(vismask_event->viewIndex));
 

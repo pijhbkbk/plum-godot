@@ -195,13 +195,13 @@ void OpenXRSpatialEntityTracker::remove_next(Ref<OpenXRStructureBase> p_next) {
 		return;
 	}
 
-	Ref<OpenXRStructureBase> prev;
+	Ref<OpenXRStructureBase> previous;
 	for (Ref<OpenXRStructureBase> n = next; n.is_valid(); n = n->get_next()) {
 		if (n == p_next) {
-			if (prev.is_null()) {
+			if (previous.is_null()) {
 				next = p_next->get_next();
 			} else {
-				prev->set_next(p_next->get_next());
+				previous->set_next(p_next->get_next());
 			}
 
 			p_next->set_next(nullptr);
@@ -209,7 +209,7 @@ void OpenXRSpatialEntityTracker::remove_next(Ref<OpenXRStructureBase> p_next) {
 			break;
 		}
 
-		prev = n;
+		previous = n;
 	}
 }
 

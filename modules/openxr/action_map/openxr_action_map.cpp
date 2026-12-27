@@ -104,9 +104,9 @@ void OpenXRActionMap::add_action_set(const Ref<OpenXRActionSet> &p_action_set) {
 }
 
 void OpenXRActionMap::remove_action_set(const Ref<OpenXRActionSet> &p_action_set) {
-	int idx = action_sets.find(p_action_set);
-	if (idx != -1) {
-		action_sets.remove_at(idx);
+	int index = action_sets.find(p_action_set);
+	if (index != -1) {
+		action_sets.remove_at(index);
 		emit_changed();
 	}
 }
@@ -174,9 +174,9 @@ void OpenXRActionMap::add_interaction_profile(const Ref<OpenXRInteractionProfile
 }
 
 void OpenXRActionMap::remove_interaction_profile(const Ref<OpenXRInteractionProfile> &p_interaction_profile) {
-	int idx = interaction_profiles.find(p_interaction_profile);
-	if (idx != -1) {
-		interaction_profiles.remove_at(idx);
+	int index = interaction_profiles.find(p_interaction_profile);
+	if (index != -1) {
+		interaction_profiles.remove_at(index);
 
 		ERR_FAIL_COND_MSG(p_interaction_profile->action_map != this, "Removing interaction profile that belongs to this action map but had incorrect action map pointer."); // This should never happen!
 		p_interaction_profile->action_map = nullptr;

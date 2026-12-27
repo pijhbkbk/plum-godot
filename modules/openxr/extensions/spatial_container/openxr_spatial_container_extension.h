@@ -63,7 +63,7 @@ public:
 	virtual void on_instance_destroyed() override;
 	virtual void on_session_created(const XrSession p_session) override;
 	virtual void on_session_destroyed() override;
-	virtual bool on_event_polled(const XrEventDataBuffer &event) override;
+	virtual bool on_event_polled(const XrEventDataBuffer &p_event) override;
 	virtual void on_state_loss_pending() override;
 
 	virtual void *set_session_create_and_get_next_pointer(void *p_next_pointer) override;
