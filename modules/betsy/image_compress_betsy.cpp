@@ -462,7 +462,7 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 		r_img->resize(img_width, img_height, Image::INTERPOLATE_NEAREST);
 	}
 
-	Error err = OK;
+	Error error = OK;
 
 	// Destination format.
 	Image::Format dest_format = BETSY_TO_IMAGE_FORMAT[p_format];
@@ -497,10 +497,10 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 
 	RD::TextureView src_texture_view;
 	bool needs_rgb_to_rgba = false;
-	err = get_src_texture_format(r_img, src_texture_format.format, needs_rgb_to_rgba, src_texture_view);
+	error = get_src_texture_format(r_img, src_texture_format.format, needs_rgb_to_rgba, src_texture_view);
 
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	}
 
 	// For the destination format just copy the source format and change the usage bits.

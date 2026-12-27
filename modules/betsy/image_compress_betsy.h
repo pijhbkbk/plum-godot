@@ -127,8 +127,8 @@ public:
 	void finish();
 
 	Error compress(BetsyFormat p_format, Image *r_img) {
-		Error err;
-		command_queue.push_and_ret(this, &BetsyCompressor::_compress, &err, p_format, r_img);
-		return err;
+		Error error;
+		command_queue.push_and_ret(this, &BetsyCompressor::_compress, &error, p_format, r_img);
+		return error;
 	}
 };
