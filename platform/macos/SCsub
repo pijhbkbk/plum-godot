@@ -48,14 +48,14 @@ else:
     files += ["libgodot_macos.mm"]
 
 if env["library_type"] == "static_library":
-    prog = env.add_library("#bin/godot", files)
+    targets = env.add_library("#bin/godot", files)
 elif env["library_type"] == "shared_library":
-    prog = env.add_shared_library("#bin/godot", files)
+    targets = env.add_shared_library("#bin/godot", files)
 else:
-    prog = env.add_program("#bin/godot", files)
+    targets = env.add_program("#bin/godot", files)
 
 if env["debug_symbols"] and env["separate_debug_symbols"]:
-    env.AddPostAction(prog, env.Run(platform_macos_builders.make_debug_macos))
+    env.AddPostAction(targets, env.Run(platform_macos_builders.make_debug_macos))
 
 if env["generate_bundle"]:
-    env.AlwaysBuild(env.CommandNoCache("generate_bundle", prog, env.Run(platform_macos_builders.generate_bundle)))
+    env.AlwaysBuild(env.CommandNoCache("generate_bundle", targets, env.Run(platform_macos_builders.generate_bundle)))
