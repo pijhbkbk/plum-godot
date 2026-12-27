@@ -760,11 +760,11 @@ TEST_SUITE("[TextServer]") {
 				Ref<TextServer> ts = TextServerManager::get_singleton()->get_interface(i);
 				CHECK_FALSE_MESSAGE(ts.is_null(), "Invalid TS interface.");
 
-				struct ul_testcase {
+				struct UnicodeLetterTestCase {
 					int fail_index = -1; // Expecting failure at given index.
 					char32_t text[10]; // Using 0 as the terminator.
 				};
-				ul_testcase cases[14] = {
+				UnicodeLetterTestCase cases[14] = {
 					{
 							0,
 							{ 0x2D, 0x33, 0x30, 0, 0, 0, 0, 0, 0, 0 }, // "-30"
@@ -824,7 +824,7 @@ TEST_SUITE("[TextServer]") {
 				};
 
 				for (int j = 0; j < 14; j++) {
-					ul_testcase test = cases[j];
+					UnicodeLetterTestCase test = cases[j];
 					int failed_on_index = -1;
 					for (int k = 0; k < 10; k++) {
 						char32_t character = test.text[k];
