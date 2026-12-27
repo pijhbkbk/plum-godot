@@ -56,28 +56,28 @@ public:
 	String prerelease;
 	String build_metadata;
 
-	bool operator==(const SemVer &b) const {
-		return cmp(*this, b) == 0;
+	bool operator==(const SemVer &p_other) const {
+		return cmp(*this, p_other) == 0;
 	}
 
-	bool operator!=(const SemVer &b) const {
-		return !operator==(b);
+	bool operator!=(const SemVer &p_other) const {
+		return !operator==(p_other);
 	}
 
-	bool operator<(const SemVer &b) const {
-		return cmp(*this, b) < 0;
+	bool operator<(const SemVer &p_other) const {
+		return cmp(*this, p_other) < 0;
 	}
 
-	bool operator>(const SemVer &b) const {
-		return cmp(*this, b) > 0;
+	bool operator>(const SemVer &p_other) const {
+		return cmp(*this, p_other) > 0;
 	}
 
-	bool operator<=(const SemVer &b) const {
-		return cmp(*this, b) <= 0;
+	bool operator<=(const SemVer &p_other) const {
+		return cmp(*this, p_other) <= 0;
 	}
 
-	bool operator>=(const SemVer &b) const {
-		return cmp(*this, b) >= 0;
+	bool operator>=(const SemVer &p_other) const {
+		return cmp(*this, p_other) >= 0;
 	}
 
 	SemVer() {}

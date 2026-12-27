@@ -34,8 +34,8 @@
 
 #include <cstdarg>
 
-String sformat(const String &p_text, const String &p1 = String(), const String &p2 = String(),
-		const String &p3 = String(), const String &p4 = String(), const String &p5 = String(), const String &p6 = String());
+String sformat(const String &p_text, const String &p_arg_1 = String(), const String &p_arg_2 = String(),
+		const String &p_arg_3 = String(), const String &p_arg_4 = String(), const String &p_arg_5 = String(), const String &p_arg_6 = String());
 
 #ifdef TOOLS_ENABLED
 bool is_csharp_keyword(const String &p_name);

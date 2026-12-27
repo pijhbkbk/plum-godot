@@ -85,13 +85,13 @@ int sfind(const String &p_text, int p_from) {
 }
 } // namespace
 
-String sformat(const String &p_text, const String &p1, const String &p2,
-		const String &p3, const String &p4, const String &p5, const String &p6) {
+String sformat(const String &p_text, const String &p_arg_1, const String &p_arg_2,
+		const String &p_arg_3, const String &p_arg_4, const String &p_arg_5, const String &p_arg_6) {
 	if (p_text.length() < 2) {
 		return p_text;
 	}
 
-	String args[6] = { p1, p2, p3, p4, p5, p6 };
+	String args[6] = { p_arg_1, p_arg_2, p_arg_3, p_arg_4, p_arg_5, p_arg_6 };
 
 	String new_string;
 
