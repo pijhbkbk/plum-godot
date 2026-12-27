@@ -649,9 +649,9 @@ Error RenderingDeviceDriverVulkan::_initialize_device_extensions() {
 		if (swappy_required_extensions_count < device_extension_count) {
 			// Determine the actual extensions.
 			swappy_required_extensions = (char **)malloc(swappy_required_extensions_count * sizeof(char *));
-			char *pRequiredExtensionsData = (char *)malloc(swappy_required_extensions_count * (VK_MAX_EXTENSION_NAME_SIZE + 1));
+			char *extension_name_storage = (char *)malloc(swappy_required_extensions_count * (VK_MAX_EXTENSION_NAME_SIZE + 1));
 			for (uint32_t i = 0; i < swappy_required_extensions_count; i++) {
-				swappy_required_extensions[i] = &pRequiredExtensionsData[i * (VK_MAX_EXTENSION_NAME_SIZE + 1)];
+				swappy_required_extensions[i] = &extension_name_storage[i * (VK_MAX_EXTENSION_NAME_SIZE + 1)];
 			}
 			SwappyVk_determineDeviceExtensions(physical_device, device_extension_count,
 					device_extensions.ptr(), &swappy_required_extensions_count, swappy_required_extensions);
@@ -664,7 +664,7 @@ Error RenderingDeviceDriverVulkan::_initialize_device_extensions() {
 				}
 			}
 
-			free(pRequiredExtensionsData);
+			free(extension_name_storage);
 			free(swappy_required_extensions);
 		}
 	}
@@ -894,8 +894,8 @@ Error RenderingDeviceDriverVulkan::_check_device_features() {
 	return OK;
 }
 
-static uint32_t _align_up(uint32_t size, uint32_t alignment) {
-	return (size + (alignment - 1)) & ~(alignment - 1);
+static uint32_t _align_up(uint32_t p_size, uint32_t p_alignment) {
+	return (p_size + (p_alignment - 1)) & ~(p_alignment - 1);
 }
 
 Error RenderingDeviceDriverVulkan::_check_device_capabilities() {
@@ -1664,17 +1664,17 @@ VkResult RenderingDeviceDriverVulkan::_create_render_pass(VkDevice p_device, con
 		attachments.resize(p_create_info->attachmentCount);
 		for (uint32_t i = 0; i < p_create_info->attachmentCount; i++) {
 			// Ignores sType and pNext from the attachment.
-			const VkAttachmentDescription2 &src = p_create_info->pAttachments[i];
-			VkAttachmentDescription &dst = attachments[i];
-			dst.flags = src.flags;
-			dst.format = src.format;
-			dst.samples = src.samples;
-			dst.loadOp = src.loadOp;
-			dst.storeOp = src.storeOp;
-			dst.stencilLoadOp = src.stencilLoadOp;
-			dst.stencilStoreOp = src.stencilStoreOp;
-			dst.initialLayout = src.initialLayout;
-			dst.finalLayout = src.finalLayout;
+			const VkAttachmentDescription2 &source_attachment = p_create_info->pAttachments[i];
+			VkAttachmentDescription &destination_attachment = attachments[i];
+			destination_attachment.flags = source_attachment.flags;
+			destination_attachment.format = source_attachment.format;
+			destination_attachment.samples = source_attachment.samples;
+			destination_attachment.loadOp = source_attachment.loadOp;
+			destination_attachment.storeOp = source_attachment.storeOp;
+			destination_attachment.stencilLoadOp = source_attachment.stencilLoadOp;
+			destination_attachment.stencilStoreOp = source_attachment.stencilStoreOp;
+			destination_attachment.initialLayout = source_attachment.initialLayout;
+			destination_attachment.finalLayout = source_attachment.finalLayout;
 		}
 
 		const uint32_t attachment_vectors_per_subpass = 4;
@@ -3686,51 +3686,51 @@ bool RenderingDeviceDriverVulkan::_determine_swap_chain_format(RenderingContextD
 	return found;
 }
 
-void RenderingDeviceDriverVulkan::_swap_chain_release(SwapChain *swap_chain) {
+void RenderingDeviceDriverVulkan::_swap_chain_release(SwapChain *p_swap_chain) {
 	// Destroy views and framebuffers associated to the swapchain's images.
-	for (FramebufferID framebuffer : swap_chain->framebuffers) {
+	for (FramebufferID framebuffer : p_swap_chain->framebuffers) {
 		framebuffer_free(framebuffer);
 	}
 
-	for (VkImageView view : swap_chain->image_views) {
+	for (VkImageView view : p_swap_chain->image_views) {
 		vkDestroyImageView(vk_device, view, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_IMAGE_VIEW));
 	}
 
-	swap_chain->image_index = UINT_MAX;
-	swap_chain->images.clear();
-	swap_chain->image_views.clear();
-	swap_chain->framebuffers.clear();
+	p_swap_chain->image_index = UINT_MAX;
+	p_swap_chain->images.clear();
+	p_swap_chain->image_views.clear();
+	p_swap_chain->framebuffers.clear();
 
-	if (swap_chain->vk_swapchain != VK_NULL_HANDLE) {
+	if (p_swap_chain->vk_swapchain != VK_NULL_HANDLE) {
 #if defined(SWAPPY_FRAME_PACING_ENABLED)
 		if (swappy_frame_pacer_enable) {
 			// Swappy has a bug where the ANativeWindow will be leaked if we call
 			// SwappyVk_destroySwapchain, so we must release it by hand.
-			SwappyVk_setWindow(vk_device, swap_chain->vk_swapchain, nullptr);
-			SwappyVk_destroySwapchain(vk_device, swap_chain->vk_swapchain);
+			SwappyVk_setWindow(vk_device, p_swap_chain->vk_swapchain, nullptr);
+			SwappyVk_destroySwapchain(vk_device, p_swap_chain->vk_swapchain);
 		}
 #endif
-		device_functions.DestroySwapchainKHR(vk_device, swap_chain->vk_swapchain, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SWAPCHAIN_KHR));
-		swap_chain->vk_swapchain = VK_NULL_HANDLE;
+		device_functions.DestroySwapchainKHR(vk_device, p_swap_chain->vk_swapchain, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SWAPCHAIN_KHR));
+		p_swap_chain->vk_swapchain = VK_NULL_HANDLE;
 	}
 
-	if (swap_chain->render_pass.id != 0) {
-		render_pass_free(swap_chain->render_pass);
-		swap_chain->render_pass = RenderPassID();
+	if (p_swap_chain->render_pass.id != 0) {
+		render_pass_free(p_swap_chain->render_pass);
+		p_swap_chain->render_pass = RenderPassID();
 	}
 
-	for (uint32_t i = 0; i < swap_chain->command_queues_acquired.size(); i++) {
-		_recreate_image_semaphore(swap_chain->command_queues_acquired[i], swap_chain->command_queues_acquired_semaphores[i], false);
+	for (uint32_t i = 0; i < p_swap_chain->command_queues_acquired.size(); i++) {
+		_recreate_image_semaphore(p_swap_chain->command_queues_acquired[i], p_swap_chain->command_queues_acquired_semaphores[i], false);
 	}
 
-	swap_chain->command_queues_acquired.clear();
-	swap_chain->command_queues_acquired_semaphores.clear();
+	p_swap_chain->command_queues_acquired.clear();
+	p_swap_chain->command_queues_acquired_semaphores.clear();
 
-	for (VkSemaphore semaphore : swap_chain->present_semaphores) {
+	for (VkSemaphore semaphore : p_swap_chain->present_semaphores) {
 		vkDestroySemaphore(vk_device, semaphore, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SEMAPHORE));
 	}
 
-	swap_chain->present_semaphores.clear();
+	p_swap_chain->present_semaphores.clear();
 }
 
 RenderingDeviceDriver::SwapChainID RenderingDeviceDriverVulkan::swap_chain_create(RenderingContextDriver::SurfaceID p_surface) {
@@ -5390,9 +5390,9 @@ bool RenderingDeviceDriverVulkan::pipeline_cache_create(const Vector<uint8_t> &p
 		cache_info.initialDataSize = pipelines_cache.buffer.size() - sizeof(PipelineCacheHeader);
 		cache_info.pInitialData = pipelines_cache.buffer.ptr() + sizeof(PipelineCacheHeader);
 
-		VkResult err = vkCreatePipelineCache(vk_device, &cache_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_PIPELINE_CACHE), &pipelines_cache.vk_cache);
-		if (err != VK_SUCCESS) {
-			WARN_PRINT("vkCreatePipelinecache failed with error " + itos(err) + ".");
+		VkResult vk_result = vkCreatePipelineCache(vk_device, &cache_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_PIPELINE_CACHE), &pipelines_cache.vk_cache);
+		if (vk_result != VK_SUCCESS) {
+			WARN_PRINT("vkCreatePipelinecache failed with error " + itos(vk_result) + ".");
 			return false;
 		}
 	}
@@ -6500,8 +6500,8 @@ void RenderingDeviceDriverVulkan::acceleration_structure_instance_write(uint8_t 
 }
 
 #if VULKAN_RAYTRACING_ENABLED
-static VkDeviceAddress _align_up_address(VkDeviceAddress address, VkDeviceAddress alignment) {
-	return (address + (alignment - 1)) & ~(alignment - 1);
+static VkDeviceAddress _align_up_address(VkDeviceAddress p_address, VkDeviceAddress p_alignment) {
+	return (p_address + (p_alignment - 1)) & ~(p_alignment - 1);
 }
 #endif
 
@@ -6966,10 +6966,10 @@ void RenderingDeviceDriverVulkan::command_insert_breadcrumb(CommandBufferID p_cm
 		// Force a full barrier so commands are not executed in parallel.
 		// This will mean that the last breadcrumb to see was actually the
 		// last (group of) command to be executed (hence, the one causing the crash).
-		VkMemoryBarrier memoryBarrier;
-		memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-		memoryBarrier.pNext = nullptr;
-		memoryBarrier.srcAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
+		VkMemoryBarrier memory_barrier;
+		memory_barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+		memory_barrier.pNext = nullptr;
+		memory_barrier.srcAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
 				VK_ACCESS_INDEX_READ_BIT |
 				VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
 				VK_ACCESS_UNIFORM_READ_BIT |
@@ -6984,7 +6984,7 @@ void RenderingDeviceDriverVulkan::command_insert_breadcrumb(CommandBufferID p_cm
 				VK_ACCESS_TRANSFER_WRITE_BIT |
 				VK_ACCESS_HOST_READ_BIT |
 				VK_ACCESS_HOST_WRITE_BIT;
-		memoryBarrier.dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
+		memory_barrier.dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
 				VK_ACCESS_INDEX_READ_BIT |
 				VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
 				VK_ACCESS_UNIFORM_READ_BIT |
@@ -7004,7 +7004,7 @@ void RenderingDeviceDriverVulkan::command_insert_breadcrumb(CommandBufferID p_cm
 				command_buffer->vk_command_buffer,
 				VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
 				VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-				0, 1u, &memoryBarrier, 0u, nullptr, 0u, nullptr);
+				0, 1u, &memory_barrier, 0u, nullptr, 0u, nullptr);
 	}
 
 	// We write to a circular buffer. If you're getting barrier sync errors here,
@@ -7059,7 +7059,7 @@ void RenderingDeviceDriverVulkan::on_device_lost() const {
 			err_msg += "\n   Fault data : " + itos(vendor_info->vendorFaultData);
 		}
 
-		static constexpr const char *addressTypeNames[] = {
+		static constexpr const char *ADDRESS_TYPE_NAMES[] = {
 			"NONE",
 			"READ_INVALID",
 			"WRITE_INVALID",
@@ -7075,7 +7075,7 @@ void RenderingDeviceDriverVulkan::on_device_lost() const {
 			const VkDeviceAddress lower = (addr_info->reportedAddress & ~(addr_info->addressPrecision - 1));
 			const VkDeviceAddress upper = (addr_info->reportedAddress | (addr_info->addressPrecision - 1));
 			err_msg += "\nInfo " + itos(ad);
-			err_msg += "\n   Type            : " + String(addressTypeNames[addr_info->addressType]);
+			err_msg += "\n   Type            : " + String(ADDRESS_TYPE_NAMES[addr_info->addressType]);
 			err_msg += "\n   Reported address: " + itos(addr_info->reportedAddress);
 			err_msg += "\n   Lower address   : " + itos(lower);
 			err_msg += "\n   Upper address   : " + itos(upper);
@@ -7111,9 +7111,9 @@ void RenderingDeviceDriverVulkan::print_lost_device_info() {
 	vmaFlushAllocation(allocator, ((BufferInfo *)breadcrumb_buffer.id)->allocation.handle, 0, BREADCRUMB_BUFFER_ENTRIES * sizeof(uint32_t) * 2u);
 	vmaInvalidateAllocation(allocator, ((BufferInfo *)breadcrumb_buffer.id)->allocation.handle, 0, BREADCRUMB_BUFFER_ENTRIES * sizeof(uint32_t) * 2u);
 	{
-		void *ptr = nullptr;
-		map_result = vmaMapMemory(allocator, ((BufferInfo *)breadcrumb_buffer.id)->allocation.handle, &ptr);
-		breadcrumb_ptr = reinterpret_cast<uint8_t *>(ptr);
+		void *mapped_address = nullptr;
+		map_result = vmaMapMemory(allocator, ((BufferInfo *)breadcrumb_buffer.id)->allocation.handle, &mapped_address);
+		breadcrumb_ptr = reinterpret_cast<uint8_t *>(mapped_address);
 	}
 
 	if (breadcrumb_ptr && map_result == VK_SUCCESS) {
@@ -7216,21 +7216,21 @@ void RenderingDeviceDriverVulkan::print_lost_device_info() {
 	on_device_lost();
 }
 
-inline String RenderingDeviceDriverVulkan::get_vulkan_result(VkResult err) {
+inline String RenderingDeviceDriverVulkan::get_vulkan_result(VkResult p_result) {
 #if defined(DEBUG_ENABLED) || defined(DEV_ENABLED)
-	if (err == VK_ERROR_OUT_OF_HOST_MEMORY) {
+	if (p_result == VK_ERROR_OUT_OF_HOST_MEMORY) {
 		return "VK_ERROR_OUT_OF_HOST_MEMORY";
-	} else if (err == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
+	} else if (p_result == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
 		return "VK_ERROR_OUT_OF_DEVICE_MEMORY";
-	} else if (err == VK_ERROR_DEVICE_LOST) {
+	} else if (p_result == VK_ERROR_DEVICE_LOST) {
 		return "VK_ERROR_DEVICE_LOST";
-	} else if (err == VK_ERROR_SURFACE_LOST_KHR) {
+	} else if (p_result == VK_ERROR_SURFACE_LOST_KHR) {
 		return "VK_ERROR_SURFACE_LOST_KHR";
-	} else if (err == VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT) {
+	} else if (p_result == VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT) {
 		return "VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT";
 	}
 #endif
-	return itos(err);
+	return itos(p_result);
 }
 
 /********************/

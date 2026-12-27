@@ -74,7 +74,7 @@ SafeNumeric<size_t> memory_report_allocation_count[RenderingContextDriverVulkan:
 
 const char *RenderingContextDriverVulkan::get_tracked_object_name(uint32_t p_type_index) const {
 #if defined(VK_TRACK_DRIVER_MEMORY) || defined(VK_TRACK_DEVICE_MEMORY)
-	static constexpr const char *vkTrackedObjectTypeNames[] = { "UNKNOWN",
+	static constexpr const char *TRACKED_OBJECT_TYPE_NAMES[] = { "UNKNOWN",
 		"INSTANCE",
 		"PHYSICAL_DEVICE",
 		"DEVICE",
@@ -108,7 +108,7 @@ const char *RenderingContextDriverVulkan::get_tracked_object_name(uint32_t p_typ
 		"ACCELERATION_STRUCTURE",
 		"VMA_BUFFER_OR_IMAGE" };
 
-	return vkTrackedObjectTypeNames[p_type_index];
+	return TRACKED_OBJECT_TYPE_NAMES[p_type_index];
 #else
 	return "VK_TRACK_*_MEMORY disabled at build time";
 #endif
@@ -177,21 +177,21 @@ uint64_t RenderingContextDriverVulkan::get_driver_allocation_count() const {
 }
 
 uint64_t RenderingContextDriverVulkan::get_driver_memory_by_object_type(uint32_t p_type) const {
-	uint64_t ret = 0;
+	uint64_t memory_bytes = 0;
 	for (uint32_t i = 0; i < VK_TRACKED_SYSTEM_ALLOCATION_SCOPE_COUNT; i++) {
-		ret += driver_memory_tracker[p_type][i].get();
+		memory_bytes += driver_memory_tracker[p_type][i].get();
 	}
 
-	return ret;
+	return memory_bytes;
 }
 
 uint64_t RenderingContextDriverVulkan::get_driver_allocs_by_object_type(uint32_t p_type) const {
-	uint64_t ret = 0;
+	uint64_t allocation_count = 0;
 	for (uint32_t i = 0; i < VK_TRACKED_SYSTEM_ALLOCATION_SCOPE_COUNT; i++) {
-		ret += driver_memory_allocation_count[p_type][i].get();
+		allocation_count += driver_memory_allocation_count[p_type][i].get();
 	}
 
-	return ret;
+	return allocation_count;
 }
 #endif
 
@@ -1086,8 +1086,8 @@ bool RenderingContextDriverVulkan::queue_family_supports_present(VkPhysicalDevic
 	DEV_ASSERT(p_surface != 0);
 	Surface *surface = (Surface *)(p_surface);
 	VkBool32 present_supported = false;
-	VkResult err = vkGetPhysicalDeviceSurfaceSupportKHR(p_physical_device, p_queue_family_index, surface->vk_surface, &present_supported);
-	return err == VK_SUCCESS && present_supported;
+	VkResult vk_result = vkGetPhysicalDeviceSurfaceSupportKHR(p_physical_device, p_queue_family_index, surface->vk_surface, &present_supported);
+	return vk_result == VK_SUCCESS && present_supported;
 }
 
 const RenderingContextDriverVulkan::Functions &RenderingContextDriverVulkan::functions_get() const {
