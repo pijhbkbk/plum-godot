@@ -1,0 +1,17 @@
+--- a/guard/guard.py
++++ b/guard/guard.py
+@@ -113,8 +113,13 @@
+ # Whole ordinary English words consume only their own false symptom.
+ # ASCII letter boundaries also work next to CJK text and key separators.
+ # Unknown compounds stay eligible, including GPUFault and GPUReset.
+-_GPU_DEVICE = re.compile(r"gpu|metal|mtldevice|command[ _-]*buffer", re.I)
++# Exclude only the inner gPu in the exact case-sensitive standalone key.
++# Other matches in the same field are still evaluated independently.
++_GPU_DEVICE = re.compile(
++    r"(?!(?-i:(?<=\btargetin)gPurgeAmount\b))gpu|metal|mtldevice|command[ _-]*buffer", re.I
++)
+ _GPU_WORD = re.compile(
++    r"(?-i:\bdefaultInterval\b)|"
+     r"(?<![a-z])(?:default|chang(?:e[ds]?|ing)|preset)(?![a-z])"
+     r"|(hang|hung|fault|error|reset|restart|fail|time.?out|timed out|crash|"
+     r"device[ _-]*(?:(?:is|was|has been)[ _-]+)?(?:lost|loss|removed)\b)",
