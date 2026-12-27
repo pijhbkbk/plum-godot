@@ -40,8 +40,8 @@
 #include "scene/gui/item_list.h"
 
 struct SortActionsByTimestamp {
-	bool operator()(const EditorUndoRedoManager::Action &p_other, const EditorUndoRedoManager::Action &p_right) const {
-		return p_other.timestamp > p_right.timestamp;
+	bool operator()(const EditorUndoRedoManager::Action &p_left, const EditorUndoRedoManager::Action &p_right) const {
+		return p_left.timestamp > p_right.timestamp;
 	}
 };
 
