@@ -1483,20 +1483,20 @@ Viewport::PositionalShadowAtlasQuadrantSubdiv Viewport::get_positional_shadow_at
 	return positional_shadow_atlas_quadrant_subdiv[p_quadrant];
 }
 
-Ref<InputEvent> Viewport::_make_input_local(const Ref<InputEvent> &ev) {
-	if (ev.is_null()) {
-		return ev; // No transformation defined for null event
+Ref<InputEvent> Viewport::_make_input_local(const Ref<InputEvent> &p_event) {
+	if (p_event.is_null()) {
+		return p_event; // No transformation defined for null event
 	}
 
 	Transform2D ai = get_final_transform().affine_inverse();
-	Ref<InputEventMouse> me = ev;
+	Ref<InputEventMouse> me = p_event;
 	if (me.is_valid()) {
 		me = me->xformed_by(ai);
 		// For InputEventMouse, the global position is not adjusted by ev->xformed_by() and needs to be set separately.
 		me->set_global_position(me->get_position());
 		return me;
 	}
-	return ev->xformed_by(ai);
+	return p_event->xformed_by(ai);
 }
 
 Vector2 Viewport::get_mouse_position() const {
