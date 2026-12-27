@@ -416,19 +416,19 @@ ENetConnection::~ENetConnection() {
 	}
 }
 
-size_t ENetConnection::Compressor::enet_compress(void *p_context, const ENetBuffer *p_in_buffers, size_t p_in_buffer_count, size_t p_in_limit, enet_uint8 *p_out_data, size_t p_out_limit) {
+size_t ENetConnection::Compressor::enet_compress(void *p_context, const ENetBuffer *p_input_buffers, size_t p_input_buffer_count, size_t p_input_limit_bytes, enet_uint8 *r_output_data, size_t p_output_limit_bytes) {
 	Compressor *compressor = (Compressor *)(p_context);
 
-	if (size_t(compressor->src_mem.size()) < p_in_limit) {
-		compressor->src_mem.resize(p_in_limit);
+	if (size_t(compressor->src_mem.size()) < p_input_limit_bytes) {
+		compressor->src_mem.resize(p_input_limit_bytes);
 	}
 
-	size_t total = p_in_limit;
+	size_t total = p_input_limit_bytes;
 	size_t offset = 0;
 	while (total) {
-		for (size_t i = 0; i < p_in_buffer_count; i++) {
-			const size_t to_copy = MIN(total, p_in_buffers[i].dataLength);
-			memcpy(&compressor->src_mem.write[offset], p_in_buffers[i].data, to_copy);
+		for (size_t i = 0; i < p_input_buffer_count; i++) {
+			const size_t to_copy = MIN(total, p_input_buffers[i].dataLength);
+			memcpy(&compressor->src_mem.write[offset], p_input_buffers[i].data, to_copy);
 			offset += to_copy;
 			total -= to_copy;
 		}
@@ -462,27 +462,27 @@ size_t ENetConnection::Compressor::enet_compress(void *p_context, const ENetBuff
 	}
 
 	const size_t ret_size = size_t(ret);
-	if (ret_size > p_out_limit) {
+	if (ret_size > p_output_limit_bytes) {
 		return 0; // Do not bother
 	}
 
-	memcpy(p_out_data, compressor->dst_mem.ptr(), ret_size);
+	memcpy(r_output_data, compressor->dst_mem.ptr(), ret_size);
 
 	return ret;
 }
 
-size_t ENetConnection::Compressor::enet_decompress(void *p_context, const enet_uint8 *p_in_data, size_t p_in_limit, enet_uint8 *p_out_data, size_t p_out_limit) {
+size_t ENetConnection::Compressor::enet_decompress(void *p_context, const enet_uint8 *p_input_data, size_t p_input_limit_bytes, enet_uint8 *r_output_data, size_t p_output_limit_bytes) {
 	Compressor *compressor = (Compressor *)(p_context);
 	int64_t ret = -1;
 	switch (compressor->mode) {
 		case COMPRESS_FASTLZ: {
-			ret = Compression::decompress(p_out_data, p_out_limit, p_in_data, p_in_limit, Compression::MODE_FASTLZ);
+			ret = Compression::decompress(r_output_data, p_output_limit_bytes, p_input_data, p_input_limit_bytes, Compression::MODE_FASTLZ);
 		} break;
 		case COMPRESS_ZLIB: {
-			ret = Compression::decompress(p_out_data, p_out_limit, p_in_data, p_in_limit, Compression::MODE_DEFLATE);
+			ret = Compression::decompress(r_output_data, p_output_limit_bytes, p_input_data, p_input_limit_bytes, Compression::MODE_DEFLATE);
 		} break;
 		case COMPRESS_ZSTD: {
-			ret = Compression::decompress(p_out_data, p_out_limit, p_in_data, p_in_limit, Compression::MODE_ZSTD);
+			ret = Compression::decompress(r_output_data, p_output_limit_bytes, p_input_data, p_input_limit_bytes, Compression::MODE_ZSTD);
 		} break;
 		default: {
 		}
