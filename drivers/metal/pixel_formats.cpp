@@ -1020,32 +1020,32 @@ void PixelFormats::build_data_format_maps() {
 		// Validate the corresponding Metal formats for the platform, and clear them
 		// in the Godot format if not supported.
 		if (data_format_descriptor.metal_pixel_format) {
-			MTLFormatDesc &mtlDesc = get_metal_pixel_format_descriptor(data_format_descriptor.metal_pixel_format);
-			if (mtlDesc.data_format == RDC::DATA_FORMAT_MAX) {
-				mtlDesc.data_format = data_format_descriptor.data_format;
+			MTLFormatDesc &metal_descriptor = get_metal_pixel_format_descriptor(data_format_descriptor.metal_pixel_format);
+			if (metal_descriptor.data_format == RDC::DATA_FORMAT_MAX) {
+				metal_descriptor.data_format = data_format_descriptor.data_format;
 			}
-			if (!mtlDesc.isSupported()) {
+			if (!metal_descriptor.isSupported()) {
 				data_format_descriptor.metal_pixel_format = MTL::PixelFormatInvalid;
 			}
 		}
 		if (data_format_descriptor.metal_pixel_format_substitute) {
-			MTLFormatDesc &mtlDesc = get_metal_pixel_format_descriptor(data_format_descriptor.metal_pixel_format_substitute);
-			if (!mtlDesc.isSupported()) {
+			MTLFormatDesc &metal_descriptor = get_metal_pixel_format_descriptor(data_format_descriptor.metal_pixel_format_substitute);
+			if (!metal_descriptor.isSupported()) {
 				data_format_descriptor.metal_pixel_format_substitute = MTL::PixelFormatInvalid;
 			}
 		}
 		if (data_format_descriptor.metal_vertex_format) {
-			MTLFormatDesc &mtlDesc = get_metal_vertex_format_descriptor(data_format_descriptor.metal_vertex_format);
-			if (mtlDesc.data_format == RDC::DATA_FORMAT_MAX) {
-				mtlDesc.data_format = data_format_descriptor.data_format;
+			MTLFormatDesc &metal_descriptor = get_metal_vertex_format_descriptor(data_format_descriptor.metal_vertex_format);
+			if (metal_descriptor.data_format == RDC::DATA_FORMAT_MAX) {
+				metal_descriptor.data_format = data_format_descriptor.data_format;
 			}
-			if (!mtlDesc.isSupported()) {
+			if (!metal_descriptor.isSupported()) {
 				data_format_descriptor.metal_vertex_format = MTL::VertexFormatInvalid;
 			}
 		}
 		if (data_format_descriptor.metal_vertex_format_substitute) {
-			MTLFormatDesc &mtlDesc = get_metal_vertex_format_descriptor(data_format_descriptor.metal_vertex_format_substitute);
-			if (!mtlDesc.isSupported()) {
+			MTLFormatDesc &metal_descriptor = get_metal_vertex_format_descriptor(data_format_descriptor.metal_vertex_format_substitute);
+			if (!metal_descriptor.isSupported()) {
 				data_format_descriptor.metal_vertex_format_substitute = MTL::VertexFormatInvalid;
 			}
 		}

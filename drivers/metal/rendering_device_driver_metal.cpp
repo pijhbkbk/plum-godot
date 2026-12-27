@@ -1375,19 +1375,19 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 		uint64_t *ptr = (uint64_t *)arg_buffer_data.ptrw();
 
 		HashMap<MTL::Resource *, StageResourceUsage, HashMapHasherDefault> bound_resources;
-		auto add_usage = [&bound_resources](MTL::Resource *res, BitField<RDD::ShaderStage> stage, MTL::ResourceUsage usage) {
-			StageResourceUsage *sru = bound_resources.getptr(res);
+		auto add_usage = [&bound_resources](MTL::Resource *p_resource, BitField<RDD::ShaderStage> p_stage, MTL::ResourceUsage p_usage) {
+			StageResourceUsage *sru = bound_resources.getptr(p_resource);
 			if (sru == nullptr) {
-				sru = &bound_resources.insert(res, RESOURCE_UNUSED)->value;
+				sru = &bound_resources.insert(p_resource, RESOURCE_UNUSED)->value;
 			}
-			if (stage.has_flag(RDD::SHADER_STAGE_VERTEX_BIT)) {
-				*sru |= stage_resource_usage(RDD::SHADER_STAGE_VERTEX, usage);
+			if (p_stage.has_flag(RDD::SHADER_STAGE_VERTEX_BIT)) {
+				*sru |= stage_resource_usage(RDD::SHADER_STAGE_VERTEX, p_usage);
 			}
-			if (stage.has_flag(RDD::SHADER_STAGE_FRAGMENT_BIT)) {
-				*sru |= stage_resource_usage(RDD::SHADER_STAGE_FRAGMENT, usage);
+			if (p_stage.has_flag(RDD::SHADER_STAGE_FRAGMENT_BIT)) {
+				*sru |= stage_resource_usage(RDD::SHADER_STAGE_FRAGMENT, p_usage);
 			}
-			if (stage.has_flag(RDD::SHADER_STAGE_COMPUTE_BIT)) {
-				*sru |= stage_resource_usage(RDD::SHADER_STAGE_COMPUTE, usage);
+			if (p_stage.has_flag(RDD::SHADER_STAGE_COMPUTE_BIT)) {
+				*sru |= stage_resource_usage(RDD::SHADER_STAGE_COMPUTE, p_usage);
 			}
 		};
 #define ADD_USAGE(res, stage, usage) \

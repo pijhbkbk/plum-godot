@@ -146,7 +146,7 @@ Error RenderingShaderContainerMetal::compile_metal_source(const char *p_source, 
 
 	// Build the .metallib binary.
 	{
-		List<String> args{
+		List<String> arguments{
 			"-sdk",
 			sdk,
 			"metal",
@@ -159,29 +159,29 @@ Error RenderingShaderContainerMetal::compile_metal_source(const char *p_source, 
 		// Compile metal shaders for the minimum supported target instead of the host machine.
 		switch (device_profile->platform) {
 			case MetalDeviceProfile::Platform::macOS: {
-				args.push_back("-mtargetos=macos" + device_profile->min_os_version.to_compiler_os_version());
+				arguments.push_back("-mtargetos=macos" + device_profile->min_os_version.to_compiler_os_version());
 				break;
 			}
 			case MetalDeviceProfile::Platform::iOS: {
-				args.push_back("-mtargetos=ios" + device_profile->min_os_version.to_compiler_os_version());
+				arguments.push_back("-mtargetos=ios" + device_profile->min_os_version.to_compiler_os_version());
 				break;
 			}
 			case MetalDeviceProfile::Platform::visionOS: {
-				args.push_back("-mtargetos=xros" + device_profile->min_os_version.to_compiler_os_version());
+				arguments.push_back("-mtargetos=xros" + device_profile->min_os_version.to_compiler_os_version());
 				break;
 			}
 		}
 
 		if (p_stage_data.is_position_invariant) {
-			args.push_back("-fpreserve-invariance");
+			arguments.push_back("-fpreserve-invariance");
 		}
-		args.push_back("-fmetal-math-mode=fast");
-		args.push_back(source_file->get_path_absolute());
-		args.push_back("-o");
-		args.push_back(result_file->get_path_absolute());
+		arguments.push_back("-fmetal-math-mode=fast");
+		arguments.push_back(source_file->get_path_absolute());
+		arguments.push_back("-o");
+		arguments.push_back(result_file->get_path_absolute());
 		String r_pipe;
 		int exit_code;
-		Error err = OS::get_singleton()->execute("/usr/bin/xcrun", args, &r_pipe, &exit_code, true);
+		Error err = OS::get_singleton()->execute("/usr/bin/xcrun", arguments, &r_pipe, &exit_code, true);
 		if (!r_pipe.is_empty()) {
 			print_line(r_pipe);
 		}
@@ -200,10 +200,10 @@ Error RenderingShaderContainerMetal::compile_metal_source(const char *p_source, 
 	// companion MetalLib, so metal-dsymutil copies verbatim and emits a warning:
 	//   "architecture air64_v23 does not support a companion MetalLib; copying verbatim"
 	if (device_profile->features.msl_version >= MSL_VERSION_24) {
-		List<String> args{ "-sdk", sdk, "metal-dsymutil", "--remove-source", result_file->get_path_absolute() };
+		List<String> arguments{ "-sdk", sdk, "metal-dsymutil", "--remove-source", result_file->get_path_absolute() };
 		String r_pipe;
 		int exit_code;
-		Error err = OS::get_singleton()->execute("/usr/bin/xcrun", args, &r_pipe, &exit_code, true);
+		Error err = OS::get_singleton()->execute("/usr/bin/xcrun", arguments, &r_pipe, &exit_code, true);
 		if (!r_pipe.is_empty()) {
 			print_line(r_pipe);
 		}

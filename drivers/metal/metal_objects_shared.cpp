@@ -863,10 +863,10 @@ MDImmediateLibrary::MDImmediateLibrary(ShaderCacheEntry *p_entry,
 			p_entry->name.get_data(), SHADER_STAGE_NAMES[p_entry->stage], p_entry->key.short_sha());
 
 	// Use Metal's async compilation API with std::function callback.
-	p_device->newLibrary(p_source, p_options, [this, compile_id, p_entry](MTL::Library *library, NS::Error *error) {
+	p_device->newLibrary(p_source, p_options, [this, compile_id, p_entry](MTL::Library *p_library, NS::Error *error) {
 		os_signpost_interval_end(LOG_INTERVALS, compile_id, "shader_compile");
-		if (library) {
-			_library = NS::RetainPtr(library);
+		if (p_library) {
+			_library = NS::RetainPtr(p_library);
 		}
 		_error = error;
 		if (error) {

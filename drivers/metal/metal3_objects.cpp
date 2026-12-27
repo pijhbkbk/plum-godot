@@ -1107,10 +1107,10 @@ void ResourceTracker::merge_from(const ::ResourceUsageMap &p_from) {
 		MTL::Resource *const *keyval_ptr = (MTL::Resource *const *)(void *)keyval.value.ptr();
 
 		// Helper to check if a resource needs to be added based on previous usage.
-		auto should_add_resource = [this, usage = keyval.key](MTL::Resource *res) -> bool {
-			ResourceUsageEntry *existing = _previous.getptr(res);
+		auto should_add_resource = [this, usage = keyval.key](MTL::Resource *p_resource) -> bool {
+			ResourceUsageEntry *existing = _previous.getptr(p_resource);
 			if (existing == nullptr) {
-				_previous.insert(res, usage);
+				_previous.insert(p_resource, usage);
 				return true;
 			}
 			if (existing->usage != usage) {
@@ -1295,8 +1295,8 @@ void MDCommandBuffer::render_next_subpass() {
 
 	uint32_t attachment_count = 0;
 	for (uint32_t i = 0; i < subpass.color_references.size(); i++) {
-		uint32_t idx = subpass.color_references[i].attachment;
-		if (idx == RDD::AttachmentReference::UNUSED) {
+		uint32_t index = subpass.color_references[i].attachment;
+		if (index == RDD::AttachmentReference::UNUSED) {
 			continue;
 		}
 
@@ -1316,14 +1316,14 @@ void MDCommandBuffer::render_next_subpass() {
 			}
 		}
 
-		const MDAttachment &attachment = pass.attachments[idx];
+		const MDAttachment &attachment = pass.attachments[index];
 
-		MTL::Texture *tex = fb.get_texture(idx);
+		MTL::Texture *tex = fb.get_texture(index);
 		ERR_FAIL_NULL_MSG(tex, "Frame buffer color texture is null.");
 
 		if ((attachment.type & MDAttachmentType::Color)) {
 			if (attachment.configureDescriptor(ca, pf, subpass, tex, render.is_rendering_entire_area, has_resolve, can_resolve, false)) {
-				Color clear_color = render.clear_values[idx].color;
+				Color clear_color = render.clear_values[index].color;
 				ca->setClearColor(MTL::ClearColor(clear_color.r, clear_color.g, clear_color.b, clear_color.a));
 			}
 		}
@@ -1331,9 +1331,9 @@ void MDCommandBuffer::render_next_subpass() {
 
 	if (subpass.depth_stencil_reference.attachment != RDD::AttachmentReference::UNUSED) {
 		attachment_count += 1;
-		uint32_t idx = subpass.depth_stencil_reference.attachment;
-		const MDAttachment &attachment = pass.attachments[idx];
-		MTL::Texture *tex = fb.get_texture(idx);
+		uint32_t index = subpass.depth_stencil_reference.attachment;
+		const MDAttachment &attachment = pass.attachments[index];
+		MTL::Texture *tex = fb.get_texture(index);
 		ERR_FAIL_NULL_MSG(tex, "Frame buffer depth / stencil texture is null.");
 		if (attachment.type & MDAttachmentType::Depth) {
 			MTL::RenderPassDepthAttachmentDescriptor *da = desc->depthAttachment();
@@ -1352,14 +1352,14 @@ void MDCommandBuffer::render_next_subpass() {
 			}
 
 			if (attachment.configureDescriptor(da, pf, subpass, tex, render.is_rendering_entire_area, has_resolve, can_resolve, false)) {
-				da->setClearDepth(render.clear_values[idx].depth);
+				da->setClearDepth(render.clear_values[index].depth);
 			}
 		}
 
 		if (attachment.type & MDAttachmentType::Stencil) {
 			MTL::RenderPassStencilAttachmentDescriptor *sa = desc->stencilAttachment();
 			if (attachment.configureDescriptor(sa, pf, subpass, tex, render.is_rendering_entire_area, false, false, true)) {
-				sa->setClearStencil(render.clear_values[idx].stencil);
+				sa->setClearStencil(render.clear_values[index].stencil);
 			}
 		}
 	}
