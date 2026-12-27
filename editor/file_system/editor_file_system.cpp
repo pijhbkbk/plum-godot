@@ -2084,12 +2084,12 @@ Vector<String> EditorFileSystem::_get_dependencies(const String &p_path) {
 	List<String> deps;
 	ResourceLoader::get_dependencies(p_path, &deps);
 
-	Vector<String> ret;
+	Vector<String> dependencies;
 	for (const String &E : deps) {
-		ret.push_back(E);
+		dependencies.push_back(E);
 	}
 
-	return ret;
+	return dependencies;
 }
 
 EditorFileSystem::ScriptClassInfo EditorFileSystem::_get_global_script_class(const String &p_type, const String &p_path) const {
