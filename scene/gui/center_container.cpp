@@ -89,8 +89,8 @@ void CenterContainer::_notification(int p_what) {
 					continue;
 				}
 				Size2 minsize = c->get_bound_minimum_size();
-				Point2 ofs = use_top_left ? (-minsize * 0.5).floor() : ((size - minsize) / 2.0).floor();
-				fit_child_in_rect(c, Rect2(ofs, minsize));
+				Point2 offset = use_top_left ? (-minsize * 0.5).floor() : ((size - minsize) / 2.0).floor();
+				fit_child_in_rect(c, Rect2(offset, minsize));
 			}
 		} break;
 	}

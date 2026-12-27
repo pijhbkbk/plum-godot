@@ -130,20 +130,20 @@ void CheckButton::_notification(int p_what) {
 				}
 			}
 
-			Vector2 ofs;
+			Vector2 offset;
 			Size2 tex_size = get_icon_size();
 
 			if (rtl) {
-				ofs.x = theme_cache.normal_style->get_margin(SIDE_LEFT);
+				offset.x = theme_cache.normal_style->get_margin(SIDE_LEFT);
 			} else {
-				ofs.x = get_size().width - (tex_size.width + theme_cache.normal_style->get_margin(SIDE_RIGHT));
+				offset.x = get_size().width - (tex_size.width + theme_cache.normal_style->get_margin(SIDE_RIGHT));
 			}
-			ofs.y = (get_size().height - tex_size.height) / 2 + theme_cache.check_v_offset;
+			offset.y = (get_size().height - tex_size.height) / 2 + theme_cache.check_v_offset;
 
 			if (is_pressed()) {
-				on_tex->draw_rect(ci, Rect2(ofs, _fit_icon_size(on_tex->get_size())), false, theme_cache.button_checked_color);
+				on_tex->draw_rect(ci, Rect2(offset, _fit_icon_size(on_tex->get_size())), false, theme_cache.button_checked_color);
 			} else {
-				off_tex->draw_rect(ci, Rect2(ofs, _fit_icon_size(off_tex->get_size())), false, theme_cache.button_unchecked_color);
+				off_tex->draw_rect(ci, Rect2(offset, _fit_icon_size(off_tex->get_size())), false, theme_cache.button_unchecked_color);
 			}
 		} break;
 	}

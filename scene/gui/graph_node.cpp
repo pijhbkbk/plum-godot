@@ -46,12 +46,12 @@ bool GraphNode::_set(const StringName &p_name, const Variant &p_value) {
 		return false;
 	}
 
-	int idx = str.get_slicec('/', 1).to_int();
+	int index = str.get_slicec('/', 1).to_int();
 	String slot_property_name = str.get_slicec('/', 2);
 
 	Slot slot;
-	if (slot_table.has(idx)) {
-		slot = slot_table[idx];
+	if (slot_table.has(index)) {
+		slot = slot_table[index];
 	}
 
 	if (slot_property_name == "left_enabled") {
@@ -76,7 +76,7 @@ bool GraphNode::_set(const StringName &p_name, const Variant &p_value) {
 		return false;
 	}
 
-	set_slot(idx,
+	set_slot(index,
 			slot.enable_left,
 			slot.type_left,
 			slot.color_left,
@@ -98,12 +98,12 @@ bool GraphNode::_get(const StringName &p_name, Variant &r_ret) const {
 		return false;
 	}
 
-	int idx = str.get_slicec('/', 1).to_int();
+	int index = str.get_slicec('/', 1).to_int();
 	StringName slot_property_name = str.get_slicec('/', 2);
 
 	Slot slot;
-	if (slot_table.has(idx)) {
-		slot = slot_table[idx];
+	if (slot_table.has(index)) {
+		slot = slot_table[index];
 	}
 
 	if (slot_property_name == "left_enabled") {
@@ -132,14 +132,14 @@ bool GraphNode::_get(const StringName &p_name, Variant &r_ret) const {
 }
 
 void GraphNode::_get_property_list(List<PropertyInfo> *p_list) const {
-	int idx = 0;
+	int index = 0;
 	for (int i = 0; i < get_child_count(false); i++) {
 		Control *child = as_sortable_control(get_child(i, false), SortableVisibilityMode::IGNORE);
 		if (!child) {
 			continue;
 		}
 
-		String base = "slot/" + itos(idx) + "/";
+		String base = "slot/" + itos(index) + "/";
 
 		p_list->push_back(PropertyInfo(Variant::BOOL, base + "left_enabled"));
 		p_list->push_back(PropertyInfo(Variant::INT, base + "left_type"));
@@ -150,7 +150,7 @@ void GraphNode::_get_property_list(List<PropertyInfo> *p_list) const {
 		p_list->push_back(PropertyInfo(Variant::COLOR, base + "right_color"));
 		p_list->push_back(PropertyInfo(Variant::OBJECT, base + "right_icon", PROPERTY_HINT_RESOURCE_TYPE, Texture2D::get_class_static(), PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_STORE_IF_NULL));
 		p_list->push_back(PropertyInfo(Variant::BOOL, base + "draw_stylebox"));
-		idx++;
+		index++;
 	}
 }
 
@@ -538,18 +538,18 @@ void GraphNode::gui_input(const Ref<InputEvent> &p_event) {
 			}
 		} else if (p_event->is_action("ui_accept", true)) {
 			if (slot_table.has(selected_slot)) {
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < get_child_count(false); i++) {
 					Control *child = as_sortable_control(get_child(i, false), SortableVisibilityMode::IGNORE);
 					if (!child) {
 						continue;
 					}
-					if (idx == selected_slot) {
+					if (index == selected_slot) {
 						selected_slot = -1;
 						child->grab_focus();
 						break;
 					}
-					idx++;
+					index++;
 				}
 				accept_event();
 			}
@@ -1190,7 +1190,7 @@ int GraphNode::get_output_port_slot(int p_port_idx) {
 }
 
 String GraphNode::get_accessibility_container_name(const Node *p_node) const {
-	int idx = 0;
+	int index = 0;
 	for (int i = 0; i < get_child_count(false); i++) {
 		Control *child = as_sortable_control(get_child(i, false), SortableVisibilityMode::IGNORE);
 		if (!child) {
@@ -1201,9 +1201,9 @@ String GraphNode::get_accessibility_container_name(const Node *p_node) const {
 			if (name.is_empty()) {
 				name = get_name();
 			}
-			return vformat(ETR(", in slot %d of graph node %s (%s)"), idx + 1, name, get_title());
+			return vformat(ETR(", in slot %d of graph node %s (%s)"), index + 1, name, get_title());
 		}
-		idx++;
+		index++;
 	}
 	return String();
 }

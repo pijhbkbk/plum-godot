@@ -212,7 +212,7 @@ void BoxContainer::_resort() {
 
 	/** Final pass, draw and stretch elements **/
 
-	int ofs = 0;
+	int offset = 0;
 	int final_stretch_diff = max_space - combined_min;
 	for (int i = 0; i < get_child_count(); i++) {
 		Control *c = as_sortable_control(get_child(i));
@@ -233,15 +233,15 @@ void BoxContainer::_resort() {
 		switch (alignment) {
 			case ALIGNMENT_BEGIN:
 				if (rtl) {
-					ofs = final_stretch_diff;
+					offset = final_stretch_diff;
 				}
 				break;
 			case ALIGNMENT_CENTER:
-				ofs = final_stretch_diff / 2;
+				offset = final_stretch_diff / 2;
 				break;
 			case ALIGNMENT_END:
 				if (!rtl) {
-					ofs = final_stretch_diff;
+					offset = final_stretch_diff;
 				}
 				break;
 		}
@@ -250,16 +250,16 @@ void BoxContainer::_resort() {
 			case ALIGNMENT_BEGIN:
 				break;
 			case ALIGNMENT_CENTER:
-				ofs = final_stretch_diff / 2;
+				offset = final_stretch_diff / 2;
 				break;
 			case ALIGNMENT_END:
-				ofs = final_stretch_diff;
+				offset = final_stretch_diff;
 				break;
 		}
 	}
 
 	first = true;
-	int idx = 0;
+	int index = 0;
 
 	int start;
 	int end;
@@ -286,13 +286,13 @@ void BoxContainer::_resort() {
 		if (first) {
 			first = false;
 		} else {
-			ofs += theme_cache.separation;
+			offset += theme_cache.separation;
 		}
 
-		int from = ofs;
-		int to = ofs + msc.final_size;
+		int from = offset;
+		int to = offset + msc.final_size;
 
-		if (msc.will_stretch && idx == children_count - 1) {
+		if (msc.will_stretch && index == children_count - 1) {
 			//adjust so the last one always fits perfect
 			//compensating for numerical imprecision
 
@@ -311,8 +311,8 @@ void BoxContainer::_resort() {
 
 		fit_child_in_rect(c, rect);
 
-		ofs = to;
-		idx++;
+		offset = to;
+		index++;
 	}
 }
 

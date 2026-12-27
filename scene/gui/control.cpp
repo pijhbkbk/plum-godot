@@ -3325,12 +3325,12 @@ Control *Control::find_prev_valid_focus() const {
 				}
 
 				for (int i = 1; i < win->get_child_count() + 1; i++) {
-					int prev = Math::wrapi(window_prev - i, 0, win->get_child_count());
-					Control *c = Object::cast_to<Control>(win->get_child(prev));
+					int previous = Math::wrapi(window_prev - i, 0, win->get_child_count());
+					Control *c = Object::cast_to<Control>(win->get_child(previous));
 					if (!c || !c->is_visible_in_tree() || c->is_set_as_top_level()) {
 						continue;
 					}
-					window_prev = prev;
+					window_prev = previous;
 					prev_child = _prev_control(c);
 					break;
 				}

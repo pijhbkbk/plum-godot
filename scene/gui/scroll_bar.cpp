@@ -333,14 +333,14 @@ void ScrollBar::_notification(int p_what) {
 				grabber = theme_cache.grabber_style;
 			}
 
-			Point2 ofs;
+			Point2 offset;
 
 			decr->draw_rect(ci, Rect2(Point2(), decr_size));
 
 			if (orientation == HORIZONTAL) {
-				ofs.x += decr_size.width;
+				offset.x += decr_size.width;
 			} else {
-				ofs.y += decr_size.height;
+				offset.y += decr_size.height;
 			}
 
 			Size2 area = get_size();
@@ -352,18 +352,18 @@ void ScrollBar::_notification(int p_what) {
 			}
 
 			if (has_focus(true)) {
-				theme_cache.scroll_focus_style->draw(ci, Rect2(ofs, area));
+				theme_cache.scroll_focus_style->draw(ci, Rect2(offset, area));
 			} else {
-				theme_cache.scroll_style->draw(ci, Rect2(ofs, area));
+				theme_cache.scroll_style->draw(ci, Rect2(offset, area));
 			}
 
 			if (orientation == HORIZONTAL) {
-				ofs.width += area.width;
+				offset.width += area.width;
 			} else {
-				ofs.height += area.height;
+				offset.height += area.height;
 			}
 
-			incr->draw_rect(ci, Rect2(ofs, incr_size));
+			incr->draw_rect(ci, Rect2(offset, incr_size));
 			Rect2 grabber_rect;
 
 			if (orientation == HORIZONTAL) {

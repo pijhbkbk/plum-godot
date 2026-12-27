@@ -82,7 +82,7 @@ bool TextureButton::has_point(const Point2 &p_point) const {
 			}
 		} else {
 			// we need to transform the point from our scaled / translated image back to our mask image
-			Point2 ofs = _position_rect.position;
+			Point2 offset = _position_rect.position;
 			Size2 scale = mask_size / _position_rect.size;
 
 			if (stretch_mode == STRETCH_KEEP_ASPECT_COVERED) {
@@ -90,11 +90,11 @@ bool TextureButton::has_point(const Point2 &p_point) const {
 				float min = MIN(scale.x, scale.y);
 				scale.x = min;
 				scale.y = min;
-				ofs -= _texture_region.position / min;
+				offset -= _texture_region.position / min;
 			}
 
 			// offset and scale the new point position to adjust it to the bitmask size
-			point -= ofs;
+			point -= offset;
 			point *= scale;
 
 			// finally, we need to check if the point is inside a rectangle with a position >= 0,0 and a size <= mask_size
@@ -163,7 +163,7 @@ void TextureButton::_notification(int p_what) {
 				} break;
 			}
 
-			Point2 ofs;
+			Point2 offset;
 			Size2 size;
 			bool draw_focus = (has_focus(true) && focused.is_valid());
 
@@ -190,7 +190,7 @@ void TextureButton::_notification(int p_what) {
 						_tile = true;
 						break;
 					case STRETCH_KEEP_CENTERED:
-						ofs = (get_size() - texdraw_size) / 2;
+						offset = (get_size() - texdraw_size) / 2;
 						break;
 					case STRETCH_KEEP_ASPECT_CENTERED:
 					case STRETCH_KEEP_ASPECT: {
@@ -204,8 +204,8 @@ void TextureButton::_notification(int p_what) {
 						}
 
 						if (stretch_mode == STRETCH_KEEP_ASPECT_CENTERED) {
-							ofs.x = (_size.width - tex_width) / 2;
-							ofs.y = (_size.height - tex_height) / 2;
+							offset.x = (_size.width - tex_width) / 2;
+							offset.y = (_size.height - tex_height) / 2;
 						}
 						size.width = tex_width;
 						size.height = tex_height;
@@ -220,7 +220,7 @@ void TextureButton::_notification(int p_what) {
 					} break;
 				}
 
-				_position_rect = Rect2(ofs, size);
+				_position_rect = Rect2(offset, size);
 
 				size.width *= hflip ? -1.0f : 1.0f;
 				size.height *= vflip ? -1.0f : 1.0f;
@@ -229,9 +229,9 @@ void TextureButton::_notification(int p_what) {
 					// Do nothing, we only needed to calculate the rectangle.
 				} else if (texdraw.is_valid()) {
 					if (_tile) {
-						draw_texture_rect(texdraw, Rect2(ofs, size), _tile);
+						draw_texture_rect(texdraw, Rect2(offset, size), _tile);
 					} else {
-						draw_texture_rect_region(texdraw, Rect2(ofs, size), _texture_region);
+						draw_texture_rect_region(texdraw, Rect2(offset, size), _texture_region);
 					}
 				}
 			} else {
@@ -239,7 +239,7 @@ void TextureButton::_notification(int p_what) {
 			}
 
 			if (draw_focus) {
-				draw_texture_rect(focused, Rect2(ofs, size), false);
+				draw_texture_rect(focused, Rect2(offset, size), false);
 			};
 		} break;
 	}

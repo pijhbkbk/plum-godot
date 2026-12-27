@@ -442,12 +442,12 @@ Slider::TickPosition Slider::get_ticks_position() const {
 	return ticks_position;
 }
 
-void Slider::set_ticks_on_borders(bool _tob) {
-	if (ticks_on_borders == _tob) {
+void Slider::set_ticks_on_borders(bool p_to_object) {
+	if (ticks_on_borders == p_to_object) {
 		return;
 	}
 
-	ticks_on_borders = _tob;
+	ticks_on_borders = p_to_object;
 	queue_redraw();
 }
 

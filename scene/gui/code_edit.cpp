@@ -1077,12 +1077,12 @@ void CodeEdit::_backspace_internal(int p_caret) {
 		merge_gutters(from_line, to_line);
 
 		if (auto_brace_completion_enabled && to_column > 0) {
-			int idx = _get_auto_brace_pair_open_at_pos(to_line, to_column);
-			if (idx != -1) {
-				from_column = to_column - auto_brace_completion_pairs[idx].open_key.length();
+			int index = _get_auto_brace_pair_open_at_pos(to_line, to_column);
+			if (index != -1) {
+				from_column = to_column - auto_brace_completion_pairs[index].open_key.length();
 
-				if (_get_auto_brace_pair_close_at_pos(to_line, to_column) == idx) {
-					to_column += auto_brace_completion_pairs[idx].close_key.length();
+				if (_get_auto_brace_pair_close_at_pos(to_line, to_column) == index) {
+					to_column += auto_brace_completion_pairs[index].close_key.length();
 				}
 			}
 		}
@@ -1806,13 +1806,13 @@ void CodeEdit::_line_number_draw_callback(int p_line, int p_gutter, const Rect2 
 	}
 
 	Size2 text_size = TS->shaped_text_get_size(text_rid);
-	Point2 ofs = p_region.get_center() - text_size / 2;
-	ofs.y += TS->shaped_text_get_ascent(text_rid);
+	Point2 offset = p_region.get_center() - text_size / 2;
+	offset.y += TS->shaped_text_get_ascent(text_rid);
 
 	if (rtl) {
-		ofs.x = p_region.get_end().x - text_size.width;
+		offset.x = p_region.get_end().x - text_size.width;
 	} else {
-		ofs.x = p_region.position.x;
+		offset.x = p_region.position.x;
 	}
 
 	Color number_color = get_line_gutter_item_color(p_line, line_number_gutter);
@@ -1820,7 +1820,7 @@ void CodeEdit::_line_number_draw_callback(int p_line, int p_gutter, const Rect2 
 		number_color = theme_cache.line_number_color;
 	}
 
-	TS->shaped_text_draw(text_rid, get_text_canvas_item(), ofs, -1, -1, number_color);
+	TS->shaped_text_draw(text_rid, get_text_canvas_item(), offset, -1, -1, number_color);
 }
 
 void CodeEdit::_clear_line_number_text_cache() {
@@ -4334,9 +4334,9 @@ CodeEdit::~CodeEdit() {
 }
 
 // Return true if l should come before r
-bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOption &l, const CodeCompletionOption &r) const {
+bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOption &l, const CodeCompletionOption &p_r) const {
 	TypedArray<int> lcharac = l.get_option_cached_characteristics();
-	TypedArray<int> rcharac = r.get_option_cached_characteristics();
+	TypedArray<int> rcharac = p_r.get_option_cached_characteristics();
 
 	if (lcharac != rcharac) {
 		return lcharac < rcharac;
@@ -4344,12 +4344,12 @@ bool CodeEdit::CodeCompletionOptionCompare::operator()(const CodeCompletionOptio
 
 	// to get here they need to have the same size so we can take the size of whichever we want
 	for (int i = 0; i < l.matches.size(); ++i) {
-		if (l.matches[i].first != r.matches[i].first) {
-			return l.matches[i].first < r.matches[i].first;
+		if (l.matches[i].first != p_r.matches[i].first) {
+			return l.matches[i].first < p_r.matches[i].first;
 		}
-		if (l.matches[i].second != r.matches[i].second) {
-			return l.matches[i].second > r.matches[i].second;
+		if (l.matches[i].second != p_r.matches[i].second) {
+			return l.matches[i].second > p_r.matches[i].second;
 		}
 	}
-	return l.display.naturalnocasecmp_to(r.display) < 0;
+	return l.display.naturalnocasecmp_to(p_r.display) < 0;
 }

@@ -586,14 +586,14 @@ float RichTextLabel::_resize_line(ItemFrame *p_frame, int p_line, const Ref<Font
 				_update_table_column_width(table, available_width);
 
 				// Resize for elements in the table.
-				int idx = 0;
+				int index = 0;
 				for (Item *E : table->subitems) {
 					ERR_CONTINUE(E->type != ITEM_FRAME); // Children should all be frames.
 					ItemFrame *frame = static_cast<ItemFrame *>(E);
 
 					const int frame_padding_space = Math::ceil(frame->padding.position.x + frame->padding.size.x);
 
-					int column = idx % col_count;
+					int column = index % col_count;
 					float prev_h = 0;
 					for (int i = 0; i < (int)frame->lines.size(); i++) {
 						MutexLock sub_lock(frame->lines[i].text_buf->get_mutex());
@@ -601,7 +601,7 @@ float RichTextLabel::_resize_line(ItemFrame *p_frame, int p_line, const Ref<Font
 						w = MAX(w, _find_margin(frame->lines[i].from, p_base_font, p_base_font_size) + 1);
 						prev_h = _resize_line(frame, i, p_base_font, p_base_font_size, w, prev_h);
 					}
-					idx++;
+					index++;
 				}
 
 				// Compute size and offset for each element in the table.
@@ -826,14 +826,14 @@ float RichTextLabel::_shape_line(ItemFrame *p_frame, int p_line, const Ref<Font>
 				}
 
 				// Compute minimum width for each cell.
-				int idx = 0;
+				int index = 0;
 				for (Item *E : table->subitems) {
 					ERR_CONTINUE(E->type != ITEM_FRAME); // Children should all be frames.
 					ItemFrame *frame = static_cast<ItemFrame *>(E);
 
 					const real_t frame_padding_space = frame->padding.position.x + frame->padding.size.x;
 
-					int column = idx % col_count;
+					int column = index % col_count;
 					ItemTable::Column &C = table->columns[column];
 
 					float prev_h = 0;
@@ -852,7 +852,7 @@ float RichTextLabel::_shape_line(ItemFrame *p_frame, int p_line, const Ref<Font>
 						C.min_width = MAX(C.min_width, Math::ceil(frame_padding_space + line.indent) + Math::ceil(line.text_buf->get_size().x));
 						C.max_width = MAX(C.max_width, _get_line_max_width(frame, i));
 					}
-					idx++;
+					index++;
 				}
 				table->char_count = t_char_count;
 
@@ -861,14 +861,14 @@ float RichTextLabel::_shape_line(ItemFrame *p_frame, int p_line, const Ref<Font>
 				_update_table_column_width(table, available_width);
 
 				// Resize for elements in the table.
-				idx = 0;
+				index = 0;
 				for (Item *E : table->subitems) {
 					ERR_CONTINUE(E->type != ITEM_FRAME); // Children should all be frames.
 					ItemFrame *frame = static_cast<ItemFrame *>(E);
 
 					const int frame_padding_space = Math::ceil(frame->padding.position.x + frame->padding.size.x);
 
-					int column = idx % col_count;
+					int column = index % col_count;
 					float prev_h = 0;
 					for (int i = 0; i < (int)frame->lines.size(); i++) {
 						MutexLock sub_lock(frame->lines[i].text_buf->get_mutex());
@@ -876,7 +876,7 @@ float RichTextLabel::_shape_line(ItemFrame *p_frame, int p_line, const Ref<Font>
 						w = MAX(w, _find_margin(frame->lines[i].from, p_base_font, p_base_font_size) + 1);
 						prev_h = _resize_line(frame, i, p_base_font, p_base_font_size, w, prev_h);
 					}
-					idx++;
+					index++;
 				}
 
 				// Compute size and offset for each element in the table.
@@ -1042,20 +1042,20 @@ void RichTextLabel::_update_table_size(ItemTable *p_table) {
 	const int col_count = p_table->columns.size();
 
 	// Update line width and get total height.
-	int idx = 0;
+	int index = 0;
 	p_table->total_height = 0;
 	p_table->rows.clear();
 	p_table->rows_baseline.clear();
 
 	Vector2 offset = Vector2(theme_cache.table_h_separation * 0.5, theme_cache.table_v_separation * 0.5).floor();
 	float row_height = 0.0;
-	const List<Item *>::Element *prev = p_table->subitems.front();
+	const List<Item *>::Element *previous = p_table->subitems.front();
 
-	for (const List<Item *>::Element *E = prev; E; E = E->next()) {
+	for (const List<Item *>::Element *E = previous; E; E = E->next()) {
 		ERR_CONTINUE(E->get()->type != ITEM_FRAME); // Children should all be frames.
 		ItemFrame *frame = static_cast<ItemFrame *>(E->get());
 
-		int column = idx % col_count;
+		int column = index % col_count;
 		const real_t frame_padding_space = frame->padding.position.x + frame->padding.size.x;
 
 		offset += frame->padding.position;
@@ -1098,9 +1098,9 @@ void RichTextLabel::_update_table_size(ItemTable *p_table) {
 			p_table->total_height += row_height;
 			offset.y += row_height;
 			row_height = 0.0;
-			prev = E->next();
+			previous = E->next();
 		}
-		idx++;
+		index++;
 	}
 }
 
@@ -2238,8 +2238,8 @@ int RichTextLabel::_find_first_line(int p_from, int p_to, int p_vofs) const {
 	while (l < r) {
 		int m = Math::floor(double(l + r) / 2.0);
 		MutexLock lock(main->lines[m].text_buf->get_mutex());
-		int ofs = _calculate_line_vertical_offset(main->lines[m]);
-		if (ofs < p_vofs) {
+		int offset = _calculate_line_vertical_offset(main->lines[m]);
+		if (offset < p_vofs) {
 			l = m + 1;
 		} else {
 			r = m;
@@ -2248,8 +2248,8 @@ int RichTextLabel::_find_first_line(int p_from, int p_to, int p_vofs) const {
 	return MIN(l, (int)main->lines.size() - 1);
 }
 
-_FORCE_INLINE_ float RichTextLabel::_calculate_line_vertical_offset(const RichTextLabel::Line &line) const {
-	return line.get_height(theme_cache.line_separation, theme_cache.paragraph_separation);
+_FORCE_INLINE_ float RichTextLabel::_calculate_line_vertical_offset(const RichTextLabel::Line &p_line) const {
+	return p_line.get_height(theme_cache.line_separation, theme_cache.paragraph_separation);
 }
 
 void RichTextLabel::_update_theme_item_cache() {
@@ -2457,12 +2457,12 @@ void RichTextLabel::_accessibility_update_line(RID p_id, ItemFrame *p_frame, int
 							row_aes.push_back(row_ae);
 						}
 
-						int idx = 0;
+						int index = 0;
 						for (Item *E : table->subitems) {
 							ItemFrame *frame = static_cast<ItemFrame *>(E);
 
-							int col = idx % col_count;
-							int row = idx / col_count;
+							int col = index % col_count;
+							int row = index / col_count;
 
 							for (int j = 0; j < (int)frame->lines.size(); j++) {
 								RID cell_ae = AccessibilityServer::get_singleton()->create_sub_element(row_aes[row], AccessibilityServerEnums::AccessibilityRole::ROLE_CELL);
@@ -2481,7 +2481,7 @@ void RichTextLabel::_accessibility_update_line(RID p_id, ItemFrame *p_frame, int
 
 								_accessibility_update_line(cell_ae, frame, j, p_ofs + rect.position + off + Vector2(0, frame->lines[j].offset.y), rect.size.x, p_vsep);
 							}
-							idx++;
+							index++;
 						}
 
 						it->accessibility_item_element = table_ae;
@@ -4020,14 +4020,14 @@ Color RichTextLabel::_find_fgcolor(Item *p_item) {
 	return Color(0, 0, 0, 0);
 }
 
-bool RichTextLabel::_find_layout_subitem(Item *from, Item *to) {
-	if (from && from != to) {
-		if (from->type != ITEM_FONT && from->type != ITEM_FONT_SIZE && from->type != ITEM_COLOR && from->type != ITEM_UNDERLINE && from->type != ITEM_STRIKETHROUGH && from->type != ITEM_INDENT) {
+bool RichTextLabel::_find_layout_subitem(Item *p_source, Item *p_destination) {
+	if (p_source && p_source != p_destination) {
+		if (p_source->type != ITEM_FONT && p_source->type != ITEM_FONT_SIZE && p_source->type != ITEM_COLOR && p_source->type != ITEM_UNDERLINE && p_source->type != ITEM_STRIKETHROUGH && p_source->type != ITEM_INDENT) {
 			return true;
 		}
 
-		for (Item *E : from->subitems) {
-			bool layout = _find_layout_subitem(E, to);
+		for (Item *E : p_source->subitems) {
+			bool layout = _find_layout_subitem(E, p_destination);
 
 			if (layout) {
 				return true;
@@ -5621,24 +5621,24 @@ int RichTextLabel::_find_unquoted(const String &p_src, char32_t p_chr, int p_fro
 		return -1;
 	}
 
-	const char32_t *src = p_src.get_data();
+	const char32_t *source = p_src.get_data();
 	bool in_single_quote = false;
 	bool in_double_quote = false;
 	for (int i = p_from; i < len; i++) {
 		if (in_double_quote) {
-			if (src[i] == '"') {
+			if (source[i] == '"') {
 				in_double_quote = false;
 			}
 		} else if (in_single_quote) {
-			if (src[i] == '\'') {
+			if (source[i] == '\'') {
 				in_single_quote = false;
 			}
 		} else {
-			if (src[i] == '"') {
+			if (source[i] == '"') {
 				in_double_quote = true;
-			} else if (src[i] == '\'') {
+			} else if (source[i] == '\'') {
 				in_single_quote = true;
-			} else if (src[i] == p_chr) {
+			} else if (source[i] == p_chr) {
 				return i;
 			}
 		}
@@ -7889,12 +7889,12 @@ Array RichTextLabel::get_effects() {
 	return Array(custom_effects);
 }
 
-void RichTextLabel::install_effect(const Variant effect) {
+void RichTextLabel::install_effect(const Variant p_effect) {
 	Ref<RichTextEffect> rteffect;
-	rteffect = effect;
+	rteffect = p_effect;
 
 	ERR_FAIL_COND_MSG(rteffect.is_null(), "Invalid RichTextEffect resource.");
-	custom_effects.push_back(effect);
+	custom_effects.push_back(p_effect);
 	reload_effects();
 }
 

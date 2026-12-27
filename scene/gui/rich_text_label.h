@@ -712,7 +712,7 @@ private:
 	bool _find_hint(Item *p_item, String *r_description);
 	Color _find_bgcolor(Item *p_item);
 	Color _find_fgcolor(Item *p_item);
-	bool _find_layout_subitem(Item *from, Item *to);
+	bool _find_layout_subitem(Item *p_source, Item *p_destination);
 	void _fetch_item_fx_stack(Item *p_item, Vector<ItemFX *> &r_stack);
 	void _normalize_subtags(Vector<String> &subtags);
 
@@ -731,7 +731,7 @@ private:
 	bool is_selecting_text = false;
 	void _update_selection();
 
-	_FORCE_INLINE_ float _calculate_line_vertical_offset(const Line &line) const;
+	_FORCE_INLINE_ float _calculate_line_vertical_offset(const Line &p_line) const;
 
 	virtual void gui_input(const Ref<InputEvent> &p_event) override;
 	virtual String get_tooltip(const Point2 &p_pos) const override;
@@ -1052,7 +1052,7 @@ public:
 	void set_effects(const Array &p_effects);
 	Array get_effects();
 
-	void install_effect(const Variant effect);
+	void install_effect(const Variant p_effect);
 	void reload_effects();
 
 	BitField<ResourceAccessFlag> get_resource_access_flags() const;

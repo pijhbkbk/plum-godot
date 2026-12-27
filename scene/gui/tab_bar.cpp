@@ -67,7 +67,7 @@ Size2 TabBar::get_minimum_size() const {
 		}
 		visible_tabs_count++;
 
-		int ofs = ms.width;
+		int offset = ms.width;
 
 		Ref<StyleBox> style;
 		if (tabs[i].disabled) {
@@ -112,7 +112,7 @@ Size2 TabBar::get_minimum_size() const {
 			ms.height = MAX(ms.height, theme_cache.close_icon->get_height() + y_margin);
 		}
 
-		if (ms.width - ofs > style->get_minimum_size().width) {
+		if (ms.width - offset > style->get_minimum_size().width) {
 			ms.width -= theme_cache.h_separation;
 		}
 
@@ -120,8 +120,8 @@ Size2 TabBar::get_minimum_size() const {
 			ms.width += theme_cache.tab_separation;
 		}
 
-		if (ms.width - ofs > max_tab_width) {
-			max_tab_width = ms.width - ofs;
+		if (ms.width - offset > max_tab_width) {
+			max_tab_width = ms.width - offset;
 		}
 	}
 
@@ -1100,10 +1100,10 @@ int TabBar::get_hovered_tab() const {
 
 int TabBar::get_previous_available(int p_idx) const {
 	ERR_FAIL_COND_V(p_idx < -1 || p_idx > get_tab_count(), -1);
-	const int idx = p_idx == -1 ? get_current_tab() : p_idx;
-	const int offset_end = idx + 1;
+	const int index = p_idx == -1 ? get_current_tab() : p_idx;
+	const int offset_end = index + 1;
 	for (int i = 1; i < offset_end; i++) {
-		int target_tab = idx - i;
+		int target_tab = index - i;
 		if (target_tab < 0) {
 			target_tab += get_tab_count();
 		}
@@ -1116,10 +1116,10 @@ int TabBar::get_previous_available(int p_idx) const {
 
 int TabBar::get_next_available(int p_idx) const {
 	ERR_FAIL_COND_V(p_idx < -1 || p_idx > get_tab_count(), -1);
-	const int idx = p_idx == -1 ? get_current_tab() : p_idx;
-	const int offset_end = get_tab_count() - idx;
+	const int index = p_idx == -1 ? get_current_tab() : p_idx;
+	const int offset_end = get_tab_count() - index;
 	for (int i = 1; i < offset_end; i++) {
-		int target_tab = (idx + i) % get_tab_count();
+		int target_tab = (index + i) % get_tab_count();
 		if (!is_tab_disabled(target_tab) && !is_tab_hidden(target_tab)) {
 			return target_tab;
 		}

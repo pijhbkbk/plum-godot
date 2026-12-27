@@ -880,7 +880,7 @@ public:
 	// Extra properties.
 
 	String get_tooltip_text() const;
-	void set_tooltip_text(const String &text);
+	void set_tooltip_text(const String &p_text);
 	StringName get_translation_context() const;
 	void set_translation_context(const StringName &p_context);
 	virtual String get_tooltip(const Point2 &p_pos) const;

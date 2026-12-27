@@ -998,7 +998,7 @@ void PopupMenu::_draw_items() {
 		}
 	}
 
-	Point2 ofs;
+	Point2 offset;
 
 	// Loop through all items and draw each.
 	bool first_visible = true;
@@ -1008,12 +1008,12 @@ void PopupMenu::_draw_items() {
 		}
 
 		// For the first visible item only add half a separation. For all other items, add a whole separation to the offset.
-		ofs.y += first_visible ? theme_cache.v_separation / 2 : theme_cache.v_separation;
+		offset.y += first_visible ? theme_cache.v_separation / 2 : theme_cache.v_separation;
 		first_visible = false;
 
 		_shape_item(i);
 
-		Point2 item_ofs = ofs;
+		Point2 item_ofs = offset;
 		Size2 icon_size = _get_item_icon_size(i);
 		float h = _get_item_height(i);
 		if ((active_submenu_index == -1 && i == mouse_over) || i == active_submenu_index) {
@@ -1163,10 +1163,10 @@ void PopupMenu::_draw_items() {
 		}
 
 		// Cache the item vertical offset from the first item and the height.
-		items.write[i]._ofs_cache = ofs.y;
+		items.write[i]._ofs_cache = offset.y;
 		items.write[i]._height_cache = h;
 
-		ofs.y += h;
+		offset.y += h;
 	}
 }
 
@@ -1505,7 +1505,7 @@ void PopupMenu::_notification(int p_what) {
 			AccessibilityServer::get_singleton()->update_set_bounds(accessibility_scroll_element, Rect2(0, 0, get_size().x, scroll_container->get_v_scroll_bar()->get_max()));
 
 			float display_width = control->get_size().width;
-			Point2 ofs = scroll_container->get_global_position();
+			Point2 offset = scroll_container->get_global_position();
 
 			int item_index = 0;
 			bool first_visible = true;
@@ -1519,11 +1519,11 @@ void PopupMenu::_notification(int p_what) {
 
 				if (item.visible) {
 					// Avoid discrepancy between min size and drawn items due to rounding.
-					ofs.y += first_visible ? 0 : theme_cache.v_separation;
+					offset.y += first_visible ? 0 : theme_cache.v_separation;
 					first_visible = false;
 				}
 
-				Point2 item_ofs = ofs;
+				Point2 item_ofs = offset;
 				item_ofs.x += item.indent * theme_cache.indent;
 				float h = _get_item_height(i);
 
@@ -1557,7 +1557,7 @@ void PopupMenu::_notification(int p_what) {
 				}
 
 				if (item.visible) {
-					ofs.y += h;
+					offset.y += h;
 
 					if (!item.separator) {
 						item_index++;
@@ -2618,10 +2618,10 @@ Node::AutoTranslateMode PopupMenu::get_item_auto_translate_mode(int p_idx) const
 	return items[p_idx].auto_translate_mode;
 }
 
-int PopupMenu::get_item_idx_from_text(const String &text) const {
-	for (int idx = 0; idx < items.size(); idx++) {
-		if (items[idx].text == text) {
-			return idx;
+int PopupMenu::get_item_idx_from_text(const String &p_text) const {
+	for (int index = 0; index < items.size(); index++) {
+		if (items[index].text == p_text) {
+			return index;
 		}
 	}
 
@@ -3489,23 +3489,23 @@ bool PopupMenu::_set(const StringName &p_name, const Variant &p_value) {
 			String subm = arr[i + 8];
 			bool sep = arr[i + 9];
 
-			int idx = get_item_count();
+			int index = get_item_count();
 			add_item(text, id);
-			set_item_icon(idx, icon);
+			set_item_icon(index, icon);
 			if (checkable) {
 				if (radio_checkable) {
-					set_item_as_radio_checkable(idx, true);
+					set_item_as_radio_checkable(index, true);
 				} else {
-					set_item_as_checkable(idx, true);
+					set_item_as_checkable(index, true);
 				}
 			}
-			set_item_checked(idx, checked);
-			set_item_disabled(idx, disabled);
-			set_item_id(idx, id);
-			set_item_metadata(idx, meta);
-			set_item_as_separator(idx, sep);
-			set_item_accelerator(idx, (Key)accel);
-			set_item_submenu(idx, subm);
+			set_item_checked(index, checked);
+			set_item_disabled(index, disabled);
+			set_item_id(index, id);
+			set_item_metadata(index, meta);
+			set_item_as_separator(index, sep);
+			set_item_accelerator(index, (Key)accel);
+			set_item_submenu(index, subm);
 		}
 	}
 #endif

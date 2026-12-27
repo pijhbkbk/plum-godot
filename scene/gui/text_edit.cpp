@@ -4287,8 +4287,8 @@ String TextEdit::get_tooltip(const Point2 &p_pos) const {
 	const PackedInt32Array words = TS->shaped_text_get_word_breaks(text.get_line_data(line)->get_rid());
 	for (int i = 0; i < words.size(); i = i + 2) {
 		if (words[i] <= col && words[i + 1] >= col) {
-			Variant args[1] = { text_line.substr(words[i], words[i + 1] - words[i]) };
-			const Variant *argp[] = { &args[0] };
+			Variant arguments[1] = { text_line.substr(words[i], words[i + 1] - words[i]) };
+			const Variant *argp[] = { &arguments[0] };
 			Callable::CallError ce;
 			Variant ret;
 			tooltip_callback.callp(argp, 1, ret, ce);
@@ -6177,12 +6177,12 @@ void TextEdit::add_caret_at_carets(bool p_below) {
 }
 
 struct _CaretSortComparator {
-	_FORCE_INLINE_ bool operator()(const Vector3i &a, const Vector3i &b) const {
+	_FORCE_INLINE_ bool operator()(const Vector3i &p_left, const Vector3i &p_right) const {
 		// x is column, y is line, z is caret index.
-		if (a.y == b.y) {
-			return a.x < b.x;
+		if (p_left.y == p_right.y) {
+			return p_left.x < p_right.x;
 		}
-		return a.y < b.y;
+		return p_left.y < p_right.y;
 	}
 };
 
@@ -9006,14 +9006,14 @@ int TextEdit::_get_char_pos_for_line(int p_px, int p_line, int p_wrap_index) con
 	} else {
 		p_px -= wrap_indent;
 	}
-	int ofs = TS->shaped_text_hit_test_position(text_rid, p_px);
-	if (ofs == -1) {
+	int offset = TS->shaped_text_hit_test_position(text_rid, p_px);
+	if (offset == -1) {
 		return 0;
 	}
 	if (!caret_mid_grapheme_enabled) {
-		ofs = TS->shaped_text_closest_character_pos(text_rid, ofs);
+		offset = TS->shaped_text_closest_character_pos(text_rid, offset);
 	}
-	return ofs;
+	return offset;
 }
 
 /* Caret */

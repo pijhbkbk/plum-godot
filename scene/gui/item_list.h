@@ -247,7 +247,7 @@ public:
 	void set_item_icon(int p_idx, const Ref<Texture2D> &p_icon);
 	Ref<Texture2D> get_item_icon(int p_idx) const;
 
-	void set_item_icon_transposed(int p_idx, const bool transposed);
+	void set_item_icon_transposed(int p_idx, const bool p_transposed);
 	bool is_item_icon_transposed(int p_idx) const;
 
 	void set_item_icon_region(int p_idx, const Rect2 &p_region);
