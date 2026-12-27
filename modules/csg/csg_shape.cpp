@@ -468,8 +468,8 @@ static void _pack_manifold(
 struct ManifoldOperation {
 	manifold::Manifold manifold;
 	manifold::OpType operation;
-	static manifold::OpType convert_csg_op(CSGShape3D::Operation op) {
-		switch (op) {
+	static manifold::OpType convert_csg_op(CSGShape3D::Operation p_op) {
+		switch (p_op) {
 			case CSGShape3D::OPERATION_SUBTRACTION:
 				return manifold::OpType::Subtract;
 			case CSGShape3D::OPERATION_INTERSECTION:
@@ -480,8 +480,8 @@ struct ManifoldOperation {
 	}
 	ManifoldOperation() :
 			operation(manifold::OpType::Add) {}
-	ManifoldOperation(const manifold::Manifold &m, manifold::OpType op) :
-			manifold(m), operation(op) {}
+	ManifoldOperation(const manifold::Manifold &p_m, manifold::OpType p_op) :
+			manifold(p_m), operation(p_op) {}
 };
 
 CSGBrush *CSGShape3D::_get_brush() {
@@ -630,9 +630,9 @@ void CSGShape3D::update_shape() {
 			array[Mesh::ARRAY_TANGENT] = surfaces[i].tans;
 		}
 
-		int idx = root_mesh->get_surface_count();
+		int index = root_mesh->get_surface_count();
 		root_mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, array);
-		root_mesh->surface_set_material(idx, surfaces[i].material);
+		root_mesh->surface_set_material(index, surfaces[i].material);
 	}
 
 	set_base(root_mesh->get_rid());
@@ -1366,13 +1366,13 @@ CSGBrush *CSGMesh3D::_build_brush() {
 				Vector2 uv[3];
 
 				for (int k = 0; k < 3; k++) {
-					int idx = ir[j + k];
-					vertex[k] = vr[idx];
+					int index = ir[j + k];
+					vertex[k] = vr[index];
 					if (nr) {
-						normal[k] = nr[idx];
+						normal[k] = nr[index];
 					}
 					if (uvr) {
-						uv[k] = uvr[idx];
+						uv[k] = uvr[index];
 					}
 				}
 
