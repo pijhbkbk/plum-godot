@@ -193,7 +193,7 @@ class CodeTextEditor : public VBoxContainer {
 	void _complete_request();
 	Ref<Texture2D> _get_completion_icon(const EditorLanguage::CompletionOption &p_option);
 
-	virtual void input(const Ref<InputEvent> &event) override;
+	virtual void input(const Ref<InputEvent> &p_event) override;
 	void _text_editor_gui_input(const Ref<InputEvent> &p_event);
 
 	Color completion_font_color;
@@ -249,7 +249,7 @@ public:
 
 	/// Toggle inline comment on currently selected lines, or on current line if nothing is selected,
 	/// by adding or removing comment delimiter
-	void toggle_inline_comment(const String &delimiter);
+	void toggle_inline_comment(const String &p_delimiter);
 
 	void adjust_viewport_to_caret();
 	void center_viewport_to_caret();

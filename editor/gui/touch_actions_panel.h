@@ -76,7 +76,7 @@ private:
 	bool portrait_mode = false;
 
 	void _notification(int p_what);
-	virtual void input(const Ref<InputEvent> &event) override;
+	virtual void input(const Ref<InputEvent> &p_event) override;
 
 	void _simulate_editor_shortcut(const String &p_shortcut_name);
 	void _simulate_key_press(Key p_keycode);

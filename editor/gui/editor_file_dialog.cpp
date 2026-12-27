@@ -146,11 +146,11 @@ void EditorFileDialog::_notification(int p_what) {
 						if (!fav.ends_with("/")) {
 							continue;
 						}
-						int64_t idx = current_favorites.find(fav);
-						if (idx == -1) {
+						int64_t index = current_favorites.find(fav);
+						if (index == -1) {
 							to_erase.push_back(fav);
 						} else {
-							current_favorites.remove_at(idx);
+							current_favorites.remove_at(index);
 						}
 					}
 					for (const String &fav : to_erase) {

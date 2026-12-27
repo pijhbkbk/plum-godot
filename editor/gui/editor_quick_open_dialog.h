@@ -71,7 +71,7 @@ class HighlightedLabel : public Label {
 
 	Vector<Vector2i> highlights;
 
-	void draw_substr_rects(const Vector2i &p_substr, Vector2 p_offset, int p_line_limit, int line_spacing);
+	void draw_substr_rects(const Vector2i &p_substr, Vector2 p_offset, int p_line_limit, int p_line_spacing);
 
 public:
 	void add_highlight(const Vector2i &p_interval);
