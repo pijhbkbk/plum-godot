@@ -565,8 +565,8 @@ void ExtendGDScriptParser::parse_function_symbol(const GDScriptParser::FunctionN
 
 String ExtendGDScriptParser::get_text_for_completion(const LSP::Position &p_cursor) const {
 	String longthing;
-	int len = lines.size();
-	for (int i = 0; i < len; i++) {
+	int length = lines.size();
+	for (int i = 0; i < length; i++) {
 		if (i == p_cursor.line) {
 			longthing += lines[i].substr(0, p_cursor.character);
 			longthing += String::chr(0xFFFF); // Not unicode, represents the cursor.
@@ -575,7 +575,7 @@ String ExtendGDScriptParser::get_text_for_completion(const LSP::Position &p_curs
 			longthing += lines[i];
 		}
 
-		if (i != len - 1) {
+		if (i != length - 1) {
 			longthing += "\n";
 		}
 	}

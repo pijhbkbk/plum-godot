@@ -230,7 +230,7 @@ public:
 	void clear();
 
 	// Cancels all functions of the script that are are waiting to be resumed after using await.
-	void cancel_pending_functions(bool warn);
+	void cancel_pending_functions(bool p_warn);
 
 	virtual bool is_script_valid() const override { return valid; }
 
@@ -466,7 +466,7 @@ public:
 	bool debug_break(const String &p_error, bool p_allow_continue = true);
 	bool debug_break_parse(const String &p_file, int p_line, const String &p_error);
 
-	_FORCE_INLINE_ void enter_function(CallLevel *call_level, GDScriptInstance *p_instance, GDScriptFunction *p_function, Variant *p_stack, int *p_ip, int *p_line) {
+	_FORCE_INLINE_ void enter_function(CallLevel *p_call_level, GDScriptInstance *p_instance, GDScriptFunction *p_function, Variant *p_stack, int *p_ip, int *p_line) {
 		if (!track_call_stack) {
 			return;
 		}
@@ -490,23 +490,23 @@ public:
 			return;
 		}
 
-		call_level->prev = _call_stack;
+		p_call_level->prev = _call_stack;
 
 #if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 12
 		GODOT_GCC_WARNING_PUSH_AND_IGNORE("-Wdangling-pointer") // The VM code ensures call_level is not freed while it is in use, so this warning is a false positive for GCC 12+.
 #endif
 
-		_call_stack = call_level;
+		_call_stack = p_call_level;
 
 #if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 12
 		GODOT_GCC_WARNING_POP
 #endif
 
-		call_level->stack = p_stack;
-		call_level->instance = p_instance;
-		call_level->function = p_function;
-		call_level->ip = p_ip;
-		call_level->line = p_line;
+		p_call_level->stack = p_stack;
+		p_call_level->instance = p_instance;
+		p_call_level->function = p_function;
+		p_call_level->ip = p_ip;
+		p_call_level->line = p_line;
 		_call_stack_size++;
 	}
 
@@ -544,14 +544,14 @@ public:
 		Vector<StackInfo> csi;
 		csi.resize(_call_stack_size);
 		CallLevel *cl = _call_stack;
-		uint32_t idx = 0;
+		uint32_t index = 0;
 		while (cl) {
-			csi.write[idx].line = *cl->line;
+			csi.write[index].line = *cl->line;
 			if (cl->function) {
-				csi.write[idx].func = cl->function->get_name();
-				csi.write[idx].file = cl->function->get_script()->get_script_path();
+				csi.write[index].func = cl->function->get_name();
+				csi.write[index].file = cl->function->get_script()->get_script_path();
 			}
-			idx++;
+			index++;
 			cl = cl->prev;
 		}
 		return csi;

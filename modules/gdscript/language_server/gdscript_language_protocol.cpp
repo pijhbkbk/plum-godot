@@ -104,14 +104,14 @@ Error GDScriptLanguageProtocol::LSPeer::handle_data() {
 		}
 
 		// Parse data
-		String msg = String::utf8((const char *)req_buf, req_pos);
+		String message = String::utf8((const char *)req_buf, req_pos);
 
 		// Reset to read again
 		req_pos = 0;
 		has_header = false;
 
 		// Response
-		String output = GDScriptLanguageProtocol::get_singleton()->process_message(msg);
+		String output = GDScriptLanguageProtocol::get_singleton()->process_message(message);
 		clear_stale_parsers();
 		if (!output.is_empty()) {
 			res_queue.push_back(output.utf8());
@@ -294,23 +294,23 @@ void GDScriptLanguageProtocol::poll(int p_limit_usec) {
 			E = clients.begin();
 			continue;
 		} else {
-			Error err = OK;
+			Error error = OK;
 			while (peer->connection->get_available_bytes() > 0) {
 				latest_client_id = E->key;
-				err = peer->handle_data();
-				if (err != OK || OS::get_singleton()->get_ticks_usec() >= target_ticks) {
+				error = peer->handle_data();
+				if (error != OK || OS::get_singleton()->get_ticks_usec() >= target_ticks) {
 					break;
 				}
 			}
 
-			if (err != OK && err != ERR_BUSY) {
+			if (error != OK && error != ERR_BUSY) {
 				on_client_disconnected(E->key);
 				E = clients.begin();
 				continue;
 			}
 
-			err = peer->send_data();
-			if (err != OK && err != ERR_BUSY) {
+			error = peer->send_data();
+			if (error != OK && error != ERR_BUSY) {
 				on_client_disconnected(E->key);
 				E = clients.begin();
 				continue;
@@ -393,9 +393,9 @@ ExtendGDScriptParser *GDScriptLanguageProtocol::LSPeer::parse_script(const Strin
 		if (!p_path.has_extension("gd")) {
 			return nullptr;
 		}
-		Error err;
-		content = FileAccess::get_file_as_string(p_path, &err);
-		if (err != OK) {
+		Error error;
+		content = FileAccess::get_file_as_string(p_path, &error);
+		if (error != OK) {
 			return nullptr;
 		}
 	} else {

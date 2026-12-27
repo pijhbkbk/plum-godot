@@ -523,9 +523,9 @@ bool GDScript::_update_exports(bool *r_err, bool p_recursive_call, PlaceHolderSc
 
 		GDScriptParser parser;
 		GDScriptAnalyzer analyzer(&parser);
-		Error err = parser.parse(source, path, false);
+		Error error = parser.parse(source, path, false);
 
-		if (err == OK && analyzer.analyze() == OK) {
+		if (error == OK && analyzer.analyze() == OK) {
 			const GDScriptParser::ClassNode *c = parser.get_tree();
 
 			if (base_cache.is_valid()) {
@@ -535,8 +535,8 @@ bool GDScript::_update_exports(bool *r_err, bool p_recursive_call, PlaceHolderSc
 
 			GDScriptParser::DataType base_type = parser.get_tree()->base_type;
 			if (base_type.kind == GDScriptParser::DataType::CLASS) {
-				Ref<GDScript> bf = GDScriptCache::get_full_script(base_type.script_path, err, path);
-				if (err == OK) {
+				Ref<GDScript> bf = GDScriptCache::get_full_script(base_type.script_path, error, path);
+				if (error == OK) {
 					bf = Ref<GDScript>(bf->find_class(base_type.class_type->fqcn));
 					if (bf.is_valid()) {
 						base_cache = bf;
@@ -1517,7 +1517,7 @@ void GDScript::clear() {
 	}
 }
 
-void GDScript::cancel_pending_functions(bool warn) {
+void GDScript::cancel_pending_functions(bool p_warn) {
 	MutexLock lock(GDScriptLanguage::get_singleton()->mutex);
 
 	while (SelfList<GDScriptFunctionState> *E = pending_func_states.first()) {
@@ -1525,7 +1525,7 @@ void GDScript::cancel_pending_functions(bool warn) {
 		state->clear();
 
 #ifdef DEBUG_ENABLED
-		if (warn) {
+		if (p_warn) {
 			WARN_PRINT("Canceling suspended execution of \"" + state->get_readable_function() + "\" due to a script reload.");
 		}
 #endif
@@ -1694,10 +1694,10 @@ bool GDScriptInstance::get(const StringName &p_name, Variant &r_ret) const {
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._get);
 			if (E) {
 				Variant name = p_name;
-				const Variant *args[1] = { &name };
+				const Variant *arguments[1] = { &name };
 
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), (const Variant **)args, 1, err);
+				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), (const Variant **)arguments, 1, err);
 				if (err.error == Callable::CallError::CALL_OK && ret.get_type() != Variant::NIL) {
 					r_ret = ret;
 					return true;
@@ -1731,10 +1731,10 @@ void GDScriptInstance::validate_property(PropertyInfo &p_property) const {
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._validate_property);
 			if (E) {
 				Variant property = (Dictionary)p_property;
-				const Variant *args[1] = { &property };
+				const Variant *arguments[1] = { &property };
 
 				Callable::CallError err;
-				E->value->call(const_cast<GDScriptInstance *>(this), args, 1, err);
+				E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
 				if (err.error == Callable::CallError::CALL_OK) {
 					p_property = PropertyInfo::from_dict(property);
 					return;
@@ -1866,7 +1866,7 @@ void GDScriptInstance::get_property_list(List<PropertyInfo> *r_properties) const
 
 bool GDScriptInstance::property_can_revert(const StringName &p_name) const {
 	Variant name = p_name;
-	const Variant *args[1] = { &name };
+	const Variant *arguments[1] = { &name };
 
 	const GDScript *sptr = script.ptr();
 	while (sptr) {
@@ -1874,7 +1874,7 @@ bool GDScriptInstance::property_can_revert(const StringName &p_name) const {
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._property_can_revert);
 			if (E) {
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), args, 1, err);
+				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
 				if (err.error == Callable::CallError::CALL_OK && ret.get_type() == Variant::BOOL && ret.operator bool()) {
 					return true;
 				}
@@ -1888,7 +1888,7 @@ bool GDScriptInstance::property_can_revert(const StringName &p_name) const {
 
 bool GDScriptInstance::property_get_revert(const StringName &p_name, Variant &r_ret) const {
 	Variant name = p_name;
-	const Variant *args[1] = { &name };
+	const Variant *arguments[1] = { &name };
 
 	const GDScript *sptr = script.ptr();
 	while (sptr) {
@@ -1896,7 +1896,7 @@ bool GDScriptInstance::property_get_revert(const StringName &p_name, Variant &r_
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._property_get_revert);
 			if (E) {
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), args, 1, err);
+				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
 				if (err.error == Callable::CallError::CALL_OK && ret.get_type() != Variant::NIL) {
 					r_ret = ret;
 					return true;
@@ -1989,7 +1989,7 @@ void GDScriptInstance::notification(int p_notification, bool p_reversed) {
 
 	//notification is not virtual, it gets called at ALL levels just like in C.
 	Variant value = p_notification;
-	const Variant *args[1] = { &value };
+	const Variant *arguments[1] = { &value };
 	const StringName &notification_str = GDScriptLanguage::get_singleton()->strings._notification;
 
 	LocalVector<GDScript *> script_stack;
@@ -2002,13 +2002,13 @@ void GDScriptInstance::notification(int p_notification, bool p_reversed) {
 	const int end = p_reversed ? script_count : -1;
 	const int step = p_reversed ? 1 : -1;
 
-	for (int idx = start; idx != end; idx += step) {
-		GDScript *sc = script_stack[idx];
+	for (int index = start; index != end; index += step) {
+		GDScript *sc = script_stack[index];
 		if (likely(sc->valid)) {
 			HashMap<StringName, GDScriptFunction *>::Iterator E = sc->member_functions.find(notification_str);
 			if (E) {
 				Callable::CallError err;
-				E->value->call(this, args, 1, err);
+				E->value->call(this, arguments, 1, err);
 				if (err.error != Callable::CallError::CALL_OK) {
 					//print error about notification call
 				}
@@ -2463,13 +2463,13 @@ void GDScriptLanguage::profiling_collate_native_call_data(bool p_accumulated) {
 
 struct GDScriptDepSort {
 	//must support sorting so inheritance works properly (parent must be reloaded first)
-	bool operator()(const Ref<GDScript> &A, const Ref<GDScript> &B) const {
-		if (A == B) {
+	bool operator()(const Ref<GDScript> &p_left, const Ref<GDScript> &p_right) const {
+		if (p_left == p_right) {
 			return false; //shouldn't happen but..
 		}
-		const GDScript *I = B->get_base().ptr();
+		const GDScript *I = p_right->get_base().ptr();
 		while (I) {
-			if (I == A.ptr()) {
+			if (I == p_left.ptr()) {
 				// A is a base of B
 				return true;
 			}
@@ -2766,16 +2766,16 @@ String GDScriptLanguage::_get_global_class_name(const String &p_path, String *r_
 
 	r_visited.push_back(p_path);
 
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &err);
-	if (err) {
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ, &error);
+	if (error) {
 		return String();
 	}
 
 	String source = f->get_as_utf8_string();
 
 	GDScriptParser parser;
-	err = parser.parse(source, p_path, false, false);
+	error = parser.parse(source, p_path, false, false);
 
 	const GDScriptParser::ClassNode *c = parser.get_tree();
 	if (!c) {

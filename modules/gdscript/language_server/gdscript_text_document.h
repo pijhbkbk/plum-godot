@@ -46,7 +46,7 @@ protected:
 
 private:
 	Array find_symbols(const LSP::TextDocumentPositionParams &p_location, List<const LSP::DocumentSymbol *> &r_list);
-	void notify_client_show_symbol(const LSP::DocumentSymbol *symbol);
+	void notify_client_show_symbol(const LSP::DocumentSymbol *p_symbol);
 
 public:
 	void didOpen(const Variant &p_param);

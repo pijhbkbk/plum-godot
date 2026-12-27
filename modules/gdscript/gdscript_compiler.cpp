@@ -53,8 +53,8 @@ bool GDScriptCompiler::_is_class_member_property(CodeGen &codegen, const StringN
 	return _is_class_member_property(codegen.script, p_name);
 }
 
-bool GDScriptCompiler::_is_class_member_property(GDScript *owner, const StringName &p_name) {
-	GDScript *scr = owner;
+bool GDScriptCompiler::_is_class_member_property(GDScript *p_owner, const StringName &p_name) {
+	GDScript *scr = p_owner;
 	GDScriptNativeClass *nc = nullptr;
 	while (scr) {
 		if (scr->native.is_valid()) {
@@ -158,10 +158,10 @@ GDScriptDataType GDScriptCompiler::_gdtype_from_datatype(const GDScriptParser::D
 			if (is_local_class) {
 				script = Ref<GDScript>(main_script);
 			} else {
-				Error err = OK;
-				script = GDScriptCache::get_shallow_script(p_datatype.script_path, err, p_owner->path);
-				if (err) {
-					_set_error(vformat(R"(Could not find script "%s": %s)", p_datatype.script_path, error_names[err]), nullptr);
+				Error error = OK;
+				script = GDScriptCache::get_shallow_script(p_datatype.script_path, error, p_owner->path);
+				if (error) {
+					_set_error(vformat(R"(Could not find script "%s": %s)", p_datatype.script_path, error_names[error]), nullptr);
 					return GDScriptDataType();
 				}
 			}
@@ -447,10 +447,10 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
 						} else {
 							String global_class_path = ScriptServer::get_global_class_path(identifier);
 							if (ResourceLoader::get_resource_type(global_class_path) == "GDScript") {
-								Error err = OK;
+								Error error = OK;
 								// Should not need to pass p_owner since analyzer will already have done it.
-								res = GDScriptCache::get_shallow_script(global_class_path, err);
-								if (err != OK) {
+								res = GDScriptCache::get_shallow_script(global_class_path, error);
+								if (error != OK) {
 									_set_error("Can't load global class " + String(identifier), p_expression);
 									r_error = ERR_COMPILATION_FAILED;
 									return GDScriptCodeGenerator::Address();
@@ -1889,7 +1889,7 @@ void GDScriptCompiler::_clear_block_locals(CodeGen &codegen, const List<GDScript
 }
 
 Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::SuiteNode *p_block, bool p_add_locals, bool p_clear_locals) {
-	Error err = OK;
+	Error error = OK;
 	GDScriptCodeGenerator *gen = codegen.generator;
 	List<GDScriptCodeGenerator::Address> block_locals;
 
@@ -1911,9 +1911,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				// Evaluate the match expression.
 				GDScriptCodeGenerator::Address value = codegen.add_local("@match_value", _gdtype_from_datatype(match->test->type_constraint, codegen.script));
-				GDScriptCodeGenerator::Address value_expr = _parse_expression(codegen, err, match->test);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address value_expr = _parse_expression(codegen, error, match->test);
+				if (error) {
+					return error;
 				}
 
 				// Assign to local.
@@ -1954,9 +1954,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					// For each pattern in branch.
 					GDScriptCodeGenerator::Address pattern_result = codegen.add_temporary();
 					for (uint32_t k = 0; k < branch->patterns.size(); k++) {
-						pattern_result = _parse_match_pattern(codegen, err, branch->patterns[k], value, type, pattern_result, k == 0, false);
-						if (err != OK) {
-							return err;
+						pattern_result = _parse_match_pattern(codegen, error, branch->patterns[k], value, type, pattern_result, k == 0, false);
+						if (error != OK) {
+							return error;
 						}
 					}
 
@@ -1967,9 +1967,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 						// Don't actually use the block for the guard.
 						// The binds are already in the locals and we don't want to clear the result of the guard condition before we check the actual match.
-						GDScriptCodeGenerator::Address guard_result = _parse_expression(codegen, err, static_cast<GDScriptParser::ExpressionNode *>(branch->guard_body->statements[0]));
-						if (err) {
-							return err;
+						GDScriptCodeGenerator::Address guard_result = _parse_expression(codegen, error, static_cast<GDScriptParser::ExpressionNode *>(branch->guard_body->statements[0]));
+						if (error) {
+							return error;
 						}
 
 						gen->write_and_right_operand(guard_result);
@@ -1987,9 +1987,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					gen->pop_temporary();
 
 					// Parse the branch block.
-					err = _parse_block(codegen, branch->block, false); // Don't add locals again.
-					if (err) {
-						return err;
+					error = _parse_block(codegen, branch->block, false); // Don't add locals again.
+					if (error) {
+						return error;
 					}
 
 					_clear_block_locals(codegen, branch_locals);
@@ -2006,9 +2006,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 			} break;
 			case GDScriptParser::Node::IF: {
 				const GDScriptParser::IfNode *if_n = static_cast<const GDScriptParser::IfNode *>(s);
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, if_n->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, error, if_n->condition);
+				if (error) {
+					return error;
 				}
 
 				gen->write_if(condition);
@@ -2017,17 +2017,17 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					codegen.generator->pop_temporary();
 				}
 
-				err = _parse_block(codegen, if_n->true_block);
-				if (err) {
-					return err;
+				error = _parse_block(codegen, if_n->true_block);
+				if (error) {
+					return error;
 				}
 
 				if (if_n->false_block) {
 					gen->write_else();
 
-					err = _parse_block(codegen, if_n->false_block);
-					if (err) {
-						return err;
+					error = _parse_block(codegen, if_n->false_block);
+					if (error) {
+						return error;
 					}
 				}
 
@@ -2060,9 +2060,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 					args.resize(range_call->arguments.size());
 
 					for (int j = 0; j < args.size(); j++) {
-						args.write[j] = _parse_expression(codegen, err, range_call->arguments[j]);
-						if (err) {
-							return err;
+						args.write[j] = _parse_expression(codegen, error, range_call->arguments[j]);
+						if (error) {
+							return error;
 						}
 					}
 
@@ -2087,9 +2087,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 						}
 					}
 				} else {
-					GDScriptCodeGenerator::Address list = _parse_expression(codegen, err, for_n->list);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address list = _parse_expression(codegen, error, for_n->list);
+					if (error) {
+						return error;
 					}
 
 					gen->write_for_list_assignment(list);
@@ -2106,9 +2106,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				//_clear_block_locals(codegen, loop_locals); // Inside loop, before block - for `continue`. // TODO
 
-				err = _parse_block(codegen, for_n->loop, false); // Don't add locals again.
-				if (err) {
-					return err;
+				error = _parse_block(codegen, for_n->loop, false); // Don't add locals again.
+				if (error) {
+					return error;
 				}
 
 				gen->write_endfor(range_call != nullptr);
@@ -2124,9 +2124,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				gen->start_while_condition();
 
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, while_n->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, error, while_n->condition);
+				if (error) {
+					return error;
 				}
 
 				gen->write_while(condition);
@@ -2140,9 +2140,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				//_clear_block_locals(codegen, loop_locals); // Inside loop, before block - for `continue`. // TODO
 
-				err = _parse_block(codegen, while_n->loop, false); // Don't add locals again.
-				if (err) {
-					return err;
+				error = _parse_block(codegen, while_n->loop, false); // Don't add locals again.
+				if (error) {
+					return error;
 				}
 
 				gen->write_endwhile();
@@ -2163,9 +2163,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 				GDScriptCodeGenerator::Address return_value;
 
 				if (return_n->return_value != nullptr) {
-					return_value = _parse_expression(codegen, err, return_n->return_value);
-					if (err) {
-						return err;
+					return_value = _parse_expression(codegen, error, return_n->return_value);
+					if (error) {
+						return error;
 					}
 				}
 
@@ -2183,17 +2183,17 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 #ifdef DEBUG_ENABLED
 				const GDScriptParser::AssertNode *as = static_cast<const GDScriptParser::AssertNode *>(s);
 
-				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, err, as->condition);
-				if (err) {
-					return err;
+				GDScriptCodeGenerator::Address condition = _parse_expression(codegen, error, as->condition);
+				if (error) {
+					return error;
 				}
 
 				GDScriptCodeGenerator::Address message;
 
 				if (as->message) {
-					message = _parse_expression(codegen, err, as->message);
-					if (err) {
-						return err;
+					message = _parse_expression(codegen, error, as->message);
+					if (error) {
+						return error;
 					}
 				}
 				gen->write_assert(condition, message);
@@ -2219,9 +2219,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 
 				bool initialized = false;
 				if (lv->initializer != nullptr) {
-					GDScriptCodeGenerator::Address src_address = _parse_expression(codegen, err, lv->initializer);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address src_address = _parse_expression(codegen, error, lv->initializer);
+					if (error) {
+						return error;
 					}
 					if (lv->use_conversion_assign) {
 						gen->write_assign_with_conversion(local, src_address);
@@ -2260,9 +2260,9 @@ Error GDScriptCompiler::_parse_block(CodeGen &codegen, const GDScriptParser::Sui
 			default: {
 				// Expression.
 				if (s->is_expression()) {
-					GDScriptCodeGenerator::Address expr = _parse_expression(codegen, err, static_cast<const GDScriptParser::ExpressionNode *>(s), true);
-					if (err) {
-						return err;
+					GDScriptCodeGenerator::Address expr = _parse_expression(codegen, error, static_cast<const GDScriptParser::ExpressionNode *>(s), true);
+					if (error) {
+						return error;
 					}
 					if (expr.mode == GDScriptCodeGenerator::Address::TEMPORARY) {
 						codegen.generator->pop_temporary();
@@ -2680,7 +2680,7 @@ GDScriptFunction *GDScriptCompiler::_make_static_initializer(Error &r_error, GDS
 }
 
 Error GDScriptCompiler::_parse_setter_getter(GDScript *p_script, const GDScriptParser::ClassNode *p_class, const GDScriptParser::VariableNode *p_variable, bool p_is_setter) {
-	Error err = OK;
+	Error error = OK;
 
 	GDScriptParser::FunctionNode *function;
 
@@ -2690,9 +2690,9 @@ Error GDScriptCompiler::_parse_setter_getter(GDScript *p_script, const GDScriptP
 		function = p_variable->getter;
 	}
 
-	_parse_function(err, p_script, p_class, function);
+	_parse_function(error, p_script, p_class, function);
 
-	return err;
+	return error;
 }
 
 // Prepares given script, and inner class scripts, for compilation. It populates class members and
@@ -2804,11 +2804,11 @@ Error GDScriptCompiler::_prepare_compilation(GDScript *p_script, const GDScriptP
 				String base_qualified_name = base->fully_qualified_name;
 				String base_path = base->path;
 
-				Error err = OK;
-				Ref<GDScript> base_root = GDScriptCache::get_shallow_script(base_path, err, p_script->path);
-				if (err) {
-					_set_error(vformat(R"(Could not parse base class "%s" from "%s": %s)", base_qualified_name, base_path, error_names[err]), nullptr);
-					return err;
+				Error error = OK;
+				Ref<GDScript> base_root = GDScriptCache::get_shallow_script(base_path, error, p_script->path);
+				if (error) {
+					_set_error(vformat(R"(Could not parse base class "%s" from "%s": %s)", base_qualified_name, base_path, error_names[error]), nullptr);
+					return error;
 				}
 				if (base_root.is_valid()) {
 					base = Ref<GDScript>(base_root->find_class(base_qualified_name));
@@ -2818,10 +2818,10 @@ Error GDScriptCompiler::_prepare_compilation(GDScript *p_script, const GDScriptP
 					return ERR_COMPILATION_FAILED;
 				}
 
-				err = _prepare_compilation(base.ptr(), p_class->base_type.class_type, p_keep_state);
-				if (err) {
+				error = _prepare_compilation(base.ptr(), p_class->base_type.class_type, p_keep_state);
+				if (error) {
 					_set_error(vformat(R"(Could not populate class members of base class "%s" in "%s".)", base_qualified_name, base_path), nullptr);
-					return err;
+					return error;
 				}
 			}
 

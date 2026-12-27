@@ -827,8 +827,8 @@ GDScriptTokenizer::Token GDScriptTokenizerText::number() {
 	}
 
 	// Create a string with the whole number.
-	int len = _current - _start;
-	String number = String::utf32(Span(_start, len)).remove_char('_');
+	int length = _current - _start;
+	String number = String::utf32(Span(_start, length)).remove_char('_');
 
 	// Convert to the appropriate literal type.
 	if (base == 16) {
@@ -878,7 +878,7 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 	}
 
 	String result;
-	char32_t prev = 0;
+	char32_t previous = 0;
 	int prev_pos = 0;
 	int prev_line = 0;
 
@@ -1031,8 +1031,8 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 				// Parse UTF-16 pair.
 				if (valid_escape) {
 					if ((escaped & 0xfffffc00) == 0xd800) {
-						if (prev == 0) {
-							prev = escaped;
+						if (previous == 0) {
+							previous = escaped;
 							prev_pos = column - 2;
 							prev_line = line;
 							continue;
@@ -1042,28 +1042,28 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 							error.start_column = column - 2;
 							push_error(error);
 							valid_escape = false;
-							prev = 0;
+							previous = 0;
 						}
 					} else if ((escaped & 0xfffffc00) == 0xdc00) {
-						if (prev == 0) {
+						if (previous == 0) {
 							Token error = make_error("Invalid UTF-16 sequence in string, unpaired trail surrogate.");
 							error.start_line = line;
 							error.start_column = column - 2;
 							push_error(error);
 							valid_escape = false;
 						} else {
-							escaped = (prev << 10UL) + escaped - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
-							prev = 0;
+							escaped = (previous << 10UL) + escaped - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
+							previous = 0;
 						}
 					}
-					if (prev != 0) {
+					if (previous != 0) {
 						Token error = make_error("Invalid UTF-16 sequence in string, unpaired lead surrogate.");
 						error.start_line = prev_line;
 						error.start_column = prev_pos;
 						error.end_line = prev_line;
 						error.end_column = prev_pos + 2;
 						push_error(error);
-						prev = 0;
+						previous = 0;
 					}
 				}
 
@@ -1072,14 +1072,14 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 				}
 			}
 		} else if (ch == quote_char) {
-			if (prev != 0) {
+			if (previous != 0) {
 				Token error = make_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 				error.start_line = prev_line;
 				error.start_column = prev_pos;
 				error.end_line = prev_line;
 				error.end_column = prev_pos + 2;
 				push_error(error);
-				prev = 0;
+				previous = 0;
 			}
 			_advance();
 			if (is_multiline) {
@@ -1097,14 +1097,14 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 				break;
 			}
 		} else {
-			if (prev != 0) {
+			if (previous != 0) {
 				Token error = make_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 				error.start_line = prev_line;
 				error.start_column = prev_pos;
 				error.end_line = prev_line;
 				error.end_column = prev_pos + 2;
 				push_error(error);
-				prev = 0;
+				previous = 0;
 			}
 			result += ch;
 			_advance();
@@ -1113,14 +1113,14 @@ GDScriptTokenizer::Token GDScriptTokenizerText::string() {
 			}
 		}
 	}
-	if (prev != 0) {
+	if (previous != 0) {
 		Token error = make_error("Invalid UTF-16 sequence in string, unpaired lead surrogate");
 		error.start_line = prev_line;
 		error.start_column = prev_pos;
 		error.end_line = prev_line;
 		error.end_column = prev_pos + 2;
 		push_error(error);
-		prev = 0;
+		previous = 0;
 	}
 
 	// Make the literal.

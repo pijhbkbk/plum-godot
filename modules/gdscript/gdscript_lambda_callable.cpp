@@ -100,24 +100,24 @@ void GDScriptLambdaCallable::call(const Variant **p_arguments, int p_argcount, V
 
 	if (captures_amount > 0) {
 		const int total_argcount = p_argcount + captures_amount;
-		const Variant **args = (const Variant **)alloca(sizeof(Variant *) * total_argcount);
+		const Variant **arguments = (const Variant **)alloca(sizeof(Variant *) * total_argcount);
 		for (int i = 0; i < captures_amount; i++) {
-			args[i] = &captures[i];
+			arguments[i] = &captures[i];
 			if (captures[i].get_type() == Variant::OBJECT) {
 				bool was_freed = false;
 				captures[i].get_validated_object_with_check(was_freed);
 				if (was_freed) {
 					ERR_PRINT(vformat(R"(Lambda capture at index %d was freed. Passed "null" instead.)", i));
 					static Variant nil;
-					args[i] = &nil;
+					arguments[i] = &nil;
 				}
 			}
 		}
 		for (int i = 0; i < p_argcount; i++) {
-			args[i + captures_amount] = p_arguments[i];
+			arguments[i + captures_amount] = p_arguments[i];
 		}
 
-		r_return_value = function->call(nullptr, args, total_argcount, r_call_error);
+		r_return_value = function->call(nullptr, arguments, total_argcount, r_call_error);
 		switch (r_call_error.error) {
 			case Callable::CallError::CALL_ERROR_INVALID_ARGUMENT:
 				r_call_error.argument -= captures_amount;
@@ -232,24 +232,24 @@ void GDScriptLambdaSelfCallable::call(const Variant **p_arguments, int p_argcoun
 
 	if (captures_amount > 0) {
 		const int total_argcount = p_argcount + captures_amount;
-		const Variant **args = (const Variant **)alloca(sizeof(Variant *) * total_argcount);
+		const Variant **arguments = (const Variant **)alloca(sizeof(Variant *) * total_argcount);
 		for (int i = 0; i < captures_amount; i++) {
-			args[i] = &captures[i];
+			arguments[i] = &captures[i];
 			if (captures[i].get_type() == Variant::OBJECT) {
 				bool was_freed = false;
 				captures[i].get_validated_object_with_check(was_freed);
 				if (was_freed) {
 					ERR_PRINT(vformat(R"(Lambda capture at index %d was freed. Passed "null" instead.)", i));
 					static Variant nil;
-					args[i] = &nil;
+					arguments[i] = &nil;
 				}
 			}
 		}
 		for (int i = 0; i < p_argcount; i++) {
-			args[i + captures_amount] = p_arguments[i];
+			arguments[i + captures_amount] = p_arguments[i];
 		}
 
-		r_return_value = function->call(static_cast<GDScriptInstance *>(object->get_script_instance()), args, total_argcount, r_call_error);
+		r_return_value = function->call(static_cast<GDScriptInstance *>(object->get_script_instance()), arguments, total_argcount, r_call_error);
 		switch (r_call_error.error) {
 			case Callable::CallError::CALL_ERROR_INVALID_ARGUMENT:
 				r_call_error.argument -= captures_amount;

@@ -126,11 +126,11 @@ class GDScriptByteCodeGenerator : public GDScriptCodeGenerator {
 	Vector<String> constructors_names;
 	Vector<String> utilities_names;
 	Vector<String> gds_utilities_names;
-	void add_debug_name(Vector<String> &vector, int index, const String &name) {
-		if (index >= vector.size()) {
-			vector.resize(index + 1);
+	void add_debug_name(Vector<String> &vector, int p_index, const String &p_name) {
+		if (p_index >= vector.size()) {
+			vector.resize(p_index + 1);
 		}
-		vector.write[index] = name;
+		vector.write[p_index] = p_name;
 	}
 #endif
 
