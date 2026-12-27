@@ -147,12 +147,12 @@ const engine = new Engine(GODOT_CONFIG);
 		});
 	}
 
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
+	function displayFailureNotice(failure) {
+		console.error(failure);
+		if (failure instanceof Error) {
+			setStatusNotice(failure.message);
+		} else if (typeof failure === 'string') {
+			setStatusNotice(failure);
 		} else {
 			setStatusNotice('An unknown error occurred.');
 		}
@@ -187,8 +187,8 @@ const engine = new Engine(GODOT_CONFIG);
 			]).then(() => {
 				// Reload if there was no error.
 				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
+			}).catch((registrationError) => {
+				console.error('Error while registering service worker:', registrationError);
 			});
 		} else {
 			// Display the message as usual
