@@ -2290,11 +2290,11 @@ void FBXDocument::_process_uv_set(PackedVector2Array &r_uv_array) {
 	}
 }
 
-void FBXDocument::_zero_unused_elements(Vector<float> &cur_custom, int p_start, int p_end, int p_num_channels) {
+void FBXDocument::_zero_unused_elements(Vector<float> &r_custom_data, int p_start, int p_end, int p_num_channels) {
 	for (int32_t uv_i = p_start; uv_i < p_end; uv_i++) {
 		int index = uv_i * p_num_channels;
 		for (int channel = 0; channel < p_num_channels; channel++) {
-			cur_custom.write[index + channel] = 0;
+			r_custom_data.write[index + channel] = 0;
 		}
 	}
 }

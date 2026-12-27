@@ -264,7 +264,7 @@ Error SkinTool::_verify_skin(Vector<Ref<GLTFNode>> &r_nodes, Ref<GLTFSkin> p_ski
 }
 
 void SkinTool::_recurse_children(
-		Vector<Ref<GLTFNode>> &nodes,
+		Vector<Ref<GLTFNode>> &p_nodes,
 		const SkinNodeIndex p_node_index,
 		RBSet<GLTFNodeIndex> &p_all_skin_nodes,
 		HashSet<GLTFNodeIndex> &p_child_visited_set) {
@@ -273,9 +273,9 @@ void SkinTool::_recurse_children(
 	}
 	p_child_visited_set.insert(p_node_index);
 
-	Ref<GLTFNode> current_node = nodes[p_node_index];
+	Ref<GLTFNode> current_node = p_nodes[p_node_index];
 	for (int i = 0; i < current_node->children.size(); ++i) {
-		_recurse_children(nodes, current_node->children[i], p_all_skin_nodes, p_child_visited_set);
+		_recurse_children(p_nodes, current_node->children[i], p_all_skin_nodes, p_child_visited_set);
 	}
 
 	// Continue to use 'current_node' for clarity and direct access.
@@ -296,7 +296,7 @@ void SkinTool::_check_if_parent_needs_to_become_joint(const Vector<Ref<GLTFNode>
 }
 
 Error SkinTool::_determine_skeletons(
-		Vector<Ref<GLTFSkin>> &skins,
+		Vector<Ref<GLTFSkin>> &r_skins,
 		Vector<Ref<GLTFNode>> &nodes,
 		Vector<Ref<GLTFSkeleton>> &skeletons,
 		const Vector<GLTFNodeIndex> &p_single_skeleton_roots,
@@ -308,7 +308,7 @@ Error SkinTool::_determine_skeletons(
 		for (GLTFNodeIndex i = 0; i < p_single_skeleton_roots.size(); i++) {
 			skin->joints.push_back(p_single_skeleton_roots[i]);
 		}
-		skins.push_back(skin);
+		r_skins.push_back(skin);
 	}
 
 	// Using a disjoint set, we are going to potentially combine all skins that are actually branches
@@ -317,8 +317,8 @@ Error SkinTool::_determine_skeletons(
 
 	DisjointSet<GLTFNodeIndex> skeleton_sets;
 
-	for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
-		const Ref<GLTFSkin> skin = skins[skin_i];
+	for (GLTFSkinIndex skin_i = 0; skin_i < r_skins.size(); ++skin_i) {
+		const Ref<GLTFSkin> skin = r_skins[skin_i];
 		ERR_CONTINUE(skin.is_null());
 
 		HashSet<GLTFNodeIndex> child_visited_set;
@@ -401,8 +401,8 @@ Error SkinTool::_determine_skeletons(
 		Vector<SkinNodeIndex> skeleton_nodes;
 		skeleton_sets.get_members(skeleton_nodes, skeleton_owner);
 
-		for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
-			Ref<GLTFSkin> skin = skins.write[skin_i];
+		for (GLTFSkinIndex skin_i = 0; skin_i < r_skins.size(); ++skin_i) {
+			Ref<GLTFSkin> skin = r_skins.write[skin_i];
 
 			// If any of the skeletons nodes exist in a skin, that skin now maps to the skeleton
 			for (int i = 0; i < skeleton_nodes.size(); ++i) {
@@ -457,7 +457,7 @@ Error SkinTool::_determine_skeletons(
 }
 
 Error SkinTool::_reparent_non_joint_skeleton_subtrees(
-		Vector<Ref<GLTFNode>> &nodes,
+		Vector<Ref<GLTFNode>> &r_nodes,
 		Ref<GLTFSkeleton> p_skeleton,
 		const Vector<SkinNodeIndex> &p_non_joints) {
 	DisjointSet<GLTFNodeIndex> subtree_set;
@@ -475,8 +475,8 @@ Error SkinTool::_reparent_non_joint_skeleton_subtrees(
 
 		subtree_set.insert(node_i);
 
-		const SkinNodeIndex parent_i = nodes[node_i]->parent;
-		if (parent_i >= 0 && p_non_joints.has(parent_i) && !nodes[parent_i]->joint) {
+		const SkinNodeIndex parent_i = r_nodes[node_i]->parent;
+		if (parent_i >= 0 && p_non_joints.has(parent_i) && !r_nodes[parent_i]->joint) {
 			subtree_set.create_union(parent_i, node_i);
 		}
 	}
@@ -493,7 +493,7 @@ Error SkinTool::_reparent_non_joint_skeleton_subtrees(
 		subtree_set.get_members(subtree_nodes, subtree_root);
 
 		for (int subtree_i = 0; subtree_i < subtree_nodes.size(); ++subtree_i) {
-			Ref<GLTFNode> node = nodes[subtree_nodes[subtree_i]];
+			Ref<GLTFNode> node = r_nodes[subtree_nodes[subtree_i]];
 			node->joint = true;
 			// Add the joint to the skeletons joints
 			p_skeleton->joints.push_back(subtree_nodes[subtree_i]);
@@ -504,13 +504,13 @@ Error SkinTool::_reparent_non_joint_skeleton_subtrees(
 }
 
 Error SkinTool::_determine_skeleton_roots(
-		Vector<Ref<GLTFNode>> &nodes,
-		Vector<Ref<GLTFSkeleton>> &skeletons,
+		Vector<Ref<GLTFNode>> &p_nodes,
+		Vector<Ref<GLTFSkeleton>> &r_skeletons,
 		const SkinSkeletonIndex p_skel_i) {
 	DisjointSet<GLTFNodeIndex> disjoint_set;
 
-	for (SkinNodeIndex i = 0; i < nodes.size(); ++i) {
-		const Ref<GLTFNode> node = nodes[i];
+	for (SkinNodeIndex i = 0; i < p_nodes.size(); ++i) {
+		const Ref<GLTFNode> node = p_nodes[i];
 
 		if (node->skeleton != p_skel_i) {
 			continue;
@@ -518,12 +518,12 @@ Error SkinTool::_determine_skeleton_roots(
 
 		disjoint_set.insert(i);
 
-		if (node->parent >= 0 && nodes[node->parent]->skeleton == p_skel_i) {
+		if (node->parent >= 0 && p_nodes[node->parent]->skeleton == p_skel_i) {
 			disjoint_set.create_union(node->parent, i);
 		}
 	}
 
-	Ref<GLTFSkeleton> skeleton = skeletons.write[p_skel_i];
+	Ref<GLTFSkeleton> skeleton = r_skeletons.write[p_skel_i];
 
 	Vector<SkinNodeIndex> representatives;
 	disjoint_set.get_representatives(representatives);
@@ -533,7 +533,7 @@ Error SkinTool::_determine_skeleton_roots(
 	for (int i = 0; i < representatives.size(); ++i) {
 		Vector<SkinNodeIndex> set;
 		disjoint_set.get_members(set, representatives[i]);
-		const SkinNodeIndex root = _find_highest_node(nodes, set);
+		const SkinNodeIndex root = _find_highest_node(p_nodes, set);
 		ERR_FAIL_COND_V(root < 0, FAILED);
 		roots.push_back(root);
 	}
@@ -549,9 +549,9 @@ Error SkinTool::_determine_skeleton_roots(
 	}
 
 	// Check that the subtrees have the same parent root
-	const SkinNodeIndex parent = nodes[roots[0]]->parent;
+	const SkinNodeIndex parent = p_nodes[roots[0]]->parent;
 	for (int i = 1; i < roots.size(); ++i) {
-		if (nodes[roots[i]]->parent != parent) {
+		if (p_nodes[roots[i]]->parent != parent) {
 			return FAILED;
 		}
 	}
@@ -565,7 +565,7 @@ Error SkinTool::_create_skeletons(
 		Vector<Ref<GLTFNode>> &nodes,
 		HashMap<ObjectID, GLTFSkeletonIndex> &r_skeleton_to_gltf_skeleton,
 		Vector<Ref<GLTFSkeleton>> &skeletons,
-		HashMap<GLTFNodeIndex, Node *> &scene_nodes,
+		HashMap<GLTFNodeIndex, Node *> &r_scene_nodes,
 		int p_naming_version) {
 	// This is the syntax to duplicate a Godot HashSet.
 	HashSet<String> unique_node_names(r_unique_names);
@@ -648,7 +648,7 @@ Error SkinTool::_create_skeletons(
 				skeleton->set_bone_parent(bone_index, skeleton->find_bone(nodes[node->parent]->get_name()));
 			}
 
-			scene_nodes.insert(node_i, skeleton);
+			r_scene_nodes.insert(node_i, skeleton);
 		}
 	}
 
@@ -658,18 +658,18 @@ Error SkinTool::_create_skeletons(
 }
 
 Error SkinTool::_map_skin_joints_indices_to_skeleton_bone_indices(
-		Vector<Ref<GLTFSkin>> &skins,
-		Vector<Ref<GLTFSkeleton>> &skeletons,
-		Vector<Ref<GLTFNode>> &nodes) {
-	for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
-		Ref<GLTFSkin> skin = skins.write[skin_i];
+		Vector<Ref<GLTFSkin>> &r_skins,
+		Vector<Ref<GLTFSkeleton>> &p_skeletons,
+		Vector<Ref<GLTFNode>> &p_nodes) {
+	for (GLTFSkinIndex skin_i = 0; skin_i < r_skins.size(); ++skin_i) {
+		Ref<GLTFSkin> skin = r_skins.write[skin_i];
 		ERR_CONTINUE(skin.is_null());
 
-		Ref<GLTFSkeleton> skeleton = skeletons[skin->skeleton];
+		Ref<GLTFSkeleton> skeleton = p_skeletons[skin->skeleton];
 
 		for (int joint_index = 0; joint_index < skin->joints_original.size(); ++joint_index) {
 			const SkinNodeIndex node_i = skin->joints_original[joint_index];
-			const Ref<GLTFNode> node = nodes[node_i];
+			const Ref<GLTFNode> node = p_nodes[node_i];
 
 			const int bone_index = skeleton->godot_skeleton->find_bone(node->get_name());
 			ERR_FAIL_COND_V(bone_index < 0, FAILED);
@@ -681,7 +681,7 @@ Error SkinTool::_map_skin_joints_indices_to_skeleton_bone_indices(
 	return OK;
 }
 
-Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &nodes, bool p_use_named_skin_binds, HashSet<String> &r_unique_names) {
+Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>> &p_nodes, bool p_use_named_skin_binds, HashSet<String> &r_unique_names) {
 	for (GLTFSkinIndex skin_i = 0; skin_i < skins.size(); ++skin_i) {
 		Ref<GLTFSkin> gltf_skin = skins.write[skin_i];
 		ERR_CONTINUE(gltf_skin.is_null());
@@ -694,7 +694,7 @@ Error SkinTool::_create_skins(Vector<Ref<GLTFSkin>> &skins, Vector<Ref<GLTFNode>
 
 		for (int joint_i = 0; joint_i < gltf_skin->joints_original.size(); ++joint_i) {
 			SkinNodeIndex node = gltf_skin->joints_original[joint_i];
-			String bone_name = nodes[node]->get_name();
+			String bone_name = p_nodes[node]->get_name();
 
 			Transform3D xform;
 			if (has_ibms) {
@@ -821,10 +821,10 @@ Error SkinTool::_asset_parse_skins(
 		const Vector<Ref<GLTFNode>> &p_input_nodes,
 		Vector<SkinNodeIndex> &r_skin_indices,
 		Vector<Ref<GLTFSkin>> &r_skins,
-		HashMap<GLTFNodeIndex, bool> &joint_mapping) {
+		HashMap<GLTFNodeIndex, bool> &r_joint_mapping) {
 	r_skin_indices.clear();
 	r_skins.clear();
-	joint_mapping.clear();
+	r_joint_mapping.clear();
 
 	for (int i = 0; i < p_input_skin_indices.size(); ++i) {
 		SkinNodeIndex skin_index = p_input_skin_indices[i];
@@ -835,7 +835,7 @@ Error SkinTool::_asset_parse_skins(
 			Vector<SkinNodeIndex> skin_joints = skin->get_joints();
 			for (int j = 0; j < skin_joints.size(); ++j) {
 				SkinNodeIndex joint_index = skin_joints[j];
-				joint_mapping[joint_index] = true;
+				r_joint_mapping[joint_index] = true;
 			}
 		}
 	}
