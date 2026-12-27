@@ -1155,24 +1155,24 @@ void EditorFileSystem::ScanProgress::increment() {
 	EditorFileSystem::singleton->scan_total = ratio;
 }
 
-int EditorFileSystem::_scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &da) {
+int EditorFileSystem::_scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &p_directory_access) {
 	List<String> dirs;
 	List<String> files;
 
-	String cd = da->get_current_dir();
+	String cd = p_directory_access->get_current_dir();
 
-	da->list_dir_begin();
+	p_directory_access->list_dir_begin();
 	while (true) {
-		String f = da->get_next();
+		String f = p_directory_access->get_next();
 		if (f.is_empty()) {
 			break;
 		}
 
-		if (da->current_is_hidden()) {
+		if (p_directory_access->current_is_hidden()) {
 			continue;
 		}
 
-		if (da->current_is_dir()) {
+		if (p_directory_access->current_is_dir()) {
 			if (f.begins_with(".")) { // Ignore special and . / ..
 				continue;
 			}
@@ -1188,7 +1188,7 @@ int EditorFileSystem::_scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &da)
 		}
 	}
 
-	da->list_dir_end();
+	p_directory_access->list_dir_end();
 
 	dirs.sort_custom<FileNoCaseComparator>();
 	files.sort_custom<FileNoCaseComparator>();
@@ -1196,21 +1196,21 @@ int EditorFileSystem::_scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &da)
 	int nb_files_total_scan = 0;
 
 	for (const String &dir : dirs) {
-		if (da->change_dir(dir) == OK) {
-			String d = da->get_current_dir();
+		if (p_directory_access->change_dir(dir) == OK) {
+			String d = p_directory_access->get_current_dir();
 
 			if (d == cd || !d.begins_with(cd)) {
-				da->change_dir(cd); //avoid recursion
+				p_directory_access->change_dir(cd); //avoid recursion
 			} else {
 				ScannedDirectory *sd = memnew(ScannedDirectory);
 				sd->name = dir;
 				sd->full_path = p_dir->full_path.path_join(sd->name);
 
-				nb_files_total_scan += _scan_new_dir(sd, da);
+				nb_files_total_scan += _scan_new_dir(sd, p_directory_access);
 
 				p_dir->subdirs.push_back(sd);
 
-				da->change_dir("..");
+				p_directory_access->change_dir("..");
 			}
 		} else {
 			ERR_PRINT("Cannot go into subdir '" + dir + "'.");
@@ -1473,8 +1473,8 @@ void EditorFileSystem::_scan_fs_changes(EditorFileSystemDirectory *p_dir, ScanPr
 					continue;
 				}
 
-				int idx = p_dir->find_dir_index(f);
-				if (idx == -1) {
+				int index = p_dir->find_dir_index(f);
+				if (index == -1) {
 					String dir_path = cd.path_join(f);
 					if (_should_skip_directory(dir_path)) {
 						continue;
@@ -1502,7 +1502,7 @@ void EditorFileSystem::_scan_fs_changes(EditorFileSystemDirectory *p_dir, ScanPr
 					ia.new_dir = efd;
 					scan_actions.push_back(ia);
 				} else {
-					p_dir->subdirs[idx]->verified = true;
+					p_dir->subdirs[index]->verified = true;
 				}
 
 			} else {
@@ -1511,9 +1511,9 @@ void EditorFileSystem::_scan_fs_changes(EditorFileSystemDirectory *p_dir, ScanPr
 					continue; //invalid
 				}
 
-				int idx = p_dir->find_file_index(f);
+				int index = p_dir->find_file_index(f);
 
-				if (idx == -1) {
+				if (index == -1) {
 					//never seen this file, add actition to add it
 					EditorFileSystemDirectory::FileInfo *fi = memnew(EditorFileSystemDirectory::FileInfo);
 					fi->file = f;
@@ -1554,7 +1554,7 @@ void EditorFileSystem::_scan_fs_changes(EditorFileSystemDirectory *p_dir, ScanPr
 					}
 					diff_nb_files++;
 				} else {
-					p_dir->files[idx]->verified = true;
+					p_dir->files[index]->verified = true;
 				}
 			}
 		}
@@ -3091,20 +3091,20 @@ Error EditorFileSystem::_reimport_file(const String &p_file, const HashMap<Strin
 	return OK;
 }
 
-void EditorFileSystem::_find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &group_files, HashSet<String> &groups_to_reimport) {
+void EditorFileSystem::_find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &r_group_files, HashSet<String> &p_groups_to_reimport) {
 	int fc = p_directory->files.size();
 	const EditorFileSystemDirectory::FileInfo *const *files = p_directory->files.ptr();
 	for (int i = 0; i < fc; i++) {
-		if (groups_to_reimport.has(files[i]->import_group_file)) {
-			if (!group_files.has(files[i]->import_group_file)) {
-				group_files[files[i]->import_group_file] = Vector<String>();
+		if (p_groups_to_reimport.has(files[i]->import_group_file)) {
+			if (!r_group_files.has(files[i]->import_group_file)) {
+				r_group_files[files[i]->import_group_file] = Vector<String>();
 			}
-			group_files[files[i]->import_group_file].push_back(p_directory->get_file_path(i));
+			r_group_files[files[i]->import_group_file].push_back(p_directory->get_file_path(i));
 		}
 	}
 
 	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
-		_find_group_files(p_directory->get_subdir(i), group_files, groups_to_reimport);
+		_find_group_files(p_directory->get_subdir(i), r_group_files, p_groups_to_reimport);
 	}
 }
 
@@ -3683,16 +3683,16 @@ ResourceUID::ID EditorFileSystem::_resource_saver_get_resource_id_for_path(const
 	}
 }
 
-static void _scan_extensions_dir(EditorFileSystemDirectory *p_d, HashSet<String> &extensions) {
+static void _scan_extensions_dir(EditorFileSystemDirectory *p_d, HashSet<String> &r_extensions) {
 	int fc = p_d->get_file_count();
 	for (int i = 0; i < fc; i++) {
 		if (p_d->get_file_type(i) == SNAME("GDExtension")) {
-			extensions.insert(p_d->get_file_path(i));
+			r_extensions.insert(p_d->get_file_path(i));
 		}
 	}
 	int dc = p_d->get_subdir_count();
 	for (int i = 0; i < dc; i++) {
-		_scan_extensions_dir(p_d->get_subdir(i), extensions);
+		_scan_extensions_dir(p_d->get_subdir(i), r_extensions);
 	}
 }
 bool EditorFileSystem::_scan_extensions() {

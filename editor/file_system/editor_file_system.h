@@ -257,7 +257,7 @@ class EditorFileSystem : public Node {
 	HashSet<String> valid_extensions;
 	HashSet<String> import_extensions;
 
-	static int _scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &da);
+	static int _scan_new_dir(ScannedDirectory *p_dir, Ref<DirAccess> &p_directory_access);
 	void _process_file_system(const ScannedDirectory *p_scan_dir, EditorFileSystemDirectory *p_dir, ScanProgress &p_progress, HashSet<String> *p_processed_files);
 
 	Thread thread_sources;
@@ -337,7 +337,7 @@ class EditorFileSystem : public Node {
 
 	bool using_fat32_or_exfat; // Workaround for projects in FAT32 or exFAT filesystem (pendrives, most of the time)
 
-	void _find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &group_files, HashSet<String> &groups_to_reimport);
+	void _find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &r_group_files, HashSet<String> &p_groups_to_reimport);
 
 	void _move_group_files(EditorFileSystemDirectory *p_directory, const String &p_group_file, const String &p_new_location);
 
