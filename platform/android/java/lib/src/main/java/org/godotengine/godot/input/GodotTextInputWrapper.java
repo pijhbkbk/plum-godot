@@ -50,18 +50,18 @@ public class GodotTextInputWrapper implements TextWatcher, OnEditorActionListene
 	// ===========================================================
 	// Fields
 	// ===========================================================
-	private final GodotRenderView mRenderView;
-	private final GodotEditText mEdit;
-	private String mOriginText;
-	private boolean mHasSelection;
+	private final GodotRenderView renderView;
+	private final GodotEditText editText;
+	private String originalText;
+	private boolean hasSelection;
 
 	// ===========================================================
 	// Constructors
 	// ===========================================================
 
 	public GodotTextInputWrapper(final GodotRenderView view, final GodotEditText edit) {
-		mRenderView = view;
-		mEdit = edit;
+		renderView = view;
+		editText = edit;
 	}
 
 	// ===========================================================
@@ -69,17 +69,17 @@ public class GodotTextInputWrapper implements TextWatcher, OnEditorActionListene
 	// ===========================================================
 
 	private boolean isFullScreenEdit() {
-		final TextView textField = mEdit;
+		final TextView textField = editText;
 		final InputMethodManager imm = (InputMethodManager)textField.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
 		return imm.isFullscreenMode();
 	}
 
 	public void setOriginText(final String originText) {
-		mOriginText = originText;
+		originalText = originText;
 	}
 
 	public void setSelection(boolean selection) {
-		mHasSelection = selection;
+		hasSelection = selection;
 	}
 
 	// ===========================================================
@@ -93,11 +93,11 @@ public class GodotTextInputWrapper implements TextWatcher, OnEditorActionListene
 	@Override
 	public void beforeTextChanged(final CharSequence pCharSequence, final int start, final int count, final int after) {
 		for (int i = 0; i < count; ++i) {
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, true, false);
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, false, false);
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, true, false);
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, false, false);
 
-			if (mHasSelection) {
-				mHasSelection = false;
+			if (hasSelection) {
+				hasSelection = false;
 				break;
 			}
 		}
@@ -111,33 +111,33 @@ public class GodotTextInputWrapper implements TextWatcher, OnEditorActionListene
 		}
 		for (int i = 0; i < count; ++i) {
 			final int character = newChars[i];
-			if ((character == '\n') && !(mEdit.getKeyboardType() == GodotEditText.VirtualKeyboardType.KEYBOARD_TYPE_MULTILINE)) {
+			if ((character == '\n') && !(editText.getKeyboardType() == GodotEditText.VirtualKeyboardType.KEYBOARD_TYPE_MULTILINE)) {
 				// Return keys are handled through action events
 				continue;
 			}
-			mRenderView.getInputHandler().handleKeyEvent(0, character, 0, true, false);
-			mRenderView.getInputHandler().handleKeyEvent(0, character, 0, false, false);
+			renderView.getInputHandler().handleKeyEvent(0, character, 0, true, false);
+			renderView.getInputHandler().handleKeyEvent(0, character, 0, false, false);
 		}
 	}
 
 	@Override
 	public boolean onEditorAction(final TextView pTextView, final int pActionID, final KeyEvent pKeyEvent) {
-		if (mEdit == pTextView && isFullScreenEdit() && pKeyEvent != null) {
+		if (editText == pTextView && isFullScreenEdit() && pKeyEvent != null) {
 			final String characters = pKeyEvent.getCharacters();
 			if (characters != null) {
 				for (int i = 0; i < characters.length(); i++) {
 					final int character = characters.codePointAt(i);
-					mRenderView.getInputHandler().handleKeyEvent(0, character, 0, true, false);
-					mRenderView.getInputHandler().handleKeyEvent(0, character, 0, false, false);
+					renderView.getInputHandler().handleKeyEvent(0, character, 0, true, false);
+					renderView.getInputHandler().handleKeyEvent(0, character, 0, false, false);
 				}
 			}
 		}
 
 		if (pActionID == EditorInfo.IME_ACTION_DONE) {
 			// Enter key has been pressed
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_ENTER, 0, 0, true, false);
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_ENTER, 0, 0, false, false);
-			mRenderView.getView().requestFocus();
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_ENTER, 0, 0, true, false);
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_ENTER, 0, 0, false, false);
+			renderView.getView().requestFocus();
 			return true;
 		}
 		return false;

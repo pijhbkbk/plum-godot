@@ -72,22 +72,22 @@ public class GodotEditText extends EditText {
 	// ===========================================================
 	// Fields
 	// ===========================================================
-	private GodotRenderView mRenderView;
-	private GodotTextInputWrapper mInputWrapper;
-	private EditHandler sHandler = new EditHandler(this);
-	private String mOriginText;
-	private int mMaxInputLength = Integer.MAX_VALUE;
-	private VirtualKeyboardType mKeyboardType = VirtualKeyboardType.KEYBOARD_TYPE_DEFAULT;
+	private GodotRenderView renderView;
+	private GodotTextInputWrapper inputWrapper;
+	private EditHandler editHandler = new EditHandler(this);
+	private String initialText;
+	private int inputLengthLimit = Integer.MAX_VALUE;
+	private VirtualKeyboardType keyboardType = VirtualKeyboardType.KEYBOARD_TYPE_DEFAULT;
 
 	private static class EditHandler extends Handler {
-		private final WeakReference<GodotEditText> mEdit;
+		private final WeakReference<GodotEditText> editTextReference;
 		public EditHandler(GodotEditText edit) {
-			mEdit = new WeakReference<>(edit);
+			editTextReference = new WeakReference<>(edit);
 		}
 
 		@Override
 		public void handleMessage(Message msg) {
-			GodotEditText edit = mEdit.get();
+			GodotEditText edit = editTextReference.get();
 			if (edit != null) {
 				edit.handleMessage(msg);
 			}
@@ -118,16 +118,16 @@ public class GodotEditText extends EditText {
 	}
 
 	public VirtualKeyboardType getKeyboardType() {
-		return mKeyboardType;
+		return keyboardType;
 	}
 
 	private void handleMessage(final Message msg) {
 		switch (msg.what) {
 			case HANDLER_OPEN_IME_KEYBOARD: {
 				GodotEditText edit = (GodotEditText)msg.obj;
-				String text = edit.mOriginText;
+				String text = edit.initialText;
 				if (edit.requestFocus()) {
-					edit.removeTextChangedListener(edit.mInputWrapper);
+					edit.removeTextChangedListener(edit.inputWrapper);
 					setMaxInputLength(edit);
 					edit.setText("");
 					edit.append(text);
@@ -135,9 +135,9 @@ public class GodotEditText extends EditText {
 						int selectionStart = Math.min(msg.arg1, edit.length());
 						int selectionEnd = Math.min(msg.arg2, edit.length());
 						edit.setSelection(selectionStart, selectionEnd);
-						edit.mInputWrapper.setSelection(true);
+						edit.inputWrapper.setSelection(true);
 					} else {
-						edit.mInputWrapper.setSelection(false);
+						edit.inputWrapper.setSelection(false);
 					}
 
 					int inputType = InputType.TYPE_CLASS_TEXT;
@@ -179,9 +179,9 @@ public class GodotEditText extends EditText {
 						}
 					}
 
-					edit.mInputWrapper.setOriginText(text);
-					edit.addTextChangedListener(edit.mInputWrapper);
-					final InputMethodManager imm = (InputMethodManager)mRenderView.getView().getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+					edit.inputWrapper.setOriginText(text);
+					edit.addTextChangedListener(edit.inputWrapper);
+					final InputMethodManager imm = (InputMethodManager)renderView.getView().getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
 					imm.showSoftInput(edit, 0);
 				}
 			} break;
@@ -189,28 +189,28 @@ public class GodotEditText extends EditText {
 			case HANDLER_CLOSE_IME_KEYBOARD: {
 				GodotEditText edit = (GodotEditText)msg.obj;
 
-				edit.removeTextChangedListener(mInputWrapper);
-				final InputMethodManager imm = (InputMethodManager)mRenderView.getView().getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+				edit.removeTextChangedListener(inputWrapper);
+				final InputMethodManager imm = (InputMethodManager)renderView.getView().getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
 				imm.hideSoftInputFromWindow(edit.getWindowToken(), 0);
-				edit.mRenderView.getView().requestFocus();
+				edit.renderView.getView().requestFocus();
 			} break;
 		}
 	}
 
-	private void setMaxInputLength(EditText p_edit_text) {
+	private void setMaxInputLength(EditText editText) {
 		InputFilter[] filters = new InputFilter[1];
-		filters[0] = new InputFilter.LengthFilter(this.mMaxInputLength);
-		p_edit_text.setFilters(filters);
+		filters[0] = new InputFilter.LengthFilter(this.inputLengthLimit);
+		editText.setFilters(filters);
 	}
 
 	// ===========================================================
 	// Getter & Setter
 	// ===========================================================
 	public void setView(final GodotRenderView view) {
-		mRenderView = view;
-		if (mInputWrapper == null)
-			mInputWrapper = new GodotTextInputWrapper(mRenderView, this);
-		setOnEditorActionListener(mInputWrapper);
+		renderView = view;
+		if (inputWrapper == null)
+			inputWrapper = new GodotTextInputWrapper(renderView, this);
+		setOnEditorActionListener(inputWrapper);
 		view.getView().requestFocus();
 	}
 
@@ -225,30 +225,30 @@ public class GodotEditText extends EditText {
 			clearFocus();
 
 			// Transfer focus to render view
-			mRenderView.getView().requestFocus();
+			renderView.getView().requestFocus();
 
 			// Forward this back key event to the render view's input handler
 			// since we're no longer the focused view
-			return mRenderView.getInputHandler().onKeyDown(keyCode, keyEvent);
+			return renderView.getInputHandler().onKeyDown(keyCode, keyEvent);
 		}
 
 		// When a hardware keyboard is connected, all key events come through so we can route them
 		// directly to the engine.
 		// This is not the case when using a soft keyboard, requiring extra processing from this class.
 		if (hasHardwareKeyboard()) {
-			return mRenderView.getInputHandler().onKeyDown(keyCode, keyEvent);
+			return renderView.getInputHandler().onKeyDown(keyCode, keyEvent);
 		}
 
 		// If EditText is empty, super.onKeyDown won't modify the Editable,
 		// so beforeTextChanged won't fire and Godot never receives the DEL event.
 		// Forward it directly in that case.
 		if (keyCode == KeyEvent.KEYCODE_DEL && length() == 0) {
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, true, false);
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, true, false);
 			return true;
 		}
 
 		// pass event to godot in special cases
-		if (needHandlingInGodot(keyCode, keyEvent) && mRenderView.getInputHandler().onKeyDown(keyCode, keyEvent)) {
+		if (needHandlingInGodot(keyCode, keyEvent) && renderView.getInputHandler().onKeyDown(keyCode, keyEvent)) {
 			return true;
 		} else {
 			return super.onKeyDown(keyCode, keyEvent);
@@ -261,21 +261,21 @@ public class GodotEditText extends EditText {
 		// directly to the engine.
 		// This is not the case when using a soft keyboard, requiring extra processing from this class.
 		if (hasHardwareKeyboard()) {
-			return mRenderView.getInputHandler().onKeyUp(keyCode, keyEvent);
+			return renderView.getInputHandler().onKeyUp(keyCode, keyEvent);
 		}
 
 		// If this is a BACK key and we don't have focus anymore, forward to render view
 		if (keyCode == KeyEvent.KEYCODE_BACK && !hasFocus()) {
-			return mRenderView.getInputHandler().onKeyUp(keyCode, keyEvent);
+			return renderView.getInputHandler().onKeyUp(keyCode, keyEvent);
 		}
 
 		// Paired release event for the KEYCODE_DEL press forwarded in onKeyDown.
 		if (keyCode == KeyEvent.KEYCODE_DEL && length() == 0) {
-			mRenderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, false, false);
+			renderView.getInputHandler().handleKeyEvent(KeyEvent.KEYCODE_DEL, 0, 0, false, false);
 			return true;
 		}
 
-		if (needHandlingInGodot(keyCode, keyEvent) && mRenderView.getInputHandler().onKeyUp(keyCode, keyEvent)) {
+		if (needHandlingInGodot(keyCode, keyEvent) && renderView.getInputHandler().onKeyUp(keyCode, keyEvent)) {
 			return true;
 		} else {
 			return super.onKeyUp(keyCode, keyEvent);
@@ -292,41 +292,41 @@ public class GodotEditText extends EditText {
 	}
 
 	public boolean hasHardwareKeyboard() {
-		return mRenderView.getInputHandler().hasHardwareKeyboard();
+		return renderView.getInputHandler().hasHardwareKeyboard();
 	}
 
 	// ===========================================================
 	// Methods
 	// ===========================================================
-	public void showKeyboard(String p_existing_text, VirtualKeyboardType p_type, int p_max_input_length, int p_cursor_start, int p_cursor_end) {
+	public void showKeyboard(String existingText, VirtualKeyboardType requestedKeyboardType, int requestedMaxLength, int requestedCursorStart, int requestedCursorEnd) {
 		if (hasHardwareKeyboard()) {
 			return;
 		}
 
-		int cursorStart = p_cursor_start;
-		int cursorEnd = p_cursor_end;
-		int maxInputLength = (p_max_input_length <= 0) ? Integer.MAX_VALUE : p_max_input_length;
+		int cursorStart = requestedCursorStart;
+		int cursorEnd = requestedCursorEnd;
+		int maxInputLength = (requestedMaxLength <= 0) ? Integer.MAX_VALUE : requestedMaxLength;
 		if (cursorStart == -1) { // cursor position not given
-			this.mOriginText = p_existing_text;
-			this.mMaxInputLength = maxInputLength;
+			this.initialText = existingText;
+			this.inputLengthLimit = maxInputLength;
 		} else if (cursorEnd == -1) { // not text selection
-			cursorStart = Math.min(p_existing_text.length(), cursorStart);
-			this.mOriginText = p_existing_text.substring(0, cursorStart);
-			this.mMaxInputLength = maxInputLength - (p_existing_text.length() - cursorStart);
+			cursorStart = Math.min(existingText.length(), cursorStart);
+			this.initialText = existingText.substring(0, cursorStart);
+			this.inputLengthLimit = maxInputLength - (existingText.length() - cursorStart);
 		} else {
-			cursorEnd = Math.min(p_existing_text.length(), cursorEnd);
-			this.mOriginText = p_existing_text.substring(0, cursorEnd);
-			this.mMaxInputLength = maxInputLength - (p_existing_text.length() - cursorEnd);
+			cursorEnd = Math.min(existingText.length(), cursorEnd);
+			this.initialText = existingText.substring(0, cursorEnd);
+			this.inputLengthLimit = maxInputLength - (existingText.length() - cursorEnd);
 		}
 
-		this.mKeyboardType = p_type;
+		this.keyboardType = requestedKeyboardType;
 
 		final Message msg = new Message();
 		msg.what = HANDLER_OPEN_IME_KEYBOARD;
 		msg.obj = this;
 		msg.arg1 = cursorStart;
 		msg.arg2 = cursorEnd;
-		sHandler.sendMessage(msg);
+		editHandler.sendMessage(msg);
 	}
 
 	public void hideKeyboard() {
@@ -337,7 +337,7 @@ public class GodotEditText extends EditText {
 		final Message msg = new Message();
 		msg.what = HANDLER_CLOSE_IME_KEYBOARD;
 		msg.obj = this;
-		sHandler.sendMessage(msg);
+		editHandler.sendMessage(msg);
 	}
 
 	// ===========================================================
