@@ -77,7 +77,7 @@
 
 #include "modules/modules_tests.gen.h" // IWYU pragma: keep // TODO: Migrate module tests to compilation files.
 
-int test_main(int p_argument_count, char *argv[]) {
+int test_main(int p_argument_count, char *p_arguments[]) {
 	ForceLink::force_link_tests();
 
 	bool run_tests = true;
@@ -86,7 +86,7 @@ int test_main(int p_argument_count, char *argv[]) {
 	List<String> arguments;
 
 	for (int i = 0; i < p_argument_count; i++) {
-		arguments.push_back(String::utf8(argv[i]));
+		arguments.push_back(String::utf8(p_arguments[i]));
 	}
 	OS::get_singleton()->set_cmdline("", arguments, List<String>());
 	DisplayServerMock::register_mock_driver();
@@ -122,7 +122,7 @@ int test_main(int p_argument_count, char *argv[]) {
 
 	// Clean arguments of "--test" from the args.
 	for (int x = 0; x < p_argument_count; x++) {
-		String arg = String(argv[x]);
+		String arg = String(p_arguments[x]);
 		if (arg != "--test") {
 			test_args.push_back(arg);
 		}
