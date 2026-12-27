@@ -604,13 +604,13 @@ void SceneTreeDock::_replace_with_branch_scene(const String &p_file, Node *p_bas
 }
 
 bool SceneTreeDock::_cyclical_dependency_exists(const String &p_target_scene_path, Node *p_desired_node) {
-	int childCount = p_desired_node->get_child_count();
+	int child_count = p_desired_node->get_child_count();
 
 	if (_track_inherit(p_target_scene_path, p_desired_node)) {
 		return true;
 	}
 
-	for (int i = 0; i < childCount; i++) {
+	for (int i = 0; i < child_count; i++) {
 		Node *child = p_desired_node->get_child(i);
 
 		if (_cyclical_dependency_exists(p_target_scene_path, child)) {
@@ -1205,39 +1205,39 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (p_confirm_override && !has_tracks_to_delete) {
 				_delete_confirm();
 			} else {
-				String msg;
+				String message;
 				if (selection.size() > 1) {
 					bool any_children = false;
 					for (List<Node *>::ConstIterator itr = selection.begin(); !any_children && itr != selection.end(); ++itr) {
 						any_children = (*itr)->get_child_count() > 0;
 					}
 
-					msg = vformat(any_children ? TTR("Delete %d nodes and any children?") : TTR("Delete %d nodes?"), selection.size());
+					message = vformat(any_children ? TTR("Delete %d nodes and any children?") : TTR("Delete %d nodes?"), selection.size());
 				} else {
 					if (!p_confirm_override) {
 						Node *node = selection.front()->get();
 						if (node == editor_data->get_edited_scene_root()) {
-							msg = vformat(TTR("Delete the root node \"%s\"?"), node->get_name());
+							message = vformat(TTR("Delete the root node \"%s\"?"), node->get_name());
 						} else if (!node->is_instance() && node->get_child_count() > 0) {
 							// Display this message only for non-instantiated scenes.
-							msg = vformat(TTR("Delete node \"%s\" and its children?"), node->get_name());
+							message = vformat(TTR("Delete node \"%s\" and its children?"), node->get_name());
 						} else {
-							msg = vformat(TTR("Delete node \"%s\"?"), node->get_name());
+							message = vformat(TTR("Delete node \"%s\"?"), node->get_name());
 						}
 					}
 
 					if (has_tracks_to_delete) {
-						if (!msg.is_empty()) {
-							msg += "\n";
+						if (!message.is_empty()) {
+							message += "\n";
 						}
-						msg += TTR("Some nodes are referenced by animation tracks.");
+						message += TTR("Some nodes are referenced by animation tracks.");
 						delete_tracks_checkbox->show();
 					} else {
 						delete_tracks_checkbox->hide();
 					}
 				}
 
-				delete_dialog_label->set_text(msg);
+				delete_dialog_label->set_text(message);
 
 				// Resize the dialog to its minimum size.
 				// This prevents the dialog from being too wide after displaying
@@ -2013,19 +2013,19 @@ void SceneTreeDock::_set_owners(Node *p_owner, const Array &p_nodes) {
 	}
 }
 
-void SceneTreeDock::_fill_path_renames(Vector<StringName> base_path, Vector<StringName> new_base_path, Node *p_node, HashMap<Node *, NodePath> *p_renames) {
-	base_path.push_back(p_node->get_name());
+void SceneTreeDock::_fill_path_renames(Vector<StringName> p_base_path, Vector<StringName> p_new_base_path, Node *p_node, HashMap<Node *, NodePath> *p_renames) {
+	p_base_path.push_back(p_node->get_name());
 
 	NodePath new_path;
-	if (!new_base_path.is_empty()) {
-		new_base_path.push_back(p_node->get_name());
-		new_path = NodePath(new_base_path, true);
+	if (!p_new_base_path.is_empty()) {
+		p_new_base_path.push_back(p_node->get_name());
+		new_path = NodePath(p_new_base_path, true);
 	}
 
 	p_renames->insert(p_node, new_path);
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_fill_path_renames(base_path, new_base_path, p_node->get_child(i), p_renames);
+		_fill_path_renames(p_base_path, p_new_base_path, p_node->get_child(i), p_renames);
 	}
 }
 
@@ -2377,15 +2377,15 @@ void SceneTreeDock::perform_node_renames(Node *p_base, HashMap<Node *, NodePath>
 								if (found_path->value.is_empty()) {
 									//will be erased
 
-									int idx = i - tracks_removed;
+									int index = i - tracks_removed;
 									tracks_removed++;
 
-									undo_redo->add_do_method(anim.ptr(), "remove_track", idx);
-									undo_redo->add_undo_method(anim.ptr(), "add_track", anim->track_get_type(i), idx);
-									undo_redo->add_undo_method(anim.ptr(), "track_set_path", idx, track_np);
-									undo_redo->add_undo_method(anim.ptr(), "track_set_interpolation_type", idx, anim->track_get_interpolation_type(i));
+									undo_redo->add_do_method(anim.ptr(), "remove_track", index);
+									undo_redo->add_undo_method(anim.ptr(), "add_track", anim->track_get_type(i), index);
+									undo_redo->add_undo_method(anim.ptr(), "track_set_path", index, track_np);
+									undo_redo->add_undo_method(anim.ptr(), "track_set_interpolation_type", index, anim->track_get_interpolation_type(i));
 									for (int j = 0; j < anim->track_get_key_count(i); j++) {
-										undo_redo->add_undo_method(anim.ptr(), "track_insert_key", idx, anim->track_get_key_time(i, j), anim->track_get_key_value(i, j), anim->track_get_key_transition(i, j));
+										undo_redo->add_undo_method(anim.ptr(), "track_insert_key", index, anim->track_get_key_time(i, j), anim->track_get_key_value(i, j), anim->track_get_key_transition(i, j));
 									}
 
 									ran.erase(i); //byebye channel
@@ -3625,15 +3625,15 @@ void SceneTreeDock::perform_node_replace(Node *p_base, Node *p_node, Node *p_by_
 	}
 }
 
-bool SceneTreeDock::_check_node_recursive(Variant &r_variant, Node *p_node, Node *p_by_node, const String type_hint, String &r_warn_message) {
+bool SceneTreeDock::_check_node_recursive(Variant &r_variant, Node *p_node, Node *p_by_node, const String p_type_hint, String &r_warn_message) {
 	switch (r_variant.get_type()) {
 		case Variant::OBJECT: {
 			if (p_node == r_variant) {
-				if (p_by_node->is_class(type_hint) || EditorNode::get_singleton()->is_object_of_custom_type(p_by_node, type_hint)) {
+				if (p_by_node->is_class(p_type_hint) || EditorNode::get_singleton()->is_object_of_custom_type(p_by_node, p_type_hint)) {
 					r_variant = p_by_node;
 				} else {
 					r_variant = memnew(Object);
-					r_warn_message = vformat("The node's new type is incompatible with an exported variable (expected %s, but type is %s).", type_hint, p_by_node->get_class());
+					r_warn_message = vformat("The node's new type is incompatible with an exported variable (expected %s, but type is %s).", p_type_hint, p_by_node->get_class());
 				}
 				return true;
 			}
@@ -3644,7 +3644,7 @@ bool SceneTreeDock::_check_node_recursive(Variant &r_variant, Node *p_node, Node
 			bool updated = false;
 			for (int i = 0; i < a.size(); i++) {
 				Variant value = a[i];
-				if (_check_node_recursive(value, p_node, p_by_node, type_hint.get_slicec(':', 1), r_warn_message)) {
+				if (_check_node_recursive(value, p_node, p_by_node, p_type_hint.get_slicec(':', 1), r_warn_message)) {
 					if (!updated) {
 						a = a.duplicate(); // Need to duplicate for undo-redo to work.
 						updated = true;
@@ -3790,10 +3790,10 @@ void SceneTreeDock::_new_scene_from(const String &p_file) {
 		}
 
 		Ref<PackedScene> sdata = memnew(PackedScene);
-		Error err = sdata->pack(copy);
+		Error error = sdata->pack(copy);
 		memdelete(copy);
 
-		if (err != OK) {
+		if (error != OK) {
 			accept->set_text(TTR("Couldn't save new scene. Likely dependencies (instances) couldn't be satisfied."));
 			accept->popup_centered();
 			return;
@@ -3804,8 +3804,8 @@ void SceneTreeDock::_new_scene_from(const String &p_file) {
 			flg |= ResourceSaver::FLAG_COMPRESS;
 		}
 
-		err = ResourceSaver::save(sdata, p_file, flg);
-		if (err != OK) {
+		error = ResourceSaver::save(sdata, p_file, flg);
+		if (error != OK) {
 			accept->set_text(TTR("Error saving scene."));
 			accept->popup_centered();
 			return;

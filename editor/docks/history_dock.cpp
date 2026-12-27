@@ -40,8 +40,8 @@
 #include "scene/gui/item_list.h"
 
 struct SortActionsByTimestamp {
-	bool operator()(const EditorUndoRedoManager::Action &l, const EditorUndoRedoManager::Action &r) const {
-		return l.timestamp > r.timestamp;
+	bool operator()(const EditorUndoRedoManager::Action &l, const EditorUndoRedoManager::Action &p_r) const {
+		return l.timestamp > p_r.timestamp;
 	}
 };
 
@@ -123,13 +123,13 @@ void HistoryDock::on_version_changed() {
 }
 
 void HistoryDock::refresh_version() {
-	int idx = 0;
+	int index = 0;
 	bool include_scene = current_scene_checkbox->is_pressed();
 	bool include_global = global_history_checkbox->is_pressed();
 
 	if (!include_scene && !include_global) {
-		current_version = idx;
-		action_list->set_current(idx);
+		current_version = index;
+		action_list->set_current(index);
 		return;
 	}
 
@@ -157,7 +157,7 @@ void HistoryDock::refresh_version() {
 				break;
 			}
 		}
-		idx += current_scene_history.redo_stack.size() - skip;
+		index += current_scene_history.redo_stack.size() - skip;
 	}
 
 	if (include_global) {
@@ -169,11 +169,11 @@ void HistoryDock::refresh_version() {
 				break;
 			}
 		}
-		idx += global_history.redo_stack.size() - skip;
+		index += global_history.redo_stack.size() - skip;
 	}
 
-	current_version = idx;
-	action_list->set_current(idx);
+	current_version = index;
+	action_list->set_current(index);
 }
 
 void HistoryDock::save_layout_to_config(Ref<ConfigFile> &p_layout, const String &p_section) const {

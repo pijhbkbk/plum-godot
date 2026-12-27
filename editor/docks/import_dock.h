@@ -66,7 +66,7 @@ class ImportDock : public EditorDock {
 	Label *select_a_resource = nullptr;
 
 	void _preset_selected(int p_idx);
-	void _importer_selected(int i_idx);
+	void _importer_selected(int p_i_idx);
 	void _update_options(const String &p_path, const Ref<ConfigFile> &p_config = Ref<ConfigFile>());
 	void _update_preset_menu();
 	void _add_keep_import_option(const String &p_importer_name);
