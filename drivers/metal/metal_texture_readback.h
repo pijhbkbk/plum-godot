@@ -71,18 +71,18 @@ struct MetalTextureReadback {
 		return true;
 	}
 
-	bool copy_linear(const uint8_t *p_src, size_t p_length, size_t p_offset, size_t p_pitch, uint8_t *p_dst, size_t p_capacity) const {
-		if (!p_src || !p_dst || !size || p_capacity < size || p_offset > p_length || size != mips[0].image_bytes) {
+	bool copy_linear(const uint8_t *p_source, size_t p_source_bytes, size_t p_source_offset_bytes, size_t p_row_pitch_bytes, uint8_t *r_destination, size_t p_destination_capacity_bytes) const {
+		if (!p_source || !r_destination || !size || p_destination_capacity_bytes < size || p_source_offset_bytes > p_source_bytes || size != mips[0].image_bytes) {
 			return false;
 		}
 		const size_t row_bytes = mips[0].row_bytes;
-		const size_t available = p_length - p_offset;
+		const size_t available_bytes = p_source_bytes - p_source_offset_bytes;
 		// The last row need not include trailing padding. Avoid overflowing offset + pitch * row.
-		if (p_pitch < row_bytes || available < row_bytes || mips[0].height - 1 > (available - row_bytes) / p_pitch || size / row_bytes != mips[0].height) {
+		if (p_row_pitch_bytes < row_bytes || available_bytes < row_bytes || mips[0].height - 1 > (available_bytes - row_bytes) / p_row_pitch_bytes || size / row_bytes != mips[0].height) {
 			return false;
 		}
 		for (size_t y = 0; y < mips[0].height; y++) {
-			memcpy(p_dst + y * row_bytes, p_src + p_offset + y * p_pitch, row_bytes);
+			memcpy(r_destination + y * row_bytes, p_source + p_source_offset_bytes + y * p_row_pitch_bytes, row_bytes);
 		}
 		return true;
 	}

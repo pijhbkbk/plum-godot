@@ -45,37 +45,37 @@ struct VulkanTextureReadback {
 	uint32_t levels = 0;
 	uint32_t size = 0;
 
-	bool append(uint64_t p_capacity, uint64_t p_offset, uint64_t p_row_pitch, uint64_t p_depth_pitch, uint64_t p_row_bytes, uint32_t p_rows, uint32_t p_depth) {
+	bool append(uint64_t p_allocation_bytes, uint64_t p_binding_offset_bytes, uint64_t p_row_pitch_bytes, uint64_t p_depth_pitch_bytes, uint64_t p_row_bytes, uint32_t p_rows, uint32_t p_depth) {
 		if (levels >= 32 || !p_row_bytes || !p_rows || !p_depth || p_row_bytes > (UINT32_MAX - size) / p_rows / p_depth) {
 			return false;
 		}
-		if (p_capacity > SIZE_MAX || p_offset > p_capacity || p_row_bytes > p_capacity - p_offset || p_row_pitch < p_row_bytes) {
+		if (p_allocation_bytes > SIZE_MAX || p_binding_offset_bytes > p_allocation_bytes || p_row_bytes > p_allocation_bytes - p_binding_offset_bytes || p_row_pitch_bytes < p_row_bytes) {
 			return false;
 		}
 
 		// Check each stride before multiplying. depthPitch is undefined for non-3D images.
-		const uint64_t remaining = p_capacity - p_offset - p_row_bytes;
-		if (p_rows - 1 > remaining / p_row_pitch) {
+		const uint64_t remaining_bytes = p_allocation_bytes - p_binding_offset_bytes - p_row_bytes;
+		if (p_rows - 1 > remaining_bytes / p_row_pitch_bytes) {
 			return false;
 		}
-		const uint64_t row_span = (p_rows - 1) * p_row_pitch;
-		if (p_depth > 1 && (p_depth_pitch < row_span + p_row_bytes || p_depth - 1 > (remaining - row_span) / p_depth_pitch)) {
+		const uint64_t row_span_bytes = (p_rows - 1) * p_row_pitch_bytes;
+		if (p_depth > 1 && (p_depth_pitch_bytes < row_span_bytes + p_row_bytes || p_depth - 1 > (remaining_bytes - row_span_bytes) / p_depth_pitch_bytes)) {
 			return false;
 		}
 
-		mips[levels++] = { p_offset, p_row_pitch, p_depth > 1 ? p_depth_pitch : 0, uint32_t(p_row_bytes), p_rows, p_depth };
+		mips[levels++] = { p_binding_offset_bytes, p_row_pitch_bytes, p_depth > 1 ? p_depth_pitch_bytes : 0, uint32_t(p_row_bytes), p_rows, p_depth };
 		size += uint32_t(p_row_bytes) * p_rows * p_depth;
 		return true;
 	}
 
-	void copy(const uint8_t *p_data, uint8_t *p_dst) const {
+	void copy(const uint8_t *p_source, uint8_t *r_destination) const {
 		for (uint32_t i = 0; i < levels; i++) {
 			const Mip &mip = mips[i];
 			for (uint32_t z = 0; z < mip.depth; z++) {
-				const uint8_t *src = p_data + mip.offset + z * mip.depth_pitch;
+				const uint8_t *source_slice = p_source + mip.offset + z * mip.depth_pitch;
 				for (uint32_t y = 0; y < mip.rows; y++) {
-					memcpy(p_dst, src + y * mip.row_pitch, mip.row_bytes);
-					p_dst += mip.row_bytes;
+					memcpy(r_destination, source_slice + y * mip.row_pitch, mip.row_bytes);
+					r_destination += mip.row_bytes;
 				}
 			}
 		}

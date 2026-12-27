@@ -62,8 +62,8 @@ public:
 	}
 
 	template <typename BinaryMutexT>
-	_ALWAYS_INLINE_ void wait_for(const MutexLock<BinaryMutexT> &p_lock, uint32_t p_msec) const {
-		condition.wait_for(p_lock._get_lock(), std::chrono::milliseconds(p_msec));
+	_ALWAYS_INLINE_ void wait_for(const MutexLock<BinaryMutexT> &p_lock, uint32_t p_timeout_msec) const {
+		condition.wait_for(p_lock._get_lock(), std::chrono::milliseconds(p_timeout_msec));
 	}
 
 	template <int Tag>
@@ -87,7 +87,7 @@ public:
 	template <typename BinaryMutexT>
 	void wait(const MutexLock<BinaryMutexT> &p_lock) const {}
 	template <typename BinaryMutexT>
-	void wait_for(const MutexLock<BinaryMutexT> &p_lock, uint32_t p_msec) const {}
+	void wait_for(const MutexLock<BinaryMutexT> &p_lock, uint32_t p_timeout_msec) const {}
 	void notify_one() const {}
 	void notify_all() const {}
 };

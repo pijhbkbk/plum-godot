@@ -49,31 +49,31 @@ class MetalFence {
 public:
 	struct Submission {
 		// The submitter holds one count until all handlers have been registered.
-		std::atomic<uint32_t> pending{ 1 };
+		std::atomic<uint32_t> pending_completion_count{ 1 };
 		std::atomic<bool> failed{ false };
 		std::atomic<int64_t> error_code{ 0 };
 		std::atomic<Error> result{ ERR_BUSY };
-		dispatch_semaphore_t ready = dispatch_semaphore_create(0);
+		dispatch_semaphore_t completion_signal = dispatch_semaphore_create(0);
 
 		void complete(bool p_success, int64_t p_error_code = 0) {
 			if (!p_success && !failed.exchange(true)) {
 				error_code.store(p_error_code);
 			}
-			if (pending.fetch_sub(1) == 1) {
+			if (pending_completion_count.fetch_sub(1) == 1) {
 				// A timeout already reported to the owner cannot become success.
 				Error expected = ERR_BUSY;
 				result.compare_exchange_strong(expected, failed.load() ? FAILED : OK);
-				dispatch_semaphore_signal(ready);
+				dispatch_semaphore_signal(completion_signal);
 			}
 		}
 
 		~Submission() {
-			dispatch_release(ready);
+			dispatch_release(completion_signal);
 		}
 	};
 
 private:
-	std::shared_ptr<Submission> active;
+	std::shared_ptr<Submission> active_submission;
 	Error last_result = OK;
 
 public:
@@ -82,43 +82,43 @@ public:
 	MetalFence &operator=(const MetalFence &) = delete;
 
 	Error begin() {
-		if (active || last_result != OK) {
+		if (active_submission || last_result != OK) {
 			return ERR_BUSY;
 		}
-		active = std::make_shared<Submission>();
+		active_submission = std::make_shared<Submission>();
 		return OK;
 	}
 
 	std::shared_ptr<Submission> track() {
-		active->pending.fetch_add(1);
-		return active;
+		active_submission->pending_completion_count.fetch_add(1);
+		return active_submission;
 	}
 
 	void seal() {
-		active->complete(true);
+		active_submission->complete(true);
 	}
 
 	template <typename Clock = std::chrono::steady_clock>
-	Error wait(uint32_t p_interval_ms = 2000) {
-		if (!active) {
+	Error wait(uint32_t p_wait_interval_msec = 2000) {
+		if (!active_submission) {
 			return last_result;
 		}
 
 		// Budget one CPU wait for 15 diagnostic periods (30 seconds by default).
 		// Queue allocation, commit and other submissions are outside this wait.
 		// This is neither a GPU completion deadline nor a shutdown time limit.
-		const auto interval = std::chrono::milliseconds(p_interval_ms);
+		const auto interval = std::chrono::milliseconds(p_wait_interval_msec);
 		const auto deadline = Clock::now() + 15 * interval;
-		while (active->result.load() == ERR_BUSY) {
+		while (active_submission->result.load() == ERR_BUSY) {
 			const auto now = Clock::now();
 			if (now >= deadline) {
 				Error expected = ERR_BUSY;
-				active->result.compare_exchange_strong(expected, ERR_TIMEOUT);
+				active_submission->result.compare_exchange_strong(expected, ERR_TIMEOUT);
 				break;
 			}
-			const auto until = now + interval < deadline ? now + interval : deadline;
-			const int64_t delay = std::chrono::duration_cast<std::chrono::nanoseconds>(until - now).count();
-			if (dispatch_semaphore_wait(active->ready, dispatch_time(DISPATCH_TIME_NOW, delay)) != 0) {
+			const auto next_wakeup = now + interval < deadline ? now + interval : deadline;
+			const int64_t wait_nsec = std::chrono::duration_cast<std::chrono::nanoseconds>(next_wakeup - now).count();
+			if (dispatch_semaphore_wait(active_submission->completion_signal, dispatch_time(DISPATCH_TIME_NOW, wait_nsec)) != 0) {
 #ifdef DEBUG_ENABLED
 				ERR_PRINT("Still waiting for a Metal submission.");
 #else
@@ -127,11 +127,11 @@ public:
 			}
 		}
 
-		last_result = active->result.load();
+		last_result = active_submission->result.load();
 		if (last_result == FAILED) {
-			ERR_PRINT(vformat("Metal command buffer failed (code %d).", active->error_code.load()));
+			ERR_PRINT(vformat("Metal command buffer failed (code %d).", active_submission->error_code.load()));
 		}
-		active.reset();
+		active_submission.reset();
 		return last_result;
 	}
 };

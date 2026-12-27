@@ -273,12 +273,12 @@ public:
 
 		public:
 			Mutex mutex;
-			uint64_t requested[KIND_MAX] = {};
-			uint64_t finished[KIND_MAX] = {};
-			uint64_t applied[KIND_MAX] = {};
+			uint64_t requested_generation[KIND_MAX] = {};
+			uint64_t finished_generation[KIND_MAX] = {};
+			uint64_t applied_generation[KIND_MAX] = {};
 			Ref<Resource> mesh;
-			int count = 0;
-			int visible = -1;
+			int applied_instance_count = 0;
+			int visible_instance_count = -1;
 			// Validate subsequent queued writes against the requested size, but do
 			// not publish it to readers until the allocation has committed.
 			SafeNumeric<int> write_count;
@@ -290,17 +290,17 @@ public:
 		uint64_t generation;
 		RID mesh_rid;
 		Ref<Resource> mesh;
-		int count = 0;
-		RSE::MultimeshTransformFormat format = RSE::MULTIMESH_TRANSFORM_2D;
-		bool colors = false;
-		bool custom_data = false;
+		int requested_instance_count = 0;
+		RSE::MultimeshTransformFormat requested_transform_format = RSE::MULTIMESH_TRANSFORM_2D;
+		bool uses_colors = false;
+		bool uses_custom_data = false;
 
-		MultimeshUpdate(const Ref<State> &p_state, Kind p_kind, int p_count = 0) :
-				state(p_state), kind(p_kind), count(p_count) {
+		MultimeshUpdate(const Ref<State> &p_state, Kind p_kind, int p_requested_instance_count = 0) :
+				state(p_state), kind(p_kind), requested_instance_count(p_requested_instance_count) {
 			MutexLock lock(state->mutex);
-			generation = ++state->requested[kind];
+			generation = ++state->requested_generation[kind];
 			if (kind == COUNT) {
-				state->write_count.set(count);
+				state->write_count.set(requested_instance_count);
 			}
 		}
 	};

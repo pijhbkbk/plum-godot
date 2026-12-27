@@ -103,10 +103,10 @@ private:
 	};
 	std::atomic<SubmissionCleanup> submission_cleanup{ SubmissionCleanup::IDLE };
 	friend class RenderingDeviceSubmissionCleanupTest;
-	static void _enqueue_submission_cleanup(ObjectID p_id, bool p_render_thread);
+	static void _enqueue_submission_cleanup(ObjectID p_device_id, bool p_use_render_queue);
 	void _request_submission_cleanup();
 	void _finish_submission_failure();
-	static void _finish_submission_failure_by_id(ObjectID p_id);
+	static void _finish_submission_failure_by_id(ObjectID p_device_id);
 
 	// Outermost API boundary on the owner. Declare before locks so that
 	// callback references are destroyed only after unlocking.
@@ -417,7 +417,7 @@ public:
 		bool is_subsampled = false;
 		bool has_initial_data = false;
 		bool pending_clear = false;
-		int64_t host_read_frame = -1;
+		int64_t host_read_barrier_frame = -1;
 
 		BitField<RDD::TextureAspectBits> read_aspect_flags = {};
 		BitField<RDD::TextureAspectBits> barrier_aspect_flags = {};
@@ -471,12 +471,12 @@ public:
 		for (uint32_t i = 0; i < p_texture.layers; i++) {
 			// A texture stores one dependency. Never replace it with another
 			// worker until the previous layer has completed, on either policy.
-			const bool last = i + 1 == p_texture.layers;
-			const Error error = p_upload(i, p_immediate_flush || !last);
+			const bool is_last_layer = i + 1 == p_texture.layers;
+			const Error error = p_upload(i, p_immediate_flush || !is_last_layer);
 			if (error != OK) {
 				return error;
 			}
-			if (!last) {
+			if (!is_last_layer) {
 				p_texture.transfer_worker_index = -1;
 			}
 		}
@@ -1774,7 +1774,7 @@ private:
 		uint32_t index = 0;
 		RDD::BufferID staging_buffer;
 		uint32_t max_transfer_size = 0;
-		uint32_t staging_buffer_previous_size = 0;
+		uint32_t staging_bytes_before_reservation = 0;
 		uint32_t staging_buffer_size_in_use = 0;
 		uint32_t staging_buffer_size_allocated = 0;
 		RDD::CommandBufferID command_buffer;
@@ -1984,7 +1984,7 @@ public:
 	void finalize();
 
 	// Called at the server synchronization boundary, independent of draw().
-	static void process_pending_submission_cleanups(bool p_render_thread);
+	static void process_pending_submission_cleanups(bool p_use_render_queue);
 	// A caller-managed local device with no event loop must be serviced by
 	// its owner after a worker failure, or closed on that thread.
 	void poll_submission_cleanup();

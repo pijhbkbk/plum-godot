@@ -2307,7 +2307,7 @@ Error RenderingDevice::_texture_initialize(Texture *p_texture, uint32_t p_layer,
 
 			write_ptr = driver->buffer_map(transfer_worker->staging_buffer);
 			if (!write_ptr) {
-				transfer_worker->staging_buffer_size_in_use = transfer_worker->staging_buffer_previous_size;
+				transfer_worker->staging_buffer_size_in_use = transfer_worker->staging_bytes_before_reservation;
 				_release_transfer_worker(transfer_worker);
 				ERR_FAIL_V(ERR_CANT_CREATE);
 			}
@@ -2853,13 +2853,13 @@ Vector<uint8_t> RenderingDevice::_texture_get_data_direct(RID p_texture, uint32_
 	ERR_FAIL_COND_V(owner->bound || !owner->draw_tracker, Vector<uint8_t>());
 
 	// A view shares its owner's backing, not its own copy of the initial upload state.
-	const bool has_upload = owner->transfer_worker_index >= 0;
+	const bool has_transfer_worker = owner->transfer_worker_index >= 0;
 	_texture_check_pending_clear(owner_id, owner);
 	_check_transfer_worker_texture(owner);
 
 	// Every graph access (including a slice) touches the parent tracker. A successful
 	// flush starts a new graph frame, so an unchanged stamp proves no intervening use.
-	if (has_upload || owner->host_read_frame < 0 || owner->host_read_frame != owner->draw_tracker->command_frame || owner->draw_tracker->dirty_shared_list || owner->draw_tracker->usage != RDG::RESOURCE_USAGE_GENERAL) {
+	if (has_transfer_worker || owner->host_read_barrier_frame < 0 || owner->host_read_barrier_frame != owner->draw_tracker->command_frame || owner->draw_tracker->dirty_shared_list || owner->draw_tracker->usage != RDG::RESOURCE_USAGE_GENERAL) {
 		// Normalize all slices to GENERAL before exposing the whole allocation. A fence
 		// alone does not perform Vulkan's device-to-host memory domain operation.
 		draw_graph.add_driver_callback([](RDD *p_driver, RDD::CommandBufferID p_cmd_buffer, void *) {
@@ -2878,7 +2878,7 @@ Vector<uint8_t> RenderingDevice::_texture_get_data_direct(RID p_texture, uint32_
 		owner = texture_owner.get_or_null(owner_id);
 		ERR_FAIL_COND_V(!tex || !owner || (tex->owner.is_valid() ? tex->owner : p_texture) != owner_id, Vector<uint8_t>());
 		ERR_FAIL_COND_V(!owner->draw_tracker || owner->draw_tracker->command_frame != read_frame || owner->draw_tracker->dirty_shared_list || owner->draw_tracker->usage != RDG::RESOURCE_USAGE_GENERAL, Vector<uint8_t>());
-		owner->host_read_frame = read_frame;
+		owner->host_read_barrier_frame = read_frame;
 	}
 
 	ERR_FAIL_COND_V(owner->bound || tex->bound || !tex->driver_id || p_layer >= tex->layers, Vector<uint8_t>());
@@ -7631,7 +7631,7 @@ Error RenderingDevice::_acquire_transfer_worker(uint32_t p_transfer_size, uint32
 	}
 
 	// Save the unaligned cursor too: a failed map must roll back padding.
-	transfer_worker->staging_buffer_previous_size = transfer_worker->staging_buffer_size_in_use;
+	transfer_worker->staging_bytes_before_reservation = transfer_worker->staging_buffer_size_in_use;
 	// Publish the reservation only once the command buffer can record.
 	r_staging_offset = transfer_worker->staging_buffer_size_in_use + alignment_offset;
 	transfer_worker->staging_buffer_size_in_use = r_staging_offset + p_transfer_size;
@@ -7665,33 +7665,33 @@ Error RenderingDevice::_end_transfer_worker(TransferWorker *p_transfer_worker) {
 // need no fallback slot, and idle maintenance requires just an atomic load.
 struct SubmissionCleanupQueue {
 	BinaryMutex mutex;
-	LocalVector<ObjectID> pending;
-	std::atomic<bool> has_work{ false };
+	LocalVector<ObjectID> pending_device_ids;
+	std::atomic<bool> has_pending_device_ids{ false };
 };
 
 static SubmissionCleanupQueue submission_cleanup_queues[2];
 
-void RenderingDevice::_enqueue_submission_cleanup(ObjectID p_id, bool p_render_thread) {
-	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_render_thread ? 1 : 0];
+void RenderingDevice::_enqueue_submission_cleanup(ObjectID p_device_id, bool p_use_render_queue) {
+	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_use_render_queue ? 1 : 0];
 	MutexLock lock(queue.mutex);
-	queue.pending.push_back(p_id);
-	queue.has_work.store(true);
+	queue.pending_device_ids.push_back(p_device_id);
+	queue.has_pending_device_ids.store(true);
 }
 
-void RenderingDevice::process_pending_submission_cleanups(bool p_render_thread) {
-	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_render_thread ? 1 : 0];
-	if (!queue.has_work.load()) {
+void RenderingDevice::process_pending_submission_cleanups(bool p_use_render_queue) {
+	SubmissionCleanupQueue &queue = submission_cleanup_queues[p_use_render_queue ? 1 : 0];
+	if (!queue.has_pending_device_ids.load()) {
 		return;
 	}
 
-	LocalVector<ObjectID> pending;
+	LocalVector<ObjectID> pending_device_ids;
 	{
 		MutexLock lock(queue.mutex);
-		pending = std::move(queue.pending);
-		queue.has_work.store(false);
+		pending_device_ids = std::move(queue.pending_device_ids);
+		queue.has_pending_device_ids.store(false);
 	}
 
-	for (const ObjectID &id : pending) {
+	for (const ObjectID &id : pending_device_ids) {
 		_finish_submission_failure_by_id(id);
 	}
 }
@@ -7701,8 +7701,8 @@ void RenderingDevice::poll_submission_cleanup() {
 	_finish_submission_failure();
 }
 
-void RenderingDevice::_finish_submission_failure_by_id(ObjectID p_id) {
-	RenderingDevice *rd = ObjectDB::get_instance<RenderingDevice>(p_id);
+void RenderingDevice::_finish_submission_failure_by_id(ObjectID p_device_id) {
+	RenderingDevice *rd = ObjectDB::get_instance<RenderingDevice>(p_device_id);
 	if (rd && rd->render_thread_id == Thread::get_caller_id()) {
 		rd->_finish_submission_failure();
 	}
@@ -7718,22 +7718,22 @@ void RenderingDevice::_request_submission_cleanup() {
 		return;
 	}
 
-	const ObjectID id = get_instance_id();
-	const Callable finish = callable_mp_static(&RenderingDevice::_finish_submission_failure_by_id).bind(id);
+	const ObjectID device_id = get_instance_id();
+	const Callable finish_cleanup = callable_mp_static(&RenderingDevice::_finish_submission_failure_by_id).bind(device_id);
 	if (render_thread_id == Thread::get_main_id()) {
 		CallQueue *queue = MessageQueue::get_main_singleton();
-		if (!queue || queue->push_callable(finish) != OK) {
+		if (!queue || queue->push_callable(finish_cleanup) != OK) {
 			// Do not depend on a second error or retry the same full queue.
-			_enqueue_submission_cleanup(id, false);
+			_enqueue_submission_cleanup(device_id, false);
 			return;
 		}
 	} else if (is_main_instance) {
 		// The server push has no receipt. Register before waking the pump.
-		_enqueue_submission_cleanup(id, true);
+		_enqueue_submission_cleanup(device_id, true);
 		if (!RS::get_singleton() || RS::get_singleton()->is_on_render_thread()) {
 			return;
 		}
-		RS::get_singleton()->call_on_render_thread(finish);
+		RS::get_singleton()->call_on_render_thread(finish_cleanup);
 	} else {
 		return; // Explicit poll or finalize by a caller-managed local owner.
 	}
@@ -7764,11 +7764,11 @@ void RenderingDevice::_finish_submission_failure() {
 			LocalVector<BufferGetDataRequest> buffers;
 			LocalVector<TextureGetDataRequest> textures;
 		};
-		LocalVector<RetiredRequests> retired;
-		retired.resize(frames.size());
+		LocalVector<RetiredRequests> detached_downloads;
+		detached_downloads.resize(frames.size());
 		for (uint32_t i = 0; i < frames.size(); i++) {
-			retired[i].buffers = std::move(frames[i].download_buffer_get_data_requests);
-			retired[i].textures = std::move(frames[i].download_texture_get_data_requests);
+			detached_downloads[i].buffers = std::move(frames[i].download_buffer_get_data_requests);
+			detached_downloads[i].textures = std::move(frames[i].download_texture_get_data_requests);
 		}
 	}
 	submission_scope_depth--;
