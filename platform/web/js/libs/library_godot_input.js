@@ -109,14 +109,14 @@ const GodotIME = {
 					GodotIME.ime.innerHTML = '';
 					break;
 				case 'compositionupdate': {
-					const ptr = GodotRuntime.allocString(event.data);
-					ime_cb(1, ptr);
-					GodotRuntime.free(ptr);
+					const composition_text_ptr = GodotRuntime.allocString(event.data);
+					ime_cb(1, composition_text_ptr);
+					GodotRuntime.free(composition_text_ptr);
 				} break;
 				case 'compositionend': {
-					const ptr = GodotRuntime.allocString(event.data);
-					ime_cb(2, ptr);
-					GodotRuntime.free(ptr);
+					const committed_text_ptr = GodotRuntime.allocString(event.data);
+					ime_cb(2, committed_text_ptr);
+					GodotRuntime.free(committed_text_ptr);
 					GodotIME.ime.innerHTML = '';
 				} break;
 				default:
@@ -363,12 +363,12 @@ const GodotInputDragDrop = {
 							drop.files.push(f);
 							resolve();
 						};
-						reader.onerror = function (err) {
-							reject(err);
+						reader.onerror = function (read_error) {
+							reject(read_error);
 						};
 						reader.readAsArrayBuffer(file);
-					}, function (err) {
-						reject(err);
+					}, function (file_error) {
+						reject(file_error);
 					});
 				}));
 			};
@@ -429,8 +429,8 @@ const GodotInputDragDrop = {
 					}
 				});
 				callback(out);
-			}).catch(function (err) {
-				GodotRuntime.error(err);
+			}).catch(function (drop_error) {
+				GodotRuntime.error(drop_error);
 			});
 		},
 
@@ -693,9 +693,9 @@ const GodotInput = {
 		const func = GodotRuntime.get_func(callback);
 		GodotEventListeners.add(window, 'paste', function (evt) {
 			const text = evt.clipboardData.getData('text');
-			const ptr = GodotRuntime.allocString(text);
-			func(ptr);
-			GodotRuntime.free(ptr);
+			const pasted_text_ptr = GodotRuntime.allocString(text);
+			func(pasted_text_ptr);
+			GodotRuntime.free(pasted_text_ptr);
 		}, false);
 	},
 

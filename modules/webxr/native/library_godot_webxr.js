@@ -891,14 +891,14 @@ const GodotWebXR = {
 			return 0;
 		}
 
-		const buf = GodotRuntime.malloc(point_count * 3 * 4);
+		const bounds_ptr = GodotRuntime.malloc(point_count * 3 * 4);
 		for (let i = 0; i < point_count; i++) {
 			const point = GodotWebXR.space.boundsGeometry[i];
-			GodotRuntime.setHeapValue(buf + ((i * 3) + 0) * 4, point.x, 'float');
-			GodotRuntime.setHeapValue(buf + ((i * 3) + 1) * 4, point.y, 'float');
-			GodotRuntime.setHeapValue(buf + ((i * 3) + 2) * 4, point.z, 'float');
+			GodotRuntime.setHeapValue(bounds_ptr + ((i * 3) + 0) * 4, point.x, 'float');
+			GodotRuntime.setHeapValue(bounds_ptr + ((i * 3) + 1) * 4, point.y, 'float');
+			GodotRuntime.setHeapValue(bounds_ptr + ((i * 3) + 2) * 4, point.z, 'float');
 		}
-		GodotRuntime.setHeapValue(r_points, buf, 'i32');
+		GodotRuntime.setHeapValue(r_points, bounds_ptr, 'i32');
 
 		return point_count;
 	},
@@ -938,11 +938,11 @@ const GodotWebXR = {
 			return 0;
 		}
 
-		const buf = GodotRuntime.malloc(frame_rate_count * 4);
+		const frame_rates_ptr = GodotRuntime.malloc(frame_rate_count * 4);
 		for (let i = 0; i < frame_rate_count; i++) {
-			GodotRuntime.setHeapValue(buf + (i * 4), GodotWebXR.session.supportedFrameRates[i], 'float');
+			GodotRuntime.setHeapValue(frame_rates_ptr + (i * 4), GodotWebXR.session.supportedFrameRates[i], 'float');
 		}
-		GodotRuntime.setHeapValue(r_frame_rates, buf, 'i32');
+		GodotRuntime.setHeapValue(r_frame_rates, frame_rates_ptr, 'i32');
 
 		return frame_rate_count;
 	},

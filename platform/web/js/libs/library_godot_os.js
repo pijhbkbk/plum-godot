@@ -168,15 +168,15 @@ const GodotFS = {
 				FS.mount(IDBFS, {}, path);
 			});
 			return new Promise(function (resolve, reject) {
-				FS.syncfs(true, function (err) {
-					if (err) {
+				FS.syncfs(true, function (sync_error) {
+					if (sync_error) {
 						GodotFS._mount_points = [];
 						GodotFS._idbfs = false;
-						GodotRuntime.print(`IndexedDB not available: ${err.message}`);
+						GodotRuntime.print(`IndexedDB not available: ${sync_error.message}`);
 					} else {
 						GodotFS._idbfs = true;
 					}
-					resolve(err);
+					resolve(sync_error);
 				});
 			});
 		},
@@ -265,7 +265,7 @@ const GodotOS = {
 		},
 
 		finish_async: function (callback) {
-			GodotOS._fs_sync_promise.then(function (err) {
+			GodotOS._fs_sync_promise.then(function (sync_error) {
 				const promises = [];
 				GodotOS._async_cbs.forEach(function (cb) {
 					promises.push(new Promise(cb));
@@ -273,7 +273,7 @@ const GodotOS = {
 				return Promise.all(promises);
 			}).then(function () {
 				return GodotFS.sync(); // Final FS sync.
-			}).then(function (err) {
+			}).then(function (sync_error) {
 				// Always deferred.
 				setTimeout(function () {
 					callback();
@@ -306,7 +306,7 @@ const GodotOS = {
 	godot_js_os_fs_sync: function (callback) {
 		const func = GodotRuntime.get_func(callback);
 		GodotOS._fs_sync_promise = GodotFS.sync();
-		GodotOS._fs_sync_promise.then(function (err) {
+		GodotOS._fs_sync_promise.then(function (sync_error) {
 			func();
 		});
 	},
@@ -384,10 +384,10 @@ const GodotOS = {
 	godot_js_os_download_buffer__proxy: 'sync',
 	godot_js_os_download_buffer__sig: 'viiii',
 	godot_js_os_download_buffer: function (p_ptr, p_size, p_name, p_mime) {
-		const buf = GodotRuntime.heapSlice(HEAP8, p_ptr, p_size);
+		const download_bytes = GodotRuntime.heapSlice(HEAP8, p_ptr, p_size);
 		const name = GodotRuntime.parseString(p_name);
 		const mime = GodotRuntime.parseString(p_mime);
-		const blob = new Blob([buf], { type: mime });
+		const blob = new Blob([download_bytes], { type: mime });
 		const url = window.URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
