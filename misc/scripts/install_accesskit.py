@@ -20,33 +20,33 @@ else:
     deps_folder = os.path.join("bin", "build_deps")
 
 # AccessKit
-ac_version = "0.23.1"
+accesskit_version = "0.23.1"
 
 # Create dependencies folder
 if not os.path.exists(deps_folder):
     os.makedirs(deps_folder)
 
-ac_filename = "accesskit-c-" + ac_version + ".zip"
-ac_archive = os.path.join(deps_folder, "accesskit.zip")
-ac_folder = os.path.join(deps_folder, "accesskit")
+archive_name = "accesskit-c-" + accesskit_version + ".zip"
+archive_path = os.path.join(deps_folder, "accesskit.zip")
+install_dir = os.path.join(deps_folder, "accesskit")
 
-if os.path.isfile(ac_archive):
-    os.remove(ac_archive)
+if os.path.isfile(archive_path):
+    os.remove(archive_path)
 
-print(f"Downloading AccessKit {ac_filename} ...")
+print(f"Downloading AccessKit {archive_name} ...")
 urllib.request.urlretrieve(
-    f"https://github.com/godotengine/godot-accesskit-c-static/releases/download/{ac_version}/{ac_filename}",
-    ac_archive,
+    f"https://github.com/godotengine/godot-accesskit-c-static/releases/download/{accesskit_version}/{archive_name}",
+    archive_path,
 )
-if os.path.exists(ac_folder):
-    print(f"Removing existing local AccessKit installation in {ac_folder} ...")
-    shutil.rmtree(ac_folder)
-print(f"Extracting AccessKit {ac_filename} to {ac_folder} ...")
-shutil.unpack_archive(ac_archive, deps_folder)
-os.remove(ac_archive)
-os.rename(os.path.join(deps_folder, "accesskit-c-" + ac_version), ac_folder)
+if os.path.exists(install_dir):
+    print(f"Removing existing local AccessKit installation in {install_dir} ...")
+    shutil.rmtree(install_dir)
+print(f"Extracting AccessKit {archive_name} to {install_dir} ...")
+shutil.unpack_archive(archive_path, deps_folder)
+os.remove(archive_path)
+os.rename(os.path.join(deps_folder, "accesskit-c-" + accesskit_version), install_dir)
 
-with open(os.path.join(ac_folder, "version"), "w") as f:
-    f.write(ac_version)
+with open(os.path.join(install_dir, "version"), "w") as f:
+    f.write(accesskit_version)
 
 print("AccessKit installed successfully.\n")
