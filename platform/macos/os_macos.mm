@@ -79,7 +79,7 @@ void OS_MacOS::add_frame_delay(bool p_can_draw, bool p_wake_for_events) {
 			CFRelease(wait_timer);
 		}
 		wait_timer = CFRunLoopTimerCreateWithHandler(kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + (double(delay) / 1000000.0), 0, 0, 0,
-				^(CFRunLoopTimerRef timer) {
+				^(CFRunLoopTimerRef p_timer) {
 					CFRunLoopTimerInvalidate(wait_timer);
 					CFRelease(wait_timer);
 					wait_timer = nil;
@@ -141,9 +141,9 @@ Vector<String> OS_MacOS::get_granted_permissions() const {
 		NSArray *bookmarks = [[NSUserDefaults standardUserDefaults] arrayForKey:@"sec_bookmarks"];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				String url_string = String::utf8([[url path] UTF8String]);
 				ret.push_back(url_string);
 			}
@@ -195,10 +195,10 @@ void OS_MacOS::wait_for_debugger(uint32_t p_msec) {
 
 	NSTimer *timer = [NSTimer timerWithTimeInterval:0.100
 											repeats:YES
-											  block:^(NSTimer *t) {
+											  block:^(NSTimer *p_timer) {
 												  if (is_debugger_attached() || CFAbsoluteTimeGetCurrent() > start + wait_time) {
 													  [NSApp stopModalWithCode:NSModalResponseContinue];
-													  [t invalidate];
+													  [p_timer invalidate];
 												  }
 											  }];
 
@@ -225,9 +225,9 @@ void OS_MacOS::finalize() {
 		NSArray *bookmarks = [[NSUserDefaults standardUserDefaults] arrayForKey:@"sec_bookmarks"];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				[url stopAccessingSecurityScopedResource];
 			}
 		}
@@ -284,11 +284,11 @@ void OS_MacOS::load_shell_environment() const {
 			return; // Already started from terminal, or other the instance with the shell environment, do nothing.
 		}
 		String pipe;
-		List<String> args;
-		args.push_back("-c");
-		args.push_back(". /etc/zshrc;. /etc/zprofile;. ~/.zshenv;. ~/.zshrc;. ~/.zprofile;env");
-		Error err = OS::get_singleton()->execute("zsh", args, &pipe);
-		if (err == OK) {
+		List<String> arguments;
+		arguments.push_back("-c");
+		arguments.push_back(". /etc/zshrc;. /etc/zprofile;. ~/.zshenv;. ~/.zshrc;. ~/.zprofile;env");
+		Error error = OS::get_singleton()->execute("zsh", arguments, &pipe);
+		if (error == OK) {
 			Vector<String> env_vars = pipe.split("\n");
 			for (const String &E : env_vars) {
 				Vector<String> tags = E.split("=", 2);
@@ -837,12 +837,12 @@ Error OS_MacOS::create_process(const String &p_path, const List<String> &p_argum
 
 		[[NSWorkspace sharedWorkspace] openApplicationAtURL:url
 											  configuration:configuration
-										  completionHandler:^(NSRunningApplication *app, NSError *error) {
-											  if (error) {
+										  completionHandler:^(NSRunningApplication *p_application, NSError *p_error) {
+											  if (p_error) {
 												  err = ERR_CANT_FORK;
-												  NSLog(@"Failed to execute: %@", error.localizedDescription);
+												  NSLog(@"Failed to execute: %@", p_error.localizedDescription);
 											  } else {
-												  pid = [app processIdentifier];
+												  pid = [p_application processIdentifier];
 												  err = OK;
 											  }
 											  dispatch_semaphore_signal(lock);
@@ -922,10 +922,10 @@ Error OS_MacOS::open_with_program(const String &p_program_path, const List<Strin
 	[[NSWorkspace sharedWorkspace] openURLs:urls_to_open
 					   withApplicationAtURL:app_url
 							  configuration:configuration
-						  completionHandler:^(NSRunningApplication *app, NSError *error) {
-							  if (error) {
+						  completionHandler:^(NSRunningApplication *p_application, NSError *p_error) {
+							  if (p_error) {
 								  err = ERR_CANT_FORK;
-								  NSLog(@"Failed to open paths: %@", error.localizedDescription);
+								  NSLog(@"Failed to open paths: %@", p_error.localizedDescription);
 							  } else {
 								  err = OK;
 							  }
@@ -1057,9 +1057,9 @@ OS_MacOS::OS_MacOS(const char *p_execpath, int p_argc, char **p_argv) {
 		NSMutableArray *new_bookmarks = [[NSMutableArray alloc] init];
 		for (id bookmark in bookmarks) {
 			NSError *error = nil;
-			BOOL isStale = NO;
-			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-			if (!error && !isStale) {
+			BOOL is_bookmark_stale = NO;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+			if (!error && !is_bookmark_stale) {
 				if ([url startAccessingSecurityScopedResource]) {
 					[new_bookmarks addObject:bookmark];
 				}
@@ -1087,19 +1087,19 @@ void OS_MacOS_NSApp::run() {
 
 static bool sig_received = false;
 
-static void handle_interrupt(int sig) {
-	if (sig == SIGINT) {
+static void handle_interrupt(int p_signal_number) {
+	if (p_signal_number == SIGINT) {
 		sig_received = true;
 	}
 }
 
 void OS_MacOS_NSApp::start_main() {
-	Error err;
+	Error error;
 	@autoreleasepool {
-		err = Main::setup(execpath, argc, argv);
+		error = Main::setup(execpath, argc, argv);
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		main_started = true;
 
 		int ret;
@@ -1114,7 +1114,7 @@ void OS_MacOS_NSApp::start_main() {
 				DisplayServer *ds = DisplayServer::get_singleton();
 				DisplayServerMacOS *ds_mac = Object::cast_to<DisplayServerMacOS>(ds);
 
-				pre_wait_observer = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+				pre_wait_observer = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef p_observer, CFRunLoopActivity p_activity) {
 					@autoreleasepool {
 						@try {
 							GodotProfileFrameMark;
@@ -1148,7 +1148,7 @@ void OS_MacOS_NSApp::start_main() {
 		} else {
 			set_exit_code(EXIT_FAILURE);
 		}
-	} else if (err == ERR_HELP) { // Returned by --help and --version, so success.
+	} else if (error == ERR_HELP) { // Returned by --help and --version, so success.
 		set_exit_code(EXIT_SUCCESS);
 	} else {
 		set_exit_code(EXIT_FAILURE);
@@ -1217,9 +1217,9 @@ void OS_MacOS_Headless::run() {
 	CFRunLoopGetCurrent();
 
 	@autoreleasepool {
-		Error err = Main::setup(execpath, argc, argv);
-		if (err != OK) {
-			if (err == ERR_HELP) {
+		Error error = Main::setup(execpath, argc, argv);
+		if (error != OK) {
+			if (error == ERR_HELP) {
 				return set_exit_code(EXIT_SUCCESS);
 			}
 			return set_exit_code(EXIT_FAILURE);
@@ -1281,9 +1281,9 @@ void OS_MacOS_Embedded::run() {
 	CFRunLoopGetCurrent();
 
 	@autoreleasepool {
-		Error err = Main::setup(execpath, argc, argv);
-		if (err != OK) {
-			if (err == ERR_HELP) {
+		Error error = Main::setup(execpath, argc, argv);
+		if (error != OK) {
+			if (error == ERR_HELP) {
 				return set_exit_code(EXIT_SUCCESS);
 			}
 			return set_exit_code(EXIT_FAILURE);

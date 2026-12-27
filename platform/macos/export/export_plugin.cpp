@@ -633,16 +633,16 @@ void _rgba8_to_packbits_encode(int p_ch, int p_size, Vector<uint8_t> &p_source, 
 	Vector<uint8_t> result;
 
 	int i = 0;
-	const uint8_t *src = p_source.ptr();
+	const uint8_t *source = p_source.ptr();
 	while (i < src_len) {
 		Vector<uint8_t> seq;
 
 		uint8_t count = 0;
 		while (count <= 0x7f && i < src_len) {
-			if (i + 2 < src_len && src[i * 4 + p_ch] == src[(i + 1) * 4 + p_ch] && src[i] == src[(i + 2) * 4 + p_ch]) {
+			if (i + 2 < src_len && source[i * 4 + p_ch] == source[(i + 1) * 4 + p_ch] && source[i] == source[(i + 2) * 4 + p_ch]) {
 				break;
 			}
-			seq.push_back(src[i * 4 + p_ch]);
+			seq.push_back(source[i * 4 + p_ch]);
 			i++;
 			count++;
 		}
@@ -654,9 +654,9 @@ void _rgba8_to_packbits_encode(int p_ch, int p_size, Vector<uint8_t> &p_source, 
 			break;
 		}
 
-		uint8_t rep = src[i * 4 + p_ch];
+		uint8_t rep = source[i * 4 + p_ch];
 		count = 0;
-		while (count <= 0x7f && i < src_len && src[i * 4 + p_ch] == rep) {
+		while (count <= 0x7f && i < src_len && source[i * 4 + p_ch] == rep) {
 			i++;
 			count++;
 		}
@@ -671,9 +671,9 @@ void _rgba8_to_packbits_encode(int p_ch, int p_size, Vector<uint8_t> &p_source, 
 		}
 	}
 
-	int ofs = p_dest.size();
+	int offset = p_dest.size();
 	p_dest.resize(p_dest.size() + result.size());
-	memcpy(&p_dest.write[ofs], result.ptr(), result.size());
+	memcpy(&p_dest.write[offset], result.ptr(), result.size());
 }
 
 void EditorExportPlatformMacOS::_make_icon(const Ref<EditorExportPreset> &p_preset, const Ref<Image> &p_icon, Vector<uint8_t> &p_data) {
@@ -713,8 +713,8 @@ void EditorExportPlatformMacOS::_make_icon(const Ref<EditorExportPreset> &p_pres
 		if (icon_infos[i].is_png) {
 			// Encode PNG icon.
 			Vector<uint8_t> png_buffer;
-			Error err = PNGDriverCommon::image_to_png(copy, png_buffer);
-			if (err == OK) {
+			Error error = PNGDriverCommon::image_to_png(copy, png_buffer);
+			if (error == OK) {
 				int ofs = data.size();
 				uint64_t len = png_buffer.size();
 				data.resize(data.size() + len + 8);
@@ -769,8 +769,8 @@ void EditorExportPlatformMacOS::_make_icon(const Ref<EditorExportPreset> &p_pres
 	p_data = data;
 }
 
-void EditorExportPlatformMacOS::_fix_privacy_manifest(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &plist) {
-	String str = String::utf8((const char *)plist.ptr(), plist.size());
+void EditorExportPlatformMacOS::_fix_privacy_manifest(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &r_plist) {
+	String str = String::utf8((const char *)r_plist.ptr(), r_plist.size());
 	String strnew;
 	Vector<String> lines = str.split("\n");
 	for (int i = 0; i < lines.size(); i++) {
@@ -841,14 +841,14 @@ void EditorExportPlatformMacOS::_fix_privacy_manifest(const Ref<EditorExportPres
 	}
 
 	CharString cs = strnew.utf8();
-	plist.resize(cs.size() - 1);
+	r_plist.resize(cs.size() - 1);
 	for (int i = 0; i < cs.size() - 1; i++) {
-		plist.write[i] = cs[i];
+		r_plist.write[i] = cs[i];
 	}
 }
 
-void EditorExportPlatformMacOS::_fix_plist(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &plist, const String &p_binary, bool p_lg_icon_exported, const String &p_lg_icon) {
-	String str = String::utf8((const char *)plist.ptr(), plist.size());
+void EditorExportPlatformMacOS::_fix_plist(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &r_plist, const String &p_binary, bool p_lg_icon_exported, const String &p_lg_icon) {
+	String str = String::utf8((const char *)r_plist.ptr(), r_plist.size());
 	String arch = p_preset->get("binary_format/architecture");
 	String strnew;
 	Vector<String> lines = str.split("\n");
@@ -983,9 +983,9 @@ void EditorExportPlatformMacOS::_fix_plist(const Ref<EditorExportPreset> &p_pres
 	}
 
 	CharString cs = strnew.utf8();
-	plist.resize(cs.size() - 1);
+	r_plist.resize(cs.size() - 1);
 	for (int i = 0; i < cs.size() - 1; i++) {
-		plist.write[i] = cs[i];
+		r_plist.write[i] = cs[i];
 	}
 }
 
@@ -995,22 +995,22 @@ Error EditorExportPlatformMacOS::_export_liquid_glass_icon(const Ref<EditorExpor
 		actool = "actool";
 	}
 
-	List<String> args;
-	args.push_back("--version");
+	List<String> arguments;
+	arguments.push_back("--version");
 	String str;
 	String err_str;
 	int exitcode = 0;
 
-	Error err = OS::get_singleton()->execute(actool, args, &str, &exitcode, true);
-	if (err != OK) {
+	Error error = OS::get_singleton()->execute(actool, arguments, &str, &exitcode, true);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Liquid Glass Icons"), TTR("Could not start 'actool' executable."));
-		return err;
+		return error;
 	}
 	PList info_plist;
 	if (!info_plist.load_string(str, err_str)) {
 		print_verbose(str);
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Liquid Glass Icons"), TTR("Could not read 'actool' version."));
-		return err;
+		return error;
 	}
 	if (info_plist.get_root()->data_type == PList::PLNodeType::PL_NODE_TYPE_DICT && info_plist.get_root()->data_dict.has("com.apple.actool.version")) {
 		Ref<PListNode> dict = info_plist.get_root()->data_dict["com.apple.actool.version"];
@@ -1025,35 +1025,35 @@ Error EditorExportPlatformMacOS::_export_liquid_glass_icon(const Ref<EditorExpor
 	str.clear();
 
 	String plist = EditorPaths::get_singleton()->get_temp_dir().path_join("assetcatalog.plist");
-	args.clear();
-	args.push_back(ProjectSettings::get_singleton()->globalize_path(p_icon_path));
-	args.push_back("--compile");
-	args.push_back(p_app_path + "/Contents/Resources/");
-	args.push_back("--output-format");
-	args.push_back("human-readable-text");
-	args.push_back("--lightweight-asset-runtime-mode");
-	args.push_back("enabled");
-	args.push_back("--app-icon");
-	args.push_back(p_icon_path.get_file().get_basename());
-	args.push_back("--include-all-app-icons");
-	args.push_back("--enable-on-demand-resources");
-	args.push_back("NO");
-	args.push_back("--development-region");
-	args.push_back("en");
-	args.push_back("--target-device");
-	args.push_back("mac");
-	args.push_back("--minimum-deployment-target");
-	args.push_back("26");
-	args.push_back("--platform");
-	args.push_back("macosx");
-	args.push_back("--output-partial-info-plist");
-	args.push_back(plist);
+	arguments.clear();
+	arguments.push_back(ProjectSettings::get_singleton()->globalize_path(p_icon_path));
+	arguments.push_back("--compile");
+	arguments.push_back(p_app_path + "/Contents/Resources/");
+	arguments.push_back("--output-format");
+	arguments.push_back("human-readable-text");
+	arguments.push_back("--lightweight-asset-runtime-mode");
+	arguments.push_back("enabled");
+	arguments.push_back("--app-icon");
+	arguments.push_back(p_icon_path.get_file().get_basename());
+	arguments.push_back("--include-all-app-icons");
+	arguments.push_back("--enable-on-demand-resources");
+	arguments.push_back("NO");
+	arguments.push_back("--development-region");
+	arguments.push_back("en");
+	arguments.push_back("--target-device");
+	arguments.push_back("mac");
+	arguments.push_back("--minimum-deployment-target");
+	arguments.push_back("26");
+	arguments.push_back("--platform");
+	arguments.push_back("macosx");
+	arguments.push_back("--output-partial-info-plist");
+	arguments.push_back(plist);
 
-	err = OS::get_singleton()->execute(actool, args, &str, &exitcode, true);
-	if (err != OK || str.contains("error:") || !FileAccess::exists(p_app_path + "/Contents/Resources/Assets.car") || !FileAccess::exists(plist)) {
+	error = OS::get_singleton()->execute(actool, arguments, &str, &exitcode, true);
+	if (error != OK || str.contains("error:") || !FileAccess::exists(p_app_path + "/Contents/Resources/Assets.car") || !FileAccess::exists(plist)) {
 		print_verbose(str);
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Liquid Glass Icons"), TTR("Could not export liquid glass icon:") + "\n" + str);
-		return err;
+		return error;
 	}
 
 	return OK;
@@ -1552,7 +1552,7 @@ Error EditorExportPlatformMacOS::_copy_dir_and_validate_arch(const Ref<EditorExp
 	return err;
 }
 
-Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access, const String &p_src_path,
+Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &p_dir_access, const String &p_src_path,
 		const String &p_in_app_path, bool p_sign_enabled,
 		const Ref<EditorExportPreset> &p_preset, const String &p_ent_path,
 		const String &p_helper_ent_path,
@@ -1565,8 +1565,8 @@ Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access
 		extensions_to_sign.push_back("");
 	}
 
-	Error err{ OK };
-	if (dir_access->dir_exists(p_src_path)) {
+	Error error{ OK };
+	if (p_dir_access->dir_exists(p_src_path)) {
 #ifndef UNIX_ENABLED
 		add_message(EXPORT_MESSAGE_INFO, TTR("Export"), vformat(TTR("Relative symlinks are not supported, exported \"%s\" might be broken!"), p_src_path.get_file()));
 #endif
@@ -1587,11 +1587,11 @@ Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access
 			}
 		}
 
-		err = dir_access->make_dir_recursive(p_in_app_path);
-		if (err == OK) {
-			err = _copy_dir_and_validate_arch(p_preset, dir_access, p_src_path, p_in_app_path, -1, true);
+		error = p_dir_access->make_dir_recursive(p_in_app_path);
+		if (error == OK) {
+			error = _copy_dir_and_validate_arch(p_preset, p_dir_access, p_src_path, p_in_app_path, -1, true);
 		}
-		if (err == OK && plist_missing) {
+		if (error == OK && plist_missing) {
 			add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("\"%s\": Info.plist missing or invalid, new Info.plist generated."), p_src_path.get_file()));
 			// Generate Info.plist
 			String lib_name = p_src_path.get_basename().get_file();
@@ -1644,7 +1644,7 @@ Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access
 
 			String info_plist = info_plist_format.replace("$id", lib_id).replace("$name", lib_name).replace("$cl_name", lib_clean_name);
 
-			err = dir_access->make_dir_recursive(p_in_app_path.path_join("Resources"));
+			error = p_dir_access->make_dir_recursive(p_in_app_path.path_join("Resources"));
 			Ref<FileAccess> f = FileAccess::open(p_in_app_path.path_join("Resources").path_join("Info.plist"), FileAccess::WRITE);
 			if (f.is_valid()) {
 				f->store_string(info_plist);
@@ -1652,10 +1652,10 @@ Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access
 		}
 	} else {
 		print_verbose("export dylib: " + p_src_path + " -> " + p_in_app_path);
-		err = _copy_and_validate_arch(p_preset, dir_access, p_src_path, p_in_app_path);
+		error = _copy_and_validate_arch(p_preset, p_dir_access, p_src_path, p_in_app_path);
 	}
-	if (err == OK && p_sign_enabled) {
-		if (dir_access->dir_exists(p_src_path) && p_src_path.get_extension().is_empty()) {
+	if (error == OK && p_sign_enabled) {
+		if (p_dir_access->dir_exists(p_src_path) && p_src_path.get_extension().is_empty()) {
 			// If it is a directory, find and sign all dynamic libraries.
 			_code_sign_directory(p_preset, p_in_app_path, p_ent_path, p_helper_ent_path, p_should_error_on_non_code_sign);
 		} else {
@@ -1671,17 +1671,17 @@ Error EditorExportPlatformMacOS::_copy_and_sign_files(Ref<DirAccess> &dir_access
 				}
 				_code_sign(p_preset, p_in_app_path, ent_path, false, set_bundle_id);
 			}
-			if (dir_access->file_exists(p_in_app_path) && is_executable(p_in_app_path)) {
+			if (p_dir_access->file_exists(p_in_app_path) && is_executable(p_in_app_path)) {
 				// chmod with 0755 if the file is executable.
 				FileAccess::set_unix_permissions(p_in_app_path, 0755);
 			}
 		}
 	}
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformMacOS::_export_macos_plugins_for(Ref<EditorExportPlugin> p_editor_export_plugin,
-		const String &p_app_path_name, Ref<DirAccess> &dir_access,
+		const String &p_app_path_name, Ref<DirAccess> &p_dir_access,
 		bool p_sign_enabled, const Ref<EditorExportPreset> &p_preset,
 		const String &p_ent_path, const String &p_helper_ent_path, bool p_sandbox) {
 	Error error{ OK };
@@ -1689,7 +1689,7 @@ Error EditorExportPlatformMacOS::_export_macos_plugins_for(Ref<EditorExportPlugi
 	for (int i = 0; i < macos_plugins.size(); ++i) {
 		String src_path{ ProjectSettings::get_singleton()->globalize_path(macos_plugins[i]) };
 		String path_in_app{ p_app_path_name + "/Contents/PlugIns/" + src_path.get_file() };
-		error = _copy_and_sign_files(dir_access, src_path, path_in_app, p_sign_enabled, p_preset, p_ent_path, p_helper_ent_path, false, p_sandbox);
+		error = _copy_and_sign_files(p_dir_access, src_path, path_in_app, p_sign_enabled, p_preset, p_ent_path, p_helper_ent_path, false, p_sandbox);
 		if (error != OK) {
 			break;
 		}
@@ -1698,30 +1698,30 @@ Error EditorExportPlatformMacOS::_export_macos_plugins_for(Ref<EditorExportPlugi
 }
 
 Error EditorExportPlatformMacOS::_create_pkg(const Ref<EditorExportPreset> &p_preset, const String &p_pkg_path, const String &p_app_path_name) {
-	List<String> args;
+	List<String> arguments;
 
 	if (FileAccess::exists(p_pkg_path)) {
 		OS::get_singleton()->move_to_trash(p_pkg_path);
 	}
 
-	args.push_back("productbuild");
-	args.push_back("--component");
-	args.push_back(p_app_path_name);
-	args.push_back("/Applications");
+	arguments.push_back("productbuild");
+	arguments.push_back("--component");
+	arguments.push_back(p_app_path_name);
+	arguments.push_back("/Applications");
 	String ident = p_preset->get("codesign/installer_identity");
 	if (!ident.is_empty()) {
-		args.push_back("--timestamp");
-		args.push_back("--sign");
-		args.push_back(ident);
+		arguments.push_back("--timestamp");
+		arguments.push_back("--sign");
+		arguments.push_back(ident);
 	}
-	args.push_back("--quiet");
-	args.push_back(p_pkg_path);
+	arguments.push_back("--quiet");
+	arguments.push_back(p_pkg_path);
 
 	String str;
-	Error err = OS::get_singleton()->execute("xcrun", args, &str, nullptr, true);
-	if (err != OK) {
+	Error error = OS::get_singleton()->execute("xcrun", arguments, &str, nullptr, true);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("PKG Creation"), TTR("Could not start productbuild executable."));
-		return err;
+		return error;
 	}
 
 	print_verbose("productbuild returned: " + str);
@@ -1734,26 +1734,26 @@ Error EditorExportPlatformMacOS::_create_pkg(const Ref<EditorExportPreset> &p_pr
 }
 
 Error EditorExportPlatformMacOS::_create_dmg(const String &p_dmg_path, const String &p_pkg_name, const String &p_app_path_name) {
-	List<String> args;
+	List<String> arguments;
 
 	if (FileAccess::exists(p_dmg_path)) {
 		OS::get_singleton()->move_to_trash(p_dmg_path);
 	}
 
-	args.push_back("create");
-	args.push_back(p_dmg_path);
-	args.push_back("-volname");
-	args.push_back(p_pkg_name);
-	args.push_back("-fs");
-	args.push_back("HFS+");
-	args.push_back("-srcfolder");
-	args.push_back(p_app_path_name);
+	arguments.push_back("create");
+	arguments.push_back(p_dmg_path);
+	arguments.push_back("-volname");
+	arguments.push_back(p_pkg_name);
+	arguments.push_back("-fs");
+	arguments.push_back("HFS+");
+	arguments.push_back("-srcfolder");
+	arguments.push_back(p_app_path_name);
 
 	String str;
-	Error err = OS::get_singleton()->execute("hdiutil", args, &str, nullptr, true);
-	if (err != OK) {
+	Error error = OS::get_singleton()->execute("hdiutil", arguments, &str, nullptr, true);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("DMG Creation"), TTR("Could not start hdiutil executable."));
-		return err;
+		return error;
 	}
 
 	print_verbose("hdiutil returned: " + str);
@@ -1846,18 +1846,18 @@ Error EditorExportPlatformMacOS::_unzip_debugsymbols(Ref<DirAccess> &p_da, const
 				print_verbose("ADDING: " + file + " size: " + itos(data.size()));
 
 				file = p_path.path_join(file);
-				Error err = p_da->make_dir_recursive(file.get_base_dir());
-				if (err != OK) {
+				Error error = p_da->make_dir_recursive(file.get_base_dir());
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), file.get_base_dir()));
 				}
-				if (err == OK) {
+				if (error == OK) {
 					Ref<FileAccess> f = FileAccess::open(file, FileAccess::WRITE);
 					if (f.is_valid()) {
 						f->store_buffer(data.ptr(), data.size());
 						f.unref();
 					} else {
 						add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("Could not open \"%s\"."), file));
-						err = ERR_CANT_CREATE;
+						error = ERR_CANT_CREATE;
 					}
 				}
 			}
@@ -3154,7 +3154,7 @@ Ref<Texture2D> EditorExportPlatformMacOS::get_run_icon() const {
 bool EditorExportPlatformMacOS::poll_export() {
 	Ref<EditorExportPreset> preset = EditorExport::get_singleton()->get_runnable_preset_for_platform(this);
 
-	int prev = menu_options;
+	int previous = menu_options;
 	menu_options = (preset.is_valid() && preset->get("ssh_remote_deploy/enabled").operator bool());
 	if (ssh_pid != 0 || !cleanup_commands.is_empty()) {
 		if (menu_options == 0) {
@@ -3163,7 +3163,7 @@ bool EditorExportPlatformMacOS::poll_export() {
 			menu_options += 1;
 		}
 	}
-	return menu_options != prev;
+	return menu_options != previous;
 }
 
 Ref<Texture2D> EditorExportPlatformMacOS::get_option_icon(int p_index) const {

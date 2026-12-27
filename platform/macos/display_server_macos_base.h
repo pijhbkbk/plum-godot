@@ -93,7 +93,7 @@ protected:
 	static CGDirectDisplayID _get_display_id_for_screen(NSScreen *p_screen);
 
 	void _update_keyboard_layouts() const;
-	static void _keyboard_layout_changed(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef user_info);
+	static void _keyboard_layout_changed(CFNotificationCenterRef p_center, void *p_observer, CFStringRef p_name, const void *p_object, CFDictionaryRef p_user_info);
 
 #if defined(RD_ENABLED)
 	RenderingContextDriver *rendering_context = nullptr;

@@ -152,8 +152,8 @@ void EmbeddedProcessMacOS::_try_embed_process() {
 	}
 
 	DisplayServerEnums::WindowID wid = window->get_window_id();
-	Error err = ds->embed_process_update(wid, this);
-	if (err == OK) {
+	Error error = ds->embed_process_update(wid, this);
+	if (error == OK) {
 		layer_host->set_rect(get_adjusted_embedded_window_rect(get_rect()));
 
 		// Replicate important DisplayServer state.

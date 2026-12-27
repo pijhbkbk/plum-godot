@@ -219,7 +219,7 @@ private:
 
 	void _update_displays_arrangement() const;
 	Point2i _get_native_screen_position(int p_screen) const;
-	static void _displays_arrangement_changed(CGDirectDisplayID display_id, CGDisplayChangeSummaryFlags flags, void *user_info);
+	static void _displays_arrangement_changed(CGDirectDisplayID p_display_id, CGDisplayChangeSummaryFlags p_flags, void *p_user_info);
 
 	static void _dispatch_input_events(const Ref<InputEvent> &p_event);
 	void _dispatch_input_event(const Ref<InputEvent> &p_event);
@@ -411,7 +411,7 @@ public:
 
 	virtual bool get_swap_cancel_ok() override;
 
-	virtual void enable_for_stealing_focus(ProcessID pid) override;
+	virtual void enable_for_stealing_focus(ProcessID p_process_id) override;
 #ifdef TOOLS_ENABLED
 	Error embed_process_update(DisplayServerEnums::WindowID p_window, EmbeddedProcessMacOS *p_process);
 	virtual Error request_close_embedded_process(ProcessID p_pid) override;

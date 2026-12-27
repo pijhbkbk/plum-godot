@@ -305,8 +305,8 @@ void NativeMenuMacOS::set_system_menu_text(SystemMenus p_menu_id, const String &
 		return;
 	}
 	[menu setTitle:[NSString stringWithUTF8String:p_name.utf8().get_data()]];
-	int idx = [main_menu_ns indexOfItemWithSubmenu:(NSMenu *)menu];
-	NSMenuItem *menu_item = [main_menu_ns itemAtIndex:idx];
+	int index = [main_menu_ns indexOfItemWithSubmenu:(NSMenu *)menu];
+	NSMenuItem *menu_item = [main_menu_ns itemAtIndex:index];
 	if (menu_item) {
 		[menu_item setTitle:[NSString stringWithUTF8String:p_name.utf8().get_data()]];
 	}

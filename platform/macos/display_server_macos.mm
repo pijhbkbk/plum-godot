@@ -243,12 +243,12 @@ DisplayServerEnums::WindowID DisplayServerMacOS::_create_window(DisplayServerEnu
 		[wd.window_view updateLayerDelegate];
 
 		const NSRect contentRect = [wd.window_view frame];
-		const NSRect windowRect = [wd.window_object frame];
+		const NSRect window_rect = [wd.window_object frame];
 		const NSRect nsrect = [wd.window_object convertRectToScreen:contentRect];
 		Point2i offset;
-		offset.x = (nsrect.origin.x - windowRect.origin.x);
+		offset.x = (nsrect.origin.x - window_rect.origin.x);
 		offset.y = (nsrect.origin.y + nsrect.size.height);
-		offset.y -= (windowRect.origin.y + windowRect.size.height);
+		offset.y -= (window_rect.origin.y + window_rect.size.height);
 		[wd.window_object setFrameTopLeftPoint:NSMakePoint(wpos.x - offset.x, wpos.y - offset.y)];
 	}
 	window_id_counter++;
@@ -283,12 +283,12 @@ void DisplayServerMacOS::_update_window_style(WindowData p_wd, DisplayServerEnum
 	bool borderless_full = false;
 
 	if (p_wd.borderless) {
-		NSRect frameRect = [p_wd.window_object frame];
-		NSRect screenRect = [[p_wd.window_object screen] frame];
+		NSRect frame_rect = [p_wd.window_object frame];
+		NSRect screen_rect = [[p_wd.window_object screen] frame];
 
 		// Check if our window covers up the screen.
-		if (frameRect.origin.x <= screenRect.origin.x && frameRect.origin.y <= frameRect.origin.y &&
-				frameRect.size.width >= screenRect.size.width && frameRect.size.height >= screenRect.size.height) {
+		if (frame_rect.origin.x <= screen_rect.origin.x && frame_rect.origin.y <= frame_rect.origin.y &&
+				frame_rect.size.width >= screen_rect.size.width && frame_rect.size.height >= screen_rect.size.height) {
 			borderless_full = true;
 		}
 	}
@@ -417,7 +417,7 @@ Point2i DisplayServerMacOS::_get_native_screen_position(int p_screen) const {
 	return Point2i();
 }
 
-void DisplayServerMacOS::_displays_arrangement_changed(CGDirectDisplayID display_id, CGDisplayChangeSummaryFlags flags, void *user_info) {
+void DisplayServerMacOS::_displays_arrangement_changed(CGDirectDisplayID p_display_id, CGDisplayChangeSummaryFlags p_flags, void *p_user_info) {
 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
 	if (ds) {
 		ds->displays_arrangement_dirty = true;
@@ -493,8 +493,8 @@ void DisplayServerMacOS::_dispatch_input_event(const Ref<InputEvent> &p_event) {
 					cbs.push_back(callable);
 				}
 			}
-			for (const Callable &cb : cbs) {
-				cb.call(p_event);
+			for (const Callable &callback : cbs) {
+				callback.call(p_event);
 			}
 		}
 		in_dispatch_input_event = false;
@@ -581,11 +581,11 @@ NSImage *DisplayServerMacOS::_convert_to_nsimg(Ref<Image> &p_image) const {
 	ERR_FAIL_NULL_V(imgrep, nil);
 	uint8_t *pixels = [imgrep bitmapData];
 
-	int len = p_image->get_width() * p_image->get_height();
+	int length = p_image->get_width() * p_image->get_height();
 	const uint8_t *r = p_image->get_data().ptr();
 
 	/* Premultiply the alpha channel */
-	for (int i = 0; i < len; i++) {
+	for (int i = 0; i < length; i++) {
 		uint8_t alpha = r[i * 4 + 3];
 		pixels[i * 4 + 0] = (uint8_t)(((uint16_t)r[i * 4 + 0] * alpha) / 255);
 		pixels[i * 4 + 1] = (uint8_t)(((uint16_t)r[i * 4 + 1] * alpha) / 255);
@@ -679,12 +679,12 @@ void DisplayServerMacOS::send_event(NSEvent *p_event) {
 	}
 }
 
-void DisplayServerMacOS::send_window_event(const WindowData &wd, DisplayServerEnums::WindowEvent p_event) const {
+void DisplayServerMacOS::send_window_event(const WindowData &p_window_data, DisplayServerEnums::WindowEvent p_event) const {
 	_THREAD_SAFE_METHOD_
 
-	if (wd.event_callback.is_valid()) {
+	if (p_window_data.event_callback.is_valid()) {
 		Variant event = int(p_event);
-		wd.event_callback.call(event);
+		p_window_data.event_callback.call(event);
 	}
 }
 
@@ -975,9 +975,9 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 					bool skip = false;
 					for (id bookmark in bookmarks) {
 						NSError *error = nil;
-						BOOL isStale = NO;
-						NSURL *exurl = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-						if (!error && !isStale && ([[exurl path] compare:[[panel directoryURL] path]] == NSOrderedSame)) {
+						BOOL is_bookmark_stale = NO;
+						NSURL *exurl = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+						if (!error && !is_bookmark_stale && ([[exurl path] compare:[[panel directoryURL] path]] == NSOrderedSame)) {
 							skip = true;
 							break;
 						}
@@ -1093,9 +1093,9 @@ Error DisplayServerMacOS::_file_dialog_with_options_show(const String &p_title, 
 						bool skip = false;
 						for (id bookmark in bookmarks) {
 							NSError *error = nil;
-							BOOL isStale = NO;
-							NSURL *exurl = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-							if (!error && !isStale && ([[exurl path] compare:[[urls objectAtIndex:i] path]] == NSOrderedSame)) {
+							BOOL is_bookmark_stale = NO;
+							NSURL *exurl = [NSURL URLByResolvingBookmarkData:bookmark options:NSURLBookmarkResolutionWithSecurityScope relativeToURL:nil bookmarkDataIsStale:&is_bookmark_stale error:&error];
+							if (!error && !is_bookmark_stale && ([[exurl path] compare:[[urls objectAtIndex:i] path]] == NSOrderedSame)) {
 								skip = true;
 								break;
 							}
@@ -1275,11 +1275,11 @@ void DisplayServerMacOS::_mouse_apply_mode(DisplayServerEnums::MouseMode p_prev_
 		}
 		CGAssociateMouseAndMouseCursorPosition(false);
 		[wd.window_object setMovable:NO];
-		const NSRect contentRect = [wd.window_view frame];
-		NSRect pointInWindowRect = NSMakeRect(contentRect.size.width / 2, contentRect.size.height / 2, 0, 0);
-		NSPoint pointOnScreen = [[wd.window_view window] convertRectToScreen:pointInWindowRect].origin;
-		CGPoint lMouseWarpPos = { pointOnScreen.x, CGDisplayBounds(CGMainDisplayID()).size.height - pointOnScreen.y };
-		CGWarpMouseCursorPosition(lMouseWarpPos);
+		const NSRect content_rect = [wd.window_view frame];
+		NSRect point_in_window_rect = NSMakeRect(content_rect.size.width / 2, content_rect.size.height / 2, 0, 0);
+		NSPoint point_on_screen = [[wd.window_view window] convertRectToScreen:point_in_window_rect].origin;
+		CGPoint cursor_warp_position = { point_on_screen.x, CGDisplayBounds(CGMainDisplayID()).size.height - point_on_screen.y };
+		CGWarpMouseCursorPosition(cursor_warp_position);
 		set_confinement_window(DisplayServerEnums::INVALID_WINDOW_ID);
 	} else if (p_new_mode == DisplayServerEnums::MOUSE_MODE_HIDDEN) {
 		if (previously_shown) {
@@ -1352,17 +1352,17 @@ bool DisplayServerMacOS::update_mouse_wrap(WindowData &p_wd, NSPoint &r_delta, N
 
 		// Confine mouse position to the window, and update delta.
 		NSRect frame = [p_wd.window_view frame];
-		NSRect frameOnScreen = [[p_wd.window_view window] convertRectToScreen:frame];
-		frameOnScreen.origin.y = CGDisplayBounds(CGMainDisplayID()).size.height - frameOnScreen.origin.y;
+		NSRect frame_on_screen = [[p_wd.window_view window] convertRectToScreen:frame];
+		frame_on_screen.origin.y = CGDisplayBounds(CGMainDisplayID()).size.height - frame_on_screen.origin.y;
 
-		CGEventRef ourEvent = CGEventCreate(nullptr);
-		NSPoint conf_pos = CGEventGetLocation(ourEvent);
-		CFRelease(ourEvent);
+		CGEventRef location_event = CGEventCreate(nullptr);
+		NSPoint conf_pos = CGEventGetLocation(location_event);
+		CFRelease(location_event);
 
 		NSPoint prev_conf_pos = conf_pos;
 
-		conf_pos.x = CLAMP(conf_pos.x + r_delta.x, frameOnScreen.origin.x, frameOnScreen.origin.x + frameOnScreen.size.width);
-		conf_pos.y = CLAMP(conf_pos.y + r_delta.y, frameOnScreen.origin.y - frameOnScreen.size.height, frameOnScreen.origin.y);
+		conf_pos.x = CLAMP(conf_pos.x + r_delta.x, frame_on_screen.origin.x, frame_on_screen.origin.x + frame_on_screen.size.width);
+		conf_pos.y = CLAMP(conf_pos.y + r_delta.y, frame_on_screen.origin.y - frame_on_screen.size.height, frame_on_screen.origin.y);
 		r_delta.x = conf_pos.x - prev_conf_pos.x;
 		r_delta.y = conf_pos.y - prev_conf_pos.y;
 
@@ -1395,17 +1395,17 @@ void DisplayServerMacOS::warp_mouse(const Point2i &p_position) {
 		WindowData &wd = windows[window_id];
 
 		// Local point in window coords.
-		const NSRect contentRect = [wd.window_view frame];
+		const NSRect content_rect = [wd.window_view frame];
 		const float scale = screen_get_max_scale();
-		NSRect pointInWindowRect = NSMakeRect(p_position.x / scale, contentRect.size.height - (p_position.y / scale), scale, scale);
-		NSPoint pointOnScreen = [[wd.window_view window] convertRectToScreen:pointInWindowRect].origin;
+		NSRect point_in_window_rect = NSMakeRect(p_position.x / scale, content_rect.size.height - (p_position.y / scale), scale, scale);
+		NSPoint point_on_screen = [[wd.window_view window] convertRectToScreen:point_in_window_rect].origin;
 
 		// Point in screen coords.
-		CGPoint lMouseWarpPos = { pointOnScreen.x, CGDisplayBounds(CGMainDisplayID()).size.height - pointOnScreen.y };
+		CGPoint cursor_warp_position = { point_on_screen.x, CGDisplayBounds(CGMainDisplayID()).size.height - point_on_screen.y };
 
 		// Do the warping.
 		CGAssociateMouseAndMouseCursorPosition(false);
-		CGWarpMouseCursorPosition(lMouseWarpPos);
+		CGWarpMouseCursorPosition(cursor_warp_position);
 		if (mouse_mode != DisplayServerEnums::MOUSE_MODE_CONFINED && mouse_mode != DisplayServerEnums::MOUSE_MODE_CONFINED_HIDDEN) {
 			CGAssociateMouseAndMouseCursorPosition(true);
 		}
@@ -1508,13 +1508,13 @@ int DisplayServerMacOS::screen_get_dpi(int p_screen) const {
 		NSScreen *screen = [screenArray objectAtIndex:p_screen];
 		NSDictionary *description = [screen deviceDescription];
 
-		const NSSize displayPixelSize = [[description objectForKey:NSDeviceSize] sizeValue];
-		const CGSize displayPhysicalSize = CGDisplayScreenSize(_get_display_id_for_screen(screen));
+		const NSSize display_pixel_size = [[description objectForKey:NSDeviceSize] sizeValue];
+		const CGSize display_physical_size = CGDisplayScreenSize(_get_display_id_for_screen(screen));
 		float scale = [screen backingScaleFactor];
 
-		float den2 = (displayPhysicalSize.width / 25.4f) * (displayPhysicalSize.width / 25.4f) + (displayPhysicalSize.height / 25.4f) * (displayPhysicalSize.height / 25.4f);
+		float den2 = (display_physical_size.width / 25.4f) * (display_physical_size.width / 25.4f) + (display_physical_size.height / 25.4f) * (display_physical_size.height / 25.4f);
 		if (den2 > 0.0f) {
-			return std::ceil(std::sqrt(displayPixelSize.width * displayPixelSize.width + displayPixelSize.height * displayPixelSize.height) / std::sqrt(den2) * scale);
+			return std::ceil(std::sqrt(display_pixel_size.width * display_pixel_size.width + display_pixel_size.height * display_pixel_size.height) / std::sqrt(den2) * scale);
 		}
 	}
 
@@ -2092,8 +2092,8 @@ Point2i DisplayServerMacOS::window_get_position(DisplayServerEnums::WindowID p_w
 	const WindowData &wd = windows[p_window];
 
 	// Use content rect position (without titlebar / window border).
-	const NSRect contentRect = [wd.window_view frame];
-	const NSRect nsrect = [wd.window_object convertRectToScreen:contentRect];
+	const NSRect content_rect = [wd.window_view frame];
+	const NSRect nsrect = [wd.window_object convertRectToScreen:content_rect];
 	Point2i pos;
 
 	// Return the position of the top-left corner, for macOS the y starts at the bottom.
@@ -2147,13 +2147,13 @@ void DisplayServerMacOS::window_set_position(const Point2i &p_position, DisplayS
 	position /= screen_get_max_scale();
 
 	// Remove titlebar / window border size.
-	const NSRect contentRect = [wd.window_view frame];
-	const NSRect windowRect = [wd.window_object frame];
-	const NSRect nsrect = [wd.window_object convertRectToScreen:contentRect];
+	const NSRect content_rect = [wd.window_view frame];
+	const NSRect window_rect = [wd.window_object frame];
+	const NSRect nsrect = [wd.window_object convertRectToScreen:content_rect];
 	Point2i offset;
-	offset.x = (nsrect.origin.x - windowRect.origin.x);
+	offset.x = (nsrect.origin.x - window_rect.origin.x);
 	offset.y = (nsrect.origin.y + nsrect.size.height);
-	offset.y -= (windowRect.origin.y + windowRect.size.height);
+	offset.y -= (window_rect.origin.y + window_rect.size.height);
 
 	[wd.window_object setFrameTopLeftPoint:NSMakePoint(position.x - offset.x, position.y - offset.y)];
 
@@ -3151,9 +3151,9 @@ void DisplayServerMacOS::cursor_set_custom_image(const Ref<Resource> &p_cursor, 
 		ERR_FAIL_NULL(imgrep);
 		uint8_t *pixels = [imgrep bitmapData];
 
-		int len = int(texture_size.width * texture_size.height);
+		int length = int(texture_size.width * texture_size.height);
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			int row_index = std::floor(i / texture_size.width);
 			int column_index = i % int(texture_size.width);
 
@@ -3205,7 +3205,7 @@ bool DisplayServerMacOS::get_swap_cancel_ok() {
 	return false;
 }
 
-void DisplayServerMacOS::enable_for_stealing_focus(ProcessID pid) {
+void DisplayServerMacOS::enable_for_stealing_focus(ProcessID p_process_id) {
 }
 
 #define GET_OR_FAIL_V(m_val, m_map, m_key, m_retval) \
@@ -3461,11 +3461,11 @@ void DisplayServerMacOS::set_icon(const Ref<Image> &p_icon) {
 		ERR_FAIL_NULL(imgrep);
 		uint8_t *pixels = [imgrep bitmapData];
 
-		int len = img->get_width() * img->get_height();
+		int length = img->get_width() * img->get_height();
 		const uint8_t *r = img->get_data().ptr();
 
 		/* Premultiply the alpha channel */
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			uint8_t alpha = r[i * 4 + 3];
 			pixels[i * 4 + 0] = (uint8_t)(((uint16_t)r[i * 4 + 0] * alpha) / 255);
 			pixels[i * 4 + 1] = (uint8_t)(((uint16_t)r[i * 4 + 1] * alpha) / 255);
@@ -3562,8 +3562,8 @@ Rect2 DisplayServerMacOS::status_indicator_get_rect(DisplayServerEnums::Indicato
 
 	NSStatusItem *item = indicators[p_id].item;
 	NSView *v = item.button;
-	const NSRect contentRect = [v frame];
-	const NSRect nsrect = [v.window convertRectToScreen:contentRect];
+	const NSRect content_rect = [v frame];
+	const NSRect nsrect = [v.window convertRectToScreen:content_rect];
 	Rect2 rect;
 
 	// Return the position of the top-left corner, for macOS the y starts at the bottom.
@@ -4044,7 +4044,7 @@ DisplayServerMacOS::DisplayServerMacOS(const String &p_rendering_driver, Display
 			addObserverForName:NSApplicationDidChangeScreenParametersNotification
 						object:nil
 						 queue:nil
-					usingBlock:^(NSNotification *_Nonnull note) {
+					usingBlock:^(NSNotification *_Nonnull p_notification) {
 						self->update_screen_parameters();
 					}];
 
