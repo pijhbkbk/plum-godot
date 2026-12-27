@@ -333,10 +333,10 @@ def generate_bundle_apple_embedded(platform, framework_dir, framework_dir_sim, u
         dbg_prefix += ".double"
 
     app_dir = env.Dir("#bin/" + platform + "_xcode").abspath
-    templ = env.Dir("#misc/dist/apple_embedded_xcode").abspath
+    project_template = env.Dir("#misc/dist/apple_embedded_xcode").abspath
     if os.path.exists(app_dir):
         shutil.rmtree(app_dir)
-    shutil.copytree(templ, app_dir)
+    shutil.copytree(project_template, app_dir)
 
     lipo_and_copy_apple_embedded(platform, framework_dir, framework_dir_sim, rel_prefix, dbg_prefix, "", app_dir, env)
     if "MODULES_EXTERNAL" in env:
@@ -363,11 +363,11 @@ def generate_bundle_apple_embedded(platform, framework_dir, framework_dir_sim, u
             shutil.copy(mvk_path + "/Info.plist", app_dir + "/MoltenVK.xcframework/Info.plist")
 
     if env["accesskit"]:
-        ak_sdk_path = env.get("accesskit_sdk_path")
-        if ak_sdk_path:
-            ak_xcf = os.path.join(ak_sdk_path, "lib", "ios", "AccessKit.xcframework")
-            if os.path.isdir(ak_xcf):
-                shutil.copytree(ak_xcf, app_dir + "/AccessKit.xcframework")
+        accesskit_sdk_path = env.get("accesskit_sdk_path")
+        if accesskit_sdk_path:
+            accesskit_framework = os.path.join(accesskit_sdk_path, "lib", "ios", "AccessKit.xcframework")
+            if os.path.isdir(accesskit_framework):
+                shutil.copytree(accesskit_framework, app_dir + "/AccessKit.xcframework")
 
     # ZIP Xcode project bundle.
     zip_dir = env.Dir("#bin/" + (app_prefix + extra_suffix).replace(".", "_")).abspath

@@ -103,21 +103,21 @@ def configure(env: "SConsEnvironment"):
 
     env["ENV"]["PATH"] = env["APPLE_TOOLCHAIN_PATH"] + "/Developer/usr/bin/:" + env["ENV"]["PATH"]
 
-    compiler_path = "$APPLE_TOOLCHAIN_PATH/usr/bin/${apple_target_triple}"
+    tool_prefix = "$APPLE_TOOLCHAIN_PATH/usr/bin/${apple_target_triple}"
 
     ccache_path = os.environ.get("CCACHE")
     if ccache_path is None:
-        env["CC"] = compiler_path + "clang"
-        env["CXX"] = compiler_path + "clang++"
-        env["S_compiler"] = compiler_path + "clang"
+        env["CC"] = tool_prefix + "clang"
+        env["CXX"] = tool_prefix + "clang++"
+        env["S_compiler"] = tool_prefix + "clang"
     else:
         # there aren't any ccache wrappers available for iOS,
         # to enable caching we need to prepend the path to the ccache binary
-        env["CC"] = ccache_path + " " + compiler_path + "clang"
-        env["CXX"] = ccache_path + " " + compiler_path + "clang++"
-        env["S_compiler"] = ccache_path + " " + compiler_path + "clang"
-    env["AR"] = compiler_path + "ar"
-    env["RANLIB"] = compiler_path + "ranlib"
+        env["CC"] = ccache_path + " " + tool_prefix + "clang"
+        env["CXX"] = ccache_path + " " + tool_prefix + "clang++"
+        env["S_compiler"] = ccache_path + " " + tool_prefix + "clang"
+    env["AR"] = tool_prefix + "ar"
+    env["RANLIB"] = tool_prefix + "ranlib"
 
     ## Compile flags
 
@@ -175,8 +175,8 @@ def configure(env: "SConsEnvironment"):
 
     # AccessKit (screen reader support).
     if env["accesskit"]:
-        ak_xcf = os.path.join(env["accesskit_sdk_path"], "lib", "ios", "AccessKit.xcframework")
-        if os.path.isdir(ak_xcf):
+        accesskit_framework = os.path.join(env["accesskit_sdk_path"], "lib", "ios", "AccessKit.xcframework")
+        if os.path.isdir(accesskit_framework):
             env.Prepend(CPPPATH=[os.path.join(env["accesskit_sdk_path"], "include")])
             env.Append(CPPDEFINES=["ACCESSKIT_ENABLED"])
         else:
