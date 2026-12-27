@@ -161,8 +161,8 @@ TEST_CASE("[JSON] Concurrent readers stringify the same read-only array and nest
 	REQUIRE(borrowed == Variant(37));
 	REQUIRE(borrowed_empty == Variant(empty));
 
-	Semaphore ready;
-	Semaphore start;
+	Semaphore readers_ready;
+	Semaphore start_reading;
 	struct Reader {
 		const Variant &input;
 		const Variant &nested;
@@ -171,16 +171,16 @@ TEST_CASE("[JSON] Concurrent readers stringify the same read-only array and nest
 		const Variant empty;
 		const String &sorted;
 		const String &unsorted;
-		Semaphore &ready;
-		Semaphore &start;
+		Semaphore &readers_ready;
+		Semaphore &start_reading;
 		int matches = 0;
 	};
-	const Reader reader_data{ input, nested, borrowed, borrowed_empty, empty, sorted, unsorted, ready, start };
+	const Reader reader_data{ input, nested, borrowed, borrowed_empty, empty, sorted, unsorted, readers_ready, start_reading };
 	Reader readers[] = { reader_data, reader_data };
-	auto read = [](void *p_data) {
+	auto run_reader = [](void *p_data) {
 		Reader &reader = *static_cast<Reader *>(p_data);
-		reader.ready.post();
-		reader.start.wait();
+		reader.readers_ready.post();
+		reader.start_reading.wait();
 		for (int i = 0; i < 64; i++) {
 			const String sorted_result = JSON::stringify(reader.nested);
 			const String unsorted_result = JSON::stringify(reader.nested, "", false);
@@ -194,16 +194,16 @@ TEST_CASE("[JSON] Concurrent readers stringify the same read-only array and nest
 	Thread workers[2];
 	int started = 0;
 	for (Reader &reader : readers) {
-		if (workers[started].start(read, &reader) == Thread::UNASSIGNED_ID) {
+		if (workers[started].start(run_reader, &reader) == Thread::UNASSIGNED_ID) {
 			break;
 		}
 		started++;
 	}
 	for (int i = 0; i < started; i++) {
-		ready.wait();
+		readers_ready.wait();
 	}
 	if (started > 0) {
-		start.post(started);
+		start_reading.post(started);
 	}
 	for (int i = 0; i < started; i++) {
 		workers[i].wait_to_finish();
