@@ -277,7 +277,7 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 			}
 			case '"': {
 				String str;
-				char32_t prev = 0;
+				char32_t previous = 0;
 				while (true) {
 					char32_t ch = p_stream->get_char();
 
@@ -356,8 +356,8 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 
 						// Parse UTF-16 pair.
 						if ((res & 0xfffffc00) == 0xd800) {
-							if (prev == 0) {
-								prev = res;
+							if (previous == 0) {
+								previous = res;
 								continue;
 							} else {
 								r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
@@ -365,23 +365,23 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 								return ERR_PARSE_ERROR;
 							}
 						} else if ((res & 0xfffffc00) == 0xdc00) {
-							if (prev == 0) {
+							if (previous == 0) {
 								r_err_str = "Invalid UTF-16 sequence in string, unpaired trail surrogate";
 								r_token.type = TK_ERROR;
 								return ERR_PARSE_ERROR;
 							} else {
-								res = (prev << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
-								prev = 0;
+								res = (previous << 10UL) + res - ((0xd800 << 10UL) + 0xdc00 - 0x10000);
+								previous = 0;
 							}
 						}
-						if (prev != 0) {
+						if (previous != 0) {
 							r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
 						}
 						str += res;
 					} else {
-						if (prev != 0) {
+						if (previous != 0) {
 							r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 							r_token.type = TK_ERROR;
 							return ERR_PARSE_ERROR;
@@ -392,7 +392,7 @@ Error VariantParser::get_token(Stream *p_stream, Token &r_token, int &r_line, St
 						str += ch;
 					}
 				}
-				if (prev != 0) {
+				if (previous != 0) {
 					r_err_str = "Invalid UTF-16 sequence in string, unpaired lead surrogate";
 					r_token.type = TK_ERROR;
 					return ERR_PARSE_ERROR;
@@ -617,8 +617,8 @@ Error VariantParser::_parse_byte_array(Stream *p_stream, Vector<uint8_t> &r_cons
 		size_t arr_len = 0;
 		r_construct.resize(strlen / 4 * 3 + 1);
 		uint8_t *w = r_construct.ptrw();
-		Error err = CryptoCore::b64_decode(&w[0], r_construct.size(), &arr_len, (unsigned char *)cstr.get_data(), strlen);
-		if (err) {
+		Error error = CryptoCore::b64_decode(&w[0], r_construct.size(), &arr_len, (unsigned char *)cstr.get_data(), strlen);
+		if (error) {
 			r_err_str = "Invalid base64-encoded string";
 			return ERR_PARSE_ERROR;
 		}
@@ -1617,9 +1617,9 @@ Error VariantParser::_parse_dictionary(Dictionary &r_object, Stream *p_stream, i
 			RETURN_IF_ERROR(get_token(p_stream, token, r_line, r_err_str));
 
 			Variant v;
-			Error err = parse_value(token, v, p_stream, r_line, r_err_str, p_res_parser);
-			if (err && err != ERR_FILE_MISSING_DEPENDENCIES) {
-				return err;
+			Error error = parse_value(token, v, p_stream, r_line, r_err_str, p_res_parser);
+			if (error && error != ERR_FILE_MISSING_DEPENDENCIES) {
+				return error;
 			}
 			r_object[key] = v;
 			need_comma = true;

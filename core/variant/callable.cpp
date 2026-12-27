@@ -103,10 +103,10 @@ Error Callable::rpcp(int p_id, const Variant **p_arguments, int p_argcount, Call
 
 		int argcount = p_argcount + 2;
 		const Variant **argptrs = (const Variant **)alloca(sizeof(Variant *) * argcount);
-		const Variant args[2] = { p_id, method };
+		const Variant arguments[2] = { p_id, method };
 
-		argptrs[0] = &args[0];
-		argptrs[1] = &args[1];
+		argptrs[0] = &arguments[0];
+		argptrs[1] = &arguments[1];
 		for (int i = 0; i < p_argcount; ++i) {
 			argptrs[i + 2] = p_arguments[i];
 		}

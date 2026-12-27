@@ -1054,18 +1054,18 @@ Variant VariantUtilityFunctions::str_to_var(const String &p_var) {
 }
 
 PackedByteArray VariantUtilityFunctions::var_to_bytes(const Variant &p_var) {
-	int len;
-	Error err = encode_variant(p_var, nullptr, len, false);
-	if (err != OK) {
+	int length;
+	Error error = encode_variant(p_var, nullptr, length, false);
+	if (error != OK) {
 		return PackedByteArray();
 	}
 
 	PackedByteArray barr;
-	barr.resize(len);
+	barr.resize(length);
 	{
 		uint8_t *w = barr.ptrw();
-		err = encode_variant(p_var, w, len, false);
-		if (err != OK) {
+		error = encode_variant(p_var, w, length, false);
+		if (error != OK) {
 			return PackedByteArray();
 		}
 	}
@@ -1074,18 +1074,18 @@ PackedByteArray VariantUtilityFunctions::var_to_bytes(const Variant &p_var) {
 }
 
 PackedByteArray VariantUtilityFunctions::var_to_bytes_with_objects(const Variant &p_var) {
-	int len;
-	Error err = encode_variant(p_var, nullptr, len, true);
-	if (err != OK) {
+	int length;
+	Error error = encode_variant(p_var, nullptr, length, true);
+	if (error != OK) {
 		return PackedByteArray();
 	}
 
 	PackedByteArray barr;
-	barr.resize(len);
+	barr.resize(length);
 	{
 		uint8_t *w = barr.ptrw();
-		err = encode_variant(p_var, w, len, true);
-		if (err != OK) {
+		error = encode_variant(p_var, w, length, true);
+		if (error != OK) {
 			return PackedByteArray();
 		}
 	}
@@ -1097,8 +1097,8 @@ Variant VariantUtilityFunctions::bytes_to_var(const PackedByteArray &p_arr) {
 	Variant ret;
 	{
 		const uint8_t *r = p_arr.ptr();
-		Error err = decode_variant(ret, r, p_arr.size(), nullptr, false);
-		if (err != OK) {
+		Error error = decode_variant(ret, r, p_arr.size(), nullptr, false);
+		if (error != OK) {
 			return Variant();
 		}
 	}
@@ -1109,8 +1109,8 @@ Variant VariantUtilityFunctions::bytes_to_var_with_objects(const PackedByteArray
 	Variant ret;
 	{
 		const uint8_t *r = p_arr.ptr();
-		Error err = decode_variant(ret, r, p_arr.size(), nullptr, true);
-		if (err != OK) {
+		Error error = decode_variant(ret, r, p_arr.size(), nullptr, true);
+		if (error != OK) {
 			return Variant();
 		}
 	}

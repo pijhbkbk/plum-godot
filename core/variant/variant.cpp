@@ -2311,9 +2311,9 @@ Variant::operator Vector<Variant>() const {
 Variant::operator Vector<StringName>() const {
 	PackedStringArray from = operator PackedStringArray();
 	Vector<StringName> to;
-	int len = from.size();
-	to.resize(len);
-	for (int i = 0; i < len; i++) {
+	int length = from.size();
+	to.resize(length);
+	for (int i = 0; i < length; i++) {
 		to.write[i] = from[i];
 	}
 	return to;
@@ -2675,9 +2675,9 @@ Variant::Variant(const Vector<Variant> &p_array) {
 
 Variant::Variant(const Vector<StringName> &p_array) {
 	PackedStringArray v;
-	int len = p_array.size();
-	v.resize(len);
-	for (int i = 0; i < len; i++) {
+	int length = p_array.size();
+	v.resize(length);
+	for (int i = 0; i < length; i++) {
 		v.set(i, p_array[i]);
 	}
 	*this = v;

@@ -926,8 +926,8 @@ struct _VariantCall {
 		ERR_FAIL_COND_V(p_offset < 0, false);
 		const uint8_t *r = p_instance->ptr();
 		Variant ret;
-		Error err = decode_variant(ret, r + p_offset, size - p_offset, nullptr, p_allow_objects);
-		return err == OK;
+		Error error = decode_variant(ret, r + p_offset, size - p_offset, nullptr, p_allow_objects);
+		return error == OK;
 	}
 
 	static Variant func_PackedByteArray_decode_var(PackedByteArray *p_instance, int64_t p_offset, bool p_allow_objects) {
@@ -935,8 +935,8 @@ struct _VariantCall {
 		ERR_FAIL_COND_V(p_offset < 0, Variant());
 		const uint8_t *r = p_instance->ptr();
 		Variant ret;
-		Error err = decode_variant(ret, r + p_offset, size - p_offset, nullptr, p_allow_objects);
-		if (err != OK) {
+		Error error = decode_variant(ret, r + p_offset, size - p_offset, nullptr, p_allow_objects);
+		if (error != OK) {
 			ret = Variant();
 		}
 		return ret;
@@ -948,8 +948,8 @@ struct _VariantCall {
 		const uint8_t *r = p_instance->ptr();
 		Variant ret;
 		int r_size;
-		Error err = decode_variant(ret, r + p_offset, size - p_offset, &r_size, p_allow_objects);
-		if (err == OK) {
+		Error error = decode_variant(ret, r + p_offset, size - p_offset, &r_size, p_allow_objects);
+		if (error == OK) {
 			return r_size;
 		}
 		return 0;
@@ -1141,17 +1141,17 @@ struct _VariantCall {
 		uint64_t size = p_instance->size();
 		ERR_FAIL_COND_V(p_offset < 0, -1);
 		uint8_t *w = p_instance->ptrw();
-		int len;
-		Error err = encode_variant(p_value, nullptr, len, p_allow_objects);
-		if (err != OK) {
+		int length;
+		Error error = encode_variant(p_value, nullptr, length, p_allow_objects);
+		if (error != OK) {
 			return -1;
 		}
-		if (uint64_t(p_offset + len) > size) {
+		if (uint64_t(p_offset + length) > size) {
 			return -1; // did not fit
 		}
-		encode_variant(p_value, w + p_offset, len, p_allow_objects);
+		encode_variant(p_value, w + p_offset, length, p_allow_objects);
 
-		return len;
+		return length;
 	}
 
 	static PackedByteArray func_PackedStringArray_to_byte_array(PackedStringArray *p_instance) {

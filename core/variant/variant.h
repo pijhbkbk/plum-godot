@@ -654,10 +654,10 @@ public:
 
 	template <typename... VarArgs>
 	Variant call(const StringName &p_method, VarArgs... p_args) {
-		Variant args[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
+		Variant arguments[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
 		const Variant *argptrs[sizeof...(p_args) + 1];
 		for (uint32_t i = 0; i < sizeof...(p_args); i++) {
-			argptrs[i] = &args[i];
+			argptrs[i] = &arguments[i];
 		}
 		Callable::CallError cerr;
 		Variant ret;
@@ -920,10 +920,10 @@ const Variant::ObjData &Variant::_get_obj() const {
 
 template <typename... VarArgs>
 String vformat(const String &p_text, const VarArgs... p_args) {
-	Variant args[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
+	Variant arguments[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
 
 	bool error = false;
-	String fmt = p_text.sprintf(Span(args, sizeof...(p_args)), &error);
+	String fmt = p_text.sprintf(Span(arguments, sizeof...(p_args)), &error);
 
 	ERR_FAIL_COND_V_MSG(error, String(), String("Formatting error in string \"") + p_text + "\": " + fmt + ".");
 
@@ -932,10 +932,10 @@ String vformat(const String &p_text, const VarArgs... p_args) {
 
 template <typename... VarArgs>
 Variant Callable::call(VarArgs... p_args) const {
-	Variant args[sizeof...(p_args) + 1] = { p_args..., 0 }; // +1 makes sure zero sized arrays are also supported.
+	Variant arguments[sizeof...(p_args) + 1] = { p_args..., 0 }; // +1 makes sure zero sized arrays are also supported.
 	const Variant *argptrs[sizeof...(p_args) + 1];
 	for (uint32_t i = 0; i < sizeof...(p_args); i++) {
-		argptrs[i] = &args[i];
+		argptrs[i] = &arguments[i];
 	}
 
 	Variant ret;
@@ -946,10 +946,10 @@ Variant Callable::call(VarArgs... p_args) const {
 
 template <typename... VarArgs>
 Callable Callable::bind(VarArgs... p_args) const {
-	Variant args[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
+	Variant arguments[sizeof...(p_args) + 1] = { p_args..., Variant() }; // +1 makes sure zero sized arrays are also supported.
 	const Variant *argptrs[sizeof...(p_args) + 1];
 	for (uint32_t i = 0; i < sizeof...(p_args); i++) {
-		argptrs[i] = &args[i];
+		argptrs[i] = &arguments[i];
 	}
 	return bindp(sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args));
 }
