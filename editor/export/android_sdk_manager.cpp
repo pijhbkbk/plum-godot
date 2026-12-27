@@ -424,8 +424,8 @@ void AndroidSDKManager::_download_java_sdk() {
 
 	String url = vformat("https://api.adoptium.net/v3/binary/latest/%d/ga/%s/%s/jdk/hotspot/normal/eclipse", DEFAULT_JAVA_VERSION, os_str, arch_str);
 
-	Error err = downloader->request(url);
-	if (err != OK) {
+	Error error = downloader->request(url);
+	if (error != OK) {
 		ERR_PRINT("Failed to start Java SDK download.");
 		_cancel_setup();
 	} else {
@@ -467,8 +467,8 @@ void AndroidSDKManager::_java_sdk_downloaded(const PackedByteArray &p_body) {
 	f.unref();
 
 	String default_java_sdk_path = EditorPaths::get_singleton()->get_default_java_sdk_path();
-	Error err = _extract_java_sdk(archive_path, default_java_sdk_path);
-	if (err != OK) {
+	Error error = _extract_java_sdk(archive_path, default_java_sdk_path);
+	if (error != OK) {
 		ERR_PRINT("Unable to extract Java SDK.");
 		_cancel_setup();
 		return;
@@ -557,15 +557,15 @@ Error AndroidSDKManager::_extract_java_sdk(const String &p_file, const String &p
 			strip_components = 3;
 		}
 
-		List<String> args;
-		args.push_back("-xzf");
-		args.push_back(p_file);
-		args.push_back("-C");
-		args.push_back(p_target_path);
-		args.push_back("--strip-components=" + String::num_uint64(strip_components));
+		List<String> arguments;
+		arguments.push_back("-xzf");
+		arguments.push_back(p_file);
+		arguments.push_back("-C");
+		arguments.push_back(p_target_path);
+		arguments.push_back("--strip-components=" + String::num_uint64(strip_components));
 
 		int retval;
-		Error err = OS::get_singleton()->execute("tar", args, nullptr, &retval, false);
+		Error err = OS::get_singleton()->execute("tar", arguments, nullptr, &retval, false);
 		if (err != OK || retval != 0) {
 			ERR_PRINT("Failed to extract Java SDK using tar.");
 			return FAILED;
@@ -593,8 +593,8 @@ void AndroidSDKManager::_download_android_cli() {
 		return;
 	}
 
-	Error err = downloader->request(url);
-	if (err != OK) {
+	Error error = downloader->request(url);
+	if (error != OK) {
 		ERR_PRINT("Failed to start android-cli download.");
 		_cancel_setup();
 	} else {
@@ -852,11 +852,11 @@ String AndroidSDKManager::get_apksigner_path(int p_target_sdk, bool p_check_exec
 #endif
 	}
 
-	List<String> args;
-	args.push_back("--version");
+	List<String> arguments;
+	arguments.push_back("--version");
 	String output;
 	int retval;
-	Error err;
+	Error error;
 	for (i = 0; i < versions.size(); i++) {
 		// Check if the tool is here.
 		apksigner_path = build_tools_dir.path_join(versions[i]).path_join(apksigner_command_name);
@@ -867,8 +867,8 @@ String AndroidSDKManager::get_apksigner_path(int p_target_sdk, bool p_check_exec
 				break;
 			}
 			// we only check to see if it executes on export because it is slow to load
-			err = OS::get_singleton()->execute(apksigner_path, args, &output, &retval, false);
-			if (err || retval) {
+			error = OS::get_singleton()->execute(apksigner_path, arguments, &output, &retval, false);
+			if (error || retval) {
 				failed = true;
 			} else {
 				break;
@@ -920,25 +920,25 @@ void AndroidSDKManager::create_editor_debug_keystore_if_needed() {
 
 	if (!FileAccess::exists(keystore_path)) {
 		String output;
-		List<String> args;
-		args.push_back("-genkey");
-		args.push_back("-keystore");
-		args.push_back(keystore_path);
-		args.push_back("-storepass");
-		args.push_back("android");
-		args.push_back("-alias");
-		args.push_back(DEFAULT_ANDROID_KEYSTORE_DEBUG_USER);
-		args.push_back("-keypass");
-		args.push_back(DEFAULT_ANDROID_KEYSTORE_DEBUG_PASSWORD);
-		args.push_back("-keyalg");
-		args.push_back("RSA");
-		args.push_back("-keysize");
-		args.push_back("2048");
-		args.push_back("-validity");
-		args.push_back("10000");
-		args.push_back("-dname");
-		args.push_back("cn=Godot, ou=Godot Engine, o=Stichting Godot, c=NL");
-		Error error = OS::get_singleton()->execute(keytool_path, args, &output, nullptr, true);
+		List<String> arguments;
+		arguments.push_back("-genkey");
+		arguments.push_back("-keystore");
+		arguments.push_back(keystore_path);
+		arguments.push_back("-storepass");
+		arguments.push_back("android");
+		arguments.push_back("-alias");
+		arguments.push_back(DEFAULT_ANDROID_KEYSTORE_DEBUG_USER);
+		arguments.push_back("-keypass");
+		arguments.push_back(DEFAULT_ANDROID_KEYSTORE_DEBUG_PASSWORD);
+		arguments.push_back("-keyalg");
+		arguments.push_back("RSA");
+		arguments.push_back("-keysize");
+		arguments.push_back("2048");
+		arguments.push_back("-validity");
+		arguments.push_back("10000");
+		arguments.push_back("-dname");
+		arguments.push_back("cn=Godot, ou=Godot Engine, o=Stichting Godot, c=NL");
+		Error error = OS::get_singleton()->execute(keytool_path, arguments, &output, nullptr, true);
 		print_verbose(output);
 		if (error != OK) {
 			WARN_PRINT("Error: Unable to create debug keystore");

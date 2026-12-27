@@ -182,15 +182,15 @@ bool EditorExportPlatformPC::has_valid_project_configuration(const Ref<EditorExp
 Error EditorExportPlatformPC::export_project(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, BitField<EditorExportPlatform::DebugFlags> p_flags, bool p_notify) {
 	ExportNotifier notifier(*this, p_preset, p_debug, p_path, p_flags, p_notify);
 
-	Error err = prepare_template(p_preset, p_debug, p_path, p_flags);
-	if (err == OK) {
-		err = modify_template(p_preset, p_debug, p_path, p_flags);
+	Error error = prepare_template(p_preset, p_debug, p_path, p_flags);
+	if (error == OK) {
+		error = modify_template(p_preset, p_debug, p_path, p_flags);
 	}
-	if (err == OK) {
-		err = export_project_data(p_preset, p_debug, p_path, p_flags);
+	if (error == OK) {
+		error = export_project_data(p_preset, p_debug, p_path, p_flags);
 	}
 
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformPC::_unzip_debugsymbols(Ref<DirAccess> &p_da, const String &p_path, const String &p_symbols_path, const String &p_zip_path) {
@@ -338,26 +338,26 @@ Error EditorExportPlatformPC::prepare_template(const Ref<EditorExportPreset> &p_
 
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	da->make_dir_recursive(p_path.get_base_dir());
-	Error err = da->copy(template_path, p_path, get_chmod_flags());
-	if (err == OK && copy_wrapper) {
+	Error error = da->copy(template_path, p_path, get_chmod_flags());
+	if (error == OK && copy_wrapper) {
 		for (int i = 0; wrapper_extensions[i]; ++i) {
 			const String wrapper_path = template_path.get_basename() + wrapper_extensions[i];
 			if (FileAccess::exists(wrapper_path)) {
-				err = da->copy(wrapper_path, p_path.get_basename() + ".console.exe", get_chmod_flags());
+				error = da->copy(wrapper_path, p_path.get_basename() + ".console.exe", get_chmod_flags());
 				break;
 			}
 		}
 	}
-	if (err == OK && copy_debug_symbols) {
+	if (error == OK && copy_debug_symbols) {
 		// We don't copy symbols for the wrapper as they are trivial.
-		_copy_debugsymbols(da, p_path, template_path, err);
+		_copy_debugsymbols(da, p_path, template_path, error);
 	}
-	if (err != OK) {
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Prepare Template"), TTR("Failed to copy export template."));
-		return err;
+		return error;
 	}
 
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformPC::export_project_data(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path, BitField<EditorExportPlatform::DebugFlags> p_flags) {
@@ -372,20 +372,20 @@ Error EditorExportPlatformPC::export_project_data(const Ref<EditorExportPreset> 
 
 	int64_t embedded_pos;
 	int64_t embedded_size;
-	Error err = save_pack(p_preset, p_debug, pck_path, &so_files, nullptr, nullptr, p_preset->get("binary_format/embed_pck"), &embedded_pos, &embedded_size);
-	if (err == OK && p_preset->get("binary_format/embed_pck")) {
+	Error error = save_pack(p_preset, p_debug, pck_path, &so_files, nullptr, nullptr, p_preset->get("binary_format/embed_pck"), &embedded_pos, &embedded_size);
+	if (error == OK && p_preset->get("binary_format/embed_pck")) {
 		if (embedded_size >= 0x100000000 && String(p_preset->get("binary_format/architecture")).contains("32")) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("PCK Embedding"), TTR("On 32-bit exports the embedded PCK cannot be bigger than 4 GiB."));
 			return ERR_INVALID_PARAMETER;
 		}
 
-		err = fixup_embedded_pck(p_path, embedded_pos, embedded_size);
+		error = fixup_embedded_pck(p_path, embedded_pos, embedded_size);
 	}
 
-	if (err == OK && !so_files.is_empty()) {
+	if (error == OK && !so_files.is_empty()) {
 		// If shared object files, copy them.
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-		for (int i = 0; i < so_files.size() && err == OK; i++) {
+		for (int i = 0; i < so_files.size() && error == OK; i++) {
 			String src_path = ProjectSettings::get_singleton()->globalize_path(so_files[i].path);
 			String target_path;
 			if (so_files[i].target.is_empty()) {
@@ -397,26 +397,26 @@ Error EditorExportPlatformPC::export_project_data(const Ref<EditorExportPreset> 
 			target_path = target_path.path_join(src_path.get_file());
 
 			if (da->dir_exists(src_path)) {
-				err = da->make_dir_recursive(target_path);
-				if (err == OK) {
-					err = da->copy_dir(src_path, target_path, -1, true);
-					if (err != OK) {
+				error = da->make_dir_recursive(target_path);
+				if (error == OK) {
+					error = da->copy_dir(src_path, target_path, -1, true);
+					if (error != OK) {
 						add_message(EXPORT_MESSAGE_ERROR, TTR("GDExtension"), vformat(TTR("Failed to copy shared object \"%s\"."), src_path));
 					}
 				}
 			} else {
-				err = da->copy(src_path, target_path);
-				if (err != OK) {
+				error = da->copy(src_path, target_path);
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("GDExtension"), vformat(TTR("Failed to copy shared object \"%s\"."), src_path));
 				}
-				if (err == OK) {
-					err = sign_shared_object(p_preset, p_debug, target_path);
+				if (error == OK) {
+					error = sign_shared_object(p_preset, p_debug, target_path);
 				}
 			}
 		}
 	}
 
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformPC::sign_shared_object(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_path) {

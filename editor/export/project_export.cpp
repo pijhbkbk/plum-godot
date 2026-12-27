@@ -864,9 +864,9 @@ void ProjectExportDialog::_delete_preset() {
 }
 
 void ProjectExportDialog::_delete_preset_confirm() {
-	int idx = presets->get_current();
-	EditorExport::get_singleton()->remove_export_preset(idx);
-	_edit_preset(idx > 0 || presets->get_item_count() == 1 ? idx - 1 : 0);
+	int index = presets->get_current();
+	EditorExport::get_singleton()->remove_export_preset(index);
+	_edit_preset(index > 0 || presets->get_item_count() == 1 ? index - 1 : 0);
 	_update_presets();
 
 	if (presets->get_item_count() == 0) {
@@ -1260,7 +1260,7 @@ void ProjectExportDialog::_tree_changed() {
 	}
 }
 
-void ProjectExportDialog::_check_propagated_to_item(Object *p_obj, int column) {
+void ProjectExportDialog::_check_propagated_to_item(Object *p_obj, int p_column) {
 	Ref<EditorExportPreset> current = get_current_preset();
 	if (current.is_null()) {
 		return;
@@ -1537,10 +1537,10 @@ void ProjectExportDialog::_export_project_to_path(const String &p_path) {
 
 	EditorSettings::get_singleton()->set_project_metadata("export_options", "export_debug", export_debug);
 
-	Error err = platform->export_project(current, export_debug, current->get_export_path(), 0);
+	Error error = platform->export_project(current, export_debug, current->get_export_path(), 0);
 	result_dialog_log->clear();
-	if (err != ERR_SKIP) {
-		if (platform->fill_log_messages(result_dialog_log, err)) {
+	if (error != ERR_SKIP) {
+		if (platform->fill_log_messages(result_dialog_log, error)) {
 			result_dialog->popup_centered_ratio(0.5);
 		}
 	}
@@ -1585,12 +1585,12 @@ void ProjectExportDialog::_export_all(bool p_debug) {
 
 			platform->clear_messages();
 			preset->update_value_overrides();
-			Error err = platform->export_project(preset, p_debug, preset->get_export_path(), 0);
-			if (err == ERR_SKIP) {
+			Error error = platform->export_project(preset, p_debug, preset->get_export_path(), 0);
+			if (error == ERR_SKIP) {
 				exporting = false;
 				return;
 			}
-			bool has_messages = platform->fill_log_messages(result_dialog_log, err);
+			bool has_messages = platform->fill_log_messages(result_dialog_log, error);
 			show_dialog = show_dialog || has_messages;
 		}
 	}

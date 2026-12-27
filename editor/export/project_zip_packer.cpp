@@ -88,9 +88,9 @@ void ProjectZIPPacker::_zip_file(const String &p_path, const String &p_base_path
 		return;
 	}
 	Vector<uint8_t> data;
-	uint64_t len = f->get_length();
-	data.resize(len);
-	f->get_buffer(data.ptrw(), len);
+	uint64_t length = f->get_length();
+	data.resize(length);
+	f->get_buffer(data.ptrw(), length);
 
 	uint64_t time = FileAccess::get_modified_time(p_path);
 	if (time == 0) {

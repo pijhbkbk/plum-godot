@@ -174,7 +174,7 @@ class ProjectExportDialog : public ConfirmationDialog {
 	bool _fill_tree(EditorFileSystemDirectory *p_dir, TreeItem *p_item, Ref<EditorExportPreset> &current, EditorExportPreset::ExportFilter p_export_filter);
 	void _propagate_file_export_mode(TreeItem *p_item, EditorExportPreset::FileExportMode p_inherited_export_mode);
 	void _tree_changed();
-	void _check_propagated_to_item(Object *p_obj, int column);
+	void _check_propagated_to_item(Object *p_obj, int p_column);
 	void _tree_popup_edited(bool p_arrow_clicked);
 	void _set_file_export_mode(int p_id);
 

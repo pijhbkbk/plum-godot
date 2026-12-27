@@ -85,7 +85,7 @@ class EditorExportPlatformAppleEmbedded : public EditorExportPlatform {
 	SafeFlag has_runnable_preset;
 
 	static bool _check_xcode_install();
-	static void _check_for_changes_poll_thread(void *ud);
+	static void _check_for_changes_poll_thread(void *p_user_data);
 	void _update_preset_status();
 
 protected:

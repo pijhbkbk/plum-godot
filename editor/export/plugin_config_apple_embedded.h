@@ -121,11 +121,11 @@ struct PluginConfigAppleEmbedded {
 	// <name>:<type> = <value>
 	HashMap<String, PlistItem> plist;
 
-	static String resolve_local_dependency_path(String plugin_config_dir, String dependency_path);
+	static String resolve_local_dependency_path(String p_plugin_config_dir, String p_dependency_path);
 
-	static String resolve_system_dependency_path(String dependency_path);
+	static String resolve_system_dependency_path(String p_dependency_path);
 
-	static Vector<String> resolve_local_dependencies(String plugin_config_dir, Vector<String> p_paths);
+	static Vector<String> resolve_local_dependencies(String p_plugin_config_dir, Vector<String> p_paths);
 
 	static Vector<String> resolve_system_dependencies(Vector<String> p_paths);
 
@@ -133,7 +133,7 @@ struct PluginConfigAppleEmbedded {
 
 	static String get_plugin_main_binary(PluginConfigAppleEmbedded &plugin_config, bool p_debug);
 
-	static uint64_t get_plugin_modification_time(const PluginConfigAppleEmbedded &plugin_config, const String &config_path);
+	static uint64_t get_plugin_modification_time(const PluginConfigAppleEmbedded &p_plugin_config, const String &p_config_path);
 
-	static PluginConfigAppleEmbedded load_plugin_config(Ref<ConfigFile> config_file, const String &path);
+	static PluginConfigAppleEmbedded load_plugin_config(Ref<ConfigFile> p_config_file, const String &p_path);
 };

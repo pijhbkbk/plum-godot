@@ -34,44 +34,44 @@
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 
-String PluginConfigAppleEmbedded::resolve_local_dependency_path(String plugin_config_dir, String dependency_path) {
+String PluginConfigAppleEmbedded::resolve_local_dependency_path(String p_plugin_config_dir, String p_dependency_path) {
 	String absolute_path;
 
-	if (dependency_path.is_empty()) {
+	if (p_dependency_path.is_empty()) {
 		return absolute_path;
 	}
 
-	if (dependency_path.is_absolute_path()) {
-		return dependency_path;
+	if (p_dependency_path.is_absolute_path()) {
+		return p_dependency_path;
 	}
 
 	String res_path = ProjectSettings::get_singleton()->globalize_path("res://");
-	absolute_path = plugin_config_dir.path_join(dependency_path);
+	absolute_path = p_plugin_config_dir.path_join(p_dependency_path);
 
 	return absolute_path.replace(res_path, "res://");
 }
 
-String PluginConfigAppleEmbedded::resolve_system_dependency_path(String dependency_path) {
+String PluginConfigAppleEmbedded::resolve_system_dependency_path(String p_dependency_path) {
 	String absolute_path;
 
-	if (dependency_path.is_empty()) {
+	if (p_dependency_path.is_empty()) {
 		return absolute_path;
 	}
 
-	if (dependency_path.is_absolute_path()) {
-		return dependency_path;
+	if (p_dependency_path.is_absolute_path()) {
+		return p_dependency_path;
 	}
 
 	String system_path = "/System/Library/Frameworks";
 
-	return system_path.path_join(dependency_path);
+	return system_path.path_join(p_dependency_path);
 }
 
-Vector<String> PluginConfigAppleEmbedded::resolve_local_dependencies(String plugin_config_dir, Vector<String> p_paths) {
+Vector<String> PluginConfigAppleEmbedded::resolve_local_dependencies(String p_plugin_config_dir, Vector<String> p_paths) {
 	Vector<String> paths;
 
 	for (int i = 0; i < p_paths.size(); i++) {
-		String path = resolve_local_dependency_path(plugin_config_dir, p_paths[i]);
+		String path = resolve_local_dependency_path(p_plugin_config_dir, p_paths[i]);
 
 		if (path.is_empty()) {
 			continue;
@@ -147,15 +147,15 @@ String PluginConfigAppleEmbedded::get_plugin_main_binary(PluginConfigAppleEmbedd
 	return plugin_binary_dir.path_join(plugin_file);
 }
 
-uint64_t PluginConfigAppleEmbedded::get_plugin_modification_time(const PluginConfigAppleEmbedded &plugin_config, const String &config_path) {
-	uint64_t last_updated = FileAccess::get_modified_time(config_path);
+uint64_t PluginConfigAppleEmbedded::get_plugin_modification_time(const PluginConfigAppleEmbedded &p_plugin_config, const String &p_config_path) {
+	uint64_t last_updated = FileAccess::get_modified_time(p_config_path);
 
-	if (!plugin_config.supports_targets) {
-		last_updated = MAX(last_updated, FileAccess::get_modified_time(plugin_config.binary));
+	if (!p_plugin_config.supports_targets) {
+		last_updated = MAX(last_updated, FileAccess::get_modified_time(p_plugin_config.binary));
 	} else {
-		String file_path = plugin_config.binary.get_base_dir();
-		String file_name = plugin_config.binary.get_basename().get_file();
-		String plugin_extension = plugin_config.binary.get_extension();
+		String file_path = p_plugin_config.binary.get_base_dir();
+		String file_name = p_plugin_config.binary.get_basename().get_file();
+		String plugin_extension = p_plugin_config.binary.get_extension();
 		String release_file_name = file_path.path_join(file_name + ".release." + plugin_extension);
 		String debug_file_name = file_path.path_join(file_name + ".debug." + plugin_extension);
 
@@ -166,7 +166,7 @@ uint64_t PluginConfigAppleEmbedded::get_plugin_modification_time(const PluginCon
 	return last_updated;
 }
 
-PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<ConfigFile> config_file, const String &path) {
+PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<ConfigFile> config_file, const String &p_path) {
 	PluginConfigAppleEmbedded plugin_config = {};
 
 	if (config_file.is_null()) {
@@ -175,13 +175,13 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 
 	config_file->clear();
 
-	Error err = config_file->load(path);
+	Error error = config_file->load(p_path);
 
-	if (err != OK) {
+	if (error != OK) {
 		return plugin_config;
 	}
 
-	String config_base_dir = path.get_base_dir();
+	String config_base_dir = p_path.get_base_dir();
 
 	plugin_config.name = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_NAME_KEY, String());
 	plugin_config.initialization_method = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_INITIALIZE_KEY, String());
@@ -291,7 +291,7 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 	}
 
 	if (validate_plugin(plugin_config)) {
-		plugin_config.last_updated = get_plugin_modification_time(plugin_config, path);
+		plugin_config.last_updated = get_plugin_modification_time(plugin_config, p_path);
 	}
 
 	return plugin_config;

@@ -891,10 +891,10 @@ Error EditorExportPlatformAppleEmbedded::_codesign(String p_file, void *p_userda
 		codesign_args.push_back(sign_id);
 		codesign_args.push_back(p_file);
 		String str;
-		Error err = OS::get_singleton()->execute("codesign", codesign_args, &str, nullptr, true);
+		Error error = OS::get_singleton()->execute("codesign", codesign_args, &str, nullptr, true);
 		print_verbose("codesign (" + p_file + "):\n" + str);
 
-		return err;
+		return error;
 	}
 	return OK;
 }
@@ -2647,8 +2647,8 @@ bool EditorExportPlatformAppleEmbedded::_check_xcode_install() {
 		mdfind_args.push_back("kMDItemCFBundleIdentifier=com.apple.dt.Xcode");
 
 		String output;
-		Error err = OS::get_singleton()->execute("mdfind", mdfind_args, &output);
-		if (err == OK) {
+		Error error = OS::get_singleton()->execute("mdfind", mdfind_args, &output);
+		if (error == OK) {
 			mdfind_paths = output.split("\n");
 		}
 		for (const String &found_path : mdfind_paths) {
@@ -2661,8 +2661,8 @@ bool EditorExportPlatformAppleEmbedded::_check_xcode_install() {
 	return xcode_found;
 }
 
-void EditorExportPlatformAppleEmbedded::_check_for_changes_poll_thread(void *ud) {
-	EditorExportPlatformAppleEmbedded *ea = static_cast<EditorExportPlatformAppleEmbedded *>(ud);
+void EditorExportPlatformAppleEmbedded::_check_for_changes_poll_thread(void *p_user_data) {
+	EditorExportPlatformAppleEmbedded *ea = static_cast<EditorExportPlatformAppleEmbedded *>(p_user_data);
 
 	String device_types;
 	bool first = true;
@@ -2804,8 +2804,8 @@ void EditorExportPlatformAppleEmbedded::_check_for_changes_poll_thread(void *ud)
 
 		uint64_t sleep = 200;
 		uint64_t wait = 3000000;
-		uint64_t time = OS::get_singleton()->get_ticks_usec();
-		while (OS::get_singleton()->get_ticks_usec() - time < wait) {
+		uint64_t ticks_usec = OS::get_singleton()->get_ticks_usec();
+		while (OS::get_singleton()->get_ticks_usec() - ticks_usec < wait) {
 			OS::get_singleton()->delay_usec(1000 * sleep);
 			if (ea->quit_request.is_set()) {
 				break;
@@ -2862,8 +2862,8 @@ public:
 			p--;
 		}
 		if (found) {
-			size_t len = static_cast<size_t>(p - buf.ptr()) + 1;
-			Span<char> new_data(buf.ptr(), len);
+			size_t length = static_cast<size_t>(p - buf.ptr()) + 1;
+			Span<char> new_data(buf.ptr(), length);
 			append_span(new_data, p_data);
 			size_t remain = static_cast<size_t>(end - p);
 			// If there is unprocessed data in the buffer, move it to the front.
