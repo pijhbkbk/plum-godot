@@ -262,8 +262,8 @@ Error CallQueue::flush() {
 		switch (message->type & FLAG_MASK) {
 			case TYPE_CALL: {
 				if (target || (message->type & FLAG_NULL_IS_OK)) {
-					Variant *args = (Variant *)(message + 1);
-					_call_function(message->callable, args, message->args, message->type & FLAG_SHOW_ERROR);
+					Variant *arguments = (Variant *)(message + 1);
+					_call_function(message->callable, arguments, message->args, message->type & FLAG_SHOW_ERROR);
 				}
 			} break;
 			case TYPE_NOTIFICATION: {
@@ -280,9 +280,9 @@ Error CallQueue::flush() {
 		}
 
 		if ((message->type & FLAG_MASK) != TYPE_NOTIFICATION) {
-			Variant *args = (Variant *)(message + 1);
+			Variant *arguments = (Variant *)(message + 1);
 			for (int k = 0; k < message->args; k++) {
-				args[k].~Variant();
+				arguments[k].~Variant();
 			}
 		}
 
