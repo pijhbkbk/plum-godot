@@ -41,10 +41,10 @@
 #define kInputBus 1
 
 #ifdef MACOS_ENABLED
-OSStatus AudioDriverCoreAudio::input_device_address_cb(AudioObjectID inObjectID,
-		UInt32 inNumberAddresses, const AudioObjectPropertyAddress *inAddresses,
-		void *inClientData) {
-	AudioDriverCoreAudio *driver = static_cast<AudioDriverCoreAudio *>(inClientData);
+OSStatus AudioDriverCoreAudio::input_device_address_cb(AudioObjectID p_object_id,
+		UInt32 p_address_count, const AudioObjectPropertyAddress *p_addresses,
+		void *p_client_data) {
+	AudioDriverCoreAudio *driver = static_cast<AudioDriverCoreAudio *>(p_client_data);
 
 	// If our selected input device is the Default, call set_input_device to update the
 	// kAudioOutputUnitProperty_CurrentDevice property
@@ -55,10 +55,10 @@ OSStatus AudioDriverCoreAudio::input_device_address_cb(AudioObjectID inObjectID,
 	return noErr;
 }
 
-OSStatus AudioDriverCoreAudio::output_device_address_cb(AudioObjectID inObjectID,
-		UInt32 inNumberAddresses, const AudioObjectPropertyAddress *inAddresses,
-		void *inClientData) {
-	AudioDriverCoreAudio *driver = static_cast<AudioDriverCoreAudio *>(inClientData);
+OSStatus AudioDriverCoreAudio::output_device_address_cb(AudioObjectID p_object_id,
+		UInt32 p_address_count, const AudioObjectPropertyAddress *p_addresses,
+		void *p_client_data) {
+	AudioDriverCoreAudio *driver = static_cast<AudioDriverCoreAudio *>(p_client_data);
 
 	// If our selected output device is the Default call set_output_device to update the
 	// kAudioOutputUnitProperty_CurrentDevice property
@@ -242,16 +242,16 @@ Error AudioDriverCoreAudio::init() {
 	return OK;
 }
 
-OSStatus AudioDriverCoreAudio::output_callback(void *inRefCon,
-		AudioUnitRenderActionFlags *ioActionFlags,
-		const AudioTimeStamp *inTimeStamp,
-		UInt32 inBusNumber, UInt32 inNumberFrames,
-		AudioBufferList *ioData) {
-	AudioDriverCoreAudio *ad = static_cast<AudioDriverCoreAudio *>(inRefCon);
+OSStatus AudioDriverCoreAudio::output_callback(void *p_context,
+		AudioUnitRenderActionFlags *r_action_flags,
+		const AudioTimeStamp *p_timestamp,
+		UInt32 p_bus_number, UInt32 p_frame_count,
+		AudioBufferList *r_output_buffers) {
+	AudioDriverCoreAudio *ad = static_cast<AudioDriverCoreAudio *>(p_context);
 
 	if (!ad->active || !ad->try_lock()) {
-		for (unsigned int i = 0; i < ioData->mNumberBuffers; i++) {
-			AudioBuffer *abuf = &ioData->mBuffers[i];
+		for (unsigned int i = 0; i < r_output_buffers->mNumberBuffers; i++) {
+			AudioBuffer *abuf = &r_output_buffers->mBuffers[i];
 			memset(abuf->mData, 0, abuf->mDataByteSize);
 		}
 		return 0;
@@ -259,9 +259,9 @@ OSStatus AudioDriverCoreAudio::output_callback(void *inRefCon,
 
 	ad->start_counting_ticks();
 
-	for (unsigned int i = 0; i < ioData->mNumberBuffers; i++) {
-		AudioBuffer *abuf = &ioData->mBuffers[i];
-		unsigned int frames_left = inNumberFrames;
+	for (unsigned int i = 0; i < r_output_buffers->mNumberBuffers; i++) {
+		AudioBuffer *abuf = &r_output_buffers->mBuffers[i];
+		unsigned int frames_left = p_frame_count;
 		int16_t *out = (int16_t *)abuf->mData;
 
 		while (frames_left) {
@@ -283,12 +283,12 @@ OSStatus AudioDriverCoreAudio::output_callback(void *inRefCon,
 	return 0;
 }
 
-OSStatus AudioDriverCoreAudio::input_callback(void *inRefCon,
-		AudioUnitRenderActionFlags *ioActionFlags,
-		const AudioTimeStamp *inTimeStamp,
-		UInt32 inBusNumber, UInt32 inNumberFrames,
-		AudioBufferList *ioData) {
-	AudioDriverCoreAudio *ad = static_cast<AudioDriverCoreAudio *>(inRefCon);
+OSStatus AudioDriverCoreAudio::input_callback(void *p_context,
+		AudioUnitRenderActionFlags *r_action_flags,
+		const AudioTimeStamp *p_timestamp,
+		UInt32 p_bus_number, UInt32 p_frame_count,
+		AudioBufferList *p_input_buffers) {
+	AudioDriverCoreAudio *ad = static_cast<AudioDriverCoreAudio *>(p_context);
 	if (!ad->active) {
 		return 0;
 	}
@@ -296,16 +296,16 @@ OSStatus AudioDriverCoreAudio::input_callback(void *inRefCon,
 	ad->lock();
 	ad->start_counting_ticks();
 
-	AudioBufferList bufferList;
-	bufferList.mNumberBuffers = 1;
-	bufferList.mBuffers[0].mData = nullptr;
-	bufferList.mBuffers[0].mNumberChannels = ad->capture_channels;
-	bufferList.mBuffers[0].mDataByteSize = ad->buffer_size * sizeof(int16_t);
+	AudioBufferList buffer_list;
+	buffer_list.mNumberBuffers = 1;
+	buffer_list.mBuffers[0].mData = nullptr;
+	buffer_list.mBuffers[0].mNumberChannels = ad->capture_channels;
+	buffer_list.mBuffers[0].mDataByteSize = ad->buffer_size * sizeof(int16_t);
 
-	OSStatus result = AudioUnitRender(ad->input_unit, ioActionFlags, inTimeStamp, inBusNumber, inNumberFrames, &bufferList);
+	OSStatus result = AudioUnitRender(ad->input_unit, r_action_flags, p_timestamp, p_bus_number, p_frame_count, &buffer_list);
 	if (result == noErr) {
-		int16_t *data = (int16_t *)bufferList.mBuffers[0].mData;
-		for (unsigned int i = 0; i < inNumberFrames * ad->capture_channels; i++) {
+		int16_t *data = (int16_t *)buffer_list.mBuffers[0].mData;
+		for (unsigned int i = 0; i < p_frame_count * ad->capture_channels; i++) {
 			int32_t sample = data[i] << 16;
 			ad->input_buffer_write(sample);
 
@@ -612,7 +612,7 @@ Error AudioDriverCoreAudio::input_stop() {
 
 #ifdef MACOS_ENABLED
 
-PackedStringArray AudioDriverCoreAudio::_get_device_list(bool input) {
+PackedStringArray AudioDriverCoreAudio::_get_device_list(bool p_input) {
 	PackedStringArray list;
 
 	list.push_back("Default");
@@ -629,9 +629,9 @@ PackedStringArray AudioDriverCoreAudio::_get_device_list(bool input) {
 	ERR_FAIL_NULL_V_MSG(audioDevices, list, "Out of memory.");
 	AudioObjectGetPropertyData(kAudioObjectSystemObject, &prop, 0, nullptr, &size, audioDevices);
 
-	UInt32 deviceCount = size / sizeof(AudioDeviceID);
-	for (UInt32 i = 0; i < deviceCount; i++) {
-		prop.mScope = input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput;
+	UInt32 device_count = size / sizeof(AudioDeviceID);
+	for (UInt32 i = 0; i < device_count; i++) {
+		prop.mScope = p_input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput;
 		prop.mSelector = kAudioDevicePropertyStreamConfiguration;
 
 		AudioObjectGetPropertyDataSize(audioDevices[i], &prop, 0, nullptr, &size);
@@ -639,14 +639,14 @@ PackedStringArray AudioDriverCoreAudio::_get_device_list(bool input) {
 		ERR_FAIL_NULL_V_MSG(bufferList, list, "Out of memory.");
 		AudioObjectGetPropertyData(audioDevices[i], &prop, 0, nullptr, &size, bufferList);
 
-		UInt32 channelCount = 0;
+		UInt32 channel_count = 0;
 		for (UInt32 j = 0; j < bufferList->mNumberBuffers; j++) {
-			channelCount += bufferList->mBuffers[j].mNumberChannels;
+			channel_count += bufferList->mBuffers[j].mNumberChannels;
 		}
 
 		memfree(bufferList);
 
-		if (channelCount >= 1) {
+		if (channel_count >= 1) {
 			CFStringRef cfname;
 
 			size = sizeof(CFStringRef);
@@ -672,10 +672,10 @@ PackedStringArray AudioDriverCoreAudio::_get_device_list(bool input) {
 	return list;
 }
 
-void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) {
+void AudioDriverCoreAudio::_set_device(const String &p_output_device, bool p_input) {
 	AudioDeviceID device_id;
 	bool found = false;
-	if (output_device != "Default") {
+	if (p_output_device != "Default") {
 		AudioObjectPropertyAddress prop;
 
 		prop.mSelector = kAudioHardwarePropertyDevices;
@@ -688,9 +688,9 @@ void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) 
 		ERR_FAIL_NULL_MSG(audioDevices, "Out of memory.");
 		AudioObjectGetPropertyData(kAudioObjectSystemObject, &prop, 0, nullptr, &size, audioDevices);
 
-		UInt32 deviceCount = size / sizeof(AudioDeviceID);
-		for (UInt32 i = 0; i < deviceCount && !found; i++) {
-			prop.mScope = input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput;
+		UInt32 device_count = size / sizeof(AudioDeviceID);
+		for (UInt32 i = 0; i < device_count && !found; i++) {
+			prop.mScope = p_input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput;
 			prop.mSelector = kAudioDevicePropertyStreamConfiguration;
 
 			AudioObjectGetPropertyDataSize(audioDevices[i], &prop, 0, nullptr, &size);
@@ -698,14 +698,14 @@ void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) 
 			ERR_FAIL_NULL_MSG(bufferList, "Out of memory.");
 			AudioObjectGetPropertyData(audioDevices[i], &prop, 0, nullptr, &size, bufferList);
 
-			UInt32 channelCount = 0;
+			UInt32 channel_count = 0;
 			for (UInt32 j = 0; j < bufferList->mNumberBuffers; j++) {
-				channelCount += bufferList->mBuffers[j].mNumberChannels;
+				channel_count += bufferList->mBuffers[j].mNumberChannels;
 			}
 
 			memfree(bufferList);
 
-			if (channelCount >= 1) {
+			if (channel_count >= 1) {
 				CFStringRef cfname;
 
 				size = sizeof(CFStringRef);
@@ -719,7 +719,7 @@ void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) 
 				ERR_FAIL_NULL_MSG(buffer, "Out of memory.");
 				if (CFStringGetCString(cfname, buffer, maxSize, kCFStringEncodingUTF8)) {
 					String name = String::utf8(buffer) + " (" + itos(audioDevices[i]) + ")";
-					if (name == output_device) {
+					if (name == p_output_device) {
 						device_id = audioDevices[i];
 						found = true;
 					}
@@ -735,7 +735,7 @@ void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) 
 	if (!found) {
 		// If we haven't found the desired device get the system default one
 		UInt32 size = sizeof(AudioDeviceID);
-		UInt32 elem = input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice;
+		UInt32 elem = p_input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice;
 		AudioObjectPropertyAddress property = { elem, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
 
 		OSStatus result = AudioObjectGetPropertyData(kAudioObjectSystemObject, &property, 0, nullptr, &size, &device_id);
@@ -745,10 +745,10 @@ void AudioDriverCoreAudio::_set_device(const String &output_device, bool input) 
 	}
 
 	if (found) {
-		OSStatus result = AudioUnitSetProperty(input ? input_unit : audio_unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device_id, sizeof(AudioDeviceID));
+		OSStatus result = AudioUnitSetProperty(p_input ? input_unit : audio_unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device_id, sizeof(AudioDeviceID));
 		ERR_FAIL_COND(result != noErr);
 
-		if (input) {
+		if (p_input) {
 			// Reset audio input to keep synchronization.
 			input_position = 0;
 			input_size = 0;

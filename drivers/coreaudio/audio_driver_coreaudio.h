@@ -63,29 +63,29 @@ class AudioDriverCoreAudio : public AudioDriver {
 	unsigned int buffer_size = 0;
 
 #ifdef MACOS_ENABLED
-	PackedStringArray _get_device_list(bool capture = false);
-	void _set_device(const String &output_device, bool capture = false);
+	PackedStringArray _get_device_list(bool p_capture = false);
+	void _set_device(const String &p_output_device, bool p_capture = false);
 
-	static OSStatus input_device_address_cb(AudioObjectID inObjectID,
-			UInt32 inNumberAddresses, const AudioObjectPropertyAddress *inAddresses,
-			void *inClientData);
+	static OSStatus input_device_address_cb(AudioObjectID p_object_id,
+			UInt32 p_address_count, const AudioObjectPropertyAddress *p_addresses,
+			void *p_client_data);
 
-	static OSStatus output_device_address_cb(AudioObjectID inObjectID,
-			UInt32 inNumberAddresses, const AudioObjectPropertyAddress *inAddresses,
-			void *inClientData);
+	static OSStatus output_device_address_cb(AudioObjectID p_object_id,
+			UInt32 p_address_count, const AudioObjectPropertyAddress *p_addresses,
+			void *p_client_data);
 #endif
 
-	static OSStatus output_callback(void *inRefCon,
-			AudioUnitRenderActionFlags *ioActionFlags,
-			const AudioTimeStamp *inTimeStamp,
-			UInt32 inBusNumber, UInt32 inNumberFrames,
-			AudioBufferList *ioData);
+	static OSStatus output_callback(void *p_context,
+			AudioUnitRenderActionFlags *r_action_flags,
+			const AudioTimeStamp *p_timestamp,
+			UInt32 p_bus_number, UInt32 p_frame_count,
+			AudioBufferList *r_output_buffers);
 
-	static OSStatus input_callback(void *inRefCon,
-			AudioUnitRenderActionFlags *ioActionFlags,
-			const AudioTimeStamp *inTimeStamp,
-			UInt32 inBusNumber, UInt32 inNumberFrames,
-			AudioBufferList *ioData);
+	static OSStatus input_callback(void *p_context,
+			AudioUnitRenderActionFlags *r_action_flags,
+			const AudioTimeStamp *p_timestamp,
+			UInt32 p_bus_number, UInt32 p_frame_count,
+			AudioBufferList *p_input_buffers);
 
 	Error init_input_device();
 	void finish_input_device();
