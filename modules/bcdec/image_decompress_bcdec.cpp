@@ -36,16 +36,16 @@
 #define BCDEC_IMPLEMENTATION
 #include <thirdparty/misc/bcdec.h>
 
-inline void bcdec_bc6h_half_s(const void *p_compressed_block, void *p_decompressed_block, int p_destination_pitch) {
-	bcdec_bc6h_half(p_compressed_block, p_decompressed_block, p_destination_pitch, true);
+inline void bcdec_bc6h_half_s(const void *p_compressed_block, void *r_decompressed_block, int p_destination_pitch) {
+	bcdec_bc6h_half(p_compressed_block, r_decompressed_block, p_destination_pitch, true);
 }
 
-inline void bcdec_bc6h_half_u(const void *p_compressed_block, void *p_decompressed_block, int p_destination_pitch) {
-	bcdec_bc6h_half(p_compressed_block, p_decompressed_block, p_destination_pitch, false);
+inline void bcdec_bc6h_half_u(const void *p_compressed_block, void *r_decompressed_block, int p_destination_pitch) {
+	bcdec_bc6h_half(p_compressed_block, r_decompressed_block, p_destination_pitch, false);
 }
 
 template <void (*decompress_func)(const void *, void *, int), int block_size, int pixel_size, int component_size>
-static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint8_t *p_source, uint8_t *dst) {
+static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint8_t *p_source, uint8_t *r_destination) {
 	// A stack-allocated output buffer large enough to contain an entire uncompressed block.
 	uint8_t temp_buf[4 * 4 * pixel_size];
 
@@ -71,7 +71,7 @@ static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint
 	for (int y = 0; y < height_blocks; y += 1) {
 		// Decompress the blocks, starting from the left.
 		for (int x = 0; x < width_blocks; x += 1) {
-			decompress_func(&p_source[src_pos], &dst[dst_pos], image_pitch / component_size);
+			decompress_func(&p_source[src_pos], &r_destination[dst_pos], image_pitch / component_size);
 			src_pos += block_size;
 			dst_pos += block_pitch;
 		}
@@ -82,7 +82,7 @@ static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint
 
 			// Copy the data from the temporary buffer to the output.
 			for (int i = 0; i < 4; i++) {
-				memcpy(&dst[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], odd_pitch);
+				memcpy(&r_destination[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], odd_pitch);
 			}
 
 			src_pos += block_size;
@@ -101,7 +101,7 @@ static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint
 
 			// Copy the data from the temporary buffer to the output.
 			for (int i = 0; i < height_diff; i++) {
-				memcpy(&dst[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], block_pitch);
+				memcpy(&r_destination[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], block_pitch);
 			}
 
 			src_pos += block_size;
@@ -114,7 +114,7 @@ static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint
 
 			// Copy the data from the temporary buffer to the output.
 			for (int i = 0; i < height_diff; i++) {
-				memcpy(&dst[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], odd_pitch);
+				memcpy(&r_destination[dst_pos + i * image_pitch], &temp_buf[i * block_pitch], odd_pitch);
 			}
 
 			src_pos += block_size;
@@ -124,7 +124,7 @@ static inline void _safe_decompress_mipmap(int p_width, int p_height, const uint
 }
 
 template <void (*decompress_func)(const void *, void *, int), int block_size, int pixel_size, int component_size>
-static inline void _decompress_mipmap(int p_width, int p_height, const uint8_t *p_source, uint8_t *dst) {
+static inline void _decompress_mipmap(int p_width, int p_height, const uint8_t *p_source, uint8_t *r_destination) {
 	size_t src_pos = 0;
 	size_t dst_pos = 0;
 
@@ -135,7 +135,7 @@ static inline void _decompress_mipmap(int p_width, int p_height, const uint8_t *
 
 	for (int y = 0; y < p_height; y += 4) {
 		for (int x = 0; x < p_width; x += 4) {
-			decompress_func(&p_source[src_pos], &dst[dst_pos], image_pitch / component_size);
+			decompress_func(&p_source[src_pos], &r_destination[dst_pos], image_pitch / component_size);
 			src_pos += block_size;
 			dst_pos += block_pitch;
 		}
@@ -145,9 +145,9 @@ static inline void _decompress_mipmap(int p_width, int p_height, const uint8_t *
 	}
 }
 
-static void decompress_image(BCdecFormat p_format, const void *p_source, void *p_destination, const uint64_t p_width, const uint64_t p_height) {
+static void decompress_image(BCdecFormat p_format, const void *p_source, void *r_destination, const uint64_t p_width, const uint64_t p_height) {
 	const uint8_t *src_blocks = reinterpret_cast<const uint8_t *>(p_source);
-	uint8_t *dec_blocks = reinterpret_cast<uint8_t *>(p_destination);
+	uint8_t *dec_blocks = reinterpret_cast<uint8_t *>(r_destination);
 
 	const uint64_t aligned_width = (p_width + 3) & ~0x03;
 	const uint64_t aligned_height = (p_height + 3) & ~0x03;
