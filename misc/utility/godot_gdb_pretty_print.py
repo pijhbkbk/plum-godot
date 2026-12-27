@@ -59,13 +59,13 @@ class GodotStringPrinter:
 
         i = 0
         while True:
-            cp = int((value + i).dereference())
+            codepoint = int((value + i).dereference())
 
             # End found, we're done.
-            if cp == 0 or cp > 0x10FFFF:
+            if codepoint == 0 or codepoint > 0x10FFFF:
                 break
 
-            result += chr(cp)
+            result += chr(codepoint)
             i += 1
 
         result += '"'

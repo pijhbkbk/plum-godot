@@ -34,13 +34,13 @@ def merge_ranges(ranges: list[tuple[int, int]]) -> None:
 
     ranges.clear()
 
-    for curr_range in original_ranges:
-        curr_start: int = curr_range[0]
-        curr_end: int = curr_range[1]
-        if last_end + 1 != curr_start:
+    for current_range in original_ranges:
+        current_start: int = current_range[0]
+        current_end: int = current_range[1]
+        if last_end + 1 != current_start:
             ranges.append((last_start, last_end))
-            last_start = curr_start
-        last_end = curr_end
+            last_start = current_start
+        last_end = current_end
 
     ranges.append((last_start, last_end))
 

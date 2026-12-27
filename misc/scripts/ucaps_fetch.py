@@ -40,8 +40,8 @@ def parse_unicode_data() -> None:
 def make_cap_table(table_name: str, len_name: str, table: list[tuple[str, str]]) -> str:
     result: str = f"static const int {table_name}[{len_name}][2] = {{\n"
 
-    for first, second in table:
-        result += f"\t{{ {first}, {second} }},\n"
+    for source_codepoint, mapped_codepoint in table:
+        result += f"\t{{ {source_codepoint}, {mapped_codepoint} }},\n"
 
     result += "};\n\n"
 
