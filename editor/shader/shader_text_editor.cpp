@@ -79,12 +79,12 @@ void TextShaderPreviewLineLayer::_notification(int p_what) {
 			RenderingServer::get_singleton()->canvas_item_set_clip(get_canvas_item(), true);
 
 			int current_caret_line = code_editor->get_caret_line();
-			int idx = 0;
+			int index = 0;
 			for (const KeyValue<int, TextShaderPreview *> &E : *previews) {
-				idx++;
+				index++;
 
 				const Control *panel_container = E.value->get_panel_container();
-				float alpha = (E.key == current_caret_line) ? 0.2 : (E.value->is_hovered() ? 0.15 : (idx % 2 == 0 ? 0.1 : 0.05));
+				float alpha = (E.key == current_caret_line) ? 0.2 : (E.value->is_hovered() ? 0.15 : (index % 2 == 0 ? 0.1 : 0.05));
 				const Color polygon_color = Color(line_color, alpha);
 				E.value->update_panel_color(polygon_color);
 

@@ -124,8 +124,8 @@ void ShaderCreateDialog::_template_changed(int p_template) {
 void ShaderCreateDialog::ok_pressed() {
 	if (missing_base_dir) {
 		String path = file_path->get_text();
-		Error err = EditorFileSystem::get_singleton()->make_dir_recursive(path.strip_edges().get_base_dir());
-		if (err != OK) {
+		Error error = EditorFileSystem::get_singleton()->make_dir_recursive(path.strip_edges().get_base_dir());
+		if (error != OK) {
 			alert->set_text(TTR("Error - Could not create the directory for the shader."));
 			alert->popup_centered();
 			return;
