@@ -554,8 +554,8 @@ void EditorFileSystem::_save_filesystem_cache() {
 	_save_filesystem_cache(filesystem, f);
 }
 
-void EditorFileSystem::_thread_func(void *_userdata) {
-	EditorFileSystem *sd = (EditorFileSystem *)_userdata;
+void EditorFileSystem::_thread_func(void *p_user_data) {
+	EditorFileSystem *sd = (EditorFileSystem *)p_user_data;
 	sd->_scan_filesystem();
 }
 
@@ -589,8 +589,8 @@ bool EditorFileSystem::_test_for_reimport(const String &p_path, const String &p_
 		return true;
 	}
 
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &error);
 
 	if (f.is_null()) { // No import file, reimport.
 		return true;
@@ -622,10 +622,10 @@ bool EditorFileSystem::_test_for_reimport(const String &p_path, const String &p_
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
-		if (err == ERR_FILE_EOF) {
+		error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		if (error == ERR_FILE_EOF) {
 			break;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT("ResourceFormatImporter::load - '" + p_path + ".import:" + itos(lines) + "' error '" + error_text + "'.");
 			// Parse error, skip and let user attempt manual reimport to avoid reimport loop.
 			return false;
@@ -694,7 +694,7 @@ bool EditorFileSystem::_test_for_reimport(const String &p_path, const String &p_
 
 	// Read the md5's from a separate file (so the import parameters aren't dependent on the file version).
 	String base_path = ResourceFormatImporter::get_singleton()->get_import_base_path(p_path);
-	Ref<FileAccess> md5s = FileAccess::open(base_path + ".md5", FileAccess::READ, &err);
+	Ref<FileAccess> md5s = FileAccess::open(base_path + ".md5", FileAccess::READ, &error);
 	if (md5s.is_null()) { // No md5's stored for this resource.
 		return true;
 	}
@@ -707,11 +707,11 @@ bool EditorFileSystem::_test_for_reimport(const String &p_path, const String &p_
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		err = VariantParser::parse_tag_assign_eof(&md5_stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		error = VariantParser::parse_tag_assign_eof(&md5_stream, lines, error_text, next_tag, assign, value, nullptr, true);
 
-		if (err == ERR_FILE_EOF) {
+		if (error == ERR_FILE_EOF) {
 			break;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT("ResourceFormatImporter::load - '" + p_path + ".import.md5:" + itos(lines) + "' error '" + error_text + "'.");
 			return false; // Parse error.
 		}
@@ -749,8 +749,8 @@ bool EditorFileSystem::_test_for_reimport(const String &p_path, const String &p_
 }
 
 Vector<String> EditorFileSystem::_get_import_dest_paths(const String &p_path) {
-	Error err;
-	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &err);
+	Error error;
+	Ref<FileAccess> f = FileAccess::open(p_path + ".import", FileAccess::READ, &error);
 
 	if (f.is_null()) { // No import file, reimport.
 		return Vector<String>();
@@ -774,10 +774,10 @@ Vector<String> EditorFileSystem::_get_import_dest_paths(const String &p_path) {
 		next_tag.fields.clear();
 		next_tag.name = String();
 
-		err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
-		if (err == ERR_FILE_EOF) {
+		error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+		if (error == ERR_FILE_EOF) {
 			break;
-		} else if (err != OK) {
+		} else if (error != OK) {
 			ERR_PRINT("ResourceFormatImporter::load - '" + p_path + ".import:" + itos(lines) + "' error '" + error_text + "'.");
 			// Parse error, skip and let user attempt manual reimport to avoid reimport loop.
 			return Vector<String>();
@@ -810,7 +810,7 @@ Vector<String> EditorFileSystem::_get_import_dest_paths(const String &p_path) {
 	return dest_paths;
 }
 
-bool EditorFileSystem::_scan_import_support(const Vector<String> &reimports) {
+bool EditorFileSystem::_scan_import_support(const Vector<String> &p_reimports) {
 	if (import_support_queries.is_empty()) {
 		return false;
 	}
@@ -831,8 +831,8 @@ bool EditorFileSystem::_scan_import_support(const Vector<String> &reimports) {
 		return false; //well nothing to do
 	}
 
-	for (int i = 0; i < reimports.size(); i++) {
-		HashMap<String, int>::Iterator E = import_support_test.find(reimports[i].get_extension().to_lower());
+	for (int i = 0; i < p_reimports.size(); i++) {
+		HashMap<String, int>::Iterator E = import_support_test.find(p_reimports[i].get_extension().to_lower());
 		if (E) {
 			import_support_tested.write[E->value] = true;
 		}
@@ -1661,8 +1661,8 @@ int EditorFileSystem::_insert_actions_delete_files_directory(EditorFileSystemDir
 	return nb_files;
 }
 
-void EditorFileSystem::_thread_func_sources(void *_userdata) {
-	EditorFileSystem *efs = (EditorFileSystem *)_userdata;
+void EditorFileSystem::_thread_func_sources(void *p_user_data) {
+	EditorFileSystem *efs = (EditorFileSystem *)p_user_data;
 	if (efs->filesystem) {
 		EditorProgressBG pr("sources", TTR("ScanSources"), 1000);
 		ScanProgress sp;
@@ -1907,22 +1907,22 @@ bool EditorFileSystem::_find_file(const String &p_file, EditorFileSystemDirector
 		}
 		const String path_bit_lower = path_bit.to_lower();
 
-		int idx = -1;
+		int index = -1;
 		for (int j = 0; j < fs->get_subdir_count(); j++) {
 			if (is_case_sensitive) {
 				if (fs->get_subdir(j)->get_name() == path_bit) {
-					idx = j;
+					index = j;
 					break;
 				}
 			} else {
 				if (fs->get_subdir(j)->get_name().to_lower() == path_bit_lower) {
-					idx = j;
+					index = j;
 					break;
 				}
 			}
 		}
 
-		if (idx == -1) {
+		if (index == -1) {
 			// Only create a missing directory in memory when it exists on disk.
 			String dir_path = fs->get_path().path_join(path_bit);
 			if (!dir->dir_exists(ProjectSettings::get_singleton()->globalize_path(dir_path))) {
@@ -1948,7 +1948,7 @@ bool EditorFileSystem::_find_file(const String &p_file, EditorFileSystemDirector
 			}
 			fs = efsd;
 		} else {
-			fs = fs->get_subdir(idx);
+			fs = fs->get_subdir(index);
 		}
 	}
 
@@ -2042,18 +2042,18 @@ EditorFileSystemDirectory *EditorFileSystem::get_filesystem_path(const String &p
 	EditorFileSystemDirectory *fs = filesystem;
 
 	for (int i = 0; i < path.size(); i++) {
-		int idx = -1;
+		int index = -1;
 		for (int j = 0; j < fs->get_subdir_count(); j++) {
 			if (fs->get_subdir(j)->get_name() == path[i]) {
-				idx = j;
+				index = j;
 				break;
 			}
 		}
 
-		if (idx == -1) {
+		if (index == -1) {
 			return nullptr;
 		} else {
-			fs = fs->get_subdir(idx);
+			fs = fs->get_subdir(index);
 		}
 	}
 
@@ -2137,15 +2137,15 @@ void EditorFileSystem::_update_file_icon_path(EditorFileSystemDirectory::FileInf
 	file_info->class_info.icon_path = icon_path;
 }
 
-void EditorFileSystem::_update_files_icon_path(EditorFileSystemDirectory *edp) {
-	if (!edp) {
-		edp = filesystem;
+void EditorFileSystem::_update_files_icon_path(EditorFileSystemDirectory *p_edp) {
+	if (!p_edp) {
+		p_edp = filesystem;
 		file_icon_cache.clear();
 	}
-	for (EditorFileSystemDirectory *sub_dir : edp->subdirs) {
+	for (EditorFileSystemDirectory *sub_dir : p_edp->subdirs) {
 		_update_files_icon_path(sub_dir);
 	}
-	for (EditorFileSystemDirectory::FileInfo *fi : edp->files) {
+	for (EditorFileSystemDirectory::FileInfo *fi : p_edp->files) {
 		_update_file_icon_path(fi);
 	}
 }
@@ -2444,14 +2444,14 @@ void EditorFileSystem::update_files(const Vector<String> &p_script_paths) {
 
 			if (cpos == -1) {
 				// The file did not exist, it was added.
-				int idx = 0;
+				int index = 0;
 				String file_name = file.get_file();
 
 				for (int i = 0; i < fs->files.size(); i++) {
 					if (file.filenocasecmp_to(fs->files[i]->file) < 0) {
 						break;
 					}
-					idx++;
+					index++;
 				}
 
 				EditorFileSystemDirectory::FileInfo *fi = memnew(EditorFileSystemDirectory::FileInfo);
@@ -2461,12 +2461,12 @@ void EditorFileSystem::update_files(const Vector<String> &p_script_paths) {
 				fi->import_md5 = "";
 				fi->import_dest_paths = Vector<String>();
 
-				if (idx == fs->files.size()) {
+				if (index == fs->files.size()) {
 					fs->files.push_back(fi);
 				} else {
-					fs->files.insert(idx, fi);
+					fs->files.insert(index, fi);
 				}
-				cpos = idx;
+				cpos = index;
 			} else {
 				//the file exists and it was updated, and was not added in this step.
 				//this means we must force upon next restart to scan it again, to get proper type and dependencies
@@ -3091,20 +3091,20 @@ Error EditorFileSystem::_reimport_file(const String &p_file, const HashMap<Strin
 	return OK;
 }
 
-void EditorFileSystem::_find_group_files(EditorFileSystemDirectory *efd, HashMap<String, Vector<String>> &group_files, HashSet<String> &groups_to_reimport) {
-	int fc = efd->files.size();
-	const EditorFileSystemDirectory::FileInfo *const *files = efd->files.ptr();
+void EditorFileSystem::_find_group_files(EditorFileSystemDirectory *p_directory, HashMap<String, Vector<String>> &group_files, HashSet<String> &groups_to_reimport) {
+	int fc = p_directory->files.size();
+	const EditorFileSystemDirectory::FileInfo *const *files = p_directory->files.ptr();
 	for (int i = 0; i < fc; i++) {
 		if (groups_to_reimport.has(files[i]->import_group_file)) {
 			if (!group_files.has(files[i]->import_group_file)) {
 				group_files[files[i]->import_group_file] = Vector<String>();
 			}
-			group_files[files[i]->import_group_file].push_back(efd->get_file_path(i));
+			group_files[files[i]->import_group_file].push_back(p_directory->get_file_path(i));
 		}
 	}
 
-	for (int i = 0; i < efd->get_subdir_count(); i++) {
-		_find_group_files(efd->get_subdir(i), group_files, groups_to_reimport);
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_find_group_files(p_directory->get_subdir(i), group_files, groups_to_reimport);
 	}
 }
 
@@ -3148,10 +3148,10 @@ Error EditorFileSystem::_copy_file(const String &p_from, const String &p_to) {
 		RETURN_IF_ERROR(da->copy(p_from, p_to));
 	} else {
 		// Load the resource and save it again in the new location (this generates a new UID).
-		Error err = OK;
+		Error error = OK;
 		Ref<Resource> res = ResourceCache::get_ref(p_from);
 		if (res.is_null()) {
-			res = ResourceLoader::load(p_from, "", ResourceLoaderConstants::CACHE_MODE_REUSE, &err);
+			res = ResourceLoader::load(p_from, "", ResourceLoaderConstants::CACHE_MODE_REUSE, &error);
 		} else {
 			bool edited = false;
 			List<Ref<Resource>> cached;
@@ -3173,15 +3173,15 @@ Error EditorFileSystem::_copy_file(const String &p_from, const String &p_to) {
 				EditorNode::get_singleton()->save_resource(res);
 			}
 		}
-		if (err == OK && res.is_valid()) {
-			err = ResourceSaver::save(res, p_to, ResourceSaver::FLAG_COMPRESS);
-			if (err != OK) {
-				return err;
+		if (error == OK && res.is_valid()) {
+			error = ResourceSaver::save(res, p_to, ResourceSaver::FLAG_COMPRESS);
+			if (error != OK) {
+				return error;
 			}
-		} else if (err != OK) {
+		} else if (error != OK) {
 			// When loading files like text files the error is OK but the resource is still null.
 			// We can ignore such files.
-			return err;
+			return error;
 		}
 	}
 	return OK;
@@ -3191,8 +3191,8 @@ bool EditorFileSystem::_copy_directory(const String &p_from, const String &p_to,
 	Ref<DirAccess> old_dir = DirAccess::open(p_from);
 	ERR_FAIL_COND_V(old_dir.is_null(), false);
 
-	Error err = make_dir_recursive(p_to);
-	if (err != OK && err != ERR_ALREADY_EXISTS) {
+	Error error = make_dir_recursive(p_to);
+	if (error != OK && error != ERR_ALREADY_EXISTS) {
 		return false;
 	}
 
@@ -3396,10 +3396,10 @@ void EditorFileSystem::reimport_files(const Vector<String> &p_files) {
 		_find_group_files(filesystem, group_files, groups_to_reimport);
 		for (const KeyValue<String, Vector<String>> &E : group_files) {
 			ep->step(E.key.get_file(), from++, false);
-			Error err = _reimport_group(E.key, E.value);
+			Error error = _reimport_group(E.key, E.value);
 			reloads.push_back(E.key);
 			reloads.append_array(E.value);
-			if (err == OK) {
+			if (error == OK) {
 				_reimport_file(E.key);
 			}
 		}
@@ -3435,11 +3435,11 @@ Error EditorFileSystem::reimport_append(const String &p_file, const HashMap<Stri
 	// Emit the resource_reimporting signal for the single file before the actual importation.
 	emit_signal(SNAME("resources_reimporting"), reloads);
 
-	Error ret = _reimport_file(p_file, p_custom_options, p_custom_importer, &p_generator_parameters);
+	Error error = _reimport_file(p_file, p_custom_options, p_custom_importer, &p_generator_parameters);
 
 	// Emit the resource_reimported signal for the single file we just reimported.
 	emit_signal(SNAME("resources_reimported"), reloads);
-	return ret;
+	return error;
 }
 
 Error EditorFileSystem::_resource_import(const String &p_path) {
@@ -3498,18 +3498,18 @@ bool EditorFileSystem::is_group_file(const String &p_path) const {
 	return group_file_cache.has(p_path);
 }
 
-void EditorFileSystem::_move_group_files(EditorFileSystemDirectory *efd, const String &p_group_file, const String &p_new_location) {
-	int fc = efd->files.size();
-	EditorFileSystemDirectory::FileInfo *const *files = efd->files.ptrw();
+void EditorFileSystem::_move_group_files(EditorFileSystemDirectory *p_directory, const String &p_group_file, const String &p_new_location) {
+	int fc = p_directory->files.size();
+	EditorFileSystemDirectory::FileInfo *const *files = p_directory->files.ptrw();
 	for (int i = 0; i < fc; i++) {
 		if (files[i]->import_group_file == p_group_file) {
 			files[i]->import_group_file = p_new_location;
 
 			Ref<ConfigFile> config;
 			config.instantiate();
-			String path = efd->get_file_path(i) + ".import";
-			Error err = config->load(path);
-			if (err != OK) {
+			String path = p_directory->get_file_path(i) + ".import";
+			Error error = config->load(path);
+			if (error != OK) {
 				continue;
 			}
 			if (config->has_section_key("remap", "group_file")) {
@@ -3529,8 +3529,8 @@ void EditorFileSystem::_move_group_files(EditorFileSystemDirectory *efd, const S
 		}
 	}
 
-	for (int i = 0; i < efd->get_subdir_count(); i++) {
-		_move_group_files(efd->get_subdir(i), p_group_file, p_new_location);
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_move_group_files(p_directory->get_subdir(i), p_group_file, p_new_location);
 	}
 }
 
@@ -3683,16 +3683,16 @@ ResourceUID::ID EditorFileSystem::_resource_saver_get_resource_id_for_path(const
 	}
 }
 
-static void _scan_extensions_dir(EditorFileSystemDirectory *d, HashSet<String> &extensions) {
-	int fc = d->get_file_count();
+static void _scan_extensions_dir(EditorFileSystemDirectory *p_d, HashSet<String> &extensions) {
+	int fc = p_d->get_file_count();
 	for (int i = 0; i < fc; i++) {
-		if (d->get_file_type(i) == SNAME("GDExtension")) {
-			extensions.insert(d->get_file_path(i));
+		if (p_d->get_file_type(i) == SNAME("GDExtension")) {
+			extensions.insert(p_d->get_file_path(i));
 		}
 	}
-	int dc = d->get_subdir_count();
+	int dc = p_d->get_subdir_count();
 	for (int i = 0; i < dc; i++) {
-		_scan_extensions_dir(d->get_subdir(i), extensions);
+		_scan_extensions_dir(p_d->get_subdir(i), extensions);
 	}
 }
 bool EditorFileSystem::_scan_extensions() {

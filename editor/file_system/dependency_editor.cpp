@@ -114,18 +114,18 @@ void DependencyEditor::_load_pressed(Object *p_item, int p_cell, int p_button, M
 	search->popup_file_dialog();
 }
 
-void DependencyEditor::_fix_and_find(EditorFileSystemDirectory *efsd, HashMap<String, HashMap<String, String>> &candidates) {
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
-		_fix_and_find(efsd->get_subdir(i), candidates);
+void DependencyEditor::_fix_and_find(EditorFileSystemDirectory *p_directory, HashMap<String, HashMap<String, String>> &candidates) {
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_fix_and_find(p_directory->get_subdir(i), candidates);
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		String file = efsd->get_file(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		String file = p_directory->get_file(i);
 		if (!candidates.has(file)) {
 			continue;
 		}
 
-		String path = efsd->get_file_path(i);
+		String path = p_directory->get_file_path(i);
 
 		for (KeyValue<String, String> &E : candidates[file]) {
 			if (E.value.is_empty()) {
@@ -606,16 +606,16 @@ DependencyEditorOwners::DependencyEditorOwners() {
 
 ///////////////////////
 
-void DependencyRemoveDialog::_find_files_in_removed_folder(EditorFileSystemDirectory *efsd, const String &p_folder) {
-	if (!efsd) {
+void DependencyRemoveDialog::_find_files_in_removed_folder(EditorFileSystemDirectory *p_directory, const String &p_folder) {
+	if (!p_directory) {
 		return;
 	}
 
-	for (int i = 0; i < efsd->get_subdir_count(); ++i) {
-		_find_files_in_removed_folder(efsd->get_subdir(i), p_folder);
+	for (int i = 0; i < p_directory->get_subdir_count(); ++i) {
+		_find_files_in_removed_folder(p_directory->get_subdir(i), p_folder);
 	}
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		String file = efsd->get_file_path(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		String file = p_directory->get_file_path(i);
 		ERR_FAIL_COND(all_remove_files.has(file)); //We are deleting a directory which is contained in a directory we are deleting...
 		all_remove_files[file] = p_folder; //Point the file to the ancestor directory we are deleting so we know what to parent it under in the tree.
 	}

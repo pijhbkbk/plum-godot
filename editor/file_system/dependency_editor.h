@@ -75,7 +75,7 @@ class DependencyEditor : public AcceptDialog {
 	String editing;
 	List<String> missing;
 
-	void _fix_and_find(EditorFileSystemDirectory *efsd, HashMap<String, HashMap<String, String>> &candidates);
+	void _fix_and_find(EditorFileSystemDirectory *p_directory, HashMap<String, HashMap<String, String>> &candidates);
 
 	void _searched(const String &p_path);
 	void _load_pressed(Object *p_item, int p_cell, int p_button, MouseButton p_mouse_button);
@@ -105,7 +105,7 @@ class DependencyEditorOwners : public AcceptDialog {
 	PopupMenu *file_options = nullptr;
 	String editing;
 
-	void _fill_owners(EditorFileSystemDirectory *efsd);
+	void _fill_owners(EditorFileSystemDirectory *p_directory);
 
 	void _list_rmb_clicked(int p_item, const Vector2 &p_pos, MouseButton p_mouse_button_index);
 	void _select_file(int p_idx);
@@ -149,8 +149,8 @@ class DependencyRemoveDialog : public ConfirmationDialog {
 		}
 	};
 
-	void _find_files_in_removed_folder(EditorFileSystemDirectory *efsd, const String &p_folder);
-	void _find_all_removed_dependencies(EditorFileSystemDirectory *efsd, Vector<RemovedDependency> &p_removed);
+	void _find_files_in_removed_folder(EditorFileSystemDirectory *p_directory, const String &p_folder);
+	void _find_all_removed_dependencies(EditorFileSystemDirectory *p_directory, Vector<RemovedDependency> &p_removed);
 	void _find_setting_owners_of_removed_files(Vector<RemovedDependency> &p_removed);
 	void _find_localization_remaps_of_removed_files(Vector<RemovedDependency> &p_removed);
 	void _build_removed_dependency_tree(const Vector<RemovedDependency> &p_removed);
@@ -201,7 +201,7 @@ class OrphanResourcesDialog : public ConfirmationDialog {
 	ConfirmationDialog *delete_confirm = nullptr;
 	void ok_pressed() override;
 
-	bool _fill_owners(EditorFileSystemDirectory *efsd, HashMap<String, int> &refs, TreeItem *p_parent);
+	bool _fill_owners(EditorFileSystemDirectory *p_directory, HashMap<String, int> &refs, TreeItem *p_parent);
 
 	List<String> paths;
 	void _find_to_delete(TreeItem *p_item, List<String> &r_paths);
