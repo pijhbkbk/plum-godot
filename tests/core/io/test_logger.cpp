@@ -77,19 +77,19 @@ TEST_CASE("[Logger][RotatedFileLogger] Creates the first log file and logs on it
 	cleanup_logs();
 }
 
-void get_log_files(Vector<String> &log_files) {
+void get_log_files(Vector<String> &r_log_files) {
 	Ref<DirAccess> dir = DirAccess::open("user://logs");
 	dir->list_dir_begin();
 	String file = dir->get_next();
 	while (file != "") {
 		// Filtering godot.log because ordered_insert will put it first and should be the last.
 		if (file.match("*.log") && file != "godot.log") {
-			log_files.ordered_insert(file);
+			r_log_files.ordered_insert(file);
 		}
 		file = dir->get_next();
 	}
 	if (FileAccess::exists("user://logs/godot.log")) {
-		log_files.push_back("godot.log");
+		r_log_files.push_back("godot.log");
 	}
 }
 
