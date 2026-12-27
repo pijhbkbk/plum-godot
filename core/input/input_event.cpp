@@ -1885,27 +1885,27 @@ String InputEventMIDI::as_text() const {
 }
 
 String InputEventMIDI::_to_string() {
-	String ret;
+	String formatted_text;
 	switch (message) {
 		case MIDIMessage::NOTE_ON:
-			ret = vformat("Note On: channel=%d, pitch=%d, velocity=%d", channel, pitch, velocity);
+			formatted_text = vformat("Note On: channel=%d, pitch=%d, velocity=%d", channel, pitch, velocity);
 			break;
 		case MIDIMessage::NOTE_OFF:
-			ret = vformat("Note Off: channel=%d, pitch=%d, velocity=%d", channel, pitch, velocity);
+			formatted_text = vformat("Note Off: channel=%d, pitch=%d, velocity=%d", channel, pitch, velocity);
 			break;
 		case MIDIMessage::PITCH_BEND:
-			ret = vformat("Pitch Bend: channel=%d, pitch=%d", channel, pitch);
+			formatted_text = vformat("Pitch Bend: channel=%d, pitch=%d", channel, pitch);
 			break;
 		case MIDIMessage::CHANNEL_PRESSURE:
-			ret = vformat("Channel Pressure: channel=%d, pressure=%d", channel, pressure);
+			formatted_text = vformat("Channel Pressure: channel=%d, pressure=%d", channel, pressure);
 			break;
 		case MIDIMessage::CONTROL_CHANGE:
-			ret = vformat("Control Change: channel=%d, controller_number=%d, controller_value=%d", channel, controller_number, controller_value);
+			formatted_text = vformat("Control Change: channel=%d, controller_number=%d, controller_value=%d", channel, controller_number, controller_value);
 			break;
 		default:
-			ret = vformat("channel=%d, message=%d, pitch=%d, velocity=%d, pressure=%d, controller_number=%d, controller_value=%d, instrument=%d", channel, message, pitch, velocity, pressure, controller_number, controller_value, instrument);
+			formatted_text = vformat("channel=%d, message=%d, pitch=%d, velocity=%d, pressure=%d, controller_number=%d, controller_value=%d, instrument=%d", channel, message, pitch, velocity, pressure, controller_number, controller_value, instrument);
 	}
-	return "InputEventMIDI: " + ret;
+	return "InputEventMIDI: " + formatted_text;
 }
 
 void InputEventMIDI::_bind_methods() {
