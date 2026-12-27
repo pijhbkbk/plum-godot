@@ -324,8 +324,8 @@ void EditorAutoloadSettings::_autoload_activated() {
 	_autoload_open(ti->get_text(1));
 }
 
-void EditorAutoloadSettings::_autoload_open(const String &fpath) {
-	EditorNode::get_singleton()->load_scene_or_resource(fpath);
+void EditorAutoloadSettings::_autoload_open(const String &p_file_path) {
+	EditorNode::get_singleton()->load_scene_or_resource(p_file_path);
 	ProjectSettingsEditor::get_singleton()->hide();
 }
 
@@ -434,9 +434,9 @@ void EditorAutoloadSettings::_scene_created() {
 	ps.instantiate();
 	ps->pack(root);
 
-	Error err = ResourceSaver::save(ps, scene_create_dialog->get_scene_path());
-	if (err != OK) {
-		EditorNode::get_singleton()->show_warning(vformat(TTR("Failed to create scene. Error: %d."), err));
+	Error error = ResourceSaver::save(ps, scene_create_dialog->get_scene_path());
+	if (error != OK) {
+		EditorNode::get_singleton()->show_warning(vformat(TTR("Failed to create scene. Error: %d."), error));
 		return;
 	}
 
@@ -715,9 +715,9 @@ void EditorAutoloadSettings::drop_data_fw(const Point2 &p_point, const Variant &
 	// Store the initial order of the autoloads for comparison.
 	Vector<int> initial_orders;
 	initial_orders.resize(autoload_cache.size());
-	int idx = 0;
+	int index = 0;
 	for (const AutoloadInfo &F : autoload_cache) {
-		initial_orders.write[idx++] = F.order;
+		initial_orders.write[index++] = F.order;
 	}
 
 	// Perform the drag-and-drop operation.
@@ -740,9 +740,9 @@ void EditorAutoloadSettings::drop_data_fw(const Point2 &p_point, const Variant &
 		}
 	}
 
-	idx = 0;
+	index = 0;
 	for (const AutoloadInfo &F : autoload_cache) {
-		orders.write[idx++] = F.order;
+		orders.write[index++] = F.order;
 	}
 
 	// If the order didn't change, we shouldn't create undo/redo actions.
@@ -756,9 +756,9 @@ void EditorAutoloadSettings::drop_data_fw(const Point2 &p_point, const Variant &
 
 	undo_redo->create_action(TTR("Rearrange Autoloads"));
 
-	idx = 0;
+	index = 0;
 	for (const AutoloadInfo &F : autoload_cache) {
-		undo_redo->add_do_method(ProjectSettings::get_singleton(), "set_order", "autoload/" + F.name, orders[idx++]);
+		undo_redo->add_do_method(ProjectSettings::get_singleton(), "set_order", "autoload/" + F.name, orders[index++]);
 		undo_redo->add_undo_method(ProjectSettings::get_singleton(), "set_order", "autoload/" + F.name, F.order);
 	}
 

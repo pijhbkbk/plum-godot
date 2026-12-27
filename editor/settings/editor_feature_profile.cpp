@@ -232,15 +232,15 @@ Error EditorFeatureProfile::save_to_file(const String &p_path) {
 }
 
 Error EditorFeatureProfile::load_from_file(const String &p_path) {
-	Error err;
-	String text = FileAccess::get_file_as_string(p_path, &err);
-	if (err != OK) {
-		return err;
+	Error error;
+	String text = FileAccess::get_file_as_string(p_path, &error);
+	if (error != OK) {
+		return error;
 	}
 
 	JSON json;
-	err = json.parse(text);
-	if (err != OK) {
+	error = json.parse(text);
+	if (error != OK) {
 		ERR_PRINT("Error parsing '" + p_path + "' on line " + itos(json.get_error_line()) + ": " + json.get_error_message());
 		return ERR_PARSE_ERROR;
 	}
@@ -348,8 +348,8 @@ void EditorFeatureProfileManager::_notification(int p_what) {
 			current_profile = EDITOR_GET("_default_feature_profile");
 			if (!current_profile.is_empty()) {
 				current.instantiate();
-				Error err = current->load_from_file(EditorPaths::get_singleton()->get_feature_profiles_dir().path_join(current_profile + ".profile"));
-				if (err != OK) {
+				Error error = current->load_from_file(EditorPaths::get_singleton()->get_feature_profiles_dir().path_join(current_profile + ".profile"));
+				if (error != OK) {
 					ERR_PRINT("Error loading default feature profile: " + current_profile);
 					current_profile = String();
 					current.unref();
@@ -870,8 +870,8 @@ void EditorFeatureProfileManager::_import_profiles(const Vector<String> &p_paths
 
 void EditorFeatureProfileManager::_export_profile(const String &p_path) {
 	ERR_FAIL_COND(edited.is_null());
-	Error err = edited->save_to_file(p_path);
-	if (err != OK) {
+	Error error = edited->save_to_file(p_path);
+	if (error != OK) {
 		EditorNode::get_singleton()->show_warning(vformat(TTR("Error saving profile to path: '%s'."), p_path));
 	}
 }

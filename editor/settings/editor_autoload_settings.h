@@ -92,7 +92,7 @@ class EditorAutoloadSettings : public VBoxContainer {
 	void _autoload_edited();
 	void _autoload_button_pressed(Object *p_item, int p_column, int p_button, MouseButton p_mouse_button);
 	void _autoload_activated();
-	void _autoload_open(const String &fpath);
+	void _autoload_open(const String &p_file_path);
 	Node *_create_autoload(const String &p_path);
 
 	void _create_script_autoload();

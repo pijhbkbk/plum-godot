@@ -42,9 +42,9 @@ Vector<String> EditorFolding::_get_unfolds(const Object *p_object) {
 	sections.resize(p_object->editor_get_section_folding().size());
 	if (sections.size()) {
 		String *w = sections.ptrw();
-		int idx = 0;
+		int index = 0;
 		for (const String &E : p_object->editor_get_section_folding()) {
-			w[idx++] = E;
+			w[index++] = E;
 		}
 	}
 
@@ -365,9 +365,9 @@ Vector<String> EditorFolding::_get_animation_folds(const Animation *p_animation)
 	folded_groups.resize(p_animation->editor_get_folded_groups().size());
 	if (folded_groups.size()) {
 		String *w = folded_groups.ptrw();
-		int idx = 0;
+		int index = 0;
 		for (const StringName &group_name : p_animation->editor_get_folded_groups()) {
-			w[idx++] = group_name;
+			w[index++] = group_name;
 		}
 	}
 

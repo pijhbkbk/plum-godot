@@ -1446,8 +1446,8 @@ void EditorSettings::create() {
 	}
 
 	if (EditorPaths::get_singleton()->is_self_contained()) {
-		Error err = extra_config->load(EditorPaths::get_singleton()->get_self_contained_file());
-		if (err != OK) {
+		Error error = extra_config->load(EditorPaths::get_singleton()->get_self_contained_file());
+		if (error != OK) {
 			ERR_PRINT("Can't load extra config from path: " + EditorPaths::get_singleton()->get_self_contained_file());
 		}
 	}
@@ -1587,8 +1587,8 @@ void EditorSettings::save() {
 		return;
 	}
 
-	Error err = ResourceSaver::save(singleton);
-	if (err != OK) {
+	Error error = ResourceSaver::save(singleton);
+	if (error != OK) {
 		ERR_PRINT("Error saving editor settings to " + singleton->get_path());
 	} else {
 		singleton->changed_settings.clear();
@@ -1756,8 +1756,8 @@ void EditorSettings::set_project_metadata(const String &p_section, const String 
 	if (project_metadata.is_null()) {
 		project_metadata.instantiate();
 
-		Error err = project_metadata->load(path);
-		if (err != OK && err != ERR_FILE_NOT_FOUND) {
+		Error error = project_metadata->load(path);
+		if (error != OK && error != ERR_FILE_NOT_FOUND) {
 			ERR_PRINT("Cannot load project metadata from file '" + path + "'.");
 		}
 	}
