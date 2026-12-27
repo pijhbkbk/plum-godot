@@ -87,7 +87,7 @@ public:
 
 protected:
 	static void _bind_methods();
-	void _fix_node_path(Variant &value);
+	void _fix_node_path(Variant &r_value);
 	void _update_obj(const Ref<Animation> &p_anim);
 	void _key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination);
 	bool _set(const StringName &p_name, const Variant &p_value);
@@ -125,7 +125,7 @@ public:
 
 protected:
 	static void _bind_methods();
-	void _fix_node_path(Variant &value, NodePath &base);
+	void _fix_node_path(Variant &r_value, NodePath &p_base);
 	void _update_obj(const Ref<Animation> &p_anim);
 	void _key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination);
 	bool _set(const StringName &p_name, const Variant &p_value);

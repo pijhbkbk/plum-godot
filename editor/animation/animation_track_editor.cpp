@@ -196,9 +196,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 				setting = true;
 
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				Variant prev = animation->track_get_key_value(track, key);
+				Variant previous = animation->track_get_key_value(track, key);
 				undo_redo->add_do_method(animation.ptr(), "track_set_key_value", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "track_set_key_value", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "track_set_key_value", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				AnimationPlayerEditor *ape = AnimationPlayerEditor::get_singleton();
@@ -284,9 +284,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				float prev = animation->bezier_track_get_key_value(track, key);
+				float previous = animation->bezier_track_get_key_value(track, key);
 				undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_value", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_value", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_value", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				AnimationPlayerEditor *ape = AnimationPlayerEditor::get_singleton();
@@ -305,9 +305,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				Vector2 prev = animation->bezier_track_get_key_in_handle(track, key);
+				Vector2 previous = animation->bezier_track_get_key_in_handle(track, key);
 				undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				AnimationPlayerEditor *ape = AnimationPlayerEditor::get_singleton();
@@ -326,9 +326,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				Vector2 prev = animation->bezier_track_get_key_out_handle(track, key);
+				Vector2 previous = animation->bezier_track_get_key_out_handle(track, key);
 				undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				AnimationPlayerEditor *ape = AnimationPlayerEditor::get_singleton();
@@ -373,9 +373,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				Ref<Resource> prev = animation->audio_track_get_key_stream(track, key);
+				Ref<Resource> previous = animation->audio_track_get_key_stream(track, key);
 				undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_stream", track, key, stream);
-				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_stream", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_stream", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				undo_redo->commit_action();
@@ -390,9 +390,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				float prev = animation->audio_track_get_key_start_offset(track, key);
+				float previous = animation->audio_track_get_key_start_offset(track, key);
 				undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				undo_redo->commit_action();
@@ -406,9 +406,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				float prev = animation->audio_track_get_key_end_offset(track, key);
+				float previous = animation->audio_track_get_key_end_offset(track, key);
 				undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, value);
-				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				undo_redo->commit_action();
@@ -423,9 +423,9 @@ bool AnimationTrackKeyEdit::_set(const StringName &p_name, const Variant &p_valu
 
 				setting = true;
 				undo_redo->create_action(TTR("Animation Change Keyframe Value"), UndoRedo::MERGE_ENDS);
-				StringName prev = animation->animation_track_get_key_animation(track, key);
+				StringName previous = animation->animation_track_get_key_animation(track, key);
 				undo_redo->add_do_method(animation.ptr(), "animation_track_set_key_animation", track, key, anim_name);
-				undo_redo->add_undo_method(animation.ptr(), "animation_track_set_key_animation", track, key, prev);
+				undo_redo->add_undo_method(animation.ptr(), "animation_track_set_key_animation", track, key, previous);
 				undo_redo->add_do_method(this, "_update_obj", animation);
 				undo_redo->add_undo_method(this, "_update_obj", animation);
 				undo_redo->commit_action();
@@ -698,7 +698,7 @@ void AnimationMultiTrackKeyEdit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_is_read_only"), &AnimationMultiTrackKeyEdit::_is_read_only);
 }
 
-void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &value, NodePath &base) {
+void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &value, NodePath &p_base) {
 	NodePath np = value;
 
 	if (np == NodePath()) {
@@ -710,7 +710,7 @@ void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &value, NodePath &base) 
 	Node *np_node = root->get_node_or_null(np);
 	ERR_FAIL_NULL(np_node);
 
-	Node *edited_node = root->get_node_or_null(base);
+	Node *edited_node = root->get_node_or_null(p_base);
 	ERR_FAIL_NULL(edited_node);
 
 	value = edited_node->get_path_to(np_node);
@@ -817,9 +817,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						Variant prev = animation->track_get_key_value(track, key);
+						Variant previous = animation->track_get_key_value(track, key);
 						undo_redo->add_do_method(animation.ptr(), "track_set_key_value", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "track_set_key_value", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "track_set_key_value", track, key, previous);
 						update_obj = true;
 					}
 				} break;
@@ -891,9 +891,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						float prev = animation->bezier_track_get_key_value(track, key);
+						float previous = animation->bezier_track_get_key_value(track, key);
 						undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_value", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_value", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_value", track, key, previous);
 						update_obj = true;
 					} else if (name == "in_handle") {
 						const Variant &value = p_value;
@@ -902,9 +902,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						Vector2 prev = animation->bezier_track_get_key_in_handle(track, key);
+						Vector2 previous = animation->bezier_track_get_key_in_handle(track, key);
 						undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_in_handle", track, key, previous);
 						update_obj = true;
 					} else if (name == "out_handle") {
 						const Variant &value = p_value;
@@ -913,9 +913,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						Vector2 prev = animation->bezier_track_get_key_out_handle(track, key);
+						Vector2 previous = animation->bezier_track_get_key_out_handle(track, key);
 						undo_redo->add_do_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "bezier_track_set_key_out_handle", track, key, previous);
 						update_obj = true;
 					} else if (name == "handle_mode") {
 						const Variant &value = p_value;
@@ -942,9 +942,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						Ref<Resource> prev = animation->audio_track_get_key_stream(track, key);
+						Ref<Resource> previous = animation->audio_track_get_key_stream(track, key);
 						undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_stream", track, key, stream);
-						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_stream", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_stream", track, key, previous);
 						update_obj = true;
 					} else if (name == "start_offset") {
 						float value = p_value;
@@ -953,9 +953,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						float prev = animation->audio_track_get_key_start_offset(track, key);
+						float previous = animation->audio_track_get_key_start_offset(track, key);
 						undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_start_offset", track, key, previous);
 						update_obj = true;
 					} else if (name == "end_offset") {
 						float value = p_value;
@@ -964,9 +964,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						float prev = animation->audio_track_get_key_end_offset(track, key);
+						float previous = animation->audio_track_get_key_end_offset(track, key);
 						undo_redo->add_do_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, value);
-						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "audio_track_set_key_end_offset", track, key, previous);
 						update_obj = true;
 					}
 				} break;
@@ -978,9 +978,9 @@ bool AnimationMultiTrackKeyEdit::_set(const StringName &p_name, const Variant &p
 							setting = true;
 							undo_redo->create_action(TTR("Animation Multi Change Keyframe Value"), UndoRedo::MERGE_ENDS);
 						}
-						StringName prev = animation->animation_track_get_key_animation(track, key);
+						StringName previous = animation->animation_track_get_key_animation(track, key);
 						undo_redo->add_do_method(animation.ptr(), "animation_track_set_key_animation", track, key, anim_name);
-						undo_redo->add_undo_method(animation.ptr(), "animation_track_set_key_animation", track, key, prev);
+						undo_redo->add_undo_method(animation.ptr(), "animation_track_set_key_animation", track, key, previous);
 						update_obj = true;
 					}
 				} break;
@@ -1649,12 +1649,12 @@ void AnimationTimelineEdit::_notification(int p_what) {
 
 					for (int i = 0; i < zoomw; i++) {
 						float pos = get_value() + double(i) / scale;
-						float prev = get_value() + (double(i) - 1.0) / scale;
+						float previous = get_value() + (double(i) - 1.0) / scale;
 
 						int frame = int(Math::floor(pos / step_size));
-						int prev_frame = int(Math::floor(prev / step_size));
+						int prev_frame = int(Math::floor(previous / step_size));
 
-						bool sub = Math::floor(prev) == Math::floor(pos);
+						bool sub = Math::floor(previous) == Math::floor(pos);
 
 						if (frame != prev_frame && i >= prev_frame_ofs) {
 							int line_margin = sub ? v_line_secondary_margin : v_line_primary_margin;
@@ -1675,10 +1675,10 @@ void AnimationTimelineEdit::_notification(int p_what) {
 			} else {
 				for (int i = 0; i < zoomw; i++) {
 					float pos = get_value() + double(i) / scale;
-					float prev = get_value() + (double(i) - 1.0) / scale;
+					float previous = get_value() + (double(i) - 1.0) / scale;
 
 					int sc = int(Math::floor(pos * SC_ADJ));
-					int prev_sc = int(Math::floor(prev * SC_ADJ));
+					int prev_sc = int(Math::floor(previous * SC_ADJ));
 
 					if ((sc / step) != (prev_sc / step) || (prev_sc < 0 && sc >= 0)) {
 						int scd = sc < 0 ? prev_sc : sc;
@@ -1942,8 +1942,8 @@ void AnimationTimelineEdit::gui_input(const Ref<InputEvent> &p_event) {
 				mb->get_position().x > get_name_limit() && mb->get_position().x < (get_size().width - get_buttons_width())) {
 			int x = mb->get_position().x - get_name_limit();
 
-			float ofs = x / get_zoom_scale() + get_value();
-			emit_signal(SNAME("timeline_changed"), ofs, mb->is_alt_pressed());
+			float offset = x / get_zoom_scale() + get_value();
+			emit_signal(SNAME("timeline_changed"), offset, mb->is_alt_pressed());
 			dragging_timeline = true;
 		}
 
@@ -1966,8 +1966,8 @@ void AnimationTimelineEdit::gui_input(const Ref<InputEvent> &p_event) {
 
 	if (mm.is_valid()) {
 		if (dragging_hsize) {
-			int ofs = mm->get_position().x - dragging_hsize_from;
-			name_limit = dragging_hsize_at + ofs;
+			int offset = mm->get_position().x - dragging_hsize_from;
+			name_limit = dragging_hsize_at + offset;
 			// Make sure name_limit is clamped to the range that UI allows.
 			name_limit = get_name_limit();
 			int hsize_icon_width = get_editor_theme_icon(SNAME("Hsize"))->get_width();
@@ -1977,12 +1977,12 @@ void AnimationTimelineEdit::gui_input(const Ref<InputEvent> &p_event) {
 			play_position->queue_redraw();
 		} else if (resizing_timeline) {
 			int x = mm->get_position().x + timeline_resize_from - get_name_limit();
-			float ofs = x / get_zoom_scale() + get_value();
-			animation->set_length(editor->snap_time(ofs));
+			float offset = x / get_zoom_scale() + get_value();
+			animation->set_length(editor->snap_time(offset));
 		} else if (dragging_timeline) {
 			int x = mm->get_position().x - get_name_limit();
-			float ofs = x / get_zoom_scale() + get_value();
-			emit_signal(SNAME("timeline_changed"), ofs, mm->is_alt_pressed());
+			float offset = x / get_zoom_scale() + get_value();
+			emit_signal(SNAME("timeline_changed"), offset, mm->is_alt_pressed());
 		}
 	}
 }
@@ -7141,26 +7141,26 @@ void AnimationTrackEditor::_edit_menu_pressed(int p_option) {
 				TreeItem *it = tree_root->get_first_child();
 				while (it) {
 					Dictionary md = it->get_metadata(0);
-					int idx = md["track_idx"];
-					if (it->is_checked(0) && idx >= 0 && idx < animation->get_track_count()) {
+					int index = md["track_idx"];
+					if (it->is_checked(0) && index >= 0 && index < animation->get_track_count()) {
 						TrackClipboard tc;
-						tc.base_path = animation->track_get_path(idx);
+						tc.base_path = animation->track_get_path(index);
 						tc.full_path = md["path"];
-						tc.track_type = animation->track_get_type(idx);
-						tc.interp_type = animation->track_get_interpolation_type(idx);
+						tc.track_type = animation->track_get_type(index);
+						tc.interp_type = animation->track_get_interpolation_type(index);
 						if (tc.track_type == Animation::TYPE_VALUE) {
-							tc.update_mode = animation->value_track_get_update_mode(idx);
+							tc.update_mode = animation->value_track_get_update_mode(index);
 						}
 						if (tc.track_type == Animation::TYPE_AUDIO) {
-							tc.use_blend = animation->audio_track_is_use_blend(idx);
+							tc.use_blend = animation->audio_track_is_use_blend(index);
 						}
-						tc.loop_wrap = animation->track_get_interpolation_loop_wrap(idx);
-						tc.enabled = animation->track_is_enabled(idx);
-						for (int i = 0; i < animation->track_get_key_count(idx); i++) {
+						tc.loop_wrap = animation->track_get_interpolation_loop_wrap(index);
+						tc.enabled = animation->track_is_enabled(index);
+						for (int i = 0; i < animation->track_get_key_count(index); i++) {
 							TrackClipboard::Key k;
-							k.time = animation->track_get_key_time(idx, i);
-							k.value = animation->track_get_key_value(idx, i);
-							k.transition = animation->track_get_key_transition(idx, i);
+							k.time = animation->track_get_key_time(index, i);
+							k.value = animation->track_get_key_value(index, i);
+							k.transition = animation->track_get_key_transition(index, i);
 							tc.keys.push_back(k);
 						}
 						track_clipboard.push_back(tc);
@@ -7265,12 +7265,12 @@ void AnimationTrackEditor::_edit_menu_pressed(int p_option) {
 			// 2 - Remove overlapped keys.
 			for (RBMap<SelectedKey, KeyInfo>::Element *E = selection.back(); E; E = E->prev()) {
 				float newtime = (E->get().pos - from_t) * s + from_t;
-				int idx = animation->track_find_key(E->key().track, newtime, Animation::FIND_MODE_APPROX);
-				if (idx == -1) {
+				int index = animation->track_find_key(E->key().track, newtime, Animation::FIND_MODE_APPROX);
+				if (index == -1) {
 					continue;
 				}
 				SelectedKey sk;
-				sk.key = idx;
+				sk.key = index;
 				sk.track = E->key().track;
 				if (selection.has(sk)) {
 					continue; // Already in selection, don't save.
@@ -7279,12 +7279,12 @@ void AnimationTrackEditor::_edit_menu_pressed(int p_option) {
 				undo_redo->add_do_method(animation.ptr(), "track_remove_key_at_time", E->key().track, newtime);
 				_AnimMoveRestore amr;
 
-				amr.key = animation->track_get_key_value(E->key().track, idx);
+				amr.key = animation->track_get_key_value(E->key().track, index);
 				amr.track = E->key().track;
 				amr.time = newtime;
-				amr.transition = animation->track_get_key_transition(E->key().track, idx);
+				amr.transition = animation->track_get_key_transition(E->key().track, index);
 				if (animation->track_get_type(E->key().track) == Animation::TYPE_BEZIER) {
-					amr.handle_mode = animation->bezier_track_get_key_handle_mode(E->key().track, idx);
+					amr.handle_mode = animation->bezier_track_get_key_handle_mode(E->key().track, index);
 				}
 
 				to_restore.push_back(amr);
@@ -7851,11 +7851,11 @@ void AnimationTrackEditor::_cleanup_animation(Ref<Animation> p_animation) {
 					if (t < 0) {
 						if (j == p_animation->track_get_key_count(i) - 1 || (j + 1 < p_animation->track_get_key_count(i) && p_animation->track_get_key_time(i, j + 1) > 0)) {
 							Ref<AudioStream> stream = p_animation->audio_track_get_key_stream(i, j);
-							double len = stream->get_length() - p_animation->audio_track_get_key_end_offset(i, j);
+							double length = stream->get_length() - p_animation->audio_track_get_key_end_offset(i, j);
 							double prev_offset = p_animation->audio_track_get_key_start_offset(i, j);
 							double prev_time = p_animation->track_get_key_time(i, j);
 							double diff = prev_offset - prev_time;
-							if (diff >= len) {
+							if (diff >= length) {
 								p_animation->track_remove_key(i, j);
 								j--;
 								continue;
@@ -7885,13 +7885,13 @@ void AnimationTrackEditor::_cleanup_animation(Ref<Animation> p_animation) {
 					double t = p_animation->track_get_key_time(i, j);
 					if (t <= p_animation->get_length() && (j == p_animation->track_get_key_count(i) - 1 || (j + 1 < p_animation->track_get_key_count(i) && p_animation->track_get_key_time(i, j + 1) > p_animation->get_length()))) {
 						Ref<AudioStream> stream = animation->audio_track_get_key_stream(i, j);
-						double len = stream->get_length() - animation->audio_track_get_key_start_offset(i, j);
-						if (t + len < p_animation->get_length()) {
+						double length = stream->get_length() - animation->audio_track_get_key_start_offset(i, j);
+						if (t + length < p_animation->get_length()) {
 							continue;
 						}
 						double prev_time = animation->track_get_key_time(i, j);
-						double diff = prev_time + len - p_animation->get_length();
-						if (diff >= len) {
+						double diff = prev_time + length - p_animation->get_length();
+						if (diff >= length) {
 							p_animation->track_remove_key(i, j);
 							j--;
 							continue;

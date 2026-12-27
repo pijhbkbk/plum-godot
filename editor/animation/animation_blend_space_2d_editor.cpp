@@ -570,13 +570,13 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 			int prev_idx = 0;
 			for (int i = 0; i <= s.x; i++) {
 				float v = blend_space->get_min_space().x + i * (blend_space->get_max_space().x - blend_space->get_min_space().x) / s.x;
-				int idx = int(v / blend_space->get_snap().x);
+				int index = int(v / blend_space->get_snap().x);
 
-				if (i > 0 && prev_idx != idx) {
+				if (i > 0 && prev_idx != index) {
 					blend_space_draw->draw_line(offset + Point2(i, 0), offset + Point2(i, s.height), linecolor_soft, Math::round(EDSCALE));
 				}
 
-				prev_idx = idx;
+				prev_idx = index;
 			}
 		}
 
@@ -584,13 +584,13 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 			int prev_idx = 0;
 			for (int i = 0; i <= s.y; i++) {
 				float v = blend_space->get_max_space().y - i * (blend_space->get_max_space().y - blend_space->get_min_space().y) / s.y;
-				int idx = int(v / blend_space->get_snap().y);
+				int index = int(v / blend_space->get_snap().y);
 
-				if (i > 0 && prev_idx != idx) {
+				if (i > 0 && prev_idx != index) {
 					blend_space_draw->draw_line(offset + Point2(0, i), offset + Point2(s.width, i), linecolor_soft, Math::round(EDSCALE));
 				}
 
-				prev_idx = idx;
+				prev_idx = index;
 			}
 		}
 	}

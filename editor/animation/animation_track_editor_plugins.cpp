@@ -1051,18 +1051,18 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 				continue;
 			}
 
-			float len = stream->get_length();
-			if (len == 0) {
+			float length = stream->get_length();
+			if (length == 0) {
 				continue;
 			}
 
 			float start_ofs = get_animation()->audio_track_get_key_start_offset(get_track(), i);
 			float end_ofs = get_animation()->audio_track_get_key_end_offset(get_track(), i);
-			len -= end_ofs;
-			len -= start_ofs;
+			length -= end_ofs;
+			length -= start_ofs;
 
 			if (get_animation()->track_get_key_count(get_track()) > i + 1) {
-				len = MIN(len, get_animation()->track_get_key_time(get_track(), i + 1) - get_animation()->track_get_key_time(get_track(), i));
+				length = MIN(length, get_animation()->track_get_key_time(get_track(), i + 1) - get_animation()->track_get_key_time(get_track(), i));
 			}
 
 			float offset = get_animation()->track_get_key_time(get_track(), i);
@@ -1071,7 +1071,7 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 			offset *= get_timeline()->get_zoom_scale();
 			offset += get_timeline()->get_name_limit();
 
-			int end = offset + len * get_timeline()->get_zoom_scale();
+			int end = offset + length * get_timeline()->get_zoom_scale();
 
 			if (end >= get_timeline()->get_name_limit() && end <= get_size().width - get_timeline()->get_buttons_width() && Math::abs(mm->get_position().x - end) < 5 * EDSCALE) {
 				len_resizing_start = false;
@@ -1095,17 +1095,17 @@ void AnimationTrackEditTypeAudio::gui_input(const Ref<InputEvent> &p_event) {
 		float prev_ofs_start = get_animation()->audio_track_get_key_start_offset(get_track(), len_resizing_index);
 		float prev_ofs_end = get_animation()->audio_track_get_key_end_offset(get_track(), len_resizing_index);
 		Ref<AudioStream> stream = get_animation()->audio_track_get_key_stream(get_track(), len_resizing_index);
-		float len = stream->get_length();
-		if (len == 0) {
+		float length = stream->get_length();
+		if (length == 0) {
 			Ref<AudioStreamPreview> preview = AudioStreamPreviewGenerator::get_singleton()->generate_preview(stream);
 			float preview_len = preview->get_length();
-			len = preview_len;
+			length = preview_len;
 		}
 
 		if (len_resizing_start) {
-			len_resizing_rel = CLAMP(ofs_local, -prev_ofs_start, len - prev_ofs_end - prev_ofs_start) * get_timeline()->get_zoom_scale();
+			len_resizing_rel = CLAMP(ofs_local, -prev_ofs_start, length - prev_ofs_end - prev_ofs_start) * get_timeline()->get_zoom_scale();
 		} else {
-			len_resizing_rel = CLAMP(ofs_local, -(len - prev_ofs_end - prev_ofs_start), prev_ofs_end) * get_timeline()->get_zoom_scale();
+			len_resizing_rel = CLAMP(ofs_local, -(length - prev_ofs_end - prev_ofs_start), prev_ofs_end) * get_timeline()->get_zoom_scale();
 		}
 
 		queue_redraw();
