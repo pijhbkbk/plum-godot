@@ -950,9 +950,9 @@ Variant GDScript::callp(const StringName &p_method, const Variant **p_args, int 
 	}
 
 	{
-		Variant ret = Script::callp(p_method, p_args, p_argcount, r_error);
+		Variant call_result = Script::callp(p_method, p_args, p_argcount, r_error);
 		if (r_error.error != Callable::CallError::CALL_ERROR_INVALID_METHOD) {
-			return ret;
+			return call_result;
 		}
 	}
 
@@ -990,8 +990,8 @@ bool GDScript::_get(const StringName &p_name, Variant &r_ret) const {
 			if (E) {
 				if (likely(top->valid) && E->value.getter) {
 					Callable::CallError ce;
-					const Variant ret = const_cast<GDScript *>(this)->callp(E->value.getter, nullptr, 0, ce);
-					r_ret = (ce.error == Callable::CallError::CALL_OK) ? ret : Variant();
+					const Variant property_value = const_cast<GDScript *>(this)->callp(E->value.getter, nullptr, 0, ce);
+					r_ret = (ce.error == Callable::CallError::CALL_OK) ? property_value : Variant();
 					return true;
 				}
 				r_ret = top->static_variables[E->value.index];
@@ -1614,8 +1614,8 @@ bool GDScriptInstance::set(const StringName &p_name, const Variant &p_value) {
 				const Variant *arguments[2] = { &name, &p_value };
 
 				Callable::CallError err;
-				Variant ret = E->value->call(this, (const Variant **)arguments, 2, err);
-				if (err.error == Callable::CallError::CALL_OK && ret.get_type() == Variant::BOOL && ret.operator bool()) {
+				Variant call_result = E->value->call(this, (const Variant **)arguments, 2, err);
+				if (err.error == Callable::CallError::CALL_OK && call_result.get_type() == Variant::BOOL && call_result.operator bool()) {
 					return true;
 				}
 			}
@@ -1633,8 +1633,8 @@ bool GDScriptInstance::get(const StringName &p_name, Variant &r_ret) const {
 		if (E) {
 			if (likely(script->valid) && E->value.getter) {
 				Callable::CallError err;
-				const Variant ret = const_cast<GDScriptInstance *>(this)->callp(E->value.getter, nullptr, 0, err);
-				r_ret = (err.error == Callable::CallError::CALL_OK) ? ret : Variant();
+				const Variant property_value = const_cast<GDScriptInstance *>(this)->callp(E->value.getter, nullptr, 0, err);
+				r_ret = (err.error == Callable::CallError::CALL_OK) ? property_value : Variant();
 				return true;
 			}
 			r_ret = members[E->value.index];
@@ -1657,8 +1657,8 @@ bool GDScriptInstance::get(const StringName &p_name, Variant &r_ret) const {
 			if (E) {
 				if (likely(sptr->valid) && E->value.getter) {
 					Callable::CallError ce;
-					const Variant ret = const_cast<GDScript *>(sptr)->callp(E->value.getter, nullptr, 0, ce);
-					r_ret = (ce.error == Callable::CallError::CALL_OK) ? ret : Variant();
+					const Variant property_value = const_cast<GDScript *>(sptr)->callp(E->value.getter, nullptr, 0, ce);
+					r_ret = (ce.error == Callable::CallError::CALL_OK) ? property_value : Variant();
 					return true;
 				}
 				r_ret = sptr->static_variables[E->value.index];
@@ -1697,9 +1697,9 @@ bool GDScriptInstance::get(const StringName &p_name, Variant &r_ret) const {
 				const Variant *arguments[1] = { &name };
 
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), (const Variant **)arguments, 1, err);
-				if (err.error == Callable::CallError::CALL_OK && ret.get_type() != Variant::NIL) {
-					r_ret = ret;
+				Variant property_value = E->value->call(const_cast<GDScriptInstance *>(this), (const Variant **)arguments, 1, err);
+				if (err.error == Callable::CallError::CALL_OK && property_value.get_type() != Variant::NIL) {
+					r_ret = property_value;
 					return true;
 				}
 			}
@@ -1874,8 +1874,8 @@ bool GDScriptInstance::property_can_revert(const StringName &p_name) const {
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._property_can_revert);
 			if (E) {
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
-				if (err.error == Callable::CallError::CALL_OK && ret.get_type() == Variant::BOOL && ret.operator bool()) {
+				Variant call_result = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
+				if (err.error == Callable::CallError::CALL_OK && call_result.get_type() == Variant::BOOL && call_result.operator bool()) {
 					return true;
 				}
 			}
@@ -1896,9 +1896,9 @@ bool GDScriptInstance::property_get_revert(const StringName &p_name, Variant &r_
 			HashMap<StringName, GDScriptFunction *>::ConstIterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._property_get_revert);
 			if (E) {
 				Callable::CallError err;
-				Variant ret = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
-				if (err.error == Callable::CallError::CALL_OK && ret.get_type() != Variant::NIL) {
-					r_ret = ret;
+				Variant call_result = E->value->call(const_cast<GDScriptInstance *>(this), arguments, 1, err);
+				if (err.error == Callable::CallError::CALL_OK && call_result.get_type() != Variant::NIL) {
+					r_ret = call_result;
 					return true;
 				}
 			}
@@ -2020,9 +2020,9 @@ void GDScriptInstance::notification(int p_notification, bool p_reversed) {
 String GDScriptInstance::to_string(bool *r_valid) {
 	if (has_method(CoreStringName(_to_string))) {
 		Callable::CallError ce;
-		Variant ret = callp(CoreStringName(_to_string), nullptr, 0, ce);
+		Variant call_result = callp(CoreStringName(_to_string), nullptr, 0, ce);
 		if (ce.error == Callable::CallError::CALL_OK) {
-			if (ret.get_type() != Variant::STRING) {
+			if (call_result.get_type() != Variant::STRING) {
 				if (r_valid) {
 					*r_valid = false;
 				}
@@ -2031,7 +2031,7 @@ String GDScriptInstance::to_string(bool *r_valid) {
 			if (r_valid) {
 				*r_valid = true;
 			}
-			return ret.operator String();
+			return call_result.operator String();
 		}
 	}
 	if (r_valid) {
@@ -2678,7 +2678,7 @@ void GDScriptLanguage::frame() {
 /* EDITOR FUNCTIONS */
 Vector<String> GDScriptLanguage::get_reserved_words() const {
 	// Please keep alphabetical order within categories.
-	static const Vector<String> ret = {
+	static const Vector<String> reserved_words = {
 		// Control flow.
 		"break",
 		"continue",
@@ -2732,7 +2732,7 @@ Vector<String> GDScriptLanguage::get_reserved_words() const {
 		"void",
 	};
 
-	return ret;
+	return reserved_words;
 }
 
 bool GDScriptLanguage::is_control_flow_keyword(const String &p_keyword) const {

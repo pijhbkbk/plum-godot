@@ -173,11 +173,11 @@ Error GDScriptTokenizerBuffer::set_code_buffer(const Vector<uint8_t> &p_buffer) 
 		Vector<uint32_t> cs;
 		cs.resize(len);
 		for (uint32_t j = 0; j < len; j++) {
-			uint8_t tmp[4];
+			uint8_t encoded_bytes[4];
 			for (uint32_t k = 0; k < 4; k++) {
-				tmp[k] = b[j * 4 + k] ^ 0xb6;
+				encoded_bytes[k] = b[j * 4 + k] ^ 0xb6;
 			}
-			cs.write[j] = decode_uint32(tmp);
+			cs.write[j] = decode_uint32(encoded_bytes);
 		}
 
 		String s = String::utf32(Span(reinterpret_cast<const char32_t *>(cs.ptr()), len));
@@ -306,11 +306,11 @@ Vector<uint8_t> GDScriptTokenizerBuffer::parse_code_string(const String &p_code,
 		buf_pos += 4;
 
 		for (int i = 0; i < len; i++) {
-			uint8_t tmp[4];
-			encode_uint32(s[i], tmp);
+			uint8_t encoded_bytes[4];
+			encode_uint32(s[i], encoded_bytes);
 
 			for (int b = 0; b < 4; b++) {
-				contents.write[buf_pos + b] = tmp[b] ^ 0xb6;
+				contents.write[buf_pos + b] = encoded_bytes[b] ^ 0xb6;
 			}
 
 			buf_pos += 4;

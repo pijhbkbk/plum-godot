@@ -210,14 +210,14 @@ class GDScriptByteCodeGenerator : public GDScriptCodeGenerator {
 	}
 
 	int get_name_map_pos(const StringName &p_identifier) {
-		int ret;
+		int name_index;
 		if (!name_map.has(p_identifier)) {
-			ret = name_map.size();
-			name_map[p_identifier] = ret;
+			name_index = name_map.size();
+			name_map[p_identifier] = name_index;
 		} else {
-			ret = name_map[p_identifier];
+			name_index = name_map[p_identifier];
 		}
-		return ret;
+		return name_index;
 	}
 
 	int get_constant_pos(const Variant &p_constant) {

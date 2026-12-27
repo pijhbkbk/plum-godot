@@ -679,12 +679,12 @@ void GDScriptFunction::disassemble(const Vector<String> &p_code_lines) const {
 			case OPCODE_CALL:
 			case OPCODE_CALL_RETURN:
 			case OPCODE_CALL_ASYNC: {
-				bool ret = (_code_ptr[ip]) == OPCODE_CALL_RETURN;
+				bool returns_value = (_code_ptr[ip]) == OPCODE_CALL_RETURN;
 				bool async = (_code_ptr[ip]) == OPCODE_CALL_ASYNC;
 
 				int instr_var_args = _code_ptr[++ip];
 
-				if (ret) {
+				if (returns_value) {
 					text += "call-ret ";
 				} else if (async) {
 					text += "call-async ";
@@ -693,7 +693,7 @@ void GDScriptFunction::disassemble(const Vector<String> &p_code_lines) const {
 				}
 
 				int argc = _code_ptr[ip + 1 + instr_var_args];
-				if (ret || async) {
+				if (returns_value || async) {
 					text += DADDR(2 + argc) + " = ";
 				}
 
@@ -713,10 +713,10 @@ void GDScriptFunction::disassemble(const Vector<String> &p_code_lines) const {
 			} break;
 			case OPCODE_CALL_METHOD_BIND:
 			case OPCODE_CALL_METHOD_BIND_RET: {
-				bool ret = (_code_ptr[ip]) == OPCODE_CALL_METHOD_BIND_RET;
+				bool returns_value = (_code_ptr[ip]) == OPCODE_CALL_METHOD_BIND_RET;
 				int instr_var_args = _code_ptr[++ip];
 
-				if (ret) {
+				if (returns_value) {
 					text += "call-method_bind-ret ";
 				} else {
 					text += "call-method_bind ";
@@ -725,7 +725,7 @@ void GDScriptFunction::disassemble(const Vector<String> &p_code_lines) const {
 				const MethodBind *method = _methods_ptr[_code_ptr[ip + 2 + instr_var_args]];
 
 				int argc = _code_ptr[ip + 1 + instr_var_args];
-				if (ret) {
+				if (returns_value) {
 					text += DADDR(2 + argc) + " = ";
 				}
 
