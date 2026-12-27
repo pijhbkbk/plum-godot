@@ -1519,7 +1519,7 @@ struct _Volume_BVH {
 	int face_index = 0;
 };
 
-_Volume_BVH *_volume_build_bvh(_Volume_BVH_Element *p_elements, int p_size, int &count) {
+_Volume_BVH *_volume_build_bvh(_Volume_BVH_Element *p_elements, int p_size, int &r_count) {
 	_Volume_BVH *bvh = memnew(_Volume_BVH);
 
 	if (p_size == 1) {
@@ -1528,7 +1528,7 @@ _Volume_BVH *_volume_build_bvh(_Volume_BVH_Element *p_elements, int p_size, int 
 		bvh->left = nullptr;
 		bvh->right = nullptr;
 		bvh->face_index = p_elements->face_index;
-		count++;
+		r_count++;
 		return bvh;
 	} else {
 		bvh->face_index = -1;
@@ -1560,11 +1560,11 @@ _Volume_BVH *_volume_build_bvh(_Volume_BVH_Element *p_elements, int p_size, int 
 	}
 
 	int split = p_size / 2;
-	bvh->left = _volume_build_bvh(p_elements, split, count);
-	bvh->right = _volume_build_bvh(&p_elements[split], p_size - split, count);
+	bvh->left = _volume_build_bvh(p_elements, split, r_count);
+	bvh->right = _volume_build_bvh(&p_elements[split], p_size - split, r_count);
 
 	//printf("branch at %p - %i: %i\n",bvh,count,bvh->face_index);
-	count++;
+	r_count++;
 	return bvh;
 }
 
