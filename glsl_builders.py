@@ -38,8 +38,8 @@ class RDHeaderStruct:
 
 
 def include_file_in_rd_header(filename: str, header_data: RDHeaderStruct, depth: int) -> RDHeaderStruct:
-    with open(filename, "r", encoding="utf-8") as fs:
-        line = fs.readline()
+    with open(filename, "r", encoding="utf-8") as shader_file:
+        line = shader_file.readline()
 
         while line:
             index = line.find("//")
@@ -48,108 +48,108 @@ def include_file_in_rd_header(filename: str, header_data: RDHeaderStruct, depth:
 
             if line.find("#[vertex]") != -1:
                 header_data.reading = "vertex"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("#[fragment]") != -1:
                 header_data.reading = "fragment"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.fragment_offset = header_data.line_offset
                 continue
 
             if line.find("#[compute]") != -1:
                 header_data.reading = "compute"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.compute_offset = header_data.line_offset
                 continue
 
             if line.find("#[raygen]") != -1:
                 header_data.reading = "raygen"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.raygen_offset = header_data.line_offset
                 continue
 
             if line.find("#[any_hit]") != -1:
                 header_data.reading = "any_hit"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.any_hit_offset = header_data.line_offset
                 continue
 
             if line.find("#[closest_hit]") != -1:
                 header_data.reading = "closest_hit"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.closest_hit_offset = header_data.line_offset
                 continue
 
             if line.find("#[miss]") != -1:
                 header_data.reading = "miss"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.miss_offset = header_data.line_offset
                 continue
 
             if line.find("#[intersection]") != -1:
                 header_data.reading = "intersection"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.intersection_offset = header_data.line_offset
                 continue
 
             while line.find("#include ") != -1:
-                includeline = line.replace("#include ", "").strip()[1:-1]
+                include_path = line.replace("#include ", "").strip()[1:-1]
 
-                if includeline.startswith("thirdparty/"):
-                    included_file = os.path.relpath(includeline)
+                if include_path.startswith("thirdparty/"):
+                    included_file = os.path.relpath(include_path)
 
                 else:
-                    included_file = os.path.relpath(os.path.dirname(filename) + "/" + includeline)
+                    included_file = os.path.relpath(os.path.dirname(filename) + "/" + include_path)
 
                 if included_file not in header_data.vertex_included_files and header_data.reading == "vertex":
                     header_data.vertex_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.fragment_included_files and header_data.reading == "fragment":
                     header_data.fragment_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.compute_included_files and header_data.reading == "compute":
                     header_data.compute_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.raygen_included_files and header_data.reading == "raygen":
                     header_data.raygen_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.any_hit_included_files and header_data.reading == "any_hit":
                     header_data.any_hit_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif (
                     included_file not in header_data.closest_hit_included_files and header_data.reading == "closest_hit"
                 ):
                     header_data.closest_hit_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.miss_included_files and header_data.reading == "miss":
                     header_data.miss_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif (
                     included_file not in header_data.intersection_included_files
                     and header_data.reading == "intersection"
                 ):
                     header_data.intersection_included_files += [included_file]
                     if include_file_in_rd_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
 
-                line = fs.readline()
+                line = shader_file.readline()
 
             line = line.replace("\r", "").replace("\n", "")
 
@@ -170,7 +170,7 @@ def include_file_in_rd_header(filename: str, header_data: RDHeaderStruct, depth:
             if header_data.reading == "intersection":
                 header_data.intersection_lines += [line]
 
-            line = fs.readline()
+            line = shader_file.readline()
             header_data.line_offset += 1
 
     return header_data
@@ -243,20 +243,20 @@ class RAWHeaderStruct:
 
 
 def include_file_in_raw_header(filename: str, header_data: RAWHeaderStruct, depth: int) -> None:
-    with open(filename, "r", encoding="utf-8") as fs:
-        line = fs.readline()
+    with open(filename, "r", encoding="utf-8") as shader_file:
+        line = shader_file.readline()
 
         while line:
             while line.find("#include ") != -1:
-                includeline = line.replace("#include ", "").strip()[1:-1]
+                include_path = line.replace("#include ", "").strip()[1:-1]
 
-                included_file = os.path.relpath(os.path.dirname(filename) + "/" + includeline)
+                included_file = os.path.relpath(os.path.dirname(filename) + "/" + include_path)
                 include_file_in_raw_header(included_file, header_data, depth + 1)
 
-                line = fs.readline()
+                line = shader_file.readline()
 
             header_data.code += line
-            line = fs.readline()
+            line = shader_file.readline()
 
 
 def build_raw_header(filename: str, shader: str) -> None:

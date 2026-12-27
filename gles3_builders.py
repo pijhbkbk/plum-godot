@@ -41,179 +41,179 @@ class GLES3HeaderStruct:
 
 
 def include_file_in_gles3_header(filename: str, header_data: GLES3HeaderStruct, depth: int):
-    with open(filename, "r", encoding="utf-8") as fs:
-        line = fs.readline()
+    with open(filename, "r", encoding="utf-8") as shader_file:
+        line = shader_file.readline()
 
         while line:
             if line.find("=") != -1 and header_data.reading == "":
                 # Mode
-                eqpos = line.find("=")
-                defname = line[:eqpos].strip().upper()
-                define = line[eqpos + 1 :].strip()
-                header_data.variant_names.append(defname)
+                equals_index = line.find("=")
+                variant_name = line[:equals_index].strip().upper()
+                define = line[equals_index + 1 :].strip()
+                header_data.variant_names.append(variant_name)
                 header_data.variant_defines.append(define)
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("=") != -1 and header_data.reading == "specializations":
                 # Specialization
-                eqpos = line.find("=")
-                specname = line[:eqpos].strip()
-                specvalue = line[eqpos + 1 :]
-                header_data.specialization_names.append(specname)
-                header_data.specialization_values.append(specvalue)
-                line = fs.readline()
+                equals_index = line.find("=")
+                specialization_name = line[:equals_index].strip()
+                specialization_value = line[equals_index + 1 :]
+                header_data.specialization_names.append(specialization_name)
+                header_data.specialization_values.append(specialization_value)
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("#[modes]") != -1:
                 # Nothing really, just skip
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("#[specializations]") != -1:
                 header_data.reading = "specializations"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("#[vertex]") != -1:
                 header_data.reading = "vertex"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.vertex_offset = header_data.line_offset
                 continue
 
             if line.find("#[fragment]") != -1:
                 header_data.reading = "fragment"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.fragment_offset = header_data.line_offset
                 continue
 
             if line.find("#[raygen]") != -1:
                 header_data.reading = "raygen"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.raygen_offset = header_data.line_offset
                 continue
 
             if line.find("#[any_hit]") != -1:
                 header_data.reading = "any_hit"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.any_hit_offset = header_data.line_offset
                 continue
 
             if line.find("#[closest_hit]") != -1:
                 header_data.reading = "closest_hit"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.closest_hit_offset = header_data.line_offset
                 continue
 
             if line.find("#[miss]") != -1:
                 header_data.reading = "miss"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.miss_offset = header_data.line_offset
                 continue
 
             if line.find("#[intersection]") != -1:
                 header_data.reading = "intersection"
-                line = fs.readline()
+                line = shader_file.readline()
                 header_data.line_offset += 1
                 header_data.intersection_offset = header_data.line_offset
                 continue
 
             while line.find("#include ") != -1:
-                includeline = line.replace("#include ", "").strip()[1:-1]
+                include_path = line.replace("#include ", "").strip()[1:-1]
 
-                included_file = os.path.relpath(os.path.dirname(filename) + "/" + includeline)
+                included_file = os.path.relpath(os.path.dirname(filename) + "/" + include_path)
                 if included_file not in header_data.vertex_included_files and header_data.reading == "vertex":
                     header_data.vertex_included_files += [included_file]
                     if include_file_in_gles3_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
                 elif included_file not in header_data.fragment_included_files and header_data.reading == "fragment":
                     header_data.fragment_included_files += [included_file]
                     if include_file_in_gles3_header(included_file, header_data, depth + 1) is None:
-                        print_error(f'In file "{filename}": #include "{includeline}" could not be found!"')
+                        print_error(f'In file "{filename}": #include "{include_path}" could not be found!"')
 
-                line = fs.readline()
+                line = shader_file.readline()
 
             if line.find("uniform") != -1 and line.lower().find("texunit:") != -1:
                 # texture unit
-                texunitstr = line[line.find(":") + 1 :].strip()
-                if texunitstr == "auto":
-                    texunit = "-1"
+                texture_unit_text = line[line.find(":") + 1 :].strip()
+                if texture_unit_text == "auto":
+                    texture_unit_index = "-1"
                 else:
-                    texunit = str(int(texunitstr))
-                uline = line[: line.lower().find("//")]
-                uline = uline.replace("uniform", "")
-                uline = uline.replace("highp", "")
-                uline = uline.replace(";", "")
-                lines = uline.split(",")
-                for x in lines:
-                    x = x.strip()
-                    x = x[x.rfind(" ") + 1 :]
-                    if x.find("[") != -1:
+                    texture_unit_index = str(int(texture_unit_text))
+                declaration_text = line[: line.lower().find("//")]
+                declaration_text = declaration_text.replace("uniform", "")
+                declaration_text = declaration_text.replace("highp", "")
+                declaration_text = declaration_text.replace(";", "")
+                lines = declaration_text.split(",")
+                for uniform_name in lines:
+                    uniform_name = uniform_name.strip()
+                    uniform_name = uniform_name[uniform_name.rfind(" ") + 1 :]
+                    if uniform_name.find("[") != -1:
                         # unfiorm array
-                        x = x[: x.find("[")]
+                        uniform_name = uniform_name[: uniform_name.find("[")]
 
-                    if x not in header_data.texunit_names:
-                        header_data.texunits += [(x, texunit)]
-                        header_data.texunit_names += [x]
+                    if uniform_name not in header_data.texunit_names:
+                        header_data.texunits += [(uniform_name, texture_unit_index)]
+                        header_data.texunit_names += [uniform_name]
 
             elif line.find("uniform") != -1 and line.lower().find("ubo:") != -1:
                 # uniform buffer object
-                ubostr = line[line.find(":") + 1 :].strip()
-                ubo = str(int(ubostr))
-                uline = line[: line.lower().find("//")]
-                uline = uline[uline.find("uniform") + len("uniform") :]
-                uline = uline.replace("highp", "")
-                uline = uline.replace(";", "")
-                uline = uline.replace("{", "").strip()
-                lines = uline.split(",")
-                for x in lines:
-                    x = x.strip()
-                    x = x[x.rfind(" ") + 1 :]
-                    if x.find("[") != -1:
+                ubo_binding_text = line[line.find(":") + 1 :].strip()
+                ubo_binding = str(int(ubo_binding_text))
+                declaration_text = line[: line.lower().find("//")]
+                declaration_text = declaration_text[declaration_text.find("uniform") + len("uniform") :]
+                declaration_text = declaration_text.replace("highp", "")
+                declaration_text = declaration_text.replace(";", "")
+                declaration_text = declaration_text.replace("{", "").strip()
+                lines = declaration_text.split(",")
+                for uniform_name in lines:
+                    uniform_name = uniform_name.strip()
+                    uniform_name = uniform_name[uniform_name.rfind(" ") + 1 :]
+                    if uniform_name.find("[") != -1:
                         # unfiorm array
-                        x = x[: x.find("[")]
+                        uniform_name = uniform_name[: uniform_name.find("[")]
 
-                    if x not in header_data.ubo_names:
-                        header_data.ubos += [(x, ubo)]
-                        header_data.ubo_names += [x]
+                    if uniform_name not in header_data.ubo_names:
+                        header_data.ubos += [(uniform_name, ubo_binding)]
+                        header_data.ubo_names += [uniform_name]
 
             elif line.find("uniform") != -1 and line.find("{") == -1 and line.find(";") != -1:
-                uline = line.replace("uniform", "")
-                uline = uline.replace(";", "")
-                lines = uline.split(",")
-                for x in lines:
-                    x = x.strip()
-                    x = x[x.rfind(" ") + 1 :]
-                    if x.find("[") != -1:
+                declaration_text = line.replace("uniform", "")
+                declaration_text = declaration_text.replace(";", "")
+                lines = declaration_text.split(",")
+                for uniform_name in lines:
+                    uniform_name = uniform_name.strip()
+                    uniform_name = uniform_name[uniform_name.rfind(" ") + 1 :]
+                    if uniform_name.find("[") != -1:
                         # unfiorm array
-                        x = x[: x.find("[")]
+                        uniform_name = uniform_name[: uniform_name.find("[")]
 
-                    if x not in header_data.uniforms:
-                        header_data.uniforms += [x]
+                    if uniform_name not in header_data.uniforms:
+                        header_data.uniforms += [uniform_name]
 
             if (line.strip().find("out ") == 0 or line.strip().find("flat ") == 0) and line.find("tfb:") != -1:
-                uline = line.replace("flat ", "")
-                uline = uline.replace("out ", "")
-                uline = uline.replace("highp ", "")
-                uline = uline.replace(";", "")
-                uline = uline[uline.find(" ") :].strip()
+                declaration_text = line.replace("flat ", "")
+                declaration_text = declaration_text.replace("out ", "")
+                declaration_text = declaration_text.replace("highp ", "")
+                declaration_text = declaration_text.replace(";", "")
+                declaration_text = declaration_text[declaration_text.find(" ") :].strip()
 
-                if uline.find("//") != -1:
-                    name, bind = uline.split("//")
+                if declaration_text.find("//") != -1:
+                    name, bind = declaration_text.split("//")
                     if bind.find("tfb:") != -1:
                         name = name.strip()
                         bind = bind.replace("tfb:", "").strip()
@@ -237,7 +237,7 @@ def include_file_in_gles3_header(filename: str, header_data: GLES3HeaderStruct, 
             if header_data.reading == "intersection":
                 header_data.intersection_lines += [line]
 
-            line = fs.readline()
+            line = shader_file.readline()
             header_data.line_offset += 1
 
     return header_data
@@ -250,8 +250,8 @@ def build_gles3_header(filename: str, shader: str) -> None:
     )
 
     with generated_wrapper(filename) as file:
-        defspec = 0
-        defvariant = ""
+        default_specialization_mask = 0
+        default_variant_clause = ""
 
         file.write(f"""\
 #include "drivers/gles3/shader_gles3.h"
@@ -273,7 +273,7 @@ public:
             variant_names = ",\n\t\t".join(name for name in header_data.variant_names)
         else:
             variant_names = "DEFAULT"
-            defvariant = " = DEFAULT"
+            default_variant_clause = " = DEFAULT"
         file.write(f"""\
 	enum ShaderVariant {{
 		{variant_names},
@@ -293,10 +293,10 @@ public:
 """)
         for index, specialization_value in enumerate(header_data.specialization_values):
             if specialization_value.strip().upper() in ["TRUE", "1"]:
-                defspec |= 1 << index
+                default_specialization_mask |= 1 << index
 
         file.write(f"""\
-	_FORCE_INLINE_ bool version_bind_shader(RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ bool version_bind_shader(RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		return _version_bind_shader(p_version, p_variant, p_specialization);
 	}}
 
@@ -304,7 +304,7 @@ public:
 
         if header_data.uniforms:
             file.write(f"""\
-	_FORCE_INLINE_ int version_get_uniform(Uniforms p_uniform, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ int version_get_uniform(Uniforms p_uniform, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		return _version_get_uniform(p_uniform, p_version, p_variant, p_specialization);
 	}}
 
@@ -312,92 +312,92 @@ public:
 #define TRY_GET_UNIFORM(var_name) int var_name = version_get_uniform(p_uniform, p_version, p_variant, p_specialization); if (var_name < 0) return
 	/* clang-format on */
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1f(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, double p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, double p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1f(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint8_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint8_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1ui(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int8_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int8_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1i(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint16_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint16_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1ui(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int16_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int16_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1i(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint32_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, uint32_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1ui(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int32_t p_value, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, int32_t p_value, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform1i(uniform_location, p_value);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Color &p_color, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Color &p_color, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLfloat col[4] = {{ p_color.r, p_color.g, p_color.b, p_color.a }};
 		glUniform4fv(uniform_location, 1, col);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector2 &p_vec2, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector2 &p_vec2, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLfloat vec2[2] = {{ float(p_vec2.x), float(p_vec2.y) }};
 		glUniform2fv(uniform_location, 1, vec2);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Size2i &p_vec2, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Size2i &p_vec2, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLint vec2[2] = {{ GLint(p_vec2.x), GLint(p_vec2.y) }};
 		glUniform2iv(uniform_location, 1, vec2);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector3 &p_vec3, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector3 &p_vec3, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLfloat vec3[3] = {{ float(p_vec3.x), float(p_vec3.y), float(p_vec3.z) }};
 		glUniform3fv(uniform_location, 1, vec3);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector4 &p_vec4, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Vector4 &p_vec4, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLfloat vec4[4] = {{ float(p_vec4.x), float(p_vec4.y), float(p_vec4.z), float(p_vec4.w) }};
 		glUniform4fv(uniform_location, 1, vec4);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform2f(uniform_location, p_a, p_b);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, float p_c, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, float p_c, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform3f(uniform_location, p_a, p_b, p_c);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, float p_c, float p_d, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, float p_a, float p_b, float p_c, float p_d, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		glUniform4f(uniform_location, p_a, p_b, p_c, p_d);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Transform3D &p_transform, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Transform3D &p_transform, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		const Transform3D &tr = p_transform;
 
@@ -423,7 +423,7 @@ public:
 		glUniformMatrix4fv(uniform_location, 1, false, matrix);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Transform2D &p_transform, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Transform2D &p_transform, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		const Transform2D &tr = p_transform;
 
@@ -449,7 +449,7 @@ public:
 		glUniformMatrix4fv(uniform_location, 1, false, matrix);
 	}}
 
-	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Projection &p_matrix, RID p_version, ShaderVariant p_variant{defvariant}, uint64_t p_specialization = {defspec}) {{
+	_FORCE_INLINE_ void version_set_uniform(Uniforms p_uniform, const Projection &p_matrix, RID p_version, ShaderVariant p_variant{default_variant_clause}, uint64_t p_specialization = {default_specialization_mask}) {{
 		TRY_GET_UNIFORM(uniform_location);
 		GLfloat matrix[16];
 
