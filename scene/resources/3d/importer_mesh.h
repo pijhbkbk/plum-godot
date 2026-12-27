@@ -64,8 +64,8 @@ class ImporterMesh : public Resource {
 		uint64_t flags = 0;
 
 		struct LODComparator {
-			_FORCE_INLINE_ bool operator()(const LOD &p_other, const LOD &p_right) const {
-				return p_other.distance < p_right.distance;
+			_FORCE_INLINE_ bool operator()(const LOD &p_left, const LOD &p_right) const {
+				return p_left.distance < p_right.distance;
 			}
 		};
 	};
