@@ -880,10 +880,10 @@ void SceneTreeEditor::_node_script_changed(Node *p_node) {
 	_update_if_clean();
 }
 
-void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator &p_i) {
-	TreeItem *item = p_i->value.item;
+void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator &p_iterator) {
+	TreeItem *item = p_iterator->value.item;
 	TreeItem *previous_item = nullptr;
-	Node *node = p_i->key;
+	Node *node = p_iterator->key;
 	int cc = node->get_child_count(false);
 
 	for (int i = 0; i < cc; i++) {
@@ -896,19 +896,19 @@ void SceneTreeEditor::_move_node_children(HashMap<Node *, CachedNode>::Iterator 
 		}
 	}
 
-	p_i->value.has_moved_children = false;
+	p_iterator->value.has_moved_children = false;
 }
 
-void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_i, TreeItem *p_correct_prev) {
+void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_iterator, TreeItem *p_correct_prev) {
 	if (!p_parent) {
 		return;
 	}
 
-	Node *node = p_i->key;
+	Node *node = p_iterator->key;
 
 	int current_node_index = node->get_index(false);
 	int current_item_index = -1;
-	TreeItem *item = p_i->value.item;
+	TreeItem *item = p_iterator->value.item;
 
 	if (item->get_parent() != p_parent) {
 		TreeItem *p = item->get_parent();
@@ -916,12 +916,12 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 			item->get_parent()->remove_child(item);
 		}
 		p_parent->add_child(item);
-		p_i->value.removed = false;
+		p_iterator->value.removed = false;
 		current_item_index = p_parent->get_child_count() - 1;
-		p_i->value.index = current_item_index;
+		p_iterator->value.index = current_item_index;
 	}
 
-	if (p_i->value.index != current_node_index) {
+	if (p_iterator->value.index != current_node_index) {
 		bool already_in_correct_location;
 		if (current_item_index >= 0) {
 			// If we just re-parented we know our index.
@@ -935,7 +935,7 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 
 		// Are we already in the right place?
 		if (already_in_correct_location) {
-			p_i->value.index = current_node_index;
+			p_iterator->value.index = current_node_index;
 			return;
 		}
 
@@ -952,7 +952,7 @@ void SceneTreeEditor::_move_node_item(TreeItem *p_parent, HashMap<Node *, Cached
 			item->move_after(prev_item);
 		}
 
-		p_i->value.index = current_node_index;
+		p_iterator->value.index = current_node_index;
 	}
 }
 

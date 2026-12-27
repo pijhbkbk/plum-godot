@@ -185,8 +185,8 @@ void MeshLibraryEditor::edit(const Ref<MeshLibrary> &p_mesh_library) {
 	}
 }
 
-Error MeshLibraryEditor::update_library_file(Node *p_base_scene, Ref<MeshLibrary> p_ml, bool p_merge, bool p_apply_xforms) {
-	_import_scene(p_base_scene, p_ml, p_merge, p_apply_xforms);
+Error MeshLibraryEditor::update_library_file(Node *p_base_scene, Ref<MeshLibrary> p_mesh_library, bool p_merge, bool p_apply_xforms) {
+	_import_scene(p_base_scene, p_mesh_library, p_merge, p_apply_xforms);
 	return OK;
 }
 

@@ -1469,17 +1469,17 @@ static Key _get_key_modifier_setting(const String &p_property) {
 	return Key::NONE;
 }
 
-static Key _get_key_modifier(Ref<InputEventWithModifiers> p_e) {
-	if (p_e->is_shift_pressed()) {
+static Key _get_key_modifier(Ref<InputEventWithModifiers> p_event) {
+	if (p_event->is_shift_pressed()) {
 		return Key::SHIFT;
 	}
-	if (p_e->is_alt_pressed()) {
+	if (p_event->is_alt_pressed()) {
 		return Key::ALT;
 	}
-	if (p_e->is_ctrl_pressed()) {
+	if (p_event->is_ctrl_pressed()) {
 		return Key::CTRL;
 	}
-	if (p_e->is_meta_pressed()) {
+	if (p_event->is_meta_pressed()) {
 		return Key::META;
 	}
 	return Key::NONE;

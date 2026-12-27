@@ -153,8 +153,8 @@ class SceneTreeEditor : public Control {
 	void _tree_changed();
 	void _tree_process_mode_changed();
 
-	void _move_node_children(HashMap<Node *, CachedNode>::Iterator &p_i);
-	void _move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_i, TreeItem *p_correct_prev = nullptr);
+	void _move_node_children(HashMap<Node *, CachedNode>::Iterator &p_iterator);
+	void _move_node_item(TreeItem *p_parent, HashMap<Node *, CachedNode>::Iterator &p_iterator, TreeItem *p_correct_prev = nullptr);
 
 	void _node_child_order_changed(Node *p_node);
 	void _node_editor_state_changed(Node *p_node);

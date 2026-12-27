@@ -112,8 +112,8 @@ class ViewportRotationControl : public Control {
 	};
 
 	struct Axis2DCompare {
-		_FORCE_INLINE_ bool operator()(const Axis2D &p_other, const Axis2D &p_r) const {
-			return p_other.z_axis < p_r.z_axis;
+		_FORCE_INLINE_ bool operator()(const Axis2D &p_other, const Axis2D &p_right) const {
+			return p_other.z_axis < p_right.z_axis;
 		}
 	};
 
