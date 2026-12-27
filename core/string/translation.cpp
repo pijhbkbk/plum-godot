@@ -162,9 +162,9 @@ void Translation::add_plural_message(const StringName &p_src_text, const Vector<
 }
 
 StringName Translation::get_message(const StringName &p_src_text, const StringName &p_context) const {
-	StringName ret;
-	if (GDVIRTUAL_CALL(_get_message, p_src_text, p_context, ret)) {
-		return ret;
+	StringName translated_message;
+	if (GDVIRTUAL_CALL(_get_message, p_src_text, p_context, translated_message)) {
+		return translated_message;
 	}
 
 	const Vector<StringName> *msgstrs = translation_map.getptr({ p_context, p_src_text });
@@ -177,9 +177,9 @@ StringName Translation::get_message(const StringName &p_src_text, const StringNa
 }
 
 StringName Translation::get_plural_message(const StringName &p_src_text, const StringName &p_plural_text, int p_n, const StringName &p_context) const {
-	StringName ret;
-	if (GDVIRTUAL_CALL(_get_plural_message, p_src_text, p_plural_text, p_n, p_context, ret)) {
-		return ret;
+	StringName translated_plural_message;
+	if (GDVIRTUAL_CALL(_get_plural_message, p_src_text, p_plural_text, p_n, p_context, translated_plural_message)) {
+		return translated_plural_message;
 	}
 
 	ERR_FAIL_COND_V_MSG(p_n < 0, StringName(), "N passed into translation to get a plural message should not be negative. For negative numbers, use singular translation please. Search \"gettext PO Plural Forms\" online for details on translating negative numbers.");

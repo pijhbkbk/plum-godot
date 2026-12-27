@@ -60,9 +60,9 @@ Ref<ResourceFormatLoader> ResourceLoader::loader[ResourceLoader::MAX_LOADERS];
 int ResourceLoader::loader_count = 0;
 
 bool ResourceFormatLoader::recognize_path(const String &p_path, const String &p_for_type) const {
-	bool ret = false;
-	if (GDVIRTUAL_CALL(_recognize_path, p_path, p_for_type, ret)) {
-		return ret;
+	bool path_recognized = false;
+	if (GDVIRTUAL_CALL(_recognize_path, p_path, p_for_type, path_recognized)) {
+		return path_recognized;
 	}
 
 	List<String> extensions;
@@ -104,15 +104,15 @@ void ResourceFormatLoader::get_classes_used(const String &p_path, HashSet<String
 }
 
 String ResourceFormatLoader::get_resource_type(const String &p_path) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_resource_type, p_path, ret);
-	return ret;
+	String resource_type;
+	GDVIRTUAL_CALL(_get_resource_type, p_path, resource_type);
+	return resource_type;
 }
 
 String ResourceFormatLoader::get_resource_script_class(const String &p_path) const {
-	String ret;
-	GDVIRTUAL_CALL(_get_resource_script_class, p_path, ret);
-	return ret;
+	String script_class_name;
+	GDVIRTUAL_CALL(_get_resource_script_class, p_path, script_class_name);
+	return script_class_name;
 }
 
 ResourceUID::ID ResourceFormatLoader::get_resource_uid(const String &p_path) const {

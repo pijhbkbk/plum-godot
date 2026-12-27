@@ -72,9 +72,9 @@ void ResourceFormatSaver::get_recognized_extensions(const Ref<Resource> &p_resou
 }
 
 bool ResourceFormatSaver::recognize_path(const Ref<Resource> &p_resource, const String &p_path) const {
-	bool ret = false;
-	if (GDVIRTUAL_CALL(_recognize_path, p_resource, p_path, ret)) {
-		return ret;
+	bool path_recognized = false;
+	if (GDVIRTUAL_CALL(_recognize_path, p_resource, p_path, path_recognized)) {
+		return path_recognized;
 	}
 
 	String extension = p_path.get_extension();
