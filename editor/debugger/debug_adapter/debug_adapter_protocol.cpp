@@ -95,7 +95,7 @@ Error DAPeer::handle_data() {
 		}
 
 		// Parse data
-		String msg = String::utf8((const char *)req_buf, req_pos);
+		String message = String::utf8((const char *)req_buf, req_pos);
 
 		// Apply a timestamp if it there's none yet
 		if (!timestamp) {
@@ -103,7 +103,7 @@ Error DAPeer::handle_data() {
 		}
 
 		// Response
-		if (DebugAdapterProtocol::get_singleton()->process_message(msg)) {
+		if (DebugAdapterProtocol::get_singleton()->process_message(message)) {
 			// Reset to read again
 			req_pos = 0;
 			has_header = false;
@@ -1210,12 +1210,12 @@ void DebugAdapterProtocol::poll() {
 			to_delete.push_back(peer);
 		} else {
 			_current_peer = peer;
-			Error err = peer->handle_data();
-			if (err != OK && err != ERR_BUSY) {
+			Error error = peer->handle_data();
+			if (error != OK && error != ERR_BUSY) {
 				to_delete.push_back(peer);
 			}
-			err = peer->send_data();
-			if (err != OK && err != ERR_BUSY) {
+			error = peer->send_data();
+			if (error != OK && error != ERR_BUSY) {
 				to_delete.push_back(peer);
 			}
 		}

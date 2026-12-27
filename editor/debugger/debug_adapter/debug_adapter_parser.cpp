@@ -79,7 +79,7 @@ Dictionary DebugAdapterParser::prepare_success_response(const Dictionary &p_para
 	return response;
 }
 
-Dictionary DebugAdapterParser::prepare_error_response(const Dictionary &p_params, DAP::ErrorType err_type, const Dictionary &variables) const {
+Dictionary DebugAdapterParser::prepare_error_response(const Dictionary &p_params, DAP::ErrorType p_err_type, const Dictionary &p_variables) const {
 	Dictionary response, body;
 	response["type"] = "response";
 	response["request_seq"] = p_params["seq"];
@@ -89,7 +89,7 @@ Dictionary DebugAdapterParser::prepare_error_response(const Dictionary &p_params
 
 	DAP::Message message;
 	String error, error_desc;
-	switch (err_type) {
+	switch (p_err_type) {
 		case DAP::ErrorType::WRONG_PATH:
 			error = "wrong_path";
 			error_desc = "The editor and client are working on different paths; the client is on \"{clientPath}\", but the editor is on \"{editorPath}\"";
@@ -117,9 +117,9 @@ Dictionary DebugAdapterParser::prepare_error_response(const Dictionary &p_params
 			break;
 	}
 
-	message.id = err_type;
+	message.id = p_err_type;
 	message.format = error_desc;
-	message.variables = variables;
+	message.variables = p_variables;
 	response["message"] = error;
 	body["error"] = message.to_json();
 
@@ -521,10 +521,10 @@ Dictionary DebugAdapterParser::req_evaluate(const Dictionary &p_params) const {
 Dictionary DebugAdapterParser::req_godot_put_msg(const Dictionary &p_params) const {
 	Dictionary args = p_params["arguments"];
 
-	String msg = args["message"];
+	String message = args["message"];
 	Array data = args["data"];
 
-	EditorDebuggerNode::get_singleton()->get_default_debugger()->_put_msg(msg, data);
+	EditorDebuggerNode::get_singleton()->get_default_debugger()->_put_msg(message, data);
 
 	return prepare_success_response(p_params);
 }

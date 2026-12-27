@@ -146,7 +146,7 @@ private:
 
 	void _internal_profiles_pressed();
 
-	String _get_time_as_text(const Metric &m, float p_time, int p_calls);
+	String _get_time_as_text(const Metric &p_m, float p_time, int p_calls);
 
 	void _make_metric_ptrs(Metric &m);
 	void _item_edited();
@@ -166,7 +166,7 @@ private:
 
 	void _combo_changed(int);
 
-	const Metric &_get_frame_metric(int index) const;
+	const Metric &_get_frame_metric(int p_index) const;
 
 protected:
 	void _notification(int p_what);
