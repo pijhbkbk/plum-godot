@@ -4707,9 +4707,9 @@ struct AnimationCompressionDataState {
 		return Math::nearest_shift((uint32_t)p_delta);
 	}
 
-	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *max_shifts, uint32_t &r_max_frame_delta_shift) const {
+	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *r_max_shifts, uint32_t &r_max_frame_delta_shift) const {
 		for (uint32_t j = 0; j < components; j++) {
-			max_shifts[j] = 0;
+			r_max_shifts[j] = 0;
 		}
 		r_max_frame_delta_shift = 0;
 
@@ -4719,7 +4719,7 @@ struct AnimationCompressionDataState {
 			for (uint32_t j = 0; j < components; j++) {
 				int32_t diff = _compute_delta16_signed(temp_packets[i - 1].data[j], temp_packets[i].data[j]);
 				uint32_t shift = _compute_shift_bits_signed(diff);
-				max_shifts[j] = MAX(shift, max_shifts[j]);
+				r_max_shifts[j] = MAX(shift, r_max_shifts[j]);
 			}
 		}
 	}
@@ -4804,12 +4804,12 @@ struct AnimationCompressionDataState {
 		return size_bytes;
 	}
 
-	static void _push_bits(LocalVector<uint8_t> &data, uint32_t &r_buffer, uint32_t &r_bits_used, uint32_t p_value, uint32_t p_bits) {
+	static void _push_bits(LocalVector<uint8_t> &r_data, uint32_t &r_buffer, uint32_t &r_bits_used, uint32_t p_value, uint32_t p_bits) {
 		r_buffer |= p_value << r_bits_used;
 		r_bits_used += p_bits;
 		while (r_bits_used >= 8) {
 			uint8_t byte = r_buffer & 0xFF;
-			data.push_back(byte);
+			r_data.push_back(byte);
 			r_buffer >>= 8;
 			r_bits_used -= 8;
 		}
@@ -6210,60 +6210,60 @@ Variant Animation::subtract_variant(const Variant &p_a, const Variant &p_b) {
 	return Variant::evaluate(Variant::OP_SUBTRACT, p_a, p_b);
 }
 
-Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
-	if (a.get_type() != b.get_type()) {
-		if (a.is_num() && b.is_num()) {
-			return blend_variant(cast_to_blendwise(a), cast_to_blendwise(b), c);
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::blend_variant(const Variant &p_a, const Variant &p_b, float p_c) {
+	if (p_a.get_type() != p_b.get_type()) {
+		if (p_a.is_num() && p_b.is_num()) {
+			return blend_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b), p_c);
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return (a.operator double()) + (b.operator double()) * c;
+			return (p_a.operator double()) + (p_b.operator double()) * p_c;
 		} break;
 		case Variant::VECTOR2: {
-			return (a.operator Vector2()) + (b.operator Vector2()) * c;
+			return (p_a.operator Vector2()) + (p_b.operator Vector2()) * p_c;
 		} break;
 		case Variant::RECT2: {
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
-			return Rect2(ra.position + rb.position * c, ra.size + rb.size * c);
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
+			return Rect2(ra.position + rb.position * p_c, ra.size + rb.size * p_c);
 		} break;
 		case Variant::VECTOR3: {
-			return (a.operator Vector3()) + (b.operator Vector3()) * c;
+			return (p_a.operator Vector3()) + (p_b.operator Vector3()) * p_c;
 		} break;
 		case Variant::VECTOR4: {
-			return (a.operator Vector4()) + (b.operator Vector4()) * c;
+			return (p_a.operator Vector4()) + (p_b.operator Vector4()) * p_c;
 		} break;
 		case Variant::PLANE: {
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
-			return Plane(pa.normal + pb.normal * c, pa.d + pb.d * c);
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
+			return Plane(pa.normal + pb.normal * p_c, pa.d + pb.d * p_c);
 		} break;
 		case Variant::COLOR: {
-			return (a.operator Color()) + (b.operator Color()) * c;
+			return (p_a.operator Color()) + (p_b.operator Color()) * p_c;
 		} break;
 		case Variant::AABB: {
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
-			return ::AABB(aa.position + ab.position * c, aa.size + ab.size * c);
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
+			return ::AABB(aa.position + ab.position * p_c, aa.size + ab.size * p_c);
 		} break;
 		case Variant::BASIS: {
-			return (a.operator Basis()) + (b.operator Basis()) * c;
+			return (p_a.operator Basis()) + (p_b.operator Basis()) * p_c;
 		} break;
 		case Variant::QUATERNION: {
-			return (a.operator Quaternion()) * Quaternion().slerp((b.operator Quaternion()), c);
+			return (p_a.operator Quaternion()) * Quaternion().slerp((p_b.operator Quaternion()), p_c);
 		} break;
 		case Variant::TRANSFORM2D: {
-			return (a.operator Transform2D()) * Transform2D().interpolate_with((b.operator Transform2D()), c);
+			return (p_a.operator Transform2D()) * Transform2D().interpolate_with((p_b.operator Transform2D()), p_c);
 		} break;
 		case Variant::TRANSFORM3D: {
-			return (a.operator Transform3D()) * Transform3D().interpolate_with((b.operator Transform3D()), c);
+			return (p_a.operator Transform3D()) * Transform3D().interpolate_with((p_b.operator Transform3D()), p_c);
 		} break;
 		case Variant::BOOL:
 		case Variant::INT:
@@ -6274,30 +6274,30 @@ Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(blend_variant(cast_to_blendwise(a), cast_to_blendwise(b), c), a.get_type());
+			return cast_from_blendwise(blend_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b), p_c), p_a.get_type());
 		} break;
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
-			Array arr_a = cast_to_blendwise(a);
-			Array arr_b = cast_to_blendwise(b);
+			Array arr_a = cast_to_blendwise(p_a);
+			Array arr_b = cast_to_blendwise(p_b);
 			int min_size = arr_a.size();
 			int max_size = arr_b.size();
 			bool is_a_larger = inform_variant_array(min_size, max_size);
-			int mid_size = interpolate_variant(arr_a.size(), arr_b.size(), c);
+			int mid_size = interpolate_variant(arr_a.size(), arr_b.size(), p_c);
 			if (is_a_larger) {
 				arr_a.resize(mid_size);
 			} else {
 				arr_b.resize(mid_size);
 			}
-			return cast_from_blendwise(blend_variant(arr_a, arr_b, c), a.get_type());
+			return cast_from_blendwise(blend_variant(arr_a, arr_b, p_c), p_a.get_type());
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6308,13 +6308,13 @@ Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
 				result.resize(min_size);
 				int i = 0;
 				for (; i < min_size; i++) {
-					result[i] = blend_variant(arr_a[i], arr_b[i], c);
+					result[i] = blend_variant(arr_a[i], arr_b[i], p_c);
 				}
 				if (min_size != max_size) {
 					// Process with last element of the lesser array.
 					// This is pretty funny and bizarre, but artists like to use it for polygon animation.
 					Variant lesser_last;
-					if (is_a_larger && !Math::is_equal_approx(c, 1.0f)) {
+					if (is_a_larger && !Math::is_equal_approx(p_c, 1.0f)) {
 						result.resize(max_size);
 						if (i > 0) {
 							lesser_last = arr_b[i - 1];
@@ -6324,9 +6324,9 @@ Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
 							lesser_last = vz;
 						}
 						for (; i < max_size; i++) {
-							result[i] = blend_variant(arr_a[i], lesser_last, c);
+							result[i] = blend_variant(arr_a[i], lesser_last, p_c);
 						}
-					} else if (!is_a_larger && !Math::is_zero_approx(c)) {
+					} else if (!is_a_larger && !Math::is_zero_approx(p_c)) {
 						result.resize(max_size);
 						if (i > 0) {
 							lesser_last = arr_a[i - 1];
@@ -6336,7 +6336,7 @@ Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
 							lesser_last = vz;
 						}
 						for (; i < max_size; i++) {
-							result[i] = blend_variant(lesser_last, arr_b[i], c);
+							result[i] = blend_variant(lesser_last, arr_b[i], p_c);
 						}
 					}
 				}
@@ -6344,63 +6344,63 @@ Variant Animation::blend_variant(const Variant &a, const Variant &b, float c) {
 			}
 		} break;
 	}
-	return c < 0.5 ? a : b;
+	return p_c < 0.5 ? p_a : p_b;
 }
 
-Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float c, bool p_snap_array_element) {
-	if (a.get_type() != b.get_type()) {
-		if (a.is_num() && b.is_num()) {
-			return interpolate_variant(cast_to_blendwise(a), cast_to_blendwise(b), c);
-		} else if (!a.is_array()) {
-			return a;
+Variant Animation::interpolate_variant(const Variant &p_a, const Variant &p_b, float p_c, bool p_snap_array_element) {
+	if (p_a.get_type() != p_b.get_type()) {
+		if (p_a.is_num() && p_b.is_num()) {
+			return interpolate_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b), p_c);
+		} else if (!p_a.is_array()) {
+			return p_a;
 		}
 	}
 
-	switch (a.get_type()) {
+	switch (p_a.get_type()) {
 		case Variant::NIL: {
 			return Variant();
 		} break;
 		case Variant::FLOAT: {
-			return Math::lerp(a.operator double(), b.operator double(), (double)c);
+			return Math::lerp(p_a.operator double(), p_b.operator double(), (double)p_c);
 		} break;
 		case Variant::VECTOR2: {
-			return (a.operator Vector2()).lerp(b.operator Vector2(), c);
+			return (p_a.operator Vector2()).lerp(p_b.operator Vector2(), p_c);
 		} break;
 		case Variant::RECT2: {
-			const Rect2 ra = a.operator Rect2();
-			const Rect2 rb = b.operator Rect2();
-			return Rect2(ra.position.lerp(rb.position, c), ra.size.lerp(rb.size, c));
+			const Rect2 ra = p_a.operator Rect2();
+			const Rect2 rb = p_b.operator Rect2();
+			return Rect2(ra.position.lerp(rb.position, p_c), ra.size.lerp(rb.size, p_c));
 		} break;
 		case Variant::VECTOR3: {
-			return (a.operator Vector3()).lerp(b.operator Vector3(), c);
+			return (p_a.operator Vector3()).lerp(p_b.operator Vector3(), p_c);
 		} break;
 		case Variant::VECTOR4: {
-			return (a.operator Vector4()).lerp(b.operator Vector4(), c);
+			return (p_a.operator Vector4()).lerp(p_b.operator Vector4(), p_c);
 		} break;
 		case Variant::PLANE: {
-			const Plane pa = a.operator Plane();
-			const Plane pb = b.operator Plane();
-			return Plane(pa.normal.lerp(pb.normal, c), Math::lerp((double)pa.d, (double)pb.d, (double)c));
+			const Plane pa = p_a.operator Plane();
+			const Plane pb = p_b.operator Plane();
+			return Plane(pa.normal.lerp(pb.normal, p_c), Math::lerp((double)pa.d, (double)pb.d, (double)p_c));
 		} break;
 		case Variant::COLOR: {
-			return (a.operator Color()).lerp(b.operator Color(), c);
+			return (p_a.operator Color()).lerp(p_b.operator Color(), p_c);
 		} break;
 		case Variant::AABB: {
-			const ::AABB aa = a.operator ::AABB();
-			const ::AABB ab = b.operator ::AABB();
-			return ::AABB(aa.position.lerp(ab.position, c), aa.size.lerp(ab.size, c));
+			const ::AABB aa = p_a.operator ::AABB();
+			const ::AABB ab = p_b.operator ::AABB();
+			return ::AABB(aa.position.lerp(ab.position, p_c), aa.size.lerp(ab.size, p_c));
 		} break;
 		case Variant::BASIS: {
-			return (a.operator Basis()).lerp(b.operator Basis(), c);
+			return (p_a.operator Basis()).lerp(p_b.operator Basis(), p_c);
 		} break;
 		case Variant::QUATERNION: {
-			return (a.operator Quaternion()).slerp(b.operator Quaternion(), c);
+			return (p_a.operator Quaternion()).slerp(p_b.operator Quaternion(), p_c);
 		} break;
 		case Variant::TRANSFORM2D: {
-			return (a.operator Transform2D()).interpolate_with(b.operator Transform2D(), c);
+			return (p_a.operator Transform2D()).interpolate_with(p_b.operator Transform2D(), p_c);
 		} break;
 		case Variant::TRANSFORM3D: {
-			return (a.operator Transform3D()).interpolate_with(b.operator Transform3D(), c);
+			return (p_a.operator Transform3D()).interpolate_with(p_b.operator Transform3D(), p_c);
 		} break;
 		case Variant::BOOL:
 		case Variant::INT:
@@ -6411,30 +6411,30 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 		case Variant::PACKED_INT32_ARRAY:
 		case Variant::PACKED_INT64_ARRAY: {
 			// Fallback the interpolatable value which needs casting.
-			return cast_from_blendwise(interpolate_variant(cast_to_blendwise(a), cast_to_blendwise(b), c), a.get_type());
+			return cast_from_blendwise(interpolate_variant(cast_to_blendwise(p_a), cast_to_blendwise(p_b), p_c), p_a.get_type());
 		} break;
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
-			Array arr_a = cast_to_blendwise(a);
-			Array arr_b = cast_to_blendwise(b);
+			Array arr_a = cast_to_blendwise(p_a);
+			Array arr_b = cast_to_blendwise(p_b);
 			int min_size = arr_a.size();
 			int max_size = arr_b.size();
 			bool is_a_larger = inform_variant_array(min_size, max_size);
-			int mid_size = interpolate_variant(arr_a.size(), arr_b.size(), c);
+			int mid_size = interpolate_variant(arr_a.size(), arr_b.size(), p_c);
 			if (is_a_larger) {
 				arr_a.resize(mid_size);
 			} else {
 				arr_b.resize(mid_size);
 			}
-			return cast_from_blendwise(interpolate_variant(arr_a, arr_b, c, true), a.get_type());
+			return cast_from_blendwise(interpolate_variant(arr_a, arr_b, p_c, true), p_a.get_type());
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			// Skip.
 		} break;
 		default: {
-			if (a.is_array()) {
-				const Array arr_a = a.operator Array();
-				const Array arr_b = b.operator Array();
+			if (p_a.is_array()) {
+				const Array arr_a = p_a.operator Array();
+				const Array arr_b = p_b.operator Array();
 
 				int min_size = arr_a.size();
 				int max_size = arr_b.size();
@@ -6445,16 +6445,16 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 				result.resize(min_size);
 				int i = 0;
 				for (; i < min_size; i++) {
-					result[i] = interpolate_variant(arr_a[i], arr_b[i], c);
+					result[i] = interpolate_variant(arr_a[i], arr_b[i], p_c);
 				}
 				if (min_size != max_size) {
 					// Process with last element of the lesser array.
 					// This is pretty funny and bizarre, but artists like to use it for polygon animation.
 					Variant lesser_last;
-					if (is_a_larger && !Math::is_equal_approx(c, 1.0f)) {
+					if (is_a_larger && !Math::is_equal_approx(p_c, 1.0f)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 0;
+							p_c = 0;
 						}
 						if (i > 0) {
 							lesser_last = arr_b[i - 1];
@@ -6464,12 +6464,12 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 							lesser_last = vz;
 						}
 						for (; i < max_size; i++) {
-							result[i] = interpolate_variant(arr_a[i], lesser_last, c);
+							result[i] = interpolate_variant(arr_a[i], lesser_last, p_c);
 						}
-					} else if (!is_a_larger && !Math::is_zero_approx(c)) {
+					} else if (!is_a_larger && !Math::is_zero_approx(p_c)) {
 						result.resize(max_size);
 						if (p_snap_array_element) {
-							c = 1;
+							p_c = 1;
 						}
 						if (i > 0) {
 							lesser_last = arr_a[i - 1];
@@ -6479,7 +6479,7 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 							lesser_last = vz;
 						}
 						for (; i < max_size; i++) {
-							result[i] = interpolate_variant(lesser_last, arr_b[i], c);
+							result[i] = interpolate_variant(lesser_last, arr_b[i], p_c);
 						}
 					}
 				}
@@ -6487,7 +6487,7 @@ Variant Animation::interpolate_variant(const Variant &a, const Variant &b, float
 			}
 		} break;
 	}
-	return c < 0.5 ? a : b;
+	return p_c < 0.5 ? p_a : p_b;
 }
 
 Variant Animation::cubic_interpolate_in_time_variant(const Variant &p_pre_a, const Variant &p_a, const Variant &p_b, const Variant &p_post_b, float p_c, real_t p_pre_a_t, real_t p_b_t, real_t p_post_b_t, bool p_snap_array_element) {

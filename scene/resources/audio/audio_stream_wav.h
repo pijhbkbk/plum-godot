@@ -259,10 +259,10 @@ public:
 		}
 	}
 
-	static void _compress_qoa(const Vector<float> &p_data, Vector<uint8_t> &dst_data, qoa_desc *p_desc) {
+	static void _compress_qoa(const Vector<float> &p_data, Vector<uint8_t> &r_dst_data, qoa_desc *p_desc) {
 		uint32_t frames_len = (p_desc->samples + QOA_FRAME_LEN - 1) / QOA_FRAME_LEN * (QOA_LMS_LEN * 4 * p_desc->channels + 8);
 		uint32_t slices_len = (p_desc->samples + QOA_SLICE_LEN - 1) / QOA_SLICE_LEN * 8 * p_desc->channels;
-		dst_data.resize(8 + frames_len + slices_len);
+		r_dst_data.resize(8 + frames_len + slices_len);
 
 		for (uint32_t c = 0; c < p_desc->channels; c++) {
 			memset(p_desc->lms[c].history, 0, sizeof(p_desc->lms[c].history));
@@ -274,8 +274,8 @@ public:
 		TightLocalVector<int16_t> data16;
 		data16.resize(QOA_FRAME_LEN * p_desc->channels);
 
-		uint8_t *dst_ptr = dst_data.ptrw();
-		dst_ptr += qoa_encode_header(p_desc, dst_data.ptrw());
+		uint8_t *dst_ptr = r_dst_data.ptrw();
+		dst_ptr += qoa_encode_header(p_desc, r_dst_data.ptrw());
 
 		uint32_t frame_len = QOA_FRAME_LEN;
 		for (uint32_t s = 0; s < p_desc->samples; s += frame_len) {

@@ -160,15 +160,15 @@ void AnimationPlayer::_notification(int p_what) {
 	}
 }
 
-void AnimationPlayer::_process_playback_data(PlaybackData &cd, double p_delta, float p_blend, bool p_seeked, bool p_internal_seeked, bool p_started, bool p_is_current) {
-	double speed = speed_scale * cd.speed_scale;
+void AnimationPlayer::_process_playback_data(PlaybackData &r_playback_data, double p_delta, float p_blend, bool p_seeked, bool p_internal_seeked, bool p_started, bool p_is_current) {
+	double speed = speed_scale * r_playback_data.speed_scale;
 	bool backwards = std::signbit(speed); // Negative zero means playing backwards too.
 	double delta = p_started ? 0 : p_delta * speed;
-	double next_pos = cd.pos + delta;
+	double next_pos = r_playback_data.pos + delta;
 
-	double start = cd.get_start_time();
-	double end = cd.get_end_time();
-	AnimationData *p_from = &animation_set[cd.animation_name];
+	double start = r_playback_data.get_start_time();
+	double end = r_playback_data.get_end_time();
+	AnimationData *p_from = &animation_set[r_playback_data.animation_name];
 
 	Animation::LoopedFlag looped_flag = Animation::LOOPED_FLAG_NONE;
 
@@ -179,26 +179,26 @@ void AnimationPlayer::_process_playback_data(PlaybackData &cd, double p_delta, f
 			} else if (Animation::is_greater_approx(next_pos, end)) {
 				next_pos = end;
 			}
-			delta = next_pos - cd.pos; // Fix delta (after determination of backwards because negative zero is lost here).
+			delta = next_pos - r_playback_data.pos; // Fix delta (after determination of backwards because negative zero is lost here).
 		} break;
 
 		case Animation::LOOP_LINEAR: {
-			if (Animation::is_less_approx(next_pos, start) && Animation::is_greater_or_equal_approx(cd.pos, start)) {
+			if (Animation::is_less_approx(next_pos, start) && Animation::is_greater_or_equal_approx(r_playback_data.pos, start)) {
 				looped_flag = Animation::LOOPED_FLAG_START;
 			}
-			if (Animation::is_greater_approx(next_pos, end) && Animation::is_less_or_equal_approx(cd.pos, end)) {
+			if (Animation::is_greater_approx(next_pos, end) && Animation::is_less_or_equal_approx(r_playback_data.pos, end)) {
 				looped_flag = Animation::LOOPED_FLAG_END;
 			}
 			next_pos = Math::fposmod(next_pos - start, end - start) + start;
 		} break;
 
 		case Animation::LOOP_PINGPONG: {
-			if (Animation::is_less_approx(next_pos, start) && Animation::is_greater_or_equal_approx(cd.pos, start)) {
-				cd.speed_scale *= -1.0;
+			if (Animation::is_less_approx(next_pos, start) && Animation::is_greater_or_equal_approx(r_playback_data.pos, start)) {
+				r_playback_data.speed_scale *= -1.0;
 				looped_flag = Animation::LOOPED_FLAG_START;
 			}
-			if (Animation::is_greater_approx(next_pos, end) && Animation::is_less_or_equal_approx(cd.pos, end)) {
-				cd.speed_scale *= -1.0;
+			if (Animation::is_greater_approx(next_pos, end) && Animation::is_less_or_equal_approx(r_playback_data.pos, end)) {
+				r_playback_data.speed_scale *= -1.0;
 				looped_flag = Animation::LOOPED_FLAG_END;
 			}
 			next_pos = Math::pingpong(next_pos - start, end - start) + start;
@@ -208,7 +208,7 @@ void AnimationPlayer::_process_playback_data(PlaybackData &cd, double p_delta, f
 			break;
 	}
 
-	double prev_pos = cd.pos; // The animation may be changed during process, so it is safer that the state is changed before process.
+	double prev_pos = r_playback_data.pos; // The animation may be changed during process, so it is safer that the state is changed before process.
 
 	// End detection.
 	if (p_is_current) {
@@ -230,7 +230,7 @@ void AnimationPlayer::_process_playback_data(PlaybackData &cd, double p_delta, f
 		}
 	}
 
-	cd.pos = next_pos;
+	r_playback_data.pos = next_pos;
 
 	PlaybackInfo pi;
 	if (p_started) {
@@ -253,7 +253,7 @@ void AnimationPlayer::_process_playback_data(PlaybackData &cd, double p_delta, f
 	pi.is_external_seeking = !p_internal_seeked && !p_started;
 	pi.looped_flag = looped_flag;
 	pi.weight = p_blend;
-	make_animation_instance(cd.animation_name, pi);
+	make_animation_instance(r_playback_data.animation_name, pi);
 }
 
 float AnimationPlayer::get_current_blend_amount() {

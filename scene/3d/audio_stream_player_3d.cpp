@@ -83,7 +83,7 @@ public:
 		return speakers.ptr()[p_index].direction;
 	}
 
-	void calculate(const Vector3 &p_source_direction, real_t p_tightness, unsigned int p_volume_count, real_t *volumes) const {
+	void calculate(const Vector3 &p_source_direction, real_t p_tightness, unsigned int p_volume_count, real_t *r_volumes) const {
 		const Speaker *r = speakers.ptr();
 		real_t sum_squared_gains = 0.0;
 		for (unsigned int speaker_num = 0; speaker_num < (unsigned int)speakers.size(); speaker_num++) {
@@ -93,7 +93,7 @@ public:
 		}
 
 		for (unsigned int speaker_num = 0; speaker_num < MIN(p_volume_count, (unsigned int)speakers.size()); speaker_num++) {
-			volumes[speaker_num] = std::sqrt(r[speaker_num].squared_gain / sum_squared_gains);
+			r_volumes[speaker_num] = std::sqrt(r[speaker_num].squared_gain / sum_squared_gains);
 		}
 	}
 };
@@ -109,7 +109,7 @@ static const Vector3 speaker_directions[7] = {
 	Vector3(1.0, 0.0, 0.0).normalized(), // side-right
 };
 
-void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &p_source_dir, real_t p_tightness, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &output) {
+void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &p_source_dir, real_t p_tightness, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &r_output_volumes) {
 	unsigned int speaker_count = 0; // only main speakers (no LFE)
 	switch (AudioServer::get_singleton()->get_speaker_mode()) {
 		case AuSE::SPEAKER_MODE_STEREO:
@@ -132,20 +132,20 @@ void AudioStreamPlayer3D::_calc_output_vol(const Vector3 &p_source_dir, real_t p
 
 	switch (AudioServer::get_singleton()->get_speaker_mode()) {
 		case AuSE::SPEAKER_SURROUND_71:
-			output[3].left = volumes[5]; // side-left
-			output[3].right = volumes[6]; // side-right
+			r_output_volumes[3].left = volumes[5]; // side-left
+			r_output_volumes[3].right = volumes[6]; // side-right
 			[[fallthrough]];
 		case AuSE::SPEAKER_SURROUND_51:
-			output[2].left = volumes[3]; // rear-left
-			output[2].right = volumes[4]; // rear-right
+			r_output_volumes[2].left = volumes[3]; // rear-left
+			r_output_volumes[2].right = volumes[4]; // rear-right
 			[[fallthrough]];
 		case AuSE::SPEAKER_SURROUND_31:
-			output[1].right = 1.0; // LFE - always full power
-			output[1].left = volumes[2]; // center
+			r_output_volumes[1].right = 1.0; // LFE - always full power
+			r_output_volumes[1].left = volumes[2]; // center
 			[[fallthrough]];
 		case AuSE::SPEAKER_MODE_STEREO:
-			output[0].right = volumes[1]; // front-right
-			output[0].left = volumes[0]; // front-left
+			r_output_volumes[0].right = volumes[1]; // front-right
+			r_output_volumes[0].left = volumes[0]; // front-left
 			break;
 	}
 }
@@ -163,9 +163,9 @@ AudioFrame AudioStreamPlayer3D::_calc_output_vol_stereo(const Vector3 &p_source_
 }
 
 #ifndef PHYSICS_3D_DISABLED
-void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *p_area, Vector3 p_listener_area_pos, const FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &p_direct_path_vol, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &reverb_vol) {
-	reverb_vol.resize_uninitialized(VOLUME_VECTOR_SIZE);
-	for (AudioFrame &frame : reverb_vol) {
+void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *p_area, Vector3 p_listener_area_pos, const FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &p_direct_path_vol, FixedVector<AudioFrame, VOLUME_VECTOR_SIZE> &r_reverb_volumes) {
+	r_reverb_volumes.resize_uninitialized(VOLUME_VECTOR_SIZE);
+	for (AudioFrame &frame : r_reverb_volumes) {
 		frame = AudioFrame(0, 0);
 	}
 
@@ -189,44 +189,44 @@ void AudioStreamPlayer3D::_calc_reverb_vol(Area3D *p_area, Vector3 p_listener_ar
 
 			// Stereo pair.
 			float c = rev_pos.x * 0.5 + 0.5;
-			reverb_vol[0].left = 1.0 - c;
-			reverb_vol[0].right = c;
+			r_reverb_volumes[0].left = 1.0 - c;
+			r_reverb_volumes[0].right = c;
 
 			if (channel_count >= 3) {
 				// Center pair + Side pair
 				float xl = Vector3(-1, 0, -1).normalized().dot(rev_pos) * 0.5 + 0.5;
 				float xr = Vector3(1, 0, -1).normalized().dot(rev_pos) * 0.5 + 0.5;
 
-				reverb_vol[1].left = xl;
-				reverb_vol[1].right = xr;
-				reverb_vol[2].left = 1.0 - xr;
-				reverb_vol[2].right = 1.0 - xl;
+				r_reverb_volumes[1].left = xl;
+				r_reverb_volumes[1].right = xr;
+				r_reverb_volumes[2].left = 1.0 - xr;
+				r_reverb_volumes[2].right = 1.0 - xl;
 			}
 
 			if (channel_count >= 4) {
 				// Rear pair
 				// FIXME: Not sure what math should be done here
-				reverb_vol[3].left = 1.0 - c;
-				reverb_vol[3].right = c;
+				r_reverb_volumes[3].left = 1.0 - c;
+				r_reverb_volumes[3].right = c;
 			}
 
 			for (int i = 0; i < channel_count; i++) {
-				reverb_vol[i] = reverb_vol[i].lerp(center_frame, attenuation);
+				r_reverb_volumes[i] = r_reverb_volumes[i].lerp(center_frame, attenuation);
 			}
 		} else {
 			for (int i = 0; i < channel_count; i++) {
-				reverb_vol[i] = center_frame;
+				r_reverb_volumes[i] = center_frame;
 			}
 		}
 
 		for (int i = 0; i < channel_count; i++) {
-			reverb_vol[i] = p_direct_path_vol[i].lerp(reverb_vol[i] * attenuation, uniformity);
-			reverb_vol[i] *= area_send;
+			r_reverb_volumes[i] = p_direct_path_vol[i].lerp(r_reverb_volumes[i] * attenuation, uniformity);
+			r_reverb_volumes[i] *= area_send;
 		}
 
 	} else {
 		for (int i = 0; i < 4; i++) {
-			reverb_vol[i] = p_direct_path_vol[i] * area_send;
+			r_reverb_volumes[i] = p_direct_path_vol[i] * area_send;
 		}
 	}
 }

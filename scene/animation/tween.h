@@ -134,7 +134,7 @@ private:
 	bool is_infinite = false;
 #endif
 
-	typedef real_t (*interpolater)(real_t t, real_t b, real_t c, real_t d);
+	typedef real_t (*interpolater)(real_t p_time, real_t p_initial, real_t p_delta, real_t p_duration);
 	static interpolater interpolaters[TRANS_MAX][EASE_MAX];
 
 	void _start_tweeners();
