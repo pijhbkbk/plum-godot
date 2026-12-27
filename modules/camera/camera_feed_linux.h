@@ -55,7 +55,7 @@ private:
 
 	void _update_buffer();
 	void _query_device(const String &p_device_name);
-	void _add_format(v4l2_fmtdesc description, v4l2_frmsize_discrete size, int frame_numerator, int frame_denominator);
+	void _add_format(v4l2_fmtdesc p_description, v4l2_frmsize_discrete p_size, int p_frame_numerator, int p_frame_denominator);
 	bool _request_buffers();
 	bool _start_capturing();
 	void _read_frame();
