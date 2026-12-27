@@ -57,15 +57,15 @@ void OggPacketSequence::set_packet_data(const TypedArray<Array> &p_data) {
 }
 
 TypedArray<Array> OggPacketSequence::get_packet_data() const {
-	TypedArray<Array> ret;
+	TypedArray<Array> packet_data;
 	for (const Vector<PackedByteArray> &page : page_data) {
 		Array page_variant;
 		for (const PackedByteArray &packet : page) {
 			page_variant.push_back(packet);
 		}
-		ret.push_back(page_variant);
+		packet_data.push_back(page_variant);
 	}
-	return ret;
+	return packet_data;
 }
 
 void OggPacketSequence::set_packet_granule_positions(const PackedInt64Array &p_granule_positions) {
@@ -78,11 +78,11 @@ void OggPacketSequence::set_packet_granule_positions(const PackedInt64Array &p_g
 }
 
 PackedInt64Array OggPacketSequence::get_packet_granule_positions() const {
-	PackedInt64Array ret;
+	PackedInt64Array packet_granule_positions;
 	for (int64_t granule_pos : page_granule_positions) {
-		ret.push_back(granule_pos);
+		packet_granule_positions.push_back(granule_pos);
 	}
-	return ret;
+	return packet_granule_positions;
 }
 
 void OggPacketSequence::set_sampling_rate(float p_sampling_rate) {
