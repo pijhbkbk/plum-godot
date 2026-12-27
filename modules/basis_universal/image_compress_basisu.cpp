@@ -355,17 +355,17 @@ Ref<Image> basis_universal_unpacker_ptr(const uint8_t *p_data, int p_size) {
 		Vector<uint8_t> out_data;
 		out_data.resize(Image::get_image_data_size(transcoder.get_width(), transcoder.get_height(), image_format, transcoder.get_levels() > 1));
 
-		uint8_t *dst = out_data.ptrw();
-		memset(dst, 0, out_data.size());
+		uint8_t *destination = out_data.ptrw();
+		memset(destination, 0, out_data.size());
 
 		for (uint32_t i = 0; i < transcoder.get_levels(); i++) {
 			basist::ktx2_image_level_info basisu_level;
 			transcoder.get_image_level_info(basisu_level, i, 0, 0);
 
 			uint32_t mip_block_or_pixel_count = Image::is_format_compressed(image_format) ? basisu_level.m_total_blocks : basisu_level.m_orig_width * basisu_level.m_orig_height;
-			int64_t ofs = Image::get_image_mipmap_offset(transcoder.get_width(), transcoder.get_height(), image_format, i);
+			int64_t offset = Image::get_image_mipmap_offset(transcoder.get_width(), transcoder.get_height(), image_format, i);
 
-			bool result = transcoder.transcode_image_level(i, 0, 0, dst + ofs, mip_block_or_pixel_count, basisu_format);
+			bool result = transcoder.transcode_image_level(i, 0, 0, destination + offset, mip_block_or_pixel_count, basisu_format);
 
 			if (!result) {
 				print_line(vformat("BasisUniversal cannot unpack level %d.", i));
@@ -387,17 +387,17 @@ Ref<Image> basis_universal_unpacker_ptr(const uint8_t *p_data, int p_size) {
 		Vector<uint8_t> out_data;
 		out_data.resize(Image::get_image_data_size(basisu_info.m_width, basisu_info.m_height, image_format, basisu_info.m_total_levels > 1));
 
-		uint8_t *dst = out_data.ptrw();
-		memset(dst, 0, out_data.size());
+		uint8_t *destination = out_data.ptrw();
+		memset(destination, 0, out_data.size());
 
 		for (uint32_t i = 0; i < basisu_info.m_total_levels; i++) {
 			basist::basisu_image_level_info basisu_level;
 			transcoder.get_image_level_info(src_ptr, src_size, basisu_level, 0, i);
 
 			uint32_t mip_block_or_pixel_count = Image::is_format_compressed(image_format) ? basisu_level.m_total_blocks : basisu_level.m_orig_width * basisu_level.m_orig_height;
-			int64_t ofs = Image::get_image_mipmap_offset(basisu_info.m_width, basisu_info.m_height, image_format, i);
+			int64_t offset = Image::get_image_mipmap_offset(basisu_info.m_width, basisu_info.m_height, image_format, i);
 
-			bool result = transcoder.transcode_image_level(src_ptr, src_size, 0, i, dst + ofs, mip_block_or_pixel_count, basisu_format);
+			bool result = transcoder.transcode_image_level(src_ptr, src_size, 0, i, destination + offset, mip_block_or_pixel_count, basisu_format);
 
 			if (!result) {
 				print_line(vformat("BasisUniversal cannot unpack level %d.", i));
