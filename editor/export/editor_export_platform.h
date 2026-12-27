@@ -149,7 +149,7 @@ private:
 	static Error _script_save_file(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SaveFileInfo &p_info, const Vector<uint8_t> &p_data);
 	static Error _script_add_shared_object(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SharedObject &p_so);
 
-	void _edit_files_with_filter(Ref<DirAccess> &da, const Vector<String> &p_filters, HashSet<String> &r_list, bool p_exclude);
+	void _edit_files_with_filter(Ref<DirAccess> &p_directory_access, const Vector<String> &p_filters, HashSet<String> &r_list, bool p_exclude);
 	void _edit_filter_list(HashSet<String> &r_list, const String &p_filter, bool p_exclude);
 
 	struct FilteredCache {
@@ -167,13 +167,13 @@ private:
 		bool used = false;
 	};
 
-	bool _export_customize_dictionary(Dictionary &dict, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins);
-	bool _export_customize_array(Array &array, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins);
-	bool _export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins);
-	bool _export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins);
+	bool _export_customize_dictionary(Dictionary &r_dictionary, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins);
+	bool _export_customize_array(Array &r_array, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins);
+	bool _export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins);
+	bool _export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins);
 	bool _is_editable_ancestor(Node *p_root, Node *p_node);
 
-	String _export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins, LocalVector<Ref<EditorExportPlugin>> &customize_scenes_plugins, HashMap<String, FileExportCache> &export_cache, const String &p_export_base_path, bool p_force_save);
+	String _export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins, LocalVector<Ref<EditorExportPlugin>> &p_scene_customization_plugins, HashMap<String, FileExportCache> &r_export_cache, const String &p_export_base_path, bool p_force_save);
 
 protected:
 	struct ExportNotifier {

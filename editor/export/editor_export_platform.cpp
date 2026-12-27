@@ -338,21 +338,21 @@ Error EditorExportPlatform::_load_patches(const Ref<EditorExportPreset> &p_prese
 
 			if (path.ends_with(".apk") || path.ends_with(".aab")) {
 				String temp_dir;
-				Error err = _extract_android_assets(path, pck_path, temp_dir);
-				if (err != OK) {
+				Error error = _extract_android_assets(path, pck_path, temp_dir);
+				if (error != OK) {
 					_unload_patches();
-					add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not extract assets from Android bundle \"%s\", due to error \"%s\"."), path, error_names[err]));
-					return err;
+					add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not extract assets from Android bundle \"%s\", due to error \"%s\"."), path, error_names[error]));
+					return error;
 				}
 
 				patch_temp_dirs.push_back(temp_dir);
 			}
 
-			Error err = PackedData::get_singleton()->add_pack(pck_path, true, 0, p_preset->resolve_script_encryption_key());
-			if (err != OK) {
+			Error error = PackedData::get_singleton()->add_pack(pck_path, true, 0, p_preset->resolve_script_encryption_key());
+			if (error != OK) {
 				_unload_patches();
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Patch Creation"), vformat(TTR("Could not load patch pack with path \"%s\"."), pck_path));
-				return err;
+				return error;
 			}
 		}
 	}
@@ -692,18 +692,18 @@ void EditorExportPlatform::_export_find_dependencies(const String &p_path, HashS
 	}
 }
 
-void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vector<String> &p_filters, HashSet<String> &r_list, bool p_exclude) {
-	da->list_dir_begin();
-	String cur_dir = da->get_current_dir().replace_char('\\', '/');
+void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &p_directory_access, const Vector<String> &p_filters, HashSet<String> &r_list, bool p_exclude) {
+	p_directory_access->list_dir_begin();
+	String cur_dir = p_directory_access->get_current_dir().replace_char('\\', '/');
 	if (!cur_dir.ends_with("/")) {
 		cur_dir += "/";
 	}
 	String cur_dir_no_prefix = cur_dir.replace("res://", "");
 
 	Vector<String> dirs;
-	String f = da->get_next();
+	String f = p_directory_access->get_next();
 	while (!f.is_empty()) {
-		if (da->current_is_dir()) {
+		if (p_directory_access->current_is_dir()) {
 			dirs.push_back(f);
 		} else {
 			String fullpath = cur_dir + f;
@@ -719,10 +719,10 @@ void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vec
 				}
 			}
 		}
-		f = da->get_next();
+		f = p_directory_access->get_next();
 	}
 
-	da->list_dir_end();
+	p_directory_access->list_dir_end();
 
 	for (int i = 0; i < dirs.size(); ++i) {
 		const String &dir = dirs[i];
@@ -734,9 +734,9 @@ void EditorExportPlatform::_edit_files_with_filter(Ref<DirAccess> &da, const Vec
 			continue;
 		}
 
-		da->change_dir(dir);
-		_edit_files_with_filter(da, p_filters, r_list, p_exclude);
-		da->change_dir("..");
+		p_directory_access->change_dir(dir);
+		_edit_files_with_filter(p_directory_access, p_filters, r_list, p_exclude);
+		p_directory_access->change_dir("..");
 	}
 }
 
@@ -837,21 +837,21 @@ EditorExportPlatform::ExportNotifier::~ExportNotifier() {
 	}
 }
 
-bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_dictionary(Dictionary &r_dictionary, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
-	for (const Variant &K : dict.get_key_list()) {
-		Variant v = dict[K];
+	for (const Variant &K : r_dictionary.get_key_list()) {
+		Variant v = r_dictionary[K];
 		switch (v.get_type()) {
 			case Variant::OBJECT: {
 				Ref<Resource> res = v;
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
 							if (new_res != res) {
-								dict[K] = new_res;
+								r_dictionary[K] = new_res;
 								res = new_res;
 							}
 							break;
@@ -859,7 +859,7 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
@@ -867,13 +867,13 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = v;
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
 			case Variant::ARRAY: {
 				Array a = v;
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
@@ -884,21 +884,21 @@ bool EditorExportPlatform::_export_customize_dictionary(Dictionary &dict, LocalV
 	return changed;
 }
 
-bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_array(Array &r_array, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
-	for (int i = 0; i < arr.size(); i++) {
-		Variant v = arr.get(i);
+	for (int i = 0; i < r_array.size(); i++) {
+		Variant v = r_array.get(i);
 		switch (v.get_type()) {
 			case Variant::OBJECT: {
 				Ref<Resource> res = v;
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
 							if (new_res != res) {
-								arr.set(i, new_res);
+								r_array.set(i, new_res);
 								res = new_res;
 							}
 							break;
@@ -906,20 +906,20 @@ bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<E
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = v;
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
 			case Variant::ARRAY: {
 				Array a = v;
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					changed = true;
 				}
 			} break;
@@ -930,7 +930,7 @@ bool EditorExportPlatform::_export_customize_array(Array &arr, LocalVector<Ref<E
 	return changed;
 }
 
-bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
 	List<PropertyInfo> props;
@@ -940,7 +940,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			case Variant::OBJECT: {
 				Ref<Resource> res = p_object->get(E.name);
 				if (res.is_valid()) {
-					for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+					for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 						Ref<Resource> new_res = plugin->_customize_resource(res, "");
 						if (new_res.is_valid()) {
 							changed = true;
@@ -953,7 +953,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 					}
 
 					// If it was not replaced, go through and see if there is something to replace.
-					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), customize_resources_plugins)) {
+					if (res.is_valid() && !res->get_path().is_resource_file() && _export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 						changed = true;
 					}
 				}
@@ -961,7 +961,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			} break;
 			case Variant::DICTIONARY: {
 				Dictionary d = p_object->get(E.name);
-				if (_export_customize_dictionary(d, customize_resources_plugins)) {
+				if (_export_customize_dictionary(d, p_resource_customization_plugins)) {
 					if (p_object->get(E.name) != d) {
 						p_object->set(E.name, d);
 					}
@@ -971,7 +971,7 @@ bool EditorExportPlatform::_export_customize_object(Object *p_object, LocalVecto
 			} break;
 			case Variant::ARRAY: {
 				Array a = p_object->get(E.name);
-				if (_export_customize_array(a, customize_resources_plugins)) {
+				if (_export_customize_array(a, p_resource_customization_plugins)) {
 					if (p_object->get(E.name) != a) {
 						p_object->set(E.name, a);
 					}
@@ -996,17 +996,17 @@ bool EditorExportPlatform::_is_editable_ancestor(Node *p_root, Node *p_node) {
 	return false;
 }
 
-bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins) {
+bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node *p_node, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins) {
 	bool changed = false;
 
 	if (p_root == p_node || p_node->get_owner() == p_root || _is_editable_ancestor(p_root, p_node)) {
-		if (_export_customize_object(p_node, customize_resources_plugins)) {
+		if (_export_customize_object(p_node, p_resource_customization_plugins)) {
 			changed = true;
 		}
 	}
 
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		if (_export_customize_scene_resources(p_root, p_node->get_child(i), customize_resources_plugins)) {
+		if (_export_customize_scene_resources(p_root, p_node->get_child(i), p_resource_customization_plugins)) {
 			changed = true;
 		}
 	}
@@ -1014,14 +1014,14 @@ bool EditorExportPlatform::_export_customize_scene_resources(Node *p_root, Node 
 	return changed;
 }
 
-String EditorExportPlatform::_export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &customize_resources_plugins, LocalVector<Ref<EditorExportPlugin>> &customize_scenes_plugins, HashMap<String, FileExportCache> &export_cache, const String &p_export_base_path, bool p_force_save) {
-	if (!p_force_save && customize_resources_plugins.is_empty() && customize_scenes_plugins.is_empty()) {
+String EditorExportPlatform::_export_customize(const String &p_path, LocalVector<Ref<EditorExportPlugin>> &p_resource_customization_plugins, LocalVector<Ref<EditorExportPlugin>> &p_scene_customization_plugins, HashMap<String, FileExportCache> &r_export_cache, const String &p_export_base_path, bool p_force_save) {
+	if (!p_force_save && p_resource_customization_plugins.is_empty() && p_scene_customization_plugins.is_empty()) {
 		return p_path; // do none
 	}
 
 	// Check if a cache exists
-	if (export_cache.has(p_path)) {
-		FileExportCache &fec = export_cache[p_path];
+	if (r_export_cache.has(p_path)) {
+		FileExportCache &fec = r_export_cache[p_path];
 
 		if (fec.saved_path.is_empty() || FileAccess::exists(fec.saved_path)) {
 			// Destination file exists (was not erased) or not needed
@@ -1072,8 +1072,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 		ERR_FAIL_COND_V(ps.is_null(), p_path);
 		Node *node = ps->instantiate(PackedScene::GEN_EDIT_STATE_INSTANCE); // Make sure the child scene root gets the correct inheritance chain.
 		ERR_FAIL_NULL_V(node, p_path);
-		if (!customize_scenes_plugins.is_empty()) {
-			for (Ref<EditorExportPlugin> &plugin : customize_scenes_plugins) {
+		if (!p_scene_customization_plugins.is_empty()) {
+			for (Ref<EditorExportPlugin> &plugin : p_scene_customization_plugins) {
 				Node *customized = plugin->_customize_scene(node, p_path);
 				if (customized != nullptr) {
 					node = customized;
@@ -1081,8 +1081,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 				}
 			}
 		}
-		if (!customize_resources_plugins.is_empty()) {
-			if (_export_customize_scene_resources(node, node, customize_resources_plugins)) {
+		if (!p_resource_customization_plugins.is_empty()) {
+			if (_export_customize_scene_resources(node, node, p_resource_customization_plugins)) {
 				modified = true;
 			}
 		}
@@ -1105,8 +1105,8 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 		Ref<Resource> res = ResourceLoader::load(p_path, "", ResourceFormatLoader::CACHE_MODE_IGNORE);
 		ERR_FAIL_COND_V(res.is_null(), p_path);
 
-		if (!customize_resources_plugins.is_empty()) {
-			for (Ref<EditorExportPlugin> &plugin : customize_resources_plugins) {
+		if (!p_resource_customization_plugins.is_empty()) {
+			for (Ref<EditorExportPlugin> &plugin : p_resource_customization_plugins) {
 				Ref<Resource> new_res = plugin->_customize_resource(res, p_path);
 				if (new_res.is_valid()) {
 					modified = true;
@@ -1117,7 +1117,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 				}
 			}
 
-			if (_export_customize_object(res.ptr(), customize_resources_plugins)) {
+			if (_export_customize_object(res.ptr(), p_resource_customization_plugins)) {
 				modified = true;
 			}
 		}
@@ -1135,7 +1135,7 @@ String EditorExportPlatform::_export_customize(const String &p_path, LocalVector
 
 	fec.saved_path = save_path;
 
-	export_cache[p_path] = fec;
+	r_export_cache[p_path] = fec;
 
 	return save_path.is_empty() ? p_path : save_path;
 }

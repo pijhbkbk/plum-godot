@@ -841,10 +841,10 @@ Error EditorExportPlatformAppleEmbedded::_walk_dir_recursive(Ref<DirAccess> &p_d
 				dirs.push_back(path);
 			}
 		} else {
-			Error err = p_handler(current_dir.path_join(path), p_userdata);
-			if (err) {
+			Error error = p_handler(current_dir.path_join(path), p_userdata);
+			if (error) {
 				p_da->list_dir_end();
-				return err;
+				return error;
 			}
 		}
 		path = p_da->get_next();
@@ -853,10 +853,10 @@ Error EditorExportPlatformAppleEmbedded::_walk_dir_recursive(Ref<DirAccess> &p_d
 
 	for (int i = 0; i < dirs.size(); ++i) {
 		p_da->change_dir(dirs[i]);
-		Error err = _walk_dir_recursive(p_da, p_handler, p_userdata);
+		Error error = _walk_dir_recursive(p_da, p_handler, p_userdata);
 		p_da->change_dir("..");
-		if (err) {
-			return err;
+		if (error) {
+			return error;
 		}
 	}
 
@@ -1838,10 +1838,10 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 			da->change_dir(current_dir);
 
 			if (!da->dir_exists(binary_dir)) {
-				Error err = da->make_dir(binary_dir);
-				if (err != OK) {
+				Error error = da->make_dir(binary_dir);
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Failed to create the directory: \"%s\""), binary_dir));
-					return err;
+					return error;
 				}
 			}
 		}
@@ -1852,10 +1852,10 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 	}
 	String pack_path = binary_dir + ".pck";
 	Vector<SharedObject> libraries;
-	Error err = save_pack(p_preset, p_debug, pack_path, &libraries);
-	if (err) {
+	Error error = save_pack(p_preset, p_debug, pack_path, &libraries);
+	if (error) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	if (ep.step("Extracting and configuring Xcode project", 1)) {
@@ -1949,13 +1949,13 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 		}
 	}
 
-	err = _export_apple_embedded_plugins(p_preset, config_data, binary_dir, module_libs, assets, p_debug);
-	if (err != OK) {
+	error = _export_apple_embedded_plugins(p_preset, config_data, binary_dir, module_libs, assets, p_debug);
+	if (error != OK) {
 		// TODO: Improve error reporting by using `add_message` throughout all methods called via `_export_apple_embedded_plugins`.
 		// For now a generic top level message would be fine, but we're ought to use proper reporting here instead of
 		// just fail macros and non-descriptive error return values.
-		add_message(EXPORT_MESSAGE_ERROR, TTR("Apple Embedded Plugins"), vformat(TTR("Failed to export Apple Embedded plugins with code %d. Please check the output log."), err));
-		return err;
+		add_message(EXPORT_MESSAGE_ERROR, TTR("Apple Embedded Plugins"), vformat(TTR("Failed to export Apple Embedded plugins with code %d. Please check the output log."), error));
+		return error;
 	}
 
 	// Generate a unique name for the launch screen to avoid caching.
@@ -2160,19 +2160,19 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 	}
 
 	String iconset_dir = binary_dir + "/Images.xcassets/" + _get_iconset_dir_name() + "/";
-	err = OK;
+	error = OK;
 	if (!tmp_app_path->dir_exists(iconset_dir)) {
-		err = tmp_app_path->make_dir_recursive(iconset_dir);
+		error = tmp_app_path->make_dir_recursive(iconset_dir);
 	}
-	if (err != OK) {
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create a directory at path \"%s\"."), iconset_dir));
-		return err;
+		return error;
 	}
 
-	err = _export_icons(p_preset, iconset_dir);
-	if (err != OK) {
+	error = _export_icons(p_preset, iconset_dir);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	{
@@ -2187,14 +2187,14 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 
 		print_line("Exporting launch screen storyboard");
 
-		err = _export_loading_screen_file(p_preset, splash_image_path);
-		if (err != OK) {
-			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Failed to create a file at path \"%s\" with code %d."), splash_image_path, err));
+		error = _export_loading_screen_file(p_preset, splash_image_path);
+		if (error != OK) {
+			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Failed to create a file at path \"%s\" with code %d."), splash_image_path, error));
 		}
 	}
 
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	}
 
 	print_line("Exporting additional assets");
@@ -2218,10 +2218,10 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 		Ref<DirAccess> dylibs_dir = DirAccess::open(binary_dir + "/dylibs");
 		ERR_FAIL_COND_V(dylibs_dir.is_null(), ERR_CANT_OPEN);
 		CodesignData codesign_data(p_preset, p_debug);
-		err = _walk_dir_recursive(dylibs_dir, _codesign, &codesign_data);
-		if (err != OK) {
+		error = _walk_dir_recursive(dylibs_dir, _codesign, &codesign_data);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Code Signing"), TTR("Code signing failed, see editor log for details."));
-			return err;
+			return error;
 		}
 	}
 
@@ -2266,7 +2266,7 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 		}
 	});
 	if (result != 0) {
-		add_message(EXPORT_MESSAGE_ERROR, TTR("Xcode Build"), vformat(TTR("Failed to run xcodebuild with code %d"), err));
+		add_message(EXPORT_MESSAGE_ERROR, TTR("Xcode Build"), vformat(TTR("Failed to run xcodebuild with code %d"), error));
 		return ERR_CANT_CREATE;
 	}
 
@@ -2300,8 +2300,8 @@ Error EditorExportPlatformAppleEmbedded::_export_project_helper(const Ref<Editor
 			}
 		});
 		if (result != 0) {
-			add_message(EXPORT_MESSAGE_ERROR, TTR("Xcode Build"), vformat(TTR("Failed to run xcodebuild with code %d"), err));
-			return err;
+			add_message(EXPORT_MESSAGE_ERROR, TTR("Xcode Build"), vformat(TTR("Failed to run xcodebuild with code %d"), error));
+			return error;
 		}
 
 		if (!export_succeeded) {
@@ -2441,9 +2441,9 @@ Error EditorExportPlatformAppleEmbedded::_export_icons(const Ref<EditorExportPre
 				}
 				// Resize main app icon.
 				icon_path = get_project_setting(p_preset, "application/config/icon");
-				Error err = OK;
-				Ref<Image> img = _load_icon_or_splash_image(icon_path, &err);
-				if (err != OK || img.is_null() || img->is_empty()) {
+				Error error = OK;
+				Ref<Image> img = _load_icon_or_splash_image(icon_path, &error);
+				if (error != OK || img.is_null() || img->is_empty()) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Invalid icon (%s): '%s'.", info.preset_key, icon_path));
 					return ERR_UNCONFIGURED;
 				} else if (info.force_opaque && img->detect_alpha() != Image::ALPHA_NONE) {
@@ -2451,20 +2451,20 @@ Error EditorExportPlatformAppleEmbedded::_export_icons(const Ref<EditorExportPre
 					Ref<Image> new_img = Image::create_empty(side_size, side_size, false, Image::FORMAT_RGBA8);
 					new_img->fill(boot_bg_color);
 					_blend_and_rotate(new_img, img, false);
-					err = new_img->save_png(p_iconset_dir + exp_name);
+					error = new_img->save_png(p_iconset_dir + exp_name);
 				} else {
 					img->resize(side_size, side_size, (Image::Interpolation)(p_preset->get("application/icon_interpolation").operator int()));
-					err = img->save_png(p_iconset_dir + exp_name);
+					error = img->save_png(p_iconset_dir + exp_name);
 				}
-				if (err) {
+				if (error) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Failed to export icon (%s): '%s'.", info.preset_key, icon_path));
-					return err;
+					return error;
 				}
 			} else {
 				// Load custom icon and resize if required.
-				Error err = OK;
-				Ref<Image> img = _load_icon_or_splash_image(icon_path, &err);
-				if (err != OK || img.is_null() || img->is_empty()) {
+				Error error = OK;
+				Ref<Image> img = _load_icon_or_splash_image(icon_path, &error);
+				if (error != OK || img.is_null() || img->is_empty()) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Invalid icon (%s): '%s'.", info.preset_key, icon_path));
 					return ERR_UNCONFIGURED;
 				} else if (info.force_opaque && img->detect_alpha() != Image::ALPHA_NONE) {
@@ -2475,22 +2475,22 @@ Error EditorExportPlatformAppleEmbedded::_export_icons(const Ref<EditorExportPre
 					Ref<Image> new_img = Image::create_empty(side_size, side_size, false, Image::FORMAT_RGBA8);
 					new_img->fill(boot_bg_color);
 					_blend_and_rotate(new_img, img, false);
-					err = new_img->save_png(p_iconset_dir + exp_name);
+					error = new_img->save_png(p_iconset_dir + exp_name);
 				} else if (img->get_width() != side_size || img->get_height() != side_size) {
 					if (resize_waning) {
 						add_message(EXPORT_MESSAGE_WARNING, TTR("Export Icons"), vformat("Icon (%s): '%s' has incorrect size %s and was automatically resized to %s.", info.preset_key, icon_path, img->get_size(), Vector2i(side_size, side_size)));
 					}
 					img->resize(side_size, side_size, (Image::Interpolation)(p_preset->get("application/icon_interpolation").operator int()));
-					err = img->save_png(p_iconset_dir + exp_name);
+					error = img->save_png(p_iconset_dir + exp_name);
 				} else if (!icon_path.ends_with(".png")) {
-					err = img->save_png(p_iconset_dir + exp_name);
+					error = img->save_png(p_iconset_dir + exp_name);
 				} else {
-					err = da->copy(icon_path, p_iconset_dir + exp_name);
+					error = da->copy(icon_path, p_iconset_dir + exp_name);
 				}
 
-				if (err) {
+				if (error) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export Icons"), vformat("Failed to export icon (%s): '%s'.", info.preset_key, icon_path));
-					return err;
+					return error;
 				}
 			}
 			sizes += String(info.actual_size_side) + "\n";
@@ -2703,22 +2703,22 @@ void EditorExportPlatformAppleEmbedded::_check_for_changes_poll_thread(void *p_u
 			String idepl = EDITOR_GET(ios_deploy_setting);
 			if (ea->has_runnable_preset.is_set() && !idepl.is_empty()) {
 				String devices_json;
-				List<String> args;
-				args.push_back("-c");
-				args.push_back("-timeout");
-				args.push_back("1");
-				args.push_back("-j");
-				args.push_back("-u");
-				args.push_back("-I");
+				List<String> arguments;
+				arguments.push_back("-c");
+				arguments.push_back("-timeout");
+				arguments.push_back("1");
+				arguments.push_back("-j");
+				arguments.push_back("-u");
+				arguments.push_back("-I");
 
 				int ec = 0;
-				Error err = OS::get_singleton()->execute(idepl, args, &devices_json, &ec, true);
-				if (err == OK && ec == 0) {
+				Error error = OS::get_singleton()->execute(idepl, arguments, &devices_json, &ec, true);
+				if (error == OK && ec == 0) {
 					Ref<JSON> json;
 					json.instantiate();
 					devices_json = "{ \"devices\":[" + devices_json.replace("}{", "},{") + "]}";
-					err = json->parse(devices_json);
-					if (err == OK) {
+					error = json->parse(devices_json);
+					if (error == OK) {
 						Dictionary data = json->get_data();
 						Array devices = data["devices"];
 						for (int i = 0; i < devices.size(); i++) {
@@ -2740,26 +2740,26 @@ void EditorExportPlatformAppleEmbedded::_check_for_changes_poll_thread(void *p_u
 		// Enum devices (via Xcode).
 		if (ea->has_runnable_preset.is_set() && _check_xcode_install() && (FileAccess::exists("/usr/bin/xcrun") || FileAccess::exists("/bin/xcrun"))) {
 			String devices_json;
-			List<String> args;
-			args.push_back("devicectl");
-			args.push_back("list");
-			args.push_back("devices");
-			args.push_back("-j");
-			args.push_back("-");
-			args.push_back("-q");
+			List<String> arguments;
+			arguments.push_back("devicectl");
+			arguments.push_back("list");
+			arguments.push_back("devices");
+			arguments.push_back("-j");
+			arguments.push_back("-");
+			arguments.push_back("-q");
 			// Add a timeout, so the process doesn't hang indefinitely, which can prevent Godot shutting down.
-			args.push_back("--timeout");
-			args.push_back("5");
-			args.push_back("--filter");
-			args.push_back(vformat("hardwareProperties.deviceType MATCHES '%s'", device_types));
+			arguments.push_back("--timeout");
+			arguments.push_back("5");
+			arguments.push_back("--filter");
+			arguments.push_back(vformat("hardwareProperties.deviceType MATCHES '%s'", device_types));
 
 			int ec = 0;
-			Error err = OS::get_singleton()->execute("xcrun", args, &devices_json, &ec, false);
-			if (err == OK && ec == 0) {
+			Error error = OS::get_singleton()->execute("xcrun", arguments, &devices_json, &ec, false);
+			if (error == OK && ec == 0) {
 				Ref<JSON> json;
 				json.instantiate();
-				err = json->parse(devices_json);
-				if (err == OK) {
+				error = json->parse(devices_json);
+				if (error == OK) {
 					const Dictionary &data = json->get_data();
 					const Dictionary &result = data["result"];
 					const Array &devices = result["devices"];
@@ -3030,21 +3030,21 @@ Error EditorExportPlatformAppleEmbedded::run(const Ref<EditorExportPreset> &p_pr
 		if (ep.step("Installing and running on device...", 4)) {
 			CLEANUP_AND_RETURN(ERR_SKIP);
 		} else {
-			List<String> args;
-			args.push_back("-u");
-			args.push_back("-I");
-			args.push_back("--id");
-			args.push_back(dev.id);
-			args.push_back("--justlaunch");
-			args.push_back("--bundle");
-			args.push_back(EditorPaths::get_singleton()->get_temp_dir().path_join(id).path_join("export.xcarchive/Products/Applications/export.app"));
+			List<String> arguments;
+			arguments.push_back("-u");
+			arguments.push_back("-I");
+			arguments.push_back("--id");
+			arguments.push_back(dev.id);
+			arguments.push_back("--justlaunch");
+			arguments.push_back("--bundle");
+			arguments.push_back(EditorPaths::get_singleton()->get_temp_dir().path_join(id).path_join("export.xcarchive/Products/Applications/export.app"));
 			String app_args;
 			for (const String &E : cmd_args_list) {
 				app_args += E + " ";
 			}
 			if (!app_args.is_empty()) {
-				args.push_back("--args");
-				args.push_back(app_args);
+				arguments.push_back("--args");
+				arguments.push_back(app_args);
 			}
 
 			String idepl = EDITOR_GET("export/" + get_platform_name() + "/ios_deploy");
@@ -3053,7 +3053,7 @@ Error EditorExportPlatformAppleEmbedded::run(const Ref<EditorExportPreset> &p_pr
 			}
 			String log;
 			int ec;
-			err = OS::get_singleton()->execute(idepl, args, &log, &ec, true);
+			err = OS::get_singleton()->execute(idepl, arguments, &log, &ec, true);
 			if (err != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Run"), TTR("Could not start ios-deploy executable."));
 				CLEANUP_AND_RETURN(err);
@@ -3069,17 +3069,17 @@ Error EditorExportPlatformAppleEmbedded::run(const Ref<EditorExportPreset> &p_pr
 		if (ep.step("Installing to device...", 3)) {
 			CLEANUP_AND_RETURN(ERR_SKIP);
 		} else {
-			List<String> args;
-			args.push_back("devicectl");
-			args.push_back("device");
-			args.push_back("install");
-			args.push_back("app");
-			args.push_back("-d");
-			args.push_back(dev.id);
-			args.push_back(EditorPaths::get_singleton()->get_temp_dir().path_join(id).path_join("export.xcarchive/Products/Applications/export.app"));
+			List<String> arguments;
+			arguments.push_back("devicectl");
+			arguments.push_back("device");
+			arguments.push_back("install");
+			arguments.push_back("app");
+			arguments.push_back("-d");
+			arguments.push_back(dev.id);
+			arguments.push_back(EditorPaths::get_singleton()->get_temp_dir().path_join(id).path_join("export.xcarchive/Products/Applications/export.app"));
 
 			String log;
-			int ec = _execute("xcrun", args, [&log](const String &p_data) {
+			int ec = _execute("xcrun", arguments, [&log](const String &p_data) {
 				log.append_utf32(p_data.span());
 			});
 			if (ec != 0) {
@@ -3092,21 +3092,21 @@ Error EditorExportPlatformAppleEmbedded::run(const Ref<EditorExportPreset> &p_pr
 		if (ep.step("Running on device...", 4)) {
 			CLEANUP_AND_RETURN(ERR_SKIP);
 		} else {
-			List<String> args;
-			args.push_back("devicectl");
-			args.push_back("device");
-			args.push_back("process");
-			args.push_back("launch");
-			args.push_back("--terminate-existing");
-			args.push_back("-d");
-			args.push_back(dev.id);
-			args.push_back(p_preset->get("application/bundle_identifier"));
+			List<String> arguments;
+			arguments.push_back("devicectl");
+			arguments.push_back("device");
+			arguments.push_back("process");
+			arguments.push_back("launch");
+			arguments.push_back("--terminate-existing");
+			arguments.push_back("-d");
+			arguments.push_back(dev.id);
+			arguments.push_back(p_preset->get("application/bundle_identifier"));
 			for (const String &E : cmd_args_list) {
-				args.push_back(E);
+				arguments.push_back(E);
 			}
 
 			String log;
-			int ec = _execute("xcrun", args, [&log](const String &p_data) {
+			int ec = _execute("xcrun", arguments, [&log](const String &p_data) {
 				log.append_utf32(p_data.span());
 			});
 			if (ec != 0) {

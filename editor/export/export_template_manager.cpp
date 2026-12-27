@@ -1835,9 +1835,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 			// Request the last 64 KB of the file to read the Central Directory.
 			const String tail_range = vformat("Range: bytes=%d-%d", MAX(0, file_size - 0x10000), file_size - 1);
 
-			Error err = request(url, PackedStringArray{ tail_range }, HTTPClient::METHOD_GET);
-			if (err != OK) {
-				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+			Error error = request(url, PackedStringArray{ tail_range }, HTTPClient::METHOD_GET);
+			if (error != OK) {
+				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 			}
 		} break;
 
@@ -1902,9 +1902,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 			_clear_partial_download();
 			current_step = Step::DOWNLOADING;
 
-			Error err = _request_file_fragment();
-			if (err != OK) {
-				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+			Error error = _request_file_fragment();
+			if (error != OK) {
+				_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 			}
 		} break;
 
@@ -1916,9 +1916,9 @@ void TemplateDownloader::_request_completed(int p_result, int p_response_code, c
 					request_start_partial_size = 0;
 					_clear_partial_download();
 
-					Error err = _request_file_fragment();
-					if (err != OK) {
-						_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[err])));
+					Error error = _request_file_fragment();
+					if (error != OK) {
+						_download_failed(vformat(TTR("Download request failed: %s."), TTR(error_names[error])));
 					}
 					return;
 				}
