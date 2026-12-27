@@ -60,6 +60,9 @@ class Main {
 
 public:
 	static bool is_cmdline_tool();
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	static bool is_headless_import();
+#endif
 #ifdef TOOLS_ENABLED
 	enum CLIScope {
 		CLI_SCOPE_TOOL, // Editor and project manager.

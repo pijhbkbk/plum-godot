@@ -222,6 +222,9 @@ static bool recovery_mode = false;
 static bool auto_build_solutions = false;
 static String debug_server_uri;
 static bool wait_for_import = false;
+#ifdef MACOS_ENABLED
+static bool import_requested = false;
+#endif
 static bool restore_editor_window_layout = true;
 #ifndef DISABLE_DEPRECATED
 static int converter_max_kb_file = 4 * 1024; // 4MB
@@ -302,6 +305,12 @@ static const String NULL_AUDIO_DRIVER("Dummy");
 static const int OPTION_COLUMN_LENGTH = 33;
 
 /* Helper methods */
+
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+bool Main::is_headless_import() {
+	return import_requested && editor && DisplayServer::get_singleton()->get_name() == NULL_DISPLAY_DRIVER;
+}
+#endif
 
 bool Main::is_cmdline_tool() {
 	return cmdline_tool;
@@ -1646,6 +1655,9 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				goto error;
 			}
 		} else if (arg == "--import") {
+#ifdef MACOS_ENABLED
+			import_requested = true;
+#endif
 			editor = true;
 			cmdline_tool = true;
 			wait_for_import = true;
@@ -4653,6 +4665,10 @@ int Main::start() {
 				translation_server->get_editor_domain()->set_pseudolocalization_enabled(true);
 			}
 
+#ifdef MACOS_ENABLED
+			// Export also sets wait_for_import. Only the explicit import tool qualifies.
+			import_requested = import_requested && _export_preset.is_empty() && script.is_empty();
+#endif
 			editor_node = memnew(EditorNode);
 			sml->get_root()->add_child(editor_node);
 

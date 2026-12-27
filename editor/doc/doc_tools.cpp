@@ -43,6 +43,10 @@
 #include "core/string/translation_server.h"
 #include "editor/export/editor_export_platform.h"
 #include "editor/settings/editor_settings.h"
+#ifdef MACOS_ENABLED
+#include "main/main.h"
+#include "scene/resources/camera_texture.h"
+#endif
 #include "scene/property_list_helper.h"
 #include "scene/resources/theme.h"
 #include "scene/theme/theme_db.h"
@@ -375,12 +379,21 @@ bool DocTools::has_doc(const String &p_class_name) {
 	return class_list.has(p_class_name);
 }
 
+static Variant get_class_default_for_docs(const StringName &p_class, const StringName &p_property, bool *r_valid) {
+#ifdef MACOS_ENABLED
+	if (p_class == CameraTexture::get_class_static() && Main::is_headless_import()) {
+		return CameraTexture::get_default_without_device_discovery(p_property, r_valid);
+	}
+#endif
+	return ClassDB::class_get_default_property_value(p_class, p_property, r_valid);
+}
+
 static Variant get_documentation_default_value(const StringName &p_class_name, const StringName &p_property_name, bool &r_default_value_valid) {
 	Variant default_value = Variant();
 	r_default_value_valid = false;
 
 	if (ClassDB::can_instantiate(p_class_name) && !ClassDB::is_virtual(p_class_name)) { // Keep this condition in sync with ClassDB::class_get_default_property_value.
-		default_value = ClassDB::class_get_default_property_value(p_class_name, p_property_name, &r_default_value_valid);
+		default_value = get_class_default_for_docs(p_class_name, p_property_name, &r_default_value_valid);
 	} else {
 		// Cannot get default value of classes that can't be instantiated.
 
@@ -398,7 +411,7 @@ static Variant get_documentation_default_value(const StringName &p_class_name, c
 		ClassDB::get_direct_inheriters_from_class(p_class_name, &inheriting_classes);
 		for (const StringName &class_name : inheriting_classes) {
 			if (ClassDB::can_instantiate(class_name)) {
-				default_value = ClassDB::class_get_default_property_value(class_name, p_property_name, &r_default_value_valid);
+				default_value = get_class_default_for_docs(class_name, p_property_name, &r_default_value_valid);
 				if (r_default_value_valid) {
 					break;
 				}
