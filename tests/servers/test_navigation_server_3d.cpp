@@ -55,9 +55,9 @@ class CallableMock : public Object {
 	GDCLASS(CallableMock, Object);
 
 public:
-	void function1(Variant arg0) {
+	void function1(Variant p_arg0) {
 		function1_calls++;
-		function1_latest_arg0 = arg0;
+		function1_latest_arg0 = p_arg0;
 	}
 
 	unsigned function1_calls{ 0 };

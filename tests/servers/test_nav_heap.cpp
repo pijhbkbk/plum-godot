@@ -110,8 +110,8 @@ TEST_CASE("[Heap] push/pop") {
 	}
 
 	SUBCASE("Custom comparator") {
-		GreaterThan greaterThan;
-		Heap<int, GreaterThan> heap(greaterThan);
+		GreaterThan greater_than;
+		Heap<int, GreaterThan> heap(greater_than);
 
 		heap.push(2);
 		heap.push(7);
