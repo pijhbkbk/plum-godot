@@ -308,10 +308,10 @@ Error EditorExportPlatformWindows::export_project(const Ref<EditorExportPreset> 
 
 	ExportNotifier notifier(*this, p_preset, p_debug, p_path, p_flags, export_as_zip);
 
-	Error err = EditorExportPlatformPC::export_project(p_preset, p_debug, pck_path, p_flags, !export_as_zip);
-	if (err != OK) {
+	Error error = EditorExportPlatformPC::export_project(p_preset, p_debug, pck_path, p_flags, !export_as_zip);
+	if (error != OK) {
 		// Message is supplied by the subroutine method.
-		return err;
+		return error;
 	}
 
 	if (p_preset->get("codesign/enable")) {
@@ -324,8 +324,8 @@ Error EditorExportPlatformWindows::export_project(const Ref<EditorExportPreset> 
 
 	if (embedded) {
 		Ref<DirAccess> tmp_dir = DirAccess::create_for_path(path.get_base_dir());
-		err = tmp_dir->rename(pck_path, path);
-		if (err != OK) {
+		error = tmp_dir->rename(pck_path, path);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("PCK Embedding"), vformat(TTR("Failed to rename temporary file \"%s\"."), pck_path));
 		}
 	}
@@ -368,7 +368,7 @@ Error EditorExportPlatformWindows::export_project(const Ref<EditorExportPreset> 
 #endif
 	}
 
-	return err;
+	return error;
 }
 
 String EditorExportPlatformWindows::get_template_file_name(const String &p_target, const String &p_arch) const {
@@ -679,14 +679,14 @@ Error EditorExportPlatformWindows::_code_sign(const Ref<EditorExportPreset> &p_p
 #endif
 
 	String str;
-	Error err = OS::get_singleton()->execute(signtool_path, args, &str, nullptr, true);
-	if (err != OK || str.contains("not found") || str.contains("not recognized")) {
+	Error error = OS::get_singleton()->execute(signtool_path, args, &str, nullptr, true);
+	if (error != OK || str.contains("not found") || str.contains("not recognized")) {
 #ifdef WINDOWS_ENABLED
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start signtool executable. Configure signtool path in the Editor Settings (Export > Windows > signtool), or disable \"Codesign\" in the export preset."));
 #else
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start osslsigncode executable. Configure signtool path in the Editor Settings (Export > Windows > osslsigncode), or disable \"Codesign\" in the export preset."));
 #endif
-		return err;
+		return error;
 	}
 
 	print_line("codesign (" + p_path + "): " + str);
@@ -702,16 +702,16 @@ Error EditorExportPlatformWindows::_code_sign(const Ref<EditorExportPreset> &p_p
 #ifndef WINDOWS_ENABLED
 	Ref<DirAccess> tmp_dir = DirAccess::create_for_path(p_path.get_base_dir());
 
-	err = tmp_dir->remove(p_path);
-	if (err != OK) {
+	error = tmp_dir->remove(p_path);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("Failed to remove temporary file \"%s\"."), p_path));
-		return err;
+		return error;
 	}
 
-	err = tmp_dir->rename(p_path + "_signed", p_path);
-	if (err != OK) {
+	error = tmp_dir->rename(p_path + "_signed", p_path);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("Failed to rename temporary file \"%s\"."), p_path + "_signed"));
-		return err;
+		return error;
 	}
 #endif
 
@@ -1130,7 +1130,7 @@ Ref<Texture2D> EditorExportPlatformWindows::get_run_icon() const {
 bool EditorExportPlatformWindows::poll_export() {
 	Ref<EditorExportPreset> preset = EditorExport::get_singleton()->get_runnable_preset_for_platform(this);
 
-	int prev = menu_options;
+	int previous = menu_options;
 	menu_options = (preset.is_valid() && preset->get("ssh_remote_deploy/enabled").operator bool());
 	if (ssh_pid != 0 || !cleanup_commands.is_empty()) {
 		if (menu_options == 0) {
@@ -1139,7 +1139,7 @@ bool EditorExportPlatformWindows::poll_export() {
 			menu_options += 1;
 		}
 	}
-	return menu_options != prev;
+	return menu_options != previous;
 }
 
 Ref<Texture2D> EditorExportPlatformWindows::get_option_icon(int p_index) const {
