@@ -11,30 +11,30 @@ class TestResource:
 
 func test():
 	# Via Resource type.
-	var res := TestResource.new()
-	var dupe: TestResource
+	var typed_source := TestResource.new()
+	var typed_copy: TestResource
 
-	dupe = res.duplicate()
-	print(dupe.text)
-	print(dupe.arr)
-	print(dupe.dict)
+	typed_copy = typed_source.duplicate()
+	print(typed_copy.text)
+	print(typed_copy.arr)
+	print(typed_copy.dict)
 
-	dupe = res.duplicate_deep()
-	print(dupe.text)
-	print(dupe.arr)
-	print(dupe.dict)
+	typed_copy = typed_source.duplicate_deep()
+	print(typed_copy.text)
+	print(typed_copy.arr)
+	print(typed_copy.dict)
 
 	# Via Variant type.
 
-	var res_var = TestResource.new()
-	var dupe_var
+	var variant_source = TestResource.new()
+	var variant_copy
 
-	dupe_var = res_var.duplicate()
-	print(dupe_var.text)
-	print(dupe_var.arr)
-	print(dupe_var.dict)
+	variant_copy = variant_source.duplicate()
+	print(variant_copy.text)
+	print(variant_copy.arr)
+	print(variant_copy.dict)
 
-	dupe_var = res_var.duplicate_deep()
-	print(dupe_var.text)
-	print(dupe_var.arr)
-	print(dupe_var.dict)
+	variant_copy = variant_source.duplicate_deep()
+	print(variant_copy.text)
+	print(variant_copy.arr)
+	print(variant_copy.dict)
