@@ -77,19 +77,19 @@ void add_error_handler(ErrorHandlerList *p_handler) {
 void remove_error_handler(const ErrorHandlerList *p_handler) {
 	_global_lock();
 
-	ErrorHandlerList *prev = nullptr;
+	ErrorHandlerList *previous = nullptr;
 	ErrorHandlerList *l = error_handler_list;
 
 	while (l) {
 		if (l == p_handler) {
-			if (prev) {
-				prev->next = l->next;
+			if (previous) {
+				previous->next = l->next;
 			} else {
 				error_handler_list = l->next;
 			}
 			break;
 		}
-		prev = l;
+		previous = l;
 		l = l->next;
 	}
 
