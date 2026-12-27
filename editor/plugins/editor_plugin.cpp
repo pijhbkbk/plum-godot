@@ -530,10 +530,10 @@ void EditorPlugin::remove_context_menu_plugin(const Ref<EditorContextMenuPlugin>
 	EditorContextMenuPluginManager::get_singleton()->remove_plugin(p_plugin);
 }
 
-int find(const PackedStringArray &p_a, const String &p_v) {
+int find(const PackedStringArray &p_a, const String &p_value) {
 	const String *r = p_a.ptr();
 	for (int j = 0; j < p_a.size(); ++j) {
-		if (r[j] == p_v) {
+		if (r[j] == p_value) {
 			return j;
 		}
 	}
