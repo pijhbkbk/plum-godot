@@ -55,12 +55,12 @@ class UniformSetCacheRD : public Object {
 
 	Cache *hash_table[HASH_TABLE_SIZE] = {};
 
-	static _FORCE_INLINE_ uint32_t _hash_uniform(const RD::Uniform &p_u, uint32_t p_hash) {
-		p_hash = hash_murmur3_one_32(p_u.uniform_type, p_hash);
-		p_hash = hash_murmur3_one_32(p_u.binding, p_hash);
-		uint32_t rsize = p_u.get_id_count();
+	static _FORCE_INLINE_ uint32_t _hash_uniform(const RD::Uniform &p_uniform, uint32_t p_hash) {
+		p_hash = hash_murmur3_one_32(p_uniform.uniform_type, p_hash);
+		p_hash = hash_murmur3_one_32(p_uniform.binding, p_hash);
+		uint32_t rsize = p_uniform.get_id_count();
 		for (uint32_t j = 0; j < rsize; j++) {
-			p_hash = hash_murmur3_one_64(p_u.get_id(j).get_id(), p_hash);
+			p_hash = hash_murmur3_one_64(p_uniform.get_id(j).get_id(), p_hash);
 		}
 		return hash_fmix32(p_hash);
 	}

@@ -216,7 +216,7 @@ private:
 
 	void _mesh_instance_clear(MeshInstance *p_mesh_instance);
 	void _mesh_instance_add_surface(MeshInstance *p_mesh_instance, Mesh *p_mesh, uint32_t p_surface);
-	void _mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instance, Mesh *p_mesh, MeshInstance::Surface *p_s, uint32_t p_surface, uint32_t p_buffer_index);
+	void _mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instance, Mesh *p_mesh, MeshInstance::Surface *p_instance_surface, uint32_t p_surface, uint32_t p_buffer_index);
 	void _mesh_instance_remove_surface(MeshInstance *p_mesh_instance, int p_surface);
 
 	mutable RID_Owner<MeshInstance> mesh_instance_owner;

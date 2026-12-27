@@ -206,10 +206,10 @@ void RendererSceneCull::occluder_set_mesh(RID p_occluder, const PackedVector3Arr
 
 /* SCENARIO API */
 
-void RendererSceneCull::_instance_pair(Instance *p_a, Instance *p_b) {
+void RendererSceneCull::_instance_pair(Instance *p_instance_a, Instance *p_instance_b) {
 	RendererSceneCull *self = (RendererSceneCull *)singleton;
-	Instance *A = p_a;
-	Instance *B = p_b;
+	Instance *A = p_instance_a;
+	Instance *B = p_instance_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
@@ -331,10 +331,10 @@ void RendererSceneCull::_instance_pair(Instance *p_a, Instance *p_b) {
 	}
 }
 
-void RendererSceneCull::_instance_unpair(Instance *p_a, Instance *p_b) {
+void RendererSceneCull::_instance_unpair(Instance *p_instance_a, Instance *p_instance_b) {
 	RendererSceneCull *self = singleton;
-	Instance *A = p_a;
-	Instance *B = p_b;
+	Instance *A = p_instance_a;
+	Instance *B = p_instance_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {

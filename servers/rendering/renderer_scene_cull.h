@@ -371,8 +371,8 @@ public:
 
 	mutable RID_Owner<Scenario, true> scenario_owner;
 
-	static void _instance_pair(Instance *p_a, Instance *p_b);
-	static void _instance_unpair(Instance *p_a, Instance *p_b);
+	static void _instance_pair(Instance *p_instance_a, Instance *p_instance_b);
+	static void _instance_unpair(Instance *p_instance_a, Instance *p_instance_b);
 
 	void _instance_update_mesh_instance(Instance *p_instance) const;
 

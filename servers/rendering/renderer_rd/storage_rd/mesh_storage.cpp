@@ -1090,15 +1090,15 @@ void MeshStorage::_mesh_instance_add_surface(MeshInstance *p_mesh_instance, Mesh
 	p_mesh_instance->dirty = true;
 }
 
-void MeshStorage::_mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instance, Mesh *p_mesh, MeshInstance::Surface *p_s, uint32_t p_surface, uint32_t p_buffer_index) {
-	p_s->vertex_buffer[p_buffer_index] = RD::get_singleton()->vertex_buffer_create(p_mesh->surfaces[p_surface]->vertex_buffer_size, Vector<uint8_t>(), RD::BUFFER_CREATION_AS_STORAGE_BIT);
+void MeshStorage::_mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instance, Mesh *p_mesh, MeshInstance::Surface *p_instance_surface, uint32_t p_surface, uint32_t p_buffer_index) {
+	p_instance_surface->vertex_buffer[p_buffer_index] = RD::get_singleton()->vertex_buffer_create(p_mesh->surfaces[p_surface]->vertex_buffer_size, Vector<uint8_t>(), RD::BUFFER_CREATION_AS_STORAGE_BIT);
 
 	Vector<RD::Uniform> uniforms;
 	{
 		RD::Uniform u;
 		u.binding = 1;
 		u.uniform_type = RD::UNIFORM_TYPE_STORAGE_BUFFER;
-		u.append_id(p_s->vertex_buffer[p_buffer_index]);
+		u.append_id(p_instance_surface->vertex_buffer[p_buffer_index]);
 		uniforms.push_back(u);
 	}
 	{
@@ -1112,7 +1112,7 @@ void MeshStorage::_mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instanc
 		}
 		uniforms.push_back(u);
 	}
-	p_s->uniform_set[p_buffer_index] = RD::get_singleton()->uniform_set_create(uniforms, skeleton_shader.version_shader[0], SkeletonShader::UNIFORM_SET_INSTANCE);
+	p_instance_surface->uniform_set[p_buffer_index] = RD::get_singleton()->uniform_set_create(uniforms, skeleton_shader.version_shader[0], SkeletonShader::UNIFORM_SET_INSTANCE);
 }
 
 void MeshStorage::_mesh_instance_remove_surface(MeshInstance *p_mesh_instance, int p_surface) {
