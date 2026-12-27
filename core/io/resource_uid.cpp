@@ -57,11 +57,11 @@ String ResourceUID::id_to_text(ID p_id) const {
 		return "uid://<invalid>";
 	}
 
-	char32_t tmp[max_uuid_number_length];
+	char32_t digits[max_uuid_number_length];
 	uint32_t tmp_size = 0;
 	do {
 		uint32_t c = p_id % uuid_characters_element_count;
-		tmp[tmp_size] = uuid_characters[c];
+		digits[tmp_size] = uuid_characters[c];
 		p_id /= uuid_characters_element_count;
 		++tmp_size;
 	} while (p_id);
@@ -81,7 +81,7 @@ String ResourceUID::id_to_text(ID p_id) const {
 
 	// The above loop give the number backward, recopy it in the string in the correct order.
 	for (uint32_t i = 0; i < tmp_size; ++i) {
-		p[size++] = tmp[tmp_size - i - 1];
+		p[size++] = digits[tmp_size - i - 1];
 	}
 
 	p[size] = 0;

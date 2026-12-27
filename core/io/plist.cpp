@@ -856,15 +856,15 @@ String PList::save_text() const {
 		ERR_FAIL_V_MSG(String(), "PList: Invalid PList, no root node.");
 	}
 
-	String ret;
-	ret += "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
-	ret += "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n";
-	ret += "<plist version=\"1.0\">\n";
+	String assembled_text;
+	assembled_text += "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+	assembled_text += "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n";
+	assembled_text += "<plist version=\"1.0\">\n";
 
-	root->store_text(ret, 0);
+	root->store_text(assembled_text, 0);
 
-	ret += "</plist>\n\n";
-	return ret;
+	assembled_text += "</plist>\n\n";
+	return assembled_text;
 }
 
 Ref<PListNode> PList::get_root() {

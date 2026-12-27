@@ -112,7 +112,7 @@ Error HTTPClient::verify_headers(const Vector<String> &p_headers) {
 Dictionary HTTPClient::_get_response_headers_as_dictionary() {
 	List<String> rh;
 	get_response_headers(&rh);
-	Dictionary ret;
+	Dictionary response_headers_as_dictionary;
 	for (const String &s : rh) {
 		int sp = s.find_char(':');
 		if (sp == -1) {
@@ -120,23 +120,23 @@ Dictionary HTTPClient::_get_response_headers_as_dictionary() {
 		}
 		String key = s.substr(0, sp).strip_edges();
 		String value = s.substr(sp + 1).strip_edges();
-		ret[key] = value;
+		response_headers_as_dictionary[key] = value;
 	}
 
-	return ret;
+	return response_headers_as_dictionary;
 }
 
 PackedStringArray HTTPClient::_get_response_headers() {
 	List<String> rh;
 	get_response_headers(&rh);
-	PackedStringArray ret;
-	ret.resize(rh.size());
+	PackedStringArray response_headers;
+	response_headers.resize(rh.size());
 	int index = 0;
 	for (const String &E : rh) {
-		ret.set(index++, E);
+		response_headers.set(index++, E);
 	}
 
-	return ret;
+	return response_headers;
 }
 
 void HTTPClient::_bind_methods() {

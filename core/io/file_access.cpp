@@ -46,9 +46,9 @@ Ref<FileAccess> FileAccess::create(AccessType p_access) {
 	ERR_FAIL_INDEX_V(p_access, ACCESS_MAX, nullptr);
 	ERR_FAIL_NULL_V(create_func[p_access], nullptr);
 
-	Ref<FileAccess> ret = create_func[p_access]();
-	ret->_set_access_type(p_access);
-	return ret;
+	Ref<FileAccess> file_handle = create_func[p_access]();
+	file_handle->_set_access_type(p_access);
+	return file_handle;
 }
 
 bool FileAccess::exists(const String &p_name) {
@@ -57,8 +57,8 @@ bool FileAccess::exists(const String &p_name) {
 	}
 
 	// Using file_exists because it's faster than trying to open the file.
-	Ref<FileAccess> ret = create_for_path(p_name);
-	return ret->file_exists(p_name);
+	Ref<FileAccess> file_handle = create_for_path(p_name);
+	return file_handle->file_exists(p_name);
 }
 
 void FileAccess::_set_access_type(AccessType p_access) {
@@ -66,18 +66,18 @@ void FileAccess::_set_access_type(AccessType p_access) {
 }
 
 Ref<FileAccess> FileAccess::create_for_path(const String &p_path) {
-	Ref<FileAccess> ret;
+	Ref<FileAccess> file_handle;
 	if (p_path.begins_with("res://") || p_path.begins_with("uid://")) {
-		ret = create(ACCESS_RESOURCES);
+		file_handle = create(ACCESS_RESOURCES);
 	} else if (p_path.begins_with("user://")) {
-		ret = create(ACCESS_USERDATA);
+		file_handle = create(ACCESS_USERDATA);
 	} else if (p_path.begins_with("pipe://")) {
-		ret = create(ACCESS_PIPE);
+		file_handle = create(ACCESS_PIPE);
 	} else {
-		ret = create(ACCESS_FILESYSTEM);
+		file_handle = create(ACCESS_FILESYSTEM);
 	}
 
-	return ret;
+	return file_handle;
 }
 
 Ref<FileAccess> FileAccess::create_temp(ModeFlags p_mode_flags, const String &p_prefix, const String &p_extension, bool p_keep, Error *r_error) {
@@ -113,28 +113,28 @@ Ref<FileAccess> FileAccess::create_temp(ModeFlags p_mode_flags, const String &p_
 	{
 		// Create file first with WRITE mode.
 		// Otherwise, it would fail to open with a READ mode.
-		Ref<FileAccess> ret = FileAccess::open(path, FileAccess::ModeFlags::WRITE, &error);
+		Ref<FileAccess> file_handle = FileAccess::open(path, FileAccess::ModeFlags::WRITE, &error);
 		if (error != OK) {
 			*r_error = error;
 			ERR_FAIL_V_MSG(Ref<FileAccess>(), vformat(R"(%s: could not create "%s".)", ERROR_COMMON_PREFIX, path));
 		}
-		ret->flush();
+		file_handle->flush();
 	}
 
 	// Open then the temp file with the correct mode flag.
-	Ref<FileAccess> ret = FileAccess::open(path, p_mode_flags, &error);
+	Ref<FileAccess> file_handle = FileAccess::open(path, p_mode_flags, &error);
 	if (error != OK) {
 		*r_error = error;
 		ERR_FAIL_V_MSG(Ref<FileAccess>(), vformat(R"(%s: could not open "%s".)", ERROR_COMMON_PREFIX, path));
 	}
-	if (ret.is_valid()) {
-		ret->_is_temp_file = true;
-		ret->_temp_keep_after_use = p_keep;
-		ret->_temp_path = ret->get_path_absolute();
+	if (file_handle.is_valid()) {
+		file_handle->_is_temp_file = true;
+		file_handle->_temp_keep_after_use = p_keep;
+		file_handle->_temp_path = file_handle->get_path_absolute();
 	}
 
 	*r_error = OK;
-	return ret;
+	return file_handle;
 }
 
 Ref<FileAccess> FileAccess::_create_temp(ModeFlags p_mode_flags, const String &p_prefix, const String &p_extension, bool p_keep) {
@@ -160,28 +160,28 @@ Error FileAccess::reopen(const String &p_path, int p_mode_flags) {
 Ref<FileAccess> FileAccess::open(const String &p_path, int p_mode_flags, Error *r_error) {
 	//try packed data first
 
-	Ref<FileAccess> ret;
+	Ref<FileAccess> file_handle;
 	if (!(p_mode_flags & WRITE) && !(p_mode_flags & SKIP_PACK) && PackedData::get_singleton() && !PackedData::get_singleton()->is_disabled()) {
-		ret = PackedData::get_singleton()->try_open_path(p_path);
-		if (ret.is_valid()) {
+		file_handle = PackedData::get_singleton()->try_open_path(p_path);
+		if (file_handle.is_valid()) {
 			if (r_error) {
 				*r_error = OK;
 			}
-			return ret;
+			return file_handle;
 		}
 	}
 
-	ret = create_for_path(p_path);
-	Error error = ret->open_internal(p_path, p_mode_flags & ~SKIP_PACK);
+	file_handle = create_for_path(p_path);
+	Error error = file_handle->open_internal(p_path, p_mode_flags & ~SKIP_PACK);
 
 	if (r_error) {
 		*r_error = error;
 	}
 	if (error != OK) {
-		ret.unref();
+		file_handle.unref();
 	}
 
-	return ret;
+	return file_handle;
 }
 
 Ref<FileAccess> FileAccess::_open(const String &p_path, ModeFlags p_mode_flags) {
@@ -926,9 +926,9 @@ String FileAccess::get_file_as_string(const String &p_path, Error *r_error) {
 		ERR_FAIL_V_MSG(String(), vformat("Can't get file as string from path '%s'.", String(p_path)));
 	}
 
-	String ret;
-	ret.append_utf8((const char *)array.ptr(), array.size());
-	return ret;
+	String file_as_string;
+	file_as_string.append_utf8((const char *)array.ptr(), array.size());
+	return file_as_string;
 }
 
 String FileAccess::get_md5(const String &p_file) {

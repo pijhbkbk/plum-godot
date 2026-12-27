@@ -84,14 +84,14 @@ Array StreamPeer::_get_data(int p_bytes) {
 }
 
 Array StreamPeer::_get_partial_data(int p_bytes) {
-	Array ret;
+	Array partial_data;
 
 	Vector<uint8_t> data;
 	data.resize(p_bytes);
 	if (data.size() != p_bytes) {
-		ret.push_back(ERR_OUT_OF_MEMORY);
-		ret.push_back(Vector<uint8_t>());
-		return ret;
+		partial_data.push_back(ERR_OUT_OF_MEMORY);
+		partial_data.push_back(Vector<uint8_t>());
+		return partial_data;
 	}
 
 	uint8_t *w = data.ptrw();
@@ -104,9 +104,9 @@ Array StreamPeer::_get_partial_data(int p_bytes) {
 		data.resize(received);
 	}
 
-	ret.push_back(error);
-	ret.push_back(data);
-	return ret;
+	partial_data.push_back(error);
+	partial_data.push_back(data);
+	return partial_data;
 }
 
 void StreamPeer::set_big_endian(bool p_big_endian) {

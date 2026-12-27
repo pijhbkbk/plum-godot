@@ -586,19 +586,19 @@ PackedStringArray DirAccess::get_directories_at(const String &p_path) {
 }
 
 PackedStringArray DirAccess::_get_contents(bool p_directories) {
-	PackedStringArray ret;
+	PackedStringArray contents;
 
 	list_dir_begin();
 	String s = _get_next();
 	while (!s.is_empty()) {
 		if (current_is_dir() == p_directories) {
-			ret.append(s);
+			contents.append(s);
 		}
 		s = _get_next();
 	}
 
-	ret.sort();
-	return ret;
+	contents.sort();
+	return contents;
 }
 
 String DirAccess::_get_next() {

@@ -401,9 +401,9 @@ bool PackedSourceDirectory::try_open_pack(const String &p_path, bool p_replace_f
 }
 
 Ref<FileAccess> PackedSourceDirectory::get_file(const String &p_path, PackedData::PackedFile *p_file, const Vector<uint8_t> &p_decryption_key) {
-	Ref<FileAccess> ret = FileAccess::create_for_path(p_path);
-	ret->reopen(p_path, FileAccess::READ);
-	return ret;
+	Ref<FileAccess> file_handle = FileAccess::create_for_path(p_path);
+	file_handle->reopen(p_path, FileAccess::READ);
+	return file_handle;
 }
 
 void PackedSourceDirectory::add_directory(const String &p_path, bool p_replace_files) {
