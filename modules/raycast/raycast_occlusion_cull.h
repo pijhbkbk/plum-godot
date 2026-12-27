@@ -93,8 +93,8 @@ private:
 		}
 
 		InstanceID() {}
-		InstanceID(RID p_s, RID p_i) :
-				scenario(p_s), instance(p_i) {}
+		InstanceID(RID p_scenario, RID p_instance) :
+				scenario(p_scenario), instance(p_instance) {}
 	};
 
 	struct Occluder {
