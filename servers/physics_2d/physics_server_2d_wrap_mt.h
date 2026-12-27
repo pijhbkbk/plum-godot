@@ -97,9 +97,9 @@ public:
 	FUNC1RC(real_t, shape_get_custom_solver_bias, RID);
 
 	//these work well, but should be used from the main thread only
-	bool shape_collide(RID p_shape_A, const Transform2D &p_xform_A, const Vector2 &p_motion_A, RID p_shape_B, const Transform2D &p_xform_B, const Vector2 &p_motion_B, Vector2 *r_results, int p_result_max, int &r_result_count) override {
+	bool shape_collide(RID p_shape_a, const Transform2D &p_xform_a, const Vector2 &p_motion_a, RID p_shape_b, const Transform2D &p_xform_b, const Vector2 &p_motion_b, Vector2 *r_results, int p_result_max, int &r_result_count) override {
 		ERR_FAIL_COND_V(!Thread::is_main_thread(), false);
-		return physics_server_2d->shape_collide(p_shape_A, p_xform_A, p_motion_A, p_shape_B, p_xform_B, p_motion_B, r_results, p_result_max, r_result_count);
+		return physics_server_2d->shape_collide(p_shape_a, p_xform_a, p_motion_a, p_shape_b, p_xform_b, p_motion_b, r_results, p_result_max, r_result_count);
 	}
 
 	/* SPACE API */
