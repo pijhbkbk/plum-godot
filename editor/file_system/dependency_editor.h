@@ -75,7 +75,7 @@ class DependencyEditor : public AcceptDialog {
 	String editing;
 	List<String> missing;
 
-	void _fix_and_find(EditorFileSystemDirectory *p_directory, HashMap<String, HashMap<String, String>> &candidates);
+	void _fix_and_find(EditorFileSystemDirectory *p_directory, HashMap<String, HashMap<String, String>> &r_candidates);
 
 	void _searched(const String &p_path);
 	void _load_pressed(Object *p_item, int p_cell, int p_button, MouseButton p_mouse_button);
@@ -201,7 +201,7 @@ class OrphanResourcesDialog : public ConfirmationDialog {
 	ConfirmationDialog *delete_confirm = nullptr;
 	void ok_pressed() override;
 
-	bool _fill_owners(EditorFileSystemDirectory *p_directory, HashMap<String, int> &refs, TreeItem *p_parent);
+	bool _fill_owners(EditorFileSystemDirectory *p_directory, HashMap<String, int> &r_references, TreeItem *p_parent);
 
 	List<String> paths;
 	void _find_to_delete(TreeItem *p_item, List<String> &r_paths);
