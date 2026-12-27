@@ -184,10 +184,10 @@ Error WebSocketMultiplayerPeer::create_server(int p_port, IPAddress p_bind_ip, c
 	ERR_FAIL_COND_V(p_options.is_valid() && !p_options->is_server(), ERR_INVALID_PARAMETER);
 	_clear();
 	tcp_server.instantiate();
-	Error err = tcp_server->listen(p_port, p_bind_ip);
-	if (err != OK) {
+	Error error = tcp_server->listen(p_port, p_bind_ip);
+	if (error != OK) {
 		tcp_server.unref();
-		return err;
+		return error;
 	}
 	unique_id = 1;
 	connection_status = CONNECTION_CONNECTED;

@@ -47,13 +47,13 @@ private:
 	static WebSocketPeer *_create(bool p_notify_postinitialize);
 
 	// Callbacks.
-	static ssize_t _wsl_recv_callback(wslay_event_context_ptr ctx, uint8_t *data, size_t len, int flags, void *user_data);
-	static void _wsl_recv_start_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_frame_recv_start_arg *arg, void *user_data);
-	static void _wsl_frame_recv_chunk_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_frame_recv_chunk_arg *arg, void *user_data);
+	static ssize_t _wsl_recv_callback(wslay_event_context_ptr p_context, uint8_t *data, size_t p_length, int p_flags, void *p_user_data);
+	static void _wsl_recv_start_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_frame_recv_start_arg *p_arg, void *p_user_data);
+	static void _wsl_frame_recv_chunk_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_frame_recv_chunk_arg *p_arg, void *p_user_data);
 
-	static ssize_t _wsl_send_callback(wslay_event_context_ptr ctx, const uint8_t *data, size_t len, int flags, void *user_data);
-	static int _wsl_genmask_callback(wslay_event_context_ptr ctx, uint8_t *buf, size_t len, void *user_data);
-	static void _wsl_msg_recv_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_msg_recv_arg *arg, void *user_data);
+	static ssize_t _wsl_send_callback(wslay_event_context_ptr p_context, const uint8_t *p_data, size_t p_length, int p_flags, void *p_user_data);
+	static int _wsl_genmask_callback(wslay_event_context_ptr p_context, uint8_t *buf, size_t p_length, void *p_user_data);
+	static void _wsl_msg_recv_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_msg_recv_arg *p_arg, void *p_user_data);
 
 	static wslay_event_callbacks _wsl_callbacks;
 

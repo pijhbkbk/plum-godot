@@ -107,8 +107,8 @@ void WSLPeer::Resolver::try_next_candidate(const Ref<StreamPeerTCP> &p_tcp) {
 
 	// Keep trying next candidate.
 	while (ip_candidates.size()) {
-		Error err = p_tcp->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), port);
-		if (err == OK) {
+		Error error = p_tcp->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), port);
+		if (error == OK) {
 			return;
 		} else {
 			p_tcp->disconnect_from_host();
@@ -558,37 +558,37 @@ Error WSLPeer::connect_to_url(const String &p_url, const Ref<TLSOptions> &p_opti
 ///
 /// Callback functions.
 ///
-ssize_t WSLPeer::_wsl_recv_callback(wslay_event_context_ptr ctx, uint8_t *data, size_t len, int flags, void *user_data) {
-	WSLPeer *peer = (WSLPeer *)user_data;
+ssize_t WSLPeer::_wsl_recv_callback(wslay_event_context_ptr p_context, uint8_t *data, size_t p_length, int p_flags, void *p_user_data) {
+	WSLPeer *peer = (WSLPeer *)p_user_data;
 	Ref<StreamPeer> conn = peer->connection;
 	if (conn.is_null()) {
-		wslay_event_set_error(ctx, WSLAY_ERR_CALLBACK_FAILURE);
+		wslay_event_set_error(p_context, WSLAY_ERR_CALLBACK_FAILURE);
 		return -1;
 	}
 	// Make sure we don't read more than what our buffer can hold.
 	size_t buffer_limit = MIN(peer->in_buffer.payload_space_left(), peer->in_buffer.packets_space_left() * 2); // The minimum size of a websocket message is 2 bytes.
-	size_t to_read = MIN(len, buffer_limit);
+	size_t to_read = MIN(p_length, buffer_limit);
 	if (to_read == 0) {
-		wslay_event_set_error(ctx, WSLAY_ERR_WOULDBLOCK);
+		wslay_event_set_error(p_context, WSLAY_ERR_WOULDBLOCK);
 		return -1;
 	}
 	int read = 0;
 	Error err = conn->get_partial_data(data, to_read, read);
 	if (err != OK) {
 		print_verbose("Websocket get data error: " + itos(err) + ", read (should be 0!): " + itos(read));
-		wslay_event_set_error(ctx, WSLAY_ERR_CALLBACK_FAILURE);
+		wslay_event_set_error(p_context, WSLAY_ERR_CALLBACK_FAILURE);
 		return -1;
 	}
 	if (read == 0) {
-		wslay_event_set_error(ctx, WSLAY_ERR_WOULDBLOCK);
+		wslay_event_set_error(p_context, WSLAY_ERR_WOULDBLOCK);
 		return -1;
 	}
 	return read;
 }
 
-void WSLPeer::_wsl_recv_start_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_frame_recv_start_arg *arg, void *user_data) {
-	WSLPeer *peer = (WSLPeer *)user_data;
-	uint8_t op = arg->opcode;
+void WSLPeer::_wsl_recv_start_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_frame_recv_start_arg *p_arg, void *p_user_data) {
+	WSLPeer *peer = (WSLPeer *)p_user_data;
+	uint8_t op = p_arg->opcode;
 	if (op == WSLAY_TEXT_FRAME || op == WSLAY_BINARY_FRAME) {
 		// Get ready to process a data package.
 		PendingMessage &pm = peer->pending_message;
@@ -596,53 +596,53 @@ void WSLPeer::_wsl_recv_start_callback(wslay_event_context_ptr ctx, const struct
 	}
 }
 
-void WSLPeer::_wsl_frame_recv_chunk_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_frame_recv_chunk_arg *arg, void *user_data) {
-	WSLPeer *peer = (WSLPeer *)user_data;
+void WSLPeer::_wsl_frame_recv_chunk_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_frame_recv_chunk_arg *p_arg, void *p_user_data) {
+	WSLPeer *peer = (WSLPeer *)p_user_data;
 	PendingMessage &pm = peer->pending_message;
 	if (pm.opcode != 0) {
 		// Only write the payload.
-		peer->in_buffer.write_packet(arg->data, arg->data_length, nullptr);
-		pm.payload_size += arg->data_length;
+		peer->in_buffer.write_packet(p_arg->data, p_arg->data_length, nullptr);
+		pm.payload_size += p_arg->data_length;
 	}
 }
 
-ssize_t WSLPeer::_wsl_send_callback(wslay_event_context_ptr ctx, const uint8_t *data, size_t len, int flags, void *user_data) {
-	WSLPeer *peer = (WSLPeer *)user_data;
+ssize_t WSLPeer::_wsl_send_callback(wslay_event_context_ptr p_context, const uint8_t *p_data, size_t p_length, int p_flags, void *p_user_data) {
+	WSLPeer *peer = (WSLPeer *)p_user_data;
 	Ref<StreamPeer> conn = peer->connection;
 	if (conn.is_null()) {
-		wslay_event_set_error(ctx, WSLAY_ERR_CALLBACK_FAILURE);
+		wslay_event_set_error(p_context, WSLAY_ERR_CALLBACK_FAILURE);
 		return -1;
 	}
 	int sent = 0;
-	Error err = conn->put_partial_data(data, len, sent);
-	if (err != OK) {
-		wslay_event_set_error(ctx, WSLAY_ERR_CALLBACK_FAILURE);
+	Error error = conn->put_partial_data(p_data, p_length, sent);
+	if (error != OK) {
+		wslay_event_set_error(p_context, WSLAY_ERR_CALLBACK_FAILURE);
 		return -1;
 	}
 	if (sent == 0) {
-		wslay_event_set_error(ctx, WSLAY_ERR_WOULDBLOCK);
+		wslay_event_set_error(p_context, WSLAY_ERR_WOULDBLOCK);
 		return -1;
 	}
 	return sent;
 }
 
-int WSLPeer::_wsl_genmask_callback(wslay_event_context_ptr ctx, uint8_t *buf, size_t len, void *user_data) {
-	Error err = CryptoCore::generate_random(buf, len);
+int WSLPeer::_wsl_genmask_callback(wslay_event_context_ptr p_context, uint8_t *buf, size_t p_length, void *p_user_data) {
+	Error err = CryptoCore::generate_random(buf, p_length);
 	ERR_FAIL_COND_V(err != OK, WSLAY_ERR_CALLBACK_FAILURE);
 	return 0;
 }
 
-void WSLPeer::_wsl_msg_recv_callback(wslay_event_context_ptr ctx, const struct wslay_event_on_msg_recv_arg *arg, void *user_data) {
-	WSLPeer *peer = (WSLPeer *)user_data;
-	uint8_t op = arg->opcode;
+void WSLPeer::_wsl_msg_recv_callback(wslay_event_context_ptr p_context, const struct wslay_event_on_msg_recv_arg *p_arg, void *p_user_data) {
+	WSLPeer *peer = (WSLPeer *)p_user_data;
+	uint8_t op = p_arg->opcode;
 
 	if (op == WSLAY_CONNECTION_CLOSE) {
 		// Close request or confirmation.
-		peer->close_code = arg->status_code;
-		size_t len = arg->msg_length;
+		peer->close_code = p_arg->status_code;
+		size_t length = p_arg->msg_length;
 		peer->close_reason.clear();
-		if (len > 2 /* first 2 bytes = close code */) {
-			peer->close_reason.append_utf8((char *)arg->msg + 2, len - 2);
+		if (length > 2 /* first 2 bytes = close code */) {
+			peer->close_reason.append_utf8((char *)p_arg->msg + 2, length - 2);
 		}
 		if (peer->ready_state == STATE_OPEN) {
 			peer->ready_state = STATE_CLOSING;
@@ -676,10 +676,10 @@ wslay_event_callbacks WSLPeer::_wsl_callbacks = {
 String WSLPeer::_generate_key() {
 	// Random key
 	Vector<uint8_t> bkey;
-	int len = 16; // 16 bytes, as per RFC
-	bkey.resize(len);
-	_wsl_genmask_callback(nullptr, bkey.ptrw(), len, nullptr);
-	return CryptoCore::b64_encode_str(bkey.ptrw(), len);
+	int length = 16; // 16 bytes, as per RFC
+	bkey.resize(length);
+	_wsl_genmask_callback(nullptr, bkey.ptrw(), length, nullptr);
+	return CryptoCore::b64_encode_str(bkey.ptrw(), length);
 }
 
 String WSLPeer::_compute_key_response(const String &p_key) {
@@ -714,11 +714,11 @@ void WSLPeer::poll() {
 				return;
 			}
 			heartbeat_waiting = true;
-			struct wslay_event_msg msg;
-			msg.opcode = WSLAY_PING;
-			msg.msg = nullptr;
-			msg.msg_length = 0;
-			err = wslay_event_queue_msg(wsl_ctx, &msg);
+			struct wslay_event_msg message;
+			message.opcode = WSLAY_PING;
+			message.msg = nullptr;
+			message.msg_length = 0;
+			err = wslay_event_queue_msg(wsl_ctx, &message);
 			if (err == 0) {
 				last_heartbeat = ticks;
 			} else {
@@ -777,13 +777,13 @@ Error WSLPeer::_send(const uint8_t *p_buffer, int p_buffer_size, wslay_opcode p_
 	ERR_FAIL_COND_V(wslay_event_get_queued_msg_count(wsl_ctx) >= (uint32_t)max_queued_packets, ERR_OUT_OF_MEMORY);
 	ERR_FAIL_COND_V(outbound_buffer_size > 0 && (wslay_event_get_queued_msg_length(wsl_ctx) + p_buffer_size > (uint32_t)outbound_buffer_size), ERR_OUT_OF_MEMORY);
 
-	struct wslay_event_msg msg;
-	msg.opcode = p_opcode;
-	msg.msg = p_buffer;
-	msg.msg_length = p_buffer_size;
+	struct wslay_event_msg message;
+	message.opcode = p_opcode;
+	message.msg = p_buffer;
+	message.msg_length = p_buffer_size;
 
 	// Queue & send message.
-	if (wslay_event_queue_msg(wsl_ctx, &msg) != 0 || wslay_event_send(wsl_ctx) != 0) {
+	if (wslay_event_queue_msg(wsl_ctx, &message) != 0 || wslay_event_send(wsl_ctx) != 0) {
 		close(-1);
 		return FAILED;
 	}
