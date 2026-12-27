@@ -122,7 +122,7 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 	if (!p_secondary) {
 		Vector3 inters;
 		// Special case for primary handle, the handle id equals control point id.
-		const int idx = p_id;
+		const int index = p_id;
 		if (!Path3DEditorPlugin::singleton->_edit.waiting_handle_physics || !Path3DEditorPlugin::singleton->_edit.in_physics_frame) {
 			Path3DEditorPlugin::singleton->_edit.waiting_handle_physics = true;
 			Path3DEditorPlugin::singleton->_edit.gizmo_handle = p_id;
@@ -141,7 +141,7 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 			PS3DT::RayResult result;
 			if (ss->intersect_ray(ray_params, result)) {
 				Vector3 local = gi.xform(result.position);
-				c->set_point_position(idx, local);
+				c->set_point_position(index, local);
 				return;
 			}
 			// Will continue and do the plane intersect_ray if doesn't hit anything.
@@ -153,7 +153,7 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 			}
 
 			Vector3 local = gi.xform(inters);
-			c->set_point_position(idx, local);
+			c->set_point_position(index, local);
 		}
 
 		return;
@@ -164,14 +164,14 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 	switch (info.type) {
 		case HandleType::HANDLE_TYPE_OUT:
 		case HandleType::HANDLE_TYPE_IN: {
-			const int idx = info.point_idx;
-			const Vector3 base = c->get_point_position(idx);
+			const int index = info.point_idx;
+			const Vector3 base = c->get_point_position(index);
 
 			Vector3 inters;
 			if (p.intersects_ray(ray_from, ray_dir, &inters)) {
 				if (!Path3DEditorPlugin::singleton->is_handle_clicked()) {
-					orig_in_length = c->get_point_in(idx).length();
-					orig_out_length = c->get_point_out(idx).length();
+					orig_in_length = c->get_point_in(index).length();
+					orig_out_length = c->get_point_out(index).length();
 					Path3DEditorPlugin::singleton->set_handle_clicked(true);
 				}
 
@@ -185,44 +185,44 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 				// Only run on the next update after an overlap is detected, to get proper delta movement.
 				if (control_points_overlapped) {
 					control_points_overlapped = false;
-					Vector3 delta = local - (info.type == HANDLE_TYPE_IN ? c->get_point_in(idx) : c->get_point_out(idx));
-					Vector3 p0 = c->get_point_position(idx - 1) - base;
-					Vector3 p1 = c->get_point_position(idx + 1) - base;
+					Vector3 delta = local - (info.type == HANDLE_TYPE_IN ? c->get_point_in(index) : c->get_point_out(index));
+					Vector3 p0 = c->get_point_position(index - 1) - base;
+					Vector3 p1 = c->get_point_position(index + 1) - base;
 					HandleType new_type = Math::abs(delta.angle_to(p0)) < Math::abs(delta.angle_to(p1)) ? HANDLE_TYPE_IN : HANDLE_TYPE_OUT;
 					if (info.type != new_type) {
-						swapped_control_points_idx = idx;
+						swapped_control_points_idx = index;
 					}
 				}
 
 				// Detect control points overlap.
-				bool control_points_equal = c->get_point_in(idx).is_equal_approx(c->get_point_out(idx));
-				if (idx > 0 && idx < (c->get_point_count() - 1) && control_points_equal) {
+				bool control_points_equal = c->get_point_in(index).is_equal_approx(c->get_point_out(index));
+				if (index > 0 && index < (c->get_point_count() - 1) && control_points_equal) {
 					control_points_overlapped = true;
 				}
 
 				HandleType control_type = info.type;
-				if (swapped_control_points_idx == idx) {
+				if (swapped_control_points_idx == index) {
 					control_type = info.type == HANDLE_TYPE_IN ? HANDLE_TYPE_OUT : HANDLE_TYPE_IN;
 				}
 
 				if (control_type == HandleType::HANDLE_TYPE_IN) {
-					c->set_point_in(idx, local);
+					c->set_point_in(index, local);
 					if (Path3DEditorPlugin::singleton->mirror_angle_enabled()) {
-						c->set_point_out(idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -local : (-local.normalized() * orig_out_length));
+						c->set_point_out(index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -local : (-local.normalized() * orig_out_length));
 					}
 				} else {
-					c->set_point_out(idx, local);
+					c->set_point_out(index, local);
 					if (Path3DEditorPlugin::singleton->mirror_angle_enabled()) {
-						c->set_point_in(idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -local : (-local.normalized() * orig_in_length));
+						c->set_point_in(index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -local : (-local.normalized() * orig_in_length));
 					}
 				}
 			}
 			break;
 		}
 		case HandleType::HANDLE_TYPE_TILT: {
-			const int idx = info.point_idx;
-			const Vector3 position = c->get_point_position(idx);
-			const Basis posture = c->get_point_baked_posture(idx);
+			const int index = info.point_idx;
+			const Vector3 position = c->get_point_position(index);
+			const Basis posture = c->get_point_baked_posture(index);
 			const Vector3 tangent = -posture.get_column(2);
 			const Vector3 up = posture.get_column(1);
 			const Plane tilt_plane_global = gt.xform(Plane(tangent, position));
@@ -238,7 +238,7 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 					tilt_angle = Math::deg_to_rad(Math::snapped(Math::rad_to_deg(tilt_angle), snap_degrees));
 				}
 
-				c->set_point_tilt(idx, tilt_angle);
+				c->set_point_tilt(index, tilt_angle);
 			}
 			break;
 		}
@@ -263,14 +263,14 @@ void Path3DGizmo::commit_handle(int p_id, bool p_secondary, const Variant &p_res
 	// Primary handles: position.
 	if (!p_secondary && !Path3DEditorPlugin::singleton->curve_edit->is_pressed()) {
 		// Special case for primary handle, the handle id equals control point id.
-		const int idx = p_id;
+		const int index = p_id;
 		if (p_cancel) {
-			c->set_point_position(idx, p_restore);
+			c->set_point_position(index, p_restore);
 			return;
 		}
 		ur->create_action(TTR("Set Curve Point Position"));
-		ur->add_do_method(c.ptr(), "set_point_position", idx, c->get_point_position(idx));
-		ur->add_undo_method(c.ptr(), "set_point_position", idx, p_restore);
+		ur->add_do_method(c.ptr(), "set_point_position", index, c->get_point_position(index));
+		ur->add_undo_method(c.ptr(), "set_point_position", index, p_restore);
 		ur->commit_action();
 
 		return;
@@ -278,22 +278,22 @@ void Path3DGizmo::commit_handle(int p_id, bool p_secondary, const Variant &p_res
 
 	// Secondary handles: in, out, tilt.
 	const HandleInfo info = _secondary_handles_info[p_id];
-	const int idx = info.point_idx;
+	const int index = info.point_idx;
 	switch (info.type) {
 		case HandleType::HANDLE_TYPE_OUT: {
 			if (p_cancel) {
-				c->set_point_out(idx, p_restore);
+				c->set_point_out(index, p_restore);
 
 				return;
 			}
 
 			ur->create_action(TTR("Set Curve Out Position"));
-			ur->add_do_method(c.ptr(), "set_point_out", idx, c->get_point_out(idx));
-			ur->add_undo_method(c.ptr(), "set_point_out", idx, p_restore);
+			ur->add_do_method(c.ptr(), "set_point_out", index, c->get_point_out(index));
+			ur->add_undo_method(c.ptr(), "set_point_out", index, p_restore);
 
 			if (Path3DEditorPlugin::singleton->mirror_angle_enabled()) {
-				ur->add_do_method(c.ptr(), "set_point_in", idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -c->get_point_out(idx) : (-c->get_point_out(idx).normalized() * orig_in_length));
-				ur->add_undo_method(c.ptr(), "set_point_in", idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -static_cast<Vector3>(p_restore) : (-static_cast<Vector3>(p_restore).normalized() * orig_in_length));
+				ur->add_do_method(c.ptr(), "set_point_in", index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -c->get_point_out(index) : (-c->get_point_out(index).normalized() * orig_in_length));
+				ur->add_undo_method(c.ptr(), "set_point_in", index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -static_cast<Vector3>(p_restore) : (-static_cast<Vector3>(p_restore).normalized() * orig_in_length));
 			}
 
 			ur->commit_action();
@@ -301,17 +301,17 @@ void Path3DGizmo::commit_handle(int p_id, bool p_secondary, const Variant &p_res
 		}
 		case HandleType::HANDLE_TYPE_IN: {
 			if (p_cancel) {
-				c->set_point_in(idx, p_restore);
+				c->set_point_in(index, p_restore);
 				return;
 			}
 
 			ur->create_action(TTR("Set Curve In Position"));
-			ur->add_do_method(c.ptr(), "set_point_in", idx, c->get_point_in(idx));
-			ur->add_undo_method(c.ptr(), "set_point_in", idx, p_restore);
+			ur->add_do_method(c.ptr(), "set_point_in", index, c->get_point_in(index));
+			ur->add_undo_method(c.ptr(), "set_point_in", index, p_restore);
 
 			if (Path3DEditorPlugin::singleton->mirror_angle_enabled()) {
-				ur->add_do_method(c.ptr(), "set_point_out", idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -c->get_point_in(idx) : (-c->get_point_in(idx).normalized() * orig_out_length));
-				ur->add_undo_method(c.ptr(), "set_point_out", idx, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -static_cast<Vector3>(p_restore) : (-static_cast<Vector3>(p_restore).normalized() * orig_out_length));
+				ur->add_do_method(c.ptr(), "set_point_out", index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -c->get_point_in(index) : (-c->get_point_in(index).normalized() * orig_out_length));
+				ur->add_undo_method(c.ptr(), "set_point_out", index, Path3DEditorPlugin::singleton->mirror_length_enabled() ? -static_cast<Vector3>(p_restore) : (-static_cast<Vector3>(p_restore).normalized() * orig_out_length));
 			}
 
 			ur->commit_action();
@@ -319,12 +319,12 @@ void Path3DGizmo::commit_handle(int p_id, bool p_secondary, const Variant &p_res
 		}
 		case HandleType::HANDLE_TYPE_TILT: {
 			if (p_cancel) {
-				c->set_point_tilt(idx, p_restore);
+				c->set_point_tilt(index, p_restore);
 				return;
 			}
 			ur->create_action(TTR("Set Curve Point Tilt"));
-			ur->add_do_method(c.ptr(), "set_point_tilt", idx, c->get_point_tilt(idx));
-			ur->add_undo_method(c.ptr(), "set_point_tilt", idx, p_restore);
+			ur->add_do_method(c.ptr(), "set_point_tilt", index, c->get_point_tilt(index));
+			ur->add_undo_method(c.ptr(), "set_point_tilt", index, p_restore);
 
 			ur->commit_action();
 			break;
@@ -447,20 +447,20 @@ void Path3DGizmo::redraw() {
 
 		const float disk_size = EDITOR_GET("editors/3d_gizmos/gizmo_settings/path3d_tilt_disk_size");
 
-		for (int idx = 0; idx < c->get_point_count(); idx++) {
+		for (int index = 0; index < c->get_point_count(); index++) {
 			// Collect primary-handles.
-			const Vector3 pos = c->get_point_position(idx);
+			const Vector3 pos = c->get_point_position(index);
 			primary_handle_points.append(pos);
 
 			HandleInfo info;
-			info.point_idx = idx;
+			info.point_idx = index;
 
 			// Collect in-handles except for the first point.
-			if (idx > (c->is_closed() ? -1 : 0) && Path3DEditorPlugin::singleton->curve_edit_curve->is_pressed()) {
-				const Vector3 in = c->get_point_in(idx);
+			if (index > (c->is_closed() ? -1 : 0) && Path3DEditorPlugin::singleton->curve_edit_curve->is_pressed()) {
+				const Vector3 in = c->get_point_in(index);
 
 				info.type = HandleType::HANDLE_TYPE_IN;
-				const int handle_idx = idx * 3 + 0;
+				const int handle_idx = index * 3 + 0;
 				collected_secondary_handle_ids.append(handle_idx);
 				_secondary_handles_info.write[handle_idx] = info;
 
@@ -470,11 +470,11 @@ void Path3DGizmo::redraw() {
 			}
 
 			// Collect out-handles except for the last point.
-			if (idx < (c->is_closed() ? c->get_point_count() : c->get_point_count() - 1) && Path3DEditorPlugin::singleton->curve_edit_curve->is_pressed()) {
-				const Vector3 out = c->get_point_out(idx);
+			if (index < (c->is_closed() ? c->get_point_count() : c->get_point_count() - 1) && Path3DEditorPlugin::singleton->curve_edit_curve->is_pressed()) {
+				const Vector3 out = c->get_point_out(index);
 
 				info.type = HandleType::HANDLE_TYPE_OUT;
-				const int handle_idx = idx * 3 + 1;
+				const int handle_idx = index * 3 + 1;
 				collected_secondary_handle_ids.append(handle_idx);
 				_secondary_handles_info.write[handle_idx] = info;
 
@@ -488,11 +488,11 @@ void Path3DGizmo::redraw() {
 				// Tilt handle.
 				{
 					info.type = HandleType::HANDLE_TYPE_TILT;
-					const int handle_idx = idx * 3 + 2;
+					const int handle_idx = index * 3 + 2;
 					collected_secondary_handle_ids.append(handle_idx);
 					_secondary_handles_info.write[handle_idx] = info;
 
-					const Basis posture = c->get_point_baked_posture(idx, true);
+					const Basis posture = c->get_point_baked_posture(index, true);
 					const Vector3 up = posture.get_column(1);
 					secondary_handle_points.append(pos + up * disk_size);
 					tilt_handle_lines.append(pos);
@@ -501,7 +501,7 @@ void Path3DGizmo::redraw() {
 
 				// Tilt disk.
 				{
-					const Basis posture = c->get_point_baked_posture(idx, false);
+					const Basis posture = c->get_point_baked_posture(index, false);
 					const Vector3 up = posture.get_column(1);
 					const Vector3 side = posture.get_column(0);
 
@@ -531,9 +531,9 @@ void Path3DGizmo::redraw() {
 			// Need to define indices separately.
 			// Point count.
 			const int pc = primary_handle_points.size();
-			Vector<int> idx;
-			idx.resize(pc);
-			int *idx_ptr = idx.ptrw();
+			Vector<int> index;
+			index.resize(pc);
+			int *idx_ptr = index.ptrw();
 			for (int j = 0; j < pc; j++) {
 				idx_ptr[j] = j;
 			}
@@ -542,27 +542,27 @@ void Path3DGizmo::redraw() {
 			PackedVector3Array first_pt_handle_point;
 			Vector<int> first_pt_id;
 			first_pt_handle_point.append(primary_handle_points[0]);
-			first_pt_id.append(idx[0]);
+			first_pt_id.append(index[0]);
 
 			// Initialize arrays and add handle for last point if needed.
 			if (pc > 1) {
 				PackedVector3Array last_pt_handle_point;
 				Vector<int> last_pt_id;
 				last_pt_handle_point.append(primary_handle_points[pc - 1]);
-				last_pt_id.append(idx[pc - 1]);
+				last_pt_id.append(index[pc - 1]);
 				primary_handle_points.remove_at(pc - 1);
-				idx.remove_at(pc - 1);
+				index.remove_at(pc - 1);
 				add_handles(last_pt_handle_point, c->is_closed() ? handles_material : last_pt_handle_material, last_pt_id);
 			}
 
 			// Add handle for first point.
 			primary_handle_points.remove_at(0);
-			idx.remove_at(0);
+			index.remove_at(0);
 			add_handles(first_pt_handle_point, c->is_closed() ? closed_pt_handle_material : first_pt_handle_material, first_pt_id);
 
 			// Add handles for remaining intermediate points.
 			if (!primary_handle_points.is_empty()) {
-				add_handles(primary_handle_points, handles_material, idx);
+				add_handles(primary_handle_points, handles_material, index);
 			}
 		}
 		if (secondary_handle_points.size()) {

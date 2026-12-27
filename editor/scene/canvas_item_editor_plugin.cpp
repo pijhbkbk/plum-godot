@@ -3075,113 +3075,113 @@ void CanvasItemEditor::_popup_callback(int p_op) {
 	switch (p_op) {
 		case SHOW_ORIGIN: {
 			show_origin = !show_origin;
-			int idx = view_menu->get_popup()->get_item_index(SHOW_ORIGIN);
-			view_menu->get_popup()->set_item_checked(idx, show_origin);
+			int index = view_menu->get_popup()->get_item_index(SHOW_ORIGIN);
+			view_menu->get_popup()->set_item_checked(index, show_origin);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_VIEWPORT: {
 			show_viewport = !show_viewport;
-			int idx = view_menu->get_popup()->get_item_index(SHOW_VIEWPORT);
-			view_menu->get_popup()->set_item_checked(idx, show_viewport);
+			int index = view_menu->get_popup()->get_item_index(SHOW_VIEWPORT);
+			view_menu->get_popup()->set_item_checked(index, show_viewport);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_INFORMATION: {
 			viewport->set_show_information(!viewport->is_showing_information());
-			int idx = view_menu->get_popup()->get_item_index(SHOW_INFORMATION);
-			view_menu->get_popup()->set_item_checked(idx, viewport->is_showing_information());
+			int index = view_menu->get_popup()->get_item_index(SHOW_INFORMATION);
+			view_menu->get_popup()->set_item_checked(index, viewport->is_showing_information());
 			viewport->queue_redraw();
 		} break;
 		case SHOW_FRAME_TIME: {
 			viewport->set_show_frame_time(!viewport->is_showing_frame_time());
-			int idx = view_menu->get_popup()->get_item_index(SHOW_FRAME_TIME);
-			view_menu->get_popup()->set_item_checked(idx, viewport->is_showing_frame_time());
+			int index = view_menu->get_popup()->get_item_index(SHOW_FRAME_TIME);
+			view_menu->get_popup()->set_item_checked(index, viewport->is_showing_frame_time());
 			viewport->queue_redraw();
 		} break;
 		case SHOW_POSITION_GIZMOS: {
 			show_position_gizmos = !show_position_gizmos;
-			int idx = gizmos_menu->get_item_index(SHOW_POSITION_GIZMOS);
-			gizmos_menu->set_item_checked(idx, show_position_gizmos);
+			int index = gizmos_menu->get_item_index(SHOW_POSITION_GIZMOS);
+			gizmos_menu->set_item_checked(index, show_position_gizmos);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_LOCK_GIZMOS: {
 			show_lock_gizmos = !show_lock_gizmos;
-			int idx = gizmos_menu->get_item_index(SHOW_LOCK_GIZMOS);
-			gizmos_menu->set_item_checked(idx, show_lock_gizmos);
+			int index = gizmos_menu->get_item_index(SHOW_LOCK_GIZMOS);
+			gizmos_menu->set_item_checked(index, show_lock_gizmos);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_GROUP_GIZMOS: {
 			show_group_gizmos = !show_group_gizmos;
-			int idx = gizmos_menu->get_item_index(SHOW_GROUP_GIZMOS);
-			gizmos_menu->set_item_checked(idx, show_group_gizmos);
+			int index = gizmos_menu->get_item_index(SHOW_GROUP_GIZMOS);
+			gizmos_menu->set_item_checked(index, show_group_gizmos);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_TRANSFORMATION_GIZMOS: {
 			bool show_transformation_gizmos = !ci_manipulator->is_showing_transformation_gizmos();
 			ci_manipulator->set_show_transformation_gizmos(show_transformation_gizmos);
-			int idx = gizmos_menu->get_item_index(SHOW_TRANSFORMATION_GIZMOS);
-			gizmos_menu->set_item_checked(idx, show_transformation_gizmos);
+			int index = gizmos_menu->get_item_index(SHOW_TRANSFORMATION_GIZMOS);
+			gizmos_menu->set_item_checked(index, show_transformation_gizmos);
 			viewport->queue_redraw();
 		} break;
 		case SNAP_USE_NODE_PARENT: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_NODE_PARENT;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_PARENT);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_NODE_PARENT);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_PARENT);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_NODE_PARENT);
 		} break;
 		case SNAP_USE_NODE_ANCHORS: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_NODE_ANCHORS;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_ANCHORS);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_NODE_ANCHORS);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_ANCHORS);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_NODE_ANCHORS);
 		} break;
 		case SNAP_USE_NODE_SIDES: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_NODE_SIDES;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_SIDES);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_NODE_SIDES);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_SIDES);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_NODE_SIDES);
 		} break;
 		case SNAP_USE_NODE_CENTER: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_NODE_CENTER;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_CENTER);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_NODE_CENTER);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_CENTER);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_NODE_CENTER);
 		} break;
 		case SNAP_USE_OTHER_NODES: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_OTHER_NODES;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_OTHER_NODES);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_OTHER_NODES);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_OTHER_NODES);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_OTHER_NODES);
 		} break;
 		case SNAP_USE_GUIDES: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_GUIDES;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = smartsnap_config_popup->get_item_index(SNAP_USE_GUIDES);
-			smartsnap_config_popup->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_GUIDES);
+			int index = smartsnap_config_popup->get_item_index(SNAP_USE_GUIDES);
+			smartsnap_config_popup->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_GUIDES);
 		} break;
 		case SNAP_USE_ROTATION: {
 			bool snap_rotation = !ci_manipulator->is_snap_rotation_enabled();
 			ci_manipulator->set_snap_rotation_enabled(snap_rotation);
-			int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_ROTATION);
-			snap_config_menu->get_popup()->set_item_checked(idx, snap_rotation);
+			int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_ROTATION);
+			snap_config_menu->get_popup()->set_item_checked(index, snap_rotation);
 		} break;
 		case SNAP_USE_SCALE: {
 			bool snap_scale = !ci_manipulator->is_snap_scale_enabled();
 			ci_manipulator->set_snap_scale_enabled(snap_scale);
-			int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_SCALE);
-			snap_config_menu->get_popup()->set_item_checked(idx, snap_scale);
+			int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_SCALE);
+			snap_config_menu->get_popup()->set_item_checked(index, snap_scale);
 		} break;
 		case SNAP_RELATIVE: {
 			bool snap_relative = !ci_manipulator->is_snap_relative_enabled();
 			ci_manipulator->set_snap_relative_enabled(snap_relative);
-			int idx = snap_config_menu->get_popup()->get_item_index(SNAP_RELATIVE);
-			snap_config_menu->get_popup()->set_item_checked(idx, snap_relative);
+			int index = snap_config_menu->get_popup()->get_item_index(SNAP_RELATIVE);
+			snap_config_menu->get_popup()->set_item_checked(index, snap_relative);
 			viewport->queue_redraw();
 		} break;
 		case SNAP_USE_PIXEL: {
 			int snap_mode = ci_manipulator->get_snap_mode() ^ CanvasItemManipulator::SNAP_PIXEL;
 			ci_manipulator->set_snap_mode(snap_mode);
-			int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_PIXEL);
-			snap_config_menu->get_popup()->set_item_checked(idx, snap_mode & CanvasItemManipulator::SNAP_PIXEL);
+			int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_PIXEL);
+			snap_config_menu->get_popup()->set_item_checked(index, snap_mode & CanvasItemManipulator::SNAP_PIXEL);
 		} break;
 		case SNAP_CONFIGURE: {
 			static_cast<SnapDialog *>(snap_dialog)->set_fields(ci_manipulator->get_grid_offset(), ci_manipulator->get_grid_step(), primary_grid_step, ci_manipulator->get_snap_rotation_offset(), ci_manipulator->get_snap_rotation_step(), ci_manipulator->get_snap_scale_step());
@@ -3204,22 +3204,22 @@ void CanvasItemEditor::_popup_callback(int p_op) {
 		} break;
 		case SHOW_HELPERS: {
 			show_helpers = !show_helpers;
-			int idx = view_menu->get_popup()->get_item_index(SHOW_HELPERS);
-			view_menu->get_popup()->set_item_checked(idx, show_helpers);
+			int index = view_menu->get_popup()->get_item_index(SHOW_HELPERS);
+			view_menu->get_popup()->set_item_checked(index, show_helpers);
 			viewport->queue_redraw();
 		} break;
 		case SHOW_RULERS: {
 			bool show_rulers = !ci_manipulator->is_showing_rulers();
 			ci_manipulator->set_show_rulers(show_rulers);
-			int idx = view_menu->get_popup()->get_item_index(SHOW_RULERS);
-			view_menu->get_popup()->set_item_checked(idx, show_rulers);
+			int index = view_menu->get_popup()->get_item_index(SHOW_RULERS);
+			view_menu->get_popup()->set_item_checked(index, show_rulers);
 			update_viewport();
 		} break;
 		case SHOW_GUIDES: {
 			bool show_guides = !ci_manipulator->is_showing_guides();
 			ci_manipulator->set_show_guides(show_guides);
-			int idx = view_menu->get_popup()->get_item_index(SHOW_GUIDES);
-			view_menu->get_popup()->set_item_checked(idx, show_guides);
+			int index = view_menu->get_popup()->get_item_index(SHOW_GUIDES);
+			view_menu->get_popup()->set_item_checked(index, show_guides);
 			viewport->queue_redraw();
 		} break;
 		case LOCK_SELECTED: {
@@ -3469,8 +3469,8 @@ void CanvasItemEditor::_popup_callback(int p_op) {
 		} break;
 		case AUTO_RESAMPLE_CANVAS_ITEMS: {
 			auto_resampling_enabled = !auto_resampling_enabled;
-			int idx = view_menu->get_popup()->get_item_index(AUTO_RESAMPLE_CANVAS_ITEMS);
-			view_menu->get_popup()->set_item_checked(idx, auto_resampling_enabled);
+			int index = view_menu->get_popup()->get_item_index(AUTO_RESAMPLE_CANVAS_ITEMS);
+			view_menu->get_popup()->set_item_checked(index, auto_resampling_enabled);
 			if (!resample_timer->is_stopped()) {
 				resample_timer->stop();
 			}
@@ -3661,48 +3661,48 @@ void CanvasItemEditor::set_state(const Dictionary &p_state) {
 		int val = static_cast<int>(state["snap_node_parent"]) * CanvasItemManipulator::SNAP_NODE_PARENT;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_NODE_PARENT) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_PARENT);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_node_parent"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_PARENT);
+		smartsnap_config_popup->set_item_checked(index, state["snap_node_parent"]);
 	}
 
 	if (state.has("snap_node_anchors")) {
 		int val = static_cast<int>(state["snap_node_anchors"]) * CanvasItemManipulator::SNAP_NODE_ANCHORS;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_NODE_ANCHORS) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_ANCHORS);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_node_anchors"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_ANCHORS);
+		smartsnap_config_popup->set_item_checked(index, state["snap_node_anchors"]);
 	}
 
 	if (state.has("snap_node_sides")) {
 		int val = static_cast<int>(state["snap_node_sides"]) * CanvasItemManipulator::SNAP_NODE_SIDES;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_NODE_SIDES) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_SIDES);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_node_sides"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_SIDES);
+		smartsnap_config_popup->set_item_checked(index, state["snap_node_sides"]);
 	}
 
 	if (state.has("snap_node_center")) {
 		int val = static_cast<int>(state["snap_node_center"]) * CanvasItemManipulator::SNAP_NODE_CENTER;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_NODE_CENTER) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_CENTER);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_node_center"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_NODE_CENTER);
+		smartsnap_config_popup->set_item_checked(index, state["snap_node_center"]);
 	}
 
 	if (state.has("snap_other_nodes")) {
 		int val = static_cast<int>(state["snap_other_nodes"]) * CanvasItemManipulator::SNAP_OTHER_NODES;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_OTHER_NODES) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_OTHER_NODES);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_other_nodes"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_OTHER_NODES);
+		smartsnap_config_popup->set_item_checked(index, state["snap_other_nodes"]);
 	}
 
 	if (state.has("snap_guides")) {
 		int val = static_cast<int>(state["snap_guides"]) * CanvasItemManipulator::SNAP_GUIDES;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_GUIDES) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = smartsnap_config_popup->get_item_index(SNAP_USE_GUIDES);
-		smartsnap_config_popup->set_item_checked(idx, state["snap_guides"]);
+		int index = smartsnap_config_popup->get_item_index(SNAP_USE_GUIDES);
+		smartsnap_config_popup->set_item_checked(index, state["snap_guides"]);
 	}
 
 	if (state.has("grid_visibility")) {
@@ -3711,69 +3711,69 @@ void CanvasItemEditor::set_state(const Dictionary &p_state) {
 
 	if (state.has("show_origin")) {
 		show_origin = state["show_origin"];
-		int idx = view_menu->get_popup()->get_item_index(SHOW_ORIGIN);
-		view_menu->get_popup()->set_item_checked(idx, show_origin);
+		int index = view_menu->get_popup()->get_item_index(SHOW_ORIGIN);
+		view_menu->get_popup()->set_item_checked(index, show_origin);
 	}
 
 	if (state.has("show_viewport")) {
 		show_viewport = state["show_viewport"];
-		int idx = view_menu->get_popup()->get_item_index(SHOW_VIEWPORT);
-		view_menu->get_popup()->set_item_checked(idx, show_viewport);
+		int index = view_menu->get_popup()->get_item_index(SHOW_VIEWPORT);
+		view_menu->get_popup()->set_item_checked(index, show_viewport);
 	}
 
 	if (state.has("show_information")) {
 		viewport->set_show_information(state["show_information"]);
-		int idx = view_menu->get_popup()->get_item_index(SHOW_INFORMATION);
-		view_menu->get_popup()->set_item_checked(idx, viewport->is_showing_information());
+		int index = view_menu->get_popup()->get_item_index(SHOW_INFORMATION);
+		view_menu->get_popup()->set_item_checked(index, viewport->is_showing_information());
 	}
 
 	if (state.has("show_frame_time")) {
 		viewport->set_show_frame_time(state["show_frame_time"]);
-		int idx = view_menu->get_popup()->get_item_index(SHOW_FRAME_TIME);
-		view_menu->get_popup()->set_item_checked(idx, viewport->is_showing_frame_time());
+		int index = view_menu->get_popup()->get_item_index(SHOW_FRAME_TIME);
+		view_menu->get_popup()->set_item_checked(index, viewport->is_showing_frame_time());
 	}
 
 	if (state.has("show_rulers")) {
 		ci_manipulator->set_show_rulers(state["show_rulers"]);
-		int idx = view_menu->get_popup()->get_item_index(SHOW_RULERS);
-		view_menu->get_popup()->set_item_checked(idx, ci_manipulator->is_showing_rulers());
+		int index = view_menu->get_popup()->get_item_index(SHOW_RULERS);
+		view_menu->get_popup()->set_item_checked(index, ci_manipulator->is_showing_rulers());
 		update_scrollbars = true;
 	}
 
 	if (state.has("show_guides")) {
 		ci_manipulator->set_show_guides(state["show_guides"]);
-		int idx = view_menu->get_popup()->get_item_index(SHOW_GUIDES);
-		view_menu->get_popup()->set_item_checked(idx, ci_manipulator->is_showing_guides());
+		int index = view_menu->get_popup()->get_item_index(SHOW_GUIDES);
+		view_menu->get_popup()->set_item_checked(index, ci_manipulator->is_showing_guides());
 	}
 
 	if (state.has("show_helpers")) {
 		show_helpers = state["show_helpers"];
-		int idx = view_menu->get_popup()->get_item_index(SHOW_HELPERS);
-		view_menu->get_popup()->set_item_checked(idx, show_helpers);
+		int index = view_menu->get_popup()->get_item_index(SHOW_HELPERS);
+		view_menu->get_popup()->set_item_checked(index, show_helpers);
 	}
 
 	if (state.has("show_position_gizmos")) {
 		show_position_gizmos = state["show_position_gizmos"];
-		int idx = gizmos_menu->get_item_index(SHOW_POSITION_GIZMOS);
-		gizmos_menu->set_item_checked(idx, show_position_gizmos);
+		int index = gizmos_menu->get_item_index(SHOW_POSITION_GIZMOS);
+		gizmos_menu->set_item_checked(index, show_position_gizmos);
 	}
 
 	if (state.has("show_lock_gizmos")) {
 		show_lock_gizmos = state["show_lock_gizmos"];
-		int idx = gizmos_menu->get_item_index(SHOW_LOCK_GIZMOS);
-		gizmos_menu->set_item_checked(idx, show_lock_gizmos);
+		int index = gizmos_menu->get_item_index(SHOW_LOCK_GIZMOS);
+		gizmos_menu->set_item_checked(index, show_lock_gizmos);
 	}
 
 	if (state.has("show_group_gizmos")) {
 		show_group_gizmos = state["show_group_gizmos"];
-		int idx = gizmos_menu->get_item_index(SHOW_GROUP_GIZMOS);
-		gizmos_menu->set_item_checked(idx, show_group_gizmos);
+		int index = gizmos_menu->get_item_index(SHOW_GROUP_GIZMOS);
+		gizmos_menu->set_item_checked(index, show_group_gizmos);
 	}
 
 	if (state.has("show_transformation_gizmos")) {
 		ci_manipulator->set_show_transformation_gizmos(state["show_transformation_gizmos"]);
-		int idx = gizmos_menu->get_item_index(SHOW_TRANSFORMATION_GIZMOS);
-		gizmos_menu->set_item_checked(idx, ci_manipulator->is_showing_transformation_gizmos());
+		int index = gizmos_menu->get_item_index(SHOW_TRANSFORMATION_GIZMOS);
+		gizmos_menu->set_item_checked(index, ci_manipulator->is_showing_transformation_gizmos());
 	}
 
 	if (state.has("show_zoom_control")) {
@@ -3784,30 +3784,30 @@ void CanvasItemEditor::set_state(const Dictionary &p_state) {
 	if (state.has("snap_rotation")) {
 		bool snap_rotation = state["snap_rotation"];
 		ci_manipulator->set_snap_rotation_enabled(snap_rotation);
-		int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_ROTATION);
-		snap_config_menu->get_popup()->set_item_checked(idx, snap_rotation);
+		int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_ROTATION);
+		snap_config_menu->get_popup()->set_item_checked(index, snap_rotation);
 	}
 
 	if (state.has("snap_scale")) {
 		bool snap_scale = state["snap_scale"];
 		ci_manipulator->set_snap_scale_enabled(snap_scale);
-		int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_SCALE);
-		snap_config_menu->get_popup()->set_item_checked(idx, snap_scale);
+		int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_SCALE);
+		snap_config_menu->get_popup()->set_item_checked(index, snap_scale);
 	}
 
 	if (state.has("snap_relative")) {
 		bool snap_relative = state["snap_relative"];
 		ci_manipulator->set_snap_relative_enabled(snap_relative);
-		int idx = snap_config_menu->get_popup()->get_item_index(SNAP_RELATIVE);
-		snap_config_menu->get_popup()->set_item_checked(idx, snap_relative);
+		int index = snap_config_menu->get_popup()->get_item_index(SNAP_RELATIVE);
+		snap_config_menu->get_popup()->set_item_checked(index, snap_relative);
 	}
 
 	if (state.has("snap_pixel")) {
 		int val = static_cast<int>(state["snap_pixel"]) * CanvasItemManipulator::SNAP_PIXEL;
 		int snap_mode = (ci_manipulator->get_snap_mode() & ~CanvasItemManipulator::SNAP_PIXEL) | val;
 		ci_manipulator->set_snap_mode(snap_mode);
-		int idx = snap_config_menu->get_popup()->get_item_index(SNAP_USE_PIXEL);
-		snap_config_menu->get_popup()->set_item_checked(idx, state["snap_pixel"]);
+		int index = snap_config_menu->get_popup()->get_item_index(SNAP_USE_PIXEL);
+		snap_config_menu->get_popup()->set_item_checked(index, state["snap_pixel"]);
 	}
 
 	if (update_scrollbars) {

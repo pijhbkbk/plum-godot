@@ -541,9 +541,9 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 		if (p_child == -1) {
 			Vector<int> bones_to_process = p_parent == -1 ? p_skeleton->get_parentless_bones() : p_skeleton->get_bone_children(p_parent);
 			while (bones_to_process.size() > 0) {
-				int idx = bones_to_process[0];
-				bones_to_process.erase(idx);
-				Vector<int> children = p_skeleton->get_bone_children(idx);
+				int index = bones_to_process[0];
+				bones_to_process.erase(index);
+				Vector<int> children = p_skeleton->get_bone_children(index);
 				for (int i = 0; i < children.size(); i++) {
 					bones_to_process.push_back(children[i]);
 				}
@@ -555,7 +555,7 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 					continue;
 				}
 
-				String bn = skeleton->get_bone_name(idx);
+				String bn = skeleton->get_bone_name(index);
 				if (is_match_with_bone_name(bn, p_picklist[word_idx]) && guess_bone_segregation(bn) == p_segregation) {
 					hit_list.push_back(bn);
 				}
@@ -570,9 +570,9 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 				}
 			}
 		} else {
-			int idx = skeleton->get_bone_parent(p_child);
-			while (idx != p_parent && idx >= 0) {
-				Vector<int> children = p_skeleton->get_bone_children(idx);
+			int index = skeleton->get_bone_parent(p_child);
+			while (index != p_parent && index >= 0) {
+				Vector<int> children = p_skeleton->get_bone_children(index);
 				if (p_children_count == 0 && children.size() > 0) {
 					continue;
 				}
@@ -580,11 +580,11 @@ int BoneMapper::search_bone_by_name(Skeleton3D *p_skeleton, const Vector<String>
 					continue;
 				}
 
-				String bn = skeleton->get_bone_name(idx);
+				String bn = skeleton->get_bone_name(index);
 				if (is_match_with_bone_name(bn, p_picklist[word_idx]) && guess_bone_segregation(bn) == p_segregation) {
 					hit_list.push_back(bn);
 				}
-				idx = skeleton->get_bone_parent(idx);
+				index = skeleton->get_bone_parent(index);
 			}
 
 			if (hit_list.size() > 0) {

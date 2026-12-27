@@ -4494,8 +4494,8 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 
 		} break;
 		case VIEW_ENVIRONMENT: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_ENVIRONMENT);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_ENVIRONMENT);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			if (current) {
 				camera->set_environment(Ref<Resource>());
@@ -4503,7 +4503,7 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 				camera->set_environment(Node3DEditor::get_singleton()->get_viewport_environment());
 			}
 
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 
 		} break;
 		case VIEW_PERSPECTIVE: {
@@ -4528,40 +4528,40 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 
 		} break;
 		case VIEW_AUTO_ORTHOGONAL: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_AUTO_ORTHOGONAL);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_AUTO_ORTHOGONAL);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 			view_3d_controller->set_auto_orthogonal_allowed(current);
 			_update_name();
 		} break;
 		case VIEW_LOCK_ROTATION: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_LOCK_ROTATION);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_LOCK_ROTATION);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			_set_lock_view_rotation(!current);
 
 		} break;
 		case VIEW_AUDIO_LISTENER: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_LISTENER);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_LISTENER);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			viewport->set_as_audio_listener_3d(current);
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 
 		} break;
 		case VIEW_AUDIO_DOPPLER: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_DOPPLER);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_DOPPLER);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			camera->set_doppler_tracking(current ? Camera3D::DOPPLER_TRACKING_IDLE_STEP : Camera3D::DOPPLER_TRACKING_DISABLED);
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 
 		} break;
 		case VIEW_CINEMATIC_PREVIEW: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_CINEMATIC_PREVIEW);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_CINEMATIC_PREVIEW);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 			_toggle_cinema_preview(current);
 
 			cinema_label->set_visible(current);
@@ -4577,8 +4577,8 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 			}
 		} break;
 		case VIEW_GIZMOS: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			uint32_t layers = camera->get_cull_mask();
 			layers &= ~(1 << GIZMO_EDIT_LAYER);
@@ -4586,38 +4586,38 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 				layers |= (1 << GIZMO_EDIT_LAYER);
 			}
 			camera->set_cull_mask(layers);
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 
 		} break;
 		case VIEW_TRANSFORM_GIZMO: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_TRANSFORM_GIZMO);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_TRANSFORM_GIZMO);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			transform_gizmo_visible = current;
 
 			spatial_editor->update_transform_gizmo();
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 		} break;
 		case VIEW_HALF_RESOLUTION: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_HALF_RESOLUTION);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
-			view_display_menu->get_popup()->set_item_checked(idx, !current);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_HALF_RESOLUTION);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
+			view_display_menu->get_popup()->set_item_checked(index, !current);
 			_update_shrink();
 		} break;
 		case VIEW_INFORMATION: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_INFORMATION);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
-			view_display_menu->get_popup()->set_item_checked(idx, !current);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_INFORMATION);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
+			view_display_menu->get_popup()->set_item_checked(index, !current);
 
 		} break;
 		case VIEW_FRAME_TIME: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_FRAME_TIME);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
-			view_display_menu->get_popup()->set_item_checked(idx, !current);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_FRAME_TIME);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
+			view_display_menu->get_popup()->set_item_checked(index, !current);
 		} break;
 		case VIEW_GRID: {
-			int idx = view_display_menu->get_popup()->get_item_index(VIEW_GRID);
-			bool current = view_display_menu->get_popup()->is_item_checked(idx);
+			int index = view_display_menu->get_popup()->get_item_index(VIEW_GRID);
+			bool current = view_display_menu->get_popup()->is_item_checked(index);
 			current = !current;
 			uint32_t layers = camera->get_cull_mask();
 			layers &= ~(1 << GIZMO_GRID_LAYER);
@@ -4625,7 +4625,7 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 				layers |= (1 << GIZMO_GRID_LAYER);
 			}
 			camera->set_cull_mask(layers);
-			view_display_menu->get_popup()->set_item_checked(idx, current);
+			view_display_menu->get_popup()->set_item_checked(index, current);
 		} break;
 		case VIEW_DISPLAY_NORMAL:
 		case VIEW_DISPLAY_WIREFRAME:
@@ -4720,8 +4720,8 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 				Viewport::DEBUG_DRAW_INTERNAL_BUFFER,
 			};
 
-			for (int idx = 0; display_options[idx] != VIEW_MAX; idx++) {
-				int id = display_options[idx];
+			for (int index = 0; display_options[index] != VIEW_MAX; index++) {
+				int id = display_options[index];
 				int item_idx = view_display_menu->get_popup()->get_item_index(id);
 				if (item_idx != -1) {
 					view_display_menu->get_popup()->set_item_checked(item_idx, id == p_option);
@@ -4732,7 +4732,7 @@ void Node3DEditorViewport::_menu_option(int p_option) {
 				}
 
 				if (id == p_option) {
-					viewport->set_debug_draw(debug_draw_modes[idx]);
+					viewport->set_debug_draw(debug_draw_modes[index]);
 				}
 			}
 		} break;
@@ -5206,12 +5206,12 @@ void Node3DEditorViewport::set_state(const Dictionary &p_state) {
 	if (p_state.has("display_mode")) {
 		int display = p_state["display_mode"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(display);
-		if (idx != -1 && !view_display_menu->get_popup()->is_item_checked(idx)) {
+		int index = view_display_menu->get_popup()->get_item_index(display);
+		if (index != -1 && !view_display_menu->get_popup()->is_item_checked(index)) {
 			_menu_option(display);
 		} else {
-			idx = display_submenu->get_item_index(display);
-			if (idx != -1 && !display_submenu->is_item_checked(idx)) {
+			index = display_submenu->get_item_index(display);
+			if (index != -1 && !display_submenu->is_item_checked(index)) {
 				_menu_option(display);
 			}
 		}
@@ -5229,69 +5229,69 @@ void Node3DEditorViewport::set_state(const Dictionary &p_state) {
 	if (p_state.has("listener")) {
 		bool listener = p_state["listener"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_LISTENER);
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_LISTENER);
 		viewport->set_as_audio_listener_3d(listener);
-		view_display_menu->get_popup()->set_item_checked(idx, listener);
+		view_display_menu->get_popup()->set_item_checked(index, listener);
 	}
 	if (p_state.has("doppler")) {
 		bool doppler = p_state["doppler"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_DOPPLER);
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_AUDIO_DOPPLER);
 		camera->set_doppler_tracking(doppler ? Camera3D::DOPPLER_TRACKING_IDLE_STEP : Camera3D::DOPPLER_TRACKING_DISABLED);
-		view_display_menu->get_popup()->set_item_checked(idx, doppler);
+		view_display_menu->get_popup()->set_item_checked(index, doppler);
 	}
 	if (p_state.has("gizmos")) {
 		bool gizmos = p_state["gizmos"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
-		if (view_display_menu->get_popup()->is_item_checked(idx) != gizmos) {
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_GIZMOS);
+		if (view_display_menu->get_popup()->is_item_checked(index) != gizmos) {
 			_menu_option(VIEW_GIZMOS);
 		}
 	}
 	if (p_state.has("transform_gizmo")) {
 		bool transform_gizmo = p_state["transform_gizmo"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_TRANSFORM_GIZMO);
-		if (view_display_menu->get_popup()->is_item_checked(idx) != transform_gizmo) {
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_TRANSFORM_GIZMO);
+		if (view_display_menu->get_popup()->is_item_checked(index) != transform_gizmo) {
 			_menu_option(VIEW_TRANSFORM_GIZMO);
 		}
 	}
 	if (p_state.has("grid")) {
 		bool grid = p_state["grid"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_GRID);
-		if (view_display_menu->get_popup()->is_item_checked(idx) != grid) {
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_GRID);
+		if (view_display_menu->get_popup()->is_item_checked(index) != grid) {
 			_menu_option(VIEW_GRID);
 		}
 	}
 	if (p_state.has("information")) {
 		bool information = p_state["information"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_INFORMATION);
-		if (view_display_menu->get_popup()->is_item_checked(idx) != information) {
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_INFORMATION);
+		if (view_display_menu->get_popup()->is_item_checked(index) != information) {
 			_menu_option(VIEW_INFORMATION);
 		}
 	}
 	if (p_state.has("frame_time")) {
 		bool fps = p_state["frame_time"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_FRAME_TIME);
-		if (view_display_menu->get_popup()->is_item_checked(idx) != fps) {
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_FRAME_TIME);
+		if (view_display_menu->get_popup()->is_item_checked(index) != fps) {
 			_menu_option(VIEW_FRAME_TIME);
 		}
 	}
 	if (p_state.has("half_res")) {
 		bool half_res = p_state["half_res"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_HALF_RESOLUTION);
-		view_display_menu->get_popup()->set_item_checked(idx, half_res);
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_HALF_RESOLUTION);
+		view_display_menu->get_popup()->set_item_checked(index, half_res);
 		_update_shrink();
 	}
 	if (p_state.has("cinematic_preview")) {
 		previewing_cinema = p_state["cinematic_preview"];
 
-		int idx = view_display_menu->get_popup()->get_item_index(VIEW_CINEMATIC_PREVIEW);
-		view_display_menu->get_popup()->set_item_checked(idx, previewing_cinema);
+		int index = view_display_menu->get_popup()->get_item_index(VIEW_CINEMATIC_PREVIEW);
+		view_display_menu->get_popup()->set_item_checked(index, previewing_cinema);
 
 		cinema_label->set_visible(previewing_cinema);
 		if (previewing_cinema) {

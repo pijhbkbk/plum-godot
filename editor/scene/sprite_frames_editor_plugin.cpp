@@ -181,13 +181,13 @@ void SpriteFramesEditor::_sheet_preview_draw() {
 void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 	const Ref<InputEventMouseButton> mb = p_event;
 	if (mb.is_valid() && mb->is_pressed() && mb->get_button_index() == MouseButton::LEFT) {
-		const int idx = _sheet_preview_position_to_frame_index(mb->get_position());
+		const int index = _sheet_preview_position_to_frame_index(mb->get_position());
 
-		if (idx != -1) {
+		if (index != -1) {
 			if (mb->is_shift_pressed() && last_frame_selected >= 0) {
 				// Select multiple frames.
 				const int from = last_frame_selected;
-				const int to = idx;
+				const int to = index;
 
 				const int diff = Math::abs(to - from);
 				const int dir = SIGN(to - from);
@@ -207,19 +207,19 @@ void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 				}
 			} else {
 				// Prevent double-toggling the same frame when moving the mouse when the mouse button is still held.
-				frames_toggled_by_mouse_hover.insert(idx);
+				frames_toggled_by_mouse_hover.insert(index);
 
-				if (frames_selected.has(idx)) {
-					frames_selected.erase(idx);
+				if (frames_selected.has(index)) {
+					frames_selected.erase(index);
 				} else {
-					frames_selected.insert(idx, selected_count);
+					frames_selected.insert(index, selected_count);
 					selected_count++;
 				}
 			}
 		}
 
-		if (last_frame_selected != idx || idx != -1) {
-			last_frame_selected = idx;
+		if (last_frame_selected != index || index != -1) {
+			last_frame_selected = index;
 			frames_need_sort = true;
 			split_sheet_preview->queue_redraw();
 		}
@@ -232,22 +232,22 @@ void SpriteFramesEditor::_sheet_preview_input(const Ref<InputEvent> &p_event) {
 	const Ref<InputEventMouseMotion> mm = p_event;
 	if (mm.is_valid() && (mm->get_button_mask().has_flag(MouseButtonMask::LEFT))) {
 		// Select by holding down the mouse button on frames.
-		const int idx = _sheet_preview_position_to_frame_index(mm->get_position());
+		const int index = _sheet_preview_position_to_frame_index(mm->get_position());
 
-		if (idx != -1 && !frames_toggled_by_mouse_hover.has(idx)) {
+		if (index != -1 && !frames_toggled_by_mouse_hover.has(index)) {
 			// Only allow toggling each tile once per mouse hold.
 			// Otherwise, the selection would constantly "flicker" in and out when moving the mouse cursor.
 			// The mouse button must be released before it can be toggled again.
-			frames_toggled_by_mouse_hover.insert(idx);
+			frames_toggled_by_mouse_hover.insert(index);
 
-			if (frames_selected.has(idx)) {
-				frames_selected.erase(idx);
+			if (frames_selected.has(index)) {
+				frames_selected.erase(index);
 			} else {
-				frames_selected.insert(idx, selected_count);
+				frames_selected.insert(index, selected_count);
 				selected_count++;
 			}
 
-			last_frame_selected = idx;
+			last_frame_selected = index;
 			frames_need_sort = true;
 			split_sheet_preview->queue_redraw();
 		}

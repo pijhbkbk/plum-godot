@@ -1335,12 +1335,12 @@ bool SceneTreeEditor::_item_matches_all_terms(TreeItem *p_item, const PackedStri
 	return true;
 }
 
-void SceneTreeEditor::_compute_hash(Node *p_node, uint64_t &hash) {
+void SceneTreeEditor::_compute_hash(Node *p_node, uint64_t &r_hash) {
 	// Nodes are added and removed by Node* pointers.
-	hash = hash_djb2_one_64((ptrdiff_t)p_node, hash);
+	r_hash = hash_djb2_one_64((ptrdiff_t)p_node, r_hash);
 	// This hash is non-commutative: if the node order changes so will the hash.
 	for (int i = 0; i < p_node->get_child_count(); i++) {
-		_compute_hash(p_node->get_child(i), hash);
+		_compute_hash(p_node->get_child(i), r_hash);
 	}
 }
 

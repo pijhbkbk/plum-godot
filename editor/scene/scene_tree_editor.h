@@ -135,7 +135,7 @@ class SceneTreeEditor : public Control {
 
 	int blocked;
 
-	void _compute_hash(Node *p_node, uint64_t &hash);
+	void _compute_hash(Node *p_node, uint64_t &r_hash);
 	void _reset();
 	PackedStringArray _get_node_configuration_warnings(Node *p_node);
 	PackedStringArray _get_node_accessibility_configuration_warnings(Node *p_node);
