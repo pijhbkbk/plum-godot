@@ -71,16 +71,16 @@ AU4 Const0, Const1, Const2, Const3;
 
 #define FSR_EASU_F
 AF4 FsrEasuRF(AF2 p) {
-	AF4 res = textureGather(source_image, p, 0);
-	return res;
+	AF4 gathered_red = textureGather(source_image, p, 0);
+	return gathered_red;
 }
 AF4 FsrEasuGF(AF2 p) {
-	AF4 res = textureGather(source_image, p, 1);
-	return res;
+	AF4 gathered_green = textureGather(source_image, p, 1);
+	return gathered_green;
 }
 AF4 FsrEasuBF(AF2 p) {
-	AF4 res = textureGather(source_image, p, 2);
-	return res;
+	AF4 gathered_blue = textureGather(source_image, p, 2);
+	return gathered_blue;
 }
 
 #define FSR_RCAS_F
@@ -93,16 +93,16 @@ void FsrRcasInputF(inout AF1 r, inout AF1 g, inout AF1 b) {}
 
 #define FSR_EASU_H
 AH4 FsrEasuRH(AF2 p) {
-	AH4 res = AH4(textureGather(source_image, p, 0));
-	return res;
+	AH4 gathered_red = AH4(textureGather(source_image, p, 0));
+	return gathered_red;
 }
 AH4 FsrEasuGH(AF2 p) {
-	AH4 res = AH4(textureGather(source_image, p, 1));
-	return res;
+	AH4 gathered_green = AH4(textureGather(source_image, p, 1));
+	return gathered_green;
 }
 AH4 FsrEasuBH(AF2 p) {
-	AH4 res = AH4(textureGather(source_image, p, 2));
-	return res;
+	AH4 gathered_blue = AH4(textureGather(source_image, p, 2));
+	return gathered_blue;
 }
 
 #define FSR_RCAS_H

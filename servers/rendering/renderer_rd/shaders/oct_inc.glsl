@@ -19,10 +19,10 @@ vec3 oct_to_vec3_with_border(vec2 uv, float border_size) {
 }
 
 vec2 oct_wrap(vec2 v) {
-	vec2 signVal;
-	signVal.x = v.x >= 0.0 ? 1.0 : -1.0;
-	signVal.y = v.y >= 0.0 ? 1.0 : -1.0;
-	return (1.0 - abs(v.yx)) * signVal;
+	vec2 component_sign;
+	component_sign.x = v.x >= 0.0 ? 1.0 : -1.0;
+	component_sign.y = v.y >= 0.0 ? 1.0 : -1.0;
+	return (1.0 - abs(v.yx)) * component_sign;
 }
 
 vec2 vec3_to_oct(vec3 n) {

@@ -40,19 +40,19 @@ void main() {
 		for (uint local_sample = 0; local_sample < samples_per_thread; local_sample++) {
 			uint sample_idx = local_sample * (GROUP_SIZE * GROUP_SIZE) + gl_LocalInvocationIndex;
 			vec2 xi = Hammersley(sample_idx, total_samples);
-			vec3 H_local = ImportanceSampleGGX(xi, roughness4);
-			float NdotH = H_local.z;
-			vec3 L_local = 2.0 * NdotH * H_local - vec3(0.0, 0.0, 1.0);
+			vec3 local_half_vector = ImportanceSampleGGX(xi, roughness4);
+			float NdotH = local_half_vector.z;
+			vec3 local_light_direction = 2.0 * NdotH * local_half_vector - vec3(0.0, 0.0, 1.0);
 
-			float ndotl = L_local.z;
+			float ndotl = local_light_direction.z;
 			if (ndotl > 0.0) {
 				float D = DistributionGGX(NdotH, roughness4);
 				float pdf = D * NdotH / (4.0 * NdotH) + 0.0001;
 
 				float solid_angle_sample = 1.0 / (float(total_samples) * pdf + 0.0001);
 
-				float mipLevel = 0.5 * log2(solid_angle_sample / solid_angle_texel);
-				samples[sample_idx] = vec4(L_local, mipLevel);
+				float mip_level = 0.5 * log2(solid_angle_sample / solid_angle_texel);
+				samples[sample_idx] = vec4(local_light_direction, mip_level);
 			} else {
 				samples[sample_idx] = vec4(-1.0);
 			}
@@ -64,9 +64,9 @@ void main() {
 		if (id.x < params.dest_size && id.y < params.dest_size) {
 			vec3 N = oct_to_vec3_with_border(uv, params.border_size.y);
 			vec4 sum = vec4(0.0, 0.0, 0.0, 0.0);
-			vec3 UpVector = abs(N.y) < 0.99999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+			vec3 reference_axis = abs(N.y) < 0.99999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
 			mat3 T;
-			T[0] = normalize(cross(UpVector, N));
+			T[0] = normalize(cross(reference_axis, N));
 			T[1] = cross(N, T[0]);
 			T[2] = N;
 
@@ -74,8 +74,8 @@ void main() {
 				vec4 s = samples[i];
 				float ndotl = s.z;
 				if (ndotl > 0.0) {
-					vec3 L_world = T * s.xyz;
-					vec2 sample_uv = vec3_to_oct_with_border(L_world, params.border_size);
+					vec3 world_light_direction = T * s.xyz;
+					vec2 sample_uv = vec3_to_oct_with_border(world_light_direction, params.border_size);
 					sum.rgb += textureLod(source_oct, sample_uv, s.w).rgb * ndotl;
 					sum.a += ndotl;
 				}

@@ -1149,20 +1149,20 @@ uint cluster_get_range_clip_mask(uint i, uint z_min, uint z_max) {
 // https://advances.realtimerendering.com/s2010/Kaplanyan-CryEngine3(SIGGRAPH%202010%20Advanced%20RealTime%20Rendering%20Course).pdf
 vec3 encode24(vec3 v) {
 	// Unsigned normal (handles most symmetry)
-	vec3 vNormalUns = abs(v);
+	vec3 absolute_normal = abs(v);
 	// Get the major axis for our collapsed cubemap lookup
-	float maxNAbs = max(vNormalUns.z, max(vNormalUns.x, vNormalUns.y));
+	float max_normal_component = max(absolute_normal.z, max(absolute_normal.x, absolute_normal.y));
 	// Get the collapsed cubemap texture coordinates
-	vec2 vTexCoord = vNormalUns.z < maxNAbs ? (vNormalUns.y < maxNAbs ? vNormalUns.yz : vNormalUns.xz) : vNormalUns.xy;
-	vTexCoord /= maxNAbs;
-	vTexCoord = vTexCoord.x < vTexCoord.y ? vTexCoord.yx : vTexCoord.xy;
+	vec2 fitting_uv = absolute_normal.z < max_normal_component ? (absolute_normal.y < max_normal_component ? absolute_normal.yz : absolute_normal.xz) : absolute_normal.xy;
+	fitting_uv /= max_normal_component;
+	fitting_uv = fitting_uv.x < fitting_uv.y ? fitting_uv.yx : fitting_uv.xy;
 	// Stretch:
-	vTexCoord.y /= vTexCoord.x;
-	float fFittingScale = texture(sampler2D(best_fit_normal_texture, SAMPLER_NEAREST_CLAMP), vTexCoord).r;
+	fitting_uv.y /= fitting_uv.x;
+	float fitting_scale = texture(sampler2D(best_fit_normal_texture, SAMPLER_NEAREST_CLAMP), fitting_uv).r;
 	// Make vector touch unit cube
-	vec3 result = v / maxNAbs;
+	vec3 result = v / max_normal_component;
 	// scale the normal to get the best fit
-	result *= fFittingScale;
+	result *= fitting_scale;
 	return result;
 }
 #endif // MODE_RENDER_NORMAL_ROUGHNESS
@@ -1506,23 +1506,23 @@ void fragment_shader(in SceneData scene_data) {
 #else
 		vec4 volumetric_fog = volumetric_fog_process(screen_uv, -vertex.z);
 #endif
-		vec4 res = vec4(0.0);
+		vec4 combined_fog = vec4(0.0);
 		if (bool(scene_data.flags & SCENE_DATA_FLAGS_USE_FOG)) {
 			//must use the full blending equation here to blend fogs
 			if (sc_fog_use_legacy_blending()) {
-				res.a = mix(0.0, fog.a, volumetric_fog.a);
-				res.rgb = mix(volumetric_fog.rgb, fog.rgb, volumetric_fog.a);
+				combined_fog.a = mix(0.0, fog.a, volumetric_fog.a);
+				combined_fog.rgb = mix(volumetric_fog.rgb, fog.rgb, volumetric_fog.a);
 			} else {
-				res.a = fog.a * volumetric_fog.a;
-				res.rgb = fog.rgb * volumetric_fog.a + volumetric_fog.rgb;
+				combined_fog.a = fog.a * volumetric_fog.a;
+				combined_fog.rgb = fog.rgb * volumetric_fog.a + volumetric_fog.rgb;
 			}
 		} else {
-			res = volumetric_fog;
+			combined_fog = volumetric_fog;
 			if (sc_fog_use_legacy_blending()) {
-				res.rgb *= 1.0 - res.a;
+				combined_fog.rgb *= 1.0 - combined_fog.a;
 			}
 		}
-		fog = res;
+		fog = combined_fog;
 	}
 #else
 	// Premultiply by opacity and convert opacity to transmittance to match volumetric fog.
