@@ -24,10 +24,10 @@ def main():
     )
     args = parser.parse_args()
 
-    src = Path(args.sources)
-    dst = Path(args.destination)
+    source_root = Path(args.sources)
+    destination_root = Path(args.destination)
 
-    headers_dirs = [
+    header_dirs = [
         "include/mbedtls/",
         "tf-psa-crypto/include/",
         "tf-psa-crypto/drivers/builtin/include",
@@ -42,18 +42,18 @@ def main():
         "tf-psa-crypto/drivers/builtin/src",
     ]
     files = []
-    for d in headers_dirs:
-        files.extend((src / d).rglob("*.h"))
+    for subdirectory in header_dirs:
+        files.extend((source_root / subdirectory).rglob("*.h"))
 
-    for d in library_dirs:
-        files.extend((src / d).rglob("*.h"))
-        files.extend((src / d).rglob("*.c"))
+    for subdirectory in library_dirs:
+        files.extend((source_root / subdirectory).rglob("*.h"))
+        files.extend((source_root / subdirectory).rglob("*.c"))
 
-    for f in files:
-        fdst = dst / f.relative_to(src)
-        print("Copying '{}' to '{}'".format(f, fdst))
-        os.makedirs(fdst.parent, exist_ok=True)
-        shutil.copyfile(f, fdst)
+    for source_file in files:
+        destination_file = destination_root / source_file.relative_to(source_root)
+        print("Copying '{}' to '{}'".format(source_file, destination_file))
+        os.makedirs(destination_file.parent, exist_ok=True)
+        shutil.copyfile(source_file, destination_file)
 
 
 try:
