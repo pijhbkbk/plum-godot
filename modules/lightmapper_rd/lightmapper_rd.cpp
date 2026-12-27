@@ -435,7 +435,7 @@ Lightmapper::BakeError LightmapperRD::_blit_meshes_into_atlas(int p_max_texture_
 	return BAKE_OK;
 }
 
-void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering_device, Size2i atlas_size, int p_atlas_slices, AABB &r_bounds, int grid_size, uint32_t p_cluster_size, Vector<Probe> &p_probe_positions, GenerateProbes p_generate_probes, Vector<int> &r_slice_triangle_counts, Vector<int> &r_slice_seam_counts, RID &r_vertex_buffer, RID &r_triangle_buffer, RID &r_lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &r_probe_positions_buffer, RID &r_grid_texture, RID &r_seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata) {
+void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering_device, Size2i p_atlas_size, int p_atlas_slices, AABB &r_bounds, int p_grid_size, uint32_t p_cluster_size, Vector<Probe> &p_probe_positions, GenerateProbes p_generate_probes, Vector<int> &r_slice_triangle_counts, Vector<int> &r_slice_seam_counts, RID &r_vertex_buffer, RID &r_triangle_buffer, RID &r_lights_buffer, RID &r_triangle_indices_buffer, RID &r_cluster_indices_buffer, RID &r_cluster_aabbs_buffer, RID &r_probe_positions_buffer, RID &r_grid_texture, RID &r_seams_buffer, BakeStepFunc p_step_function, void *p_bake_userdata) {
 	HashMap<Vertex, uint32_t, VertexHash> vertex_map;
 
 	//fill triangles array and vertex array
@@ -463,8 +463,8 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering
 
 		MeshInstance &mi = mesh_instances.write[m_i];
 
-		Vector2 uv_scale = Vector2(mi.data.albedo_on_uv2->get_width(), mi.data.albedo_on_uv2->get_height()) / Vector2(atlas_size);
-		Vector2 uv_offset = Vector2(mi.offset) / Vector2(atlas_size);
+		Vector2 uv_scale = Vector2(mi.data.albedo_on_uv2->get_width(), mi.data.albedo_on_uv2->get_height()) / Vector2(p_atlas_size);
+		Vector2 uv_offset = Vector2(mi.offset) / Vector2(p_atlas_size);
 		if (m_i == 0) {
 			r_bounds.position = mi.data.points[0];
 		}
@@ -590,7 +590,7 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering
 			Vector3(vertex_array[t.indices[1]].position[0], vertex_array[t.indices[1]].position[1], vertex_array[t.indices[1]].position[2]),
 			Vector3(vertex_array[t.indices[2]].position[0], vertex_array[t.indices[2]].position[1], vertex_array[t.indices[2]].position[2])
 		};
-		_plot_triangle_into_triangle_index_list(grid_size, Vector3i(), r_bounds, face, i, triangle_sort, grid_size);
+		_plot_triangle_into_triangle_index_list(p_grid_size, Vector3i(), r_bounds, face, i, triangle_sort, p_grid_size);
 	}
 	//sort it
 	triangle_sort.sort();
@@ -600,7 +600,7 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering
 	Vector<uint32_t> triangle_indices;
 	triangle_indices.resize(triangle_sort.size());
 	Vector<uint32_t> grid_indices;
-	grid_indices.resize(grid_size * grid_size * grid_size * 2);
+	grid_indices.resize(p_grid_size * p_grid_size * p_grid_size * 2);
 	memset(grid_indices.ptrw(), 0, grid_indices.size() * sizeof(uint32_t));
 
 	{
@@ -661,28 +661,28 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering
 		}
 	}
 #if 0
-	for (int i = 0; i < grid_size; i++) {
-		for (int j = 0; j < grid_size; j++) {
-			for (int k = 0; k < grid_size; k++) {
-				uint32_t index = i * (grid_size * grid_size) + j * grid_size + k;
-				grid_indices.write[index * 2] = float(i) / grid_size * 255;
-				grid_indices.write[index * 2 + 1] = float(j) / grid_size * 255;
+	for (int i = 0; i < p_grid_size; i++) {
+		for (int j = 0; j < p_grid_size; j++) {
+			for (int k = 0; k < p_grid_size; k++) {
+				uint32_t index = i * (p_grid_size * p_grid_size) + j * p_grid_size + k;
+				grid_indices.write[index * 2] = float(i) / p_grid_size * 255;
+				grid_indices.write[index * 2 + 1] = float(j) / p_grid_size * 255;
 			}
 		}
 	}
 #endif
 
 #if 0
-	for (int i = 0; i < grid_size; i++) {
+	for (int i = 0; i < p_grid_size; i++) {
 		Vector<uint8_t> grid_usage;
-		grid_usage.resize(grid_size * grid_size);
+		grid_usage.resize(p_grid_size * p_grid_size);
 		for (int j = 0; j < grid_usage.size(); j++) {
-			uint32_t ofs = i * grid_size * grid_size + j;
+			uint32_t ofs = i * p_grid_size * p_grid_size + j;
 			uint32_t count = grid_indices[ofs * 2];
 			grid_usage.write[j] = count > 0 ? 255 : 0;
 		}
 
-		Ref<Image> img = Image::create_from_data(grid_size, grid_size, false, Image::FORMAT_L8, grid_usage);
+		Ref<Image> img = Image::create_from_data(p_grid_size, p_grid_size, false, Image::FORMAT_L8, grid_usage);
 		img->save_png("res://grid_layer_" + itos(1000 + i).substr(1, 3) + ".png");
 	}
 #endif
@@ -731,9 +731,9 @@ void LightmapperRD::_create_acceleration_structures(RenderingDevice *p_rendering
 	{ //grid
 
 		RD::TextureFormat tf;
-		tf.width = grid_size;
-		tf.height = grid_size;
-		tf.depth = grid_size;
+		tf.width = p_grid_size;
+		tf.height = p_grid_size;
+		tf.depth = p_grid_size;
 		tf.texture_type = RD::TEXTURE_TYPE_3D;
 		tf.usage_bits = RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_CAN_UPDATE_BIT;
 
@@ -840,8 +840,8 @@ static Vector<RD::Uniform> dilate_or_denoise_common_uniforms(RID &p_source_light
 	return uniforms;
 }
 
-LightmapperRD::BakeError LightmapperRD::_dilate(RenderingDevice *rd, Ref<RDShaderFile> &p_compute_shader, RID &p_compute_base_uniform_set, PushConstant &r_push_constant, RID &source_light_tex, RID &p_destination_light_texture, const Size2i &atlas_size, int atlas_slices) {
-	Vector<RD::Uniform> uniforms = dilate_or_denoise_common_uniforms(source_light_tex, p_destination_light_texture);
+LightmapperRD::BakeError LightmapperRD::_dilate(RenderingDevice *rd, Ref<RDShaderFile> &p_compute_shader, RID &p_compute_base_uniform_set, PushConstant &r_push_constant, RID &p_source_light_texture, RID &p_destination_light_texture, const Size2i &p_atlas_size, int p_atlas_slices) {
+	Vector<RD::Uniform> uniforms = dilate_or_denoise_common_uniforms(p_source_light_texture, p_destination_light_texture);
 
 	RID compute_shader_dilate = rd->shader_create_from_spirv(p_compute_shader->get_spirv_stages("dilate"));
 	ERR_FAIL_COND_V(compute_shader_dilate.is_null(), BAKE_ERROR_LIGHTMAP_CANT_PRE_BAKE_MESHES); //internal check, should not happen
@@ -855,9 +855,9 @@ LightmapperRD::BakeError LightmapperRD::_dilate(RenderingDevice *rd, Ref<RDShade
 	rd->compute_list_bind_uniform_set(compute_list, dilate_uniform_set, 1);
 	r_push_constant.region_ofs[0] = 0;
 	r_push_constant.region_ofs[1] = 0;
-	Vector3i group_size(Math::division_round_up(atlas_size.x, 8), Math::division_round_up(atlas_size.y, 8), 1); //restore group size
+	Vector3i group_size(Math::division_round_up(p_atlas_size.x, 8), Math::division_round_up(p_atlas_size.y, 8), 1); //restore group size
 
-	for (int i = 0; i < atlas_slices; i++) {
+	for (int i = 0; i < p_atlas_slices; i++) {
 		r_push_constant.atlas_slice = i;
 		rd->compute_list_set_push_constant(compute_list, &r_push_constant, sizeof(PushConstant));
 		rd->compute_list_dispatch(compute_list, group_size.x, group_size.y, group_size.z);
@@ -867,9 +867,9 @@ LightmapperRD::BakeError LightmapperRD::_dilate(RenderingDevice *rd, Ref<RDShade
 	rd->free_rid(compute_shader_dilate);
 
 #ifdef DEBUG_TEXTURES
-	for (int i = 0; i < atlas_slices; i++) {
-		Vector<uint8_t> s = rd->texture_get_data(source_light_tex, i);
-		Ref<Image> img = Image::create_from_data(atlas_size.width, atlas_size.height, false, Image::FORMAT_RGBAH, s);
+	for (int i = 0; i < p_atlas_slices; i++) {
+		Vector<uint8_t> s = rd->texture_get_data(p_source_light_texture, i);
+		Ref<Image> img = Image::create_from_data(p_atlas_size.width, p_atlas_size.height, false, Image::FORMAT_RGBAH, s);
 		img->convert(Image::FORMAT_RGBA8);
 		img->save_png("res://5_dilated_" + itos(i) + ".png");
 	}
