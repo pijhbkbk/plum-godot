@@ -368,7 +368,7 @@ class EditorFileSystem : public Node {
 	Vector<Ref<EditorFileSystemImportFormatSupportQuery>> import_support_queries;
 
 	void _update_file_icon_path(EditorFileSystemDirectory::FileInfo *p_file_info);
-	void _update_files_icon_path(EditorFileSystemDirectory *p_edp = nullptr);
+	void _update_files_icon_path(EditorFileSystemDirectory *p_directory = nullptr);
 	bool _remove_invalid_global_class_names(const HashSet<String> &p_existing_class_names);
 	String _get_file_by_class_name(EditorFileSystemDirectory *p_dir, const String &p_class_name, EditorFileSystemDirectory::FileInfo *&r_file_info);
 

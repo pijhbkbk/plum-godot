@@ -2137,15 +2137,15 @@ void EditorFileSystem::_update_file_icon_path(EditorFileSystemDirectory::FileInf
 	file_info->class_info.icon_path = icon_path;
 }
 
-void EditorFileSystem::_update_files_icon_path(EditorFileSystemDirectory *p_edp) {
-	if (!p_edp) {
-		p_edp = filesystem;
+void EditorFileSystem::_update_files_icon_path(EditorFileSystemDirectory *p_directory) {
+	if (!p_directory) {
+		p_directory = filesystem;
 		file_icon_cache.clear();
 	}
-	for (EditorFileSystemDirectory *sub_dir : p_edp->subdirs) {
+	for (EditorFileSystemDirectory *sub_dir : p_directory->subdirs) {
 		_update_files_icon_path(sub_dir);
 	}
-	for (EditorFileSystemDirectory::FileInfo *fi : p_edp->files) {
+	for (EditorFileSystemDirectory::FileInfo *fi : p_directory->files) {
 		_update_file_icon_path(fi);
 	}
 }
@@ -3683,16 +3683,16 @@ ResourceUID::ID EditorFileSystem::_resource_saver_get_resource_id_for_path(const
 	}
 }
 
-static void _scan_extensions_dir(EditorFileSystemDirectory *p_d, HashSet<String> &r_extensions) {
-	int fc = p_d->get_file_count();
+static void _scan_extensions_dir(EditorFileSystemDirectory *p_directory, HashSet<String> &r_extensions) {
+	int fc = p_directory->get_file_count();
 	for (int i = 0; i < fc; i++) {
-		if (p_d->get_file_type(i) == SNAME("GDExtension")) {
-			r_extensions.insert(p_d->get_file_path(i));
+		if (p_directory->get_file_type(i) == SNAME("GDExtension")) {
+			r_extensions.insert(p_directory->get_file_path(i));
 		}
 	}
-	int dc = p_d->get_subdir_count();
+	int dc = p_directory->get_subdir_count();
 	for (int i = 0; i < dc; i++) {
-		_scan_extensions_dir(p_d->get_subdir(i), r_extensions);
+		_scan_extensions_dir(p_directory->get_subdir(i), r_extensions);
 	}
 }
 bool EditorFileSystem::_scan_extensions() {
