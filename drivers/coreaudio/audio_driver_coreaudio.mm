@@ -458,12 +458,12 @@ Error AudioDriverCoreAudio::init_input_device() {
 	ERR_FAIL_COND_V(result != noErr, FAILED);
 #endif
 
-	UInt32 flag = 1;
-	result = AudioUnitSetProperty(input_unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, kInputBus, &flag, sizeof(flag));
+	UInt32 enable_io = 1;
+	result = AudioUnitSetProperty(input_unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, kInputBus, &enable_io, sizeof(enable_io));
 	ERR_FAIL_COND_V(result != noErr, FAILED);
 #ifdef MACOS_ENABLED
-	flag = 0;
-	result = AudioUnitSetProperty(input_unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, kOutputBus, &flag, sizeof(flag));
+	enable_io = 0;
+	result = AudioUnitSetProperty(input_unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, kOutputBus, &enable_io, sizeof(enable_io));
 	ERR_FAIL_COND_V(result != noErr, FAILED);
 #endif
 
