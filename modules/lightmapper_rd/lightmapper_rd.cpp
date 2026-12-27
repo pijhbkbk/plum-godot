@@ -2501,10 +2501,10 @@ Vector3 LightmapperRD::get_bake_probe_point(int p_probe) const {
 
 Vector<Color> LightmapperRD::get_bake_probe_sh(int p_probe) const {
 	ERR_FAIL_INDEX_V(p_probe, probe_positions.size(), Vector<Color>());
-	Vector<Color> ret;
-	ret.resize(9);
-	memcpy(ret.ptrw(), &probe_values[p_probe * 9], sizeof(Color) * 9);
-	return ret;
+	Vector<Color> bake_probe_sh;
+	bake_probe_sh.resize(9);
+	memcpy(bake_probe_sh.ptrw(), &probe_values[p_probe * 9], sizeof(Color) * 9);
+	return bake_probe_sh;
 }
 
 LightmapperRD::LightmapperRD() {
