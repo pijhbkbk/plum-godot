@@ -77,18 +77,18 @@
 
 #include "modules/modules_tests.gen.h" // IWYU pragma: keep // TODO: Migrate module tests to compilation files.
 
-int test_main(int argc, char *argv[]) {
+int test_main(int p_argument_count, char *argv[]) {
 	ForceLink::force_link_tests();
 
 	bool run_tests = true;
 
 	// Convert arguments to Godot's command-line.
-	List<String> args;
+	List<String> arguments;
 
-	for (int i = 0; i < argc; i++) {
-		args.push_back(String::utf8(argv[i]));
+	for (int i = 0; i < p_argument_count; i++) {
+		arguments.push_back(String::utf8(argv[i]));
 	}
-	OS::get_singleton()->set_cmdline("", args, List<String>());
+	OS::get_singleton()->set_cmdline("", arguments, List<String>());
 	DisplayServerMock::register_mock_driver();
 
 	WorkerThreadPool::get_singleton()->init();
@@ -104,7 +104,7 @@ int test_main(int argc, char *argv[]) {
 	if (test_commands) {
 		int res = 0;
 		for (const KeyValue<String, TestFunc> &E : (*test_commands)) {
-			if (args.find(E.key)) {
+			if (arguments.find(E.key)) {
 				const TestFunc &test_func = E.value;
 				res = test_func();
 				run_tests = false;
@@ -121,7 +121,7 @@ int test_main(int argc, char *argv[]) {
 	LocalVector<String> test_args;
 
 	// Clean arguments of "--test" from the args.
-	for (int x = 0; x < argc; x++) {
+	for (int x = 0; x < p_argument_count; x++) {
 		String arg = String(argv[x]);
 		if (arg != "--test") {
 			test_args.push_back(arg);
@@ -183,19 +183,19 @@ struct GodotTestCaseListener : public doctest::IReporter {
 			memnew(Input);
 			Input::get_singleton()->set_use_accumulated_input(false);
 
-			Error err = OK;
+			Error error = OK;
 			OS::get_singleton()->set_has_server_feature_callback(nullptr);
 
 			for (int i = 0; i < AccessibilityServer::get_create_function_count(); i++) {
 				if (String("dummy") == AccessibilityServer::get_create_function_name(i)) {
-					AccessibilityServer::create(i, err);
+					AccessibilityServer::create(i, error);
 					break;
 				}
 			}
 
 			for (int i = 0; i < DisplayServer::get_create_function_count(); i++) {
 				if (String("mock") == DisplayServer::get_create_function_name(i)) {
-					DisplayServer::create(i, "", DisplayServerEnums::WindowMode::WINDOW_MODE_MINIMIZED, DisplayServerEnums::VSyncMode::VSYNC_ENABLED, 0, nullptr, Vector2i(0, 0), DisplayServerEnums::SCREEN_PRIMARY, DisplayServerEnums::CONTEXT_EDITOR, 0, err);
+					DisplayServer::create(i, "", DisplayServerEnums::WindowMode::WINDOW_MODE_MINIMIZED, DisplayServerEnums::VSyncMode::VSYNC_ENABLED, 0, nullptr, Vector2i(0, 0), DisplayServerEnums::SCREEN_PRIMARY, DisplayServerEnums::CONTEXT_EDITOR, 0, error);
 					break;
 				}
 			}
@@ -370,7 +370,7 @@ struct GodotTestCaseListener : public doctest::IReporter {
 	void test_case_exception(const doctest::TestCaseException &) override {}
 	void subcase_end() override {}
 
-	void log_assert(const doctest::AssertData &in) override {}
+	void log_assert(const doctest::AssertData &p_in) override {}
 	void log_message(const doctest::MessageData &) override {}
 	void test_case_skipped(const doctest::TestCaseData &) override {}
 
