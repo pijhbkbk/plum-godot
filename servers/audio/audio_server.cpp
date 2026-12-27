@@ -1738,7 +1738,7 @@ int AudioServer::get_input_buffer_length_frames() {
 }
 
 PackedVector2Array AudioServer::get_input_frames(int p_frames) {
-	PackedVector2Array ret;
+	PackedVector2Array input_frames;
 	AudioDriver *ad = AudioDriver::get_singleton();
 	ad->lock();
 	int input_position = ad->get_input_position();
@@ -1747,7 +1747,7 @@ PackedVector2Array AudioServer::get_input_frames(int p_frames) {
 		input_position += buffer.size();
 	}
 	if ((input_buffer_ofs + p_frames * 2 <= input_position) && (p_frames >= 0)) {
-		ret.resize(p_frames);
+		input_frames.resize(p_frames);
 		for (int i = 0; i < p_frames; i++) {
 			float l = (buffer[input_buffer_ofs++] >> 16) / 32768.f;
 			if (input_buffer_ofs >= buffer.size()) {
@@ -1757,11 +1757,11 @@ PackedVector2Array AudioServer::get_input_frames(int p_frames) {
 			if (input_buffer_ofs >= buffer.size()) {
 				input_buffer_ofs = 0;
 			}
-			ret.write[i] = Vector2(l, r);
+			input_frames.write[i] = Vector2(l, r);
 		}
 	}
 	ad->unlock();
-	return ret;
+	return input_frames;
 }
 
 void AudioServer::set_enable_tagging_used_audio_streams(bool p_enable) {
