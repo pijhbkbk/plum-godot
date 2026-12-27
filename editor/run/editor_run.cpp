@@ -49,26 +49,26 @@ String EditorRun::get_running_scene() const {
 }
 
 Error EditorRun::run(const String &p_scene, const String &p_write_movie, const Vector<String> &p_run_args) {
-	List<String> args;
+	List<String> arguments;
 
 	for (const String &a : Main::get_forwardable_cli_arguments(Main::CLI_SCOPE_PROJECT)) {
-		args.push_back(a);
+		arguments.push_back(a);
 	}
 
 	String resource_path = ProjectSettings::get_singleton()->get_resource_path();
 	if (!resource_path.is_empty()) {
-		args.push_back("--path");
-		args.push_back(resource_path.replace(" ", "%20"));
+		arguments.push_back("--path");
+		arguments.push_back(resource_path.replace(" ", "%20"));
 	}
 
 	const String debug_uri = EditorDebuggerNode::get_singleton()->get_server_uri();
 	if (debug_uri.size()) {
-		args.push_back("--remote-debug");
-		args.push_back(debug_uri);
+		arguments.push_back("--remote-debug");
+		arguments.push_back(debug_uri);
 	}
 
-	args.push_back("--editor-pid");
-	args.push_back(itos(OS::get_singleton()->get_process_id()));
+	arguments.push_back("--editor-pid");
+	arguments.push_back(itos(OS::get_singleton()->get_process_id()));
 
 	bool debug_collisions = EditorSettings::get_singleton()->get_project_metadata("debug_options", "run_debug_collisions", false);
 	bool debug_paths = EditorSettings::get_singleton()->get_project_metadata("debug_options", "run_debug_paths", false);
@@ -78,50 +78,50 @@ Error EditorRun::run(const String &p_scene, const String &p_write_movie, const V
 	bool debug_mute_audio = EditorDebuggerNode::get_singleton()->get_debug_mute_audio();
 
 	if (debug_collisions) {
-		args.push_back("--debug-collisions");
+		arguments.push_back("--debug-collisions");
 	}
 
 	if (debug_paths) {
-		args.push_back("--debug-paths");
+		arguments.push_back("--debug-paths");
 	}
 
 	if (debug_navigation) {
-		args.push_back("--debug-navigation");
+		arguments.push_back("--debug-navigation");
 	}
 
 	if (debug_avoidance) {
-		args.push_back("--debug-avoidance");
+		arguments.push_back("--debug-avoidance");
 	}
 
 	if (debug_canvas_redraw) {
-		args.push_back("--debug-canvas-item-redraw");
+		arguments.push_back("--debug-canvas-item-redraw");
 	}
 
 	if (debug_mute_audio) {
-		args.push_back("--debug-mute-audio");
+		arguments.push_back("--debug-mute-audio");
 	}
 
 	if (p_write_movie != "") {
-		args.push_back("--write-movie");
-		args.push_back(p_write_movie);
-		args.push_back("--fixed-fps");
-		args.push_back(itos(GLOBAL_GET("editor/movie_writer/fps")));
+		arguments.push_back("--write-movie");
+		arguments.push_back(p_write_movie);
+		arguments.push_back("--fixed-fps");
+		arguments.push_back(itos(GLOBAL_GET("editor/movie_writer/fps")));
 		if (bool(GLOBAL_GET("editor/movie_writer/disable_vsync"))) {
-			args.push_back("--disable-vsync");
+			arguments.push_back("--disable-vsync");
 		}
 	}
 
 #ifndef ANDROID_ENABLED
 	WindowPlacement window_placement = get_window_placement();
 	if (window_placement.position != Point2i(INT_MAX, INT_MAX)) {
-		args.push_back("--position");
-		args.push_back(itos(window_placement.position.x) + "," + itos(window_placement.position.y));
+		arguments.push_back("--position");
+		arguments.push_back(itos(window_placement.position.x) + "," + itos(window_placement.position.y));
 	}
 
 	if (window_placement.force_maximized) {
-		args.push_back("--maximized");
+		arguments.push_back("--maximized");
 	} else if (window_placement.force_fullscreen) {
-		args.push_back("--fullscreen");
+		arguments.push_back("--fullscreen");
 	}
 #endif
 
@@ -129,7 +129,7 @@ Error EditorRun::run(const String &p_scene, const String &p_write_movie, const V
 	EditorNode::get_editor_data().get_editor_breakpoints(&breakpoints);
 
 	if (!breakpoints.is_empty()) {
-		args.push_back("--breakpoints");
+		arguments.push_back("--breakpoints");
 		String bpoints;
 		for (const List<String>::Element *E = breakpoints.front(); E; E = E->next()) {
 			bpoints += E->get().replace(" ", "%20");
@@ -138,32 +138,32 @@ Error EditorRun::run(const String &p_scene, const String &p_write_movie, const V
 			}
 		}
 
-		args.push_back(bpoints);
+		arguments.push_back(bpoints);
 	}
 
 	if (EditorDebuggerNode::get_singleton()->is_skip_breakpoints()) {
-		args.push_back("--skip-breakpoints");
+		arguments.push_back("--skip-breakpoints");
 	}
 
 	if (EditorDebuggerNode::get_singleton()->is_ignore_error_breaks()) {
-		args.push_back("--ignore-error-breaks");
+		arguments.push_back("--ignore-error-breaks");
 	}
 
 	if (!p_scene.is_empty()) {
-		args.push_back("--scene");
-		args.push_back(p_scene);
+		arguments.push_back("--scene");
+		arguments.push_back(p_scene);
 	}
 
 	if (!p_run_args.is_empty()) {
 		for (const String &run_arg : p_run_args) {
-			args.push_back(run_arg);
+			arguments.push_back(run_arg);
 		}
 	}
 
 	String exec = OS::get_singleton()->get_executable_path();
 	int instance_count = RunInstancesDialog::get_singleton()->get_instance_count();
 	for (int i = 0; i < instance_count; i++) {
-		List<String> instance_args(args);
+		List<String> instance_args(arguments);
 		RunInstancesDialog::get_singleton()->get_argument_list_for_instance(i, instance_args);
 		RunInstancesDialog::get_singleton()->apply_custom_features(i);
 		if (instance_starting_callback) {
@@ -273,8 +273,8 @@ EditorRun::WindowPlacement EditorRun::get_window_placement() {
 	Ref<ConfigFile> cfg_override;
 	cfg_override.instantiate();
 	if (!bool(GLOBAL_GET("application/config/disable_project_settings_override")) && FileAccess::exists("res://override.cfg")) {
-		Error err = cfg_override->load("res://override.cfg");
-		if (err != OK) {
+		Error error = cfg_override->load("res://override.cfg");
+		if (error != OK) {
 			WARN_PRINT("Found override.cfg but could not load it.");
 		}
 	}
