@@ -233,19 +233,19 @@ String CryptoCore::b64_encode_str(const uint8_t *p_src, size_t p_src_len) {
 	b64buff.resize(b64len);
 	uint8_t *w64 = b64buff.ptrw();
 	size_t strlen = 0;
-	int ret = b64_encode(&w64[0], b64len, &strlen, p_src, p_src_len);
+	int encode_status = b64_encode(&w64[0], b64len, &strlen, p_src, p_src_len);
 	w64[strlen] = 0;
-	return ret ? String() : (const char *)&w64[0];
+	return encode_status ? String() : (const char *)&w64[0];
 }
 
 Error CryptoCore::b64_encode(uint8_t *r_dst, size_t p_dst_len, size_t *r_len, const uint8_t *p_src, size_t p_src_len) {
-	int ret = mbedtls_base64_encode(r_dst, p_dst_len, r_len, p_src, p_src_len);
-	return ret ? FAILED : OK;
+	int encode_status = mbedtls_base64_encode(r_dst, p_dst_len, r_len, p_src, p_src_len);
+	return encode_status ? FAILED : OK;
 }
 
 Error CryptoCore::b64_decode(uint8_t *r_dst, size_t p_dst_len, size_t *r_len, const uint8_t *p_src, size_t p_src_len) {
-	int ret = mbedtls_base64_decode(r_dst, p_dst_len, r_len, p_src, p_src_len);
-	return ret ? FAILED : OK;
+	int decode_status = mbedtls_base64_decode(r_dst, p_dst_len, r_len, p_src, p_src_len);
+	return decode_status ? FAILED : OK;
 }
 
 Error CryptoCore::md5(const uint8_t *p_src, size_t p_src_len, unsigned char r_hash[16]) {
