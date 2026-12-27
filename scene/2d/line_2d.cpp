@@ -158,8 +158,8 @@ void Line2D::add_point(Vector2 p_pos, int p_atpos) {
 	queue_redraw();
 }
 
-void Line2D::remove_point(int p_i) {
-	_points.remove_at(p_i);
+void Line2D::remove_point(int p_point_index) {
+	_points.remove_at(p_point_index);
 	queue_redraw();
 }
 

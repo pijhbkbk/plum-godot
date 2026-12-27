@@ -33,10 +33,10 @@
 #include "core/math/geometry_2d.h"
 
 // Utility method.
-static inline Vector2 interpolate(const Rect2 &p_r, const Vector2 &p_v) {
+static inline Vector2 interpolate(const Rect2 &p_rect, const Vector2 &p_v) {
 	return Vector2(
-			Math::lerp(p_r.position.x, p_r.position.x + p_r.get_size().x, p_v.x),
-			Math::lerp(p_r.position.y, p_r.position.y + p_r.get_size().y, p_v.y));
+			Math::lerp(p_rect.position.x, p_rect.position.x + p_rect.get_size().x, p_v.x),
+			Math::lerp(p_rect.position.y, p_rect.position.y + p_rect.get_size().y, p_v.y));
 }
 
 LineBuilder::LineBuilder() {

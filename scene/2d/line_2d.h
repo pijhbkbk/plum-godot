@@ -67,15 +67,15 @@ public:
 	void set_points(const Vector<Vector2> &p_points);
 	Vector<Vector2> get_points() const;
 
-	void set_point_position(int p_i, Vector2 p_pos);
-	Vector2 get_point_position(int p_i) const;
+	void set_point_position(int p_point_index, Vector2 p_pos);
+	Vector2 get_point_position(int p_point_index) const;
 
 	int get_point_count() const;
 
 	void clear_points();
 
 	void add_point(Vector2 p_pos, int p_atpos = -1);
-	void remove_point(int p_i);
+	void remove_point(int p_point_index);
 
 	void set_closed(bool p_closed);
 	bool is_closed() const;
