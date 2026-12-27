@@ -884,9 +884,9 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
 }
 
 Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bool p_upwards, bool p_ignore_override) {
-	Error err = _setup(p_path, p_main_pack, p_upwards, p_ignore_override);
+	Error error = _setup(p_path, p_main_pack, p_upwards, p_ignore_override);
 #ifdef OVERRIDE_ENABLED
-	if (err == OK && !p_ignore_override) {
+	if (error == OK && !p_ignore_override) {
 		bool disable_override = GLOBAL_GET("application/config/disable_project_settings_override");
 		if (!disable_override) {
 			String custom_settings = GLOBAL_GET("application/config/project_settings_override");
@@ -912,8 +912,8 @@ Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bo
 
 	load_scene_groups_cache();
 
-	project_loaded = err == OK;
-	return err;
+	project_loaded = error == OK;
+	return error;
 }
 
 bool ProjectSettings::has_setting(const String &p_var) const {
