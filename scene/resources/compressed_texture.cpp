@@ -306,12 +306,12 @@ void CompressedTexture2D::reload_from_file() {
 	load(path);
 }
 
-Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_f) {
-	uint32_t data_format = p_f->get_32();
-	uint32_t w = p_f->get_16();
-	uint32_t h = p_f->get_16();
-	uint32_t mipmaps = p_f->get_32();
-	Image::Format format = Image::Format(p_f->get_32());
+Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_file) {
+	uint32_t data_format = p_file->get_32();
+	uint32_t w = p_file->get_16();
+	uint32_t h = p_file->get_16();
+	uint32_t mipmaps = p_file->get_32();
+	Image::Format format = Image::Format(p_file->get_32());
 
 	if (data_format == DATA_FORMAT_PNG || data_format == DATA_FORMAT_WEBP) {
 		//look for a PNG or WebP file inside
@@ -320,13 +320,13 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_f) {
 		uint64_t total_size = 0;
 
 		for (uint32_t i = 0; i < mipmaps + 1; i++) {
-			uint32_t size = p_f->get_32();
+			uint32_t size = p_file->get_32();
 
 			Vector<uint8_t> pv;
 			pv.resize(size);
 			{
 				uint8_t *wr = pv.ptrw();
-				p_f->get_buffer(wr, size);
+				p_file->get_buffer(wr, size);
 			}
 
 			Ref<Image> img;
@@ -390,12 +390,12 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_f) {
 		}
 
 	} else if (data_format == DATA_FORMAT_BASIS_UNIVERSAL) {
-		uint32_t size = p_f->get_32();
+		uint32_t size = p_file->get_32();
 		Vector<uint8_t> pv;
 		pv.resize(size);
 		{
 			uint8_t *wr = pv.ptrw();
-			p_f->get_buffer(wr, size);
+			p_file->get_buffer(wr, size);
 		}
 		Ref<Image> img;
 		img = Image::basis_universal_unpacker(pv);
@@ -408,7 +408,7 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> p_f) {
 		int64_t size = Image::get_image_data_size(w, h, format, mipmaps > 0);
 		Vector<uint8_t> data;
 		data.resize(size);
-		p_f->get_buffer(data.ptrw(), size);
+		p_file->get_buffer(data.ptrw(), size);
 
 		return Image::create_from_data(w, h, mipmaps > 0, format, data);
 	}

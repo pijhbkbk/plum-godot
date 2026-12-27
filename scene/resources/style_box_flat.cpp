@@ -228,19 +228,19 @@ real_t StyleBoxFlat::get_aa_size() const {
 	return aa_size;
 }
 
-inline void set_inner_corner_radius(const Rect2 p_style_rect, const Rect2 p_inner_rect, const real_t p_corner_radius[4], real_t *p_inner_corner_radius) {
+inline void set_inner_corner_radius(const Rect2 p_style_rect, const Rect2 p_inner_rect, const real_t p_corner_radius[4], real_t *r_inner_corner_radius) {
 	real_t border_left = p_inner_rect.position.x - p_style_rect.position.x;
 	real_t border_top = p_inner_rect.position.y - p_style_rect.position.y;
 	real_t border_right = p_style_rect.size.width - p_inner_rect.size.width - border_left;
 	real_t border_bottom = p_style_rect.size.height - p_inner_rect.size.height - border_top;
 
-	p_inner_corner_radius[0] = MAX(p_corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
-	p_inner_corner_radius[1] = MAX(p_corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
-	p_inner_corner_radius[2] = MAX(p_corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
-	p_inner_corner_radius[3] = MAX(p_corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
+	r_inner_corner_radius[0] = MAX(p_corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
+	r_inner_corner_radius[1] = MAX(p_corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
+	r_inner_corner_radius[2] = MAX(p_corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
+	r_inner_corner_radius[3] = MAX(p_corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
 }
 
-inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rect, const real_t p_corner_radius[4], Point2 *p_inner_scale) {
+inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rect, const real_t p_corner_radius[4], Point2 *r_inner_scale) {
 	real_t border_left = p_inner_rect.position.x - p_style_rect.position.x;
 	real_t border_top = p_inner_rect.position.y - p_style_rect.position.y;
 	real_t border_right = p_style_rect.size.width - p_inner_rect.size.width - border_left;
@@ -309,7 +309,7 @@ inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rec
 		// Unshrinkable is how much is still left over, even after distributing leftovers.
 		// Exclude it from the final scale.
 		Point2 unshrinkable = (leftovers[(i + 1) % 4] + leftovers[(i + 4 - 1) % 4] - distributed[i]).maxf(0);
-		p_inner_scale[i] = distributed[i] / (pcr[i] - unshrinkable).maxf(FLT_EPSILON);
+		r_inner_scale[i] = distributed[i] / (pcr[i] - unshrinkable).maxf(FLT_EPSILON);
 	}
 }
 
