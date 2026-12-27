@@ -60,9 +60,9 @@
 
 #include <ufbx.h>
 
-static size_t _file_access_read_fn(void *p_user_data, void *p_data, size_t p_size) {
+static size_t _file_access_read_fn(void *p_user_data, void *r_data, size_t p_size) {
 	FileAccess *file = static_cast<FileAccess *>(p_user_data);
-	return (size_t)file->get_buffer((uint8_t *)p_data, (uint64_t)p_size);
+	return (size_t)file->get_buffer((uint8_t *)r_data, (uint64_t)p_size);
 }
 
 static bool _file_access_skip_fn(void *p_user_data, size_t p_size) {
