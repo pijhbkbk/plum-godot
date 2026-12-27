@@ -45,14 +45,14 @@ GODOT_CLANG_WARNING_POP
 
 @implementation GDTViewIOS
 
-- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)driverName {
+- (CALayer<GDTDisplayLayer> *)initializeRenderingForDriver:(NSString *)p_driver_name {
 	if (self.renderingLayer) {
 		return self.renderingLayer;
 	}
 
 	CALayer<GDTDisplayLayer> *layer;
 
-	if ([driverName isEqualToString:@"vulkan"] || [driverName isEqualToString:@"metal"]) {
+	if ([p_driver_name isEqualToString:@"vulkan"] || [p_driver_name isEqualToString:@"metal"]) {
 #if defined(TARGET_OS_SIMULATOR) && TARGET_OS_SIMULATOR
 		if (@available(iOS 13, *)) {
 			layer = [GDTMetalLayer layer];
@@ -63,7 +63,7 @@ GODOT_CLANG_WARNING_POP
 		layer = [GDTMetalLayer layer];
 #endif
 #if defined(GLES3_ENABLED)
-	} else if ([driverName isEqualToString:@"opengl3"]) {
+	} else if ([p_driver_name isEqualToString:@"opengl3"]) {
 		GODOT_CLANG_WARNING_PUSH_AND_IGNORE("-Wdeprecated-declarations") // OpenGL is deprecated in iOS 12.0.
 		layer = [GDTOpenGLLayer layer];
 		GODOT_CLANG_WARNING_POP
