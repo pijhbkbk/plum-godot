@@ -33,52 +33,52 @@ const GodotFetch = {
 	$GodotFetch: {
 
 		onread: function (id, result) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const request_state = IDHandler.get(id);
+			if (!request_state) {
 				return;
 			}
 			if (result.value) {
-				obj.chunks.push(result.value);
+				request_state.chunks.push(result.value);
 			}
-			obj.reading = false;
-			obj.done = result.done;
+			request_state.reading = false;
+			request_state.done = result.done;
 		},
 
 		onresponse: function (id, response) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const request_state = IDHandler.get(id);
+			if (!request_state) {
 				return;
 			}
 			let chunked = false;
 			response.headers.forEach(function (value, header) {
-				const v = value.toLowerCase().trim();
-				const h = header.toLowerCase().trim();
-				if (h === 'transfer-encoding' && v === 'chunked') {
+				const normalized_value = value.toLowerCase().trim();
+				const normalized_header = header.toLowerCase().trim();
+				if (normalized_header === 'transfer-encoding' && normalized_value === 'chunked') {
 					chunked = true;
 				}
 			});
-			obj.status = response.status;
-			obj.response = response;
+			request_state.status = response.status;
+			request_state.response = response;
 			// `body` can be null per spec (for example, in cases where the request method is HEAD).
 			// As of the time of writing, Chromium (127.0.6533.72) does not follow the spec but Firefox (131.0.3) does.
 			// See godotengine/godot#76825 for more information.
 			// See Chromium revert (of the change to follow the spec):
 			// https://chromium.googlesource.com/chromium/src/+/135354b7bdb554cd03c913af7c90aceead03c4d4
-			obj.reader = response.body?.getReader();
-			obj.chunked = chunked;
+			request_state.reader = response.body?.getReader();
+			request_state.chunked = chunked;
 		},
 
-		onerror: function (id, err) {
-			GodotRuntime.error(err);
-			const obj = IDHandler.get(id);
-			if (!obj) {
+		onerror: function (id, request_error) {
+			GodotRuntime.error(request_error);
+			const request_state = IDHandler.get(id);
+			if (!request_state) {
 				return;
 			}
-			obj.error = err;
+			request_state.error = request_error;
 		},
 
 		create: function (method, url, headers, body) {
-			const obj = {
+			const request_state = {
 				request: null,
 				response: null,
 				reader: null,
@@ -88,47 +88,47 @@ const GodotFetch = {
 				status: 0,
 				chunks: [],
 			};
-			const id = IDHandler.add(obj);
+			const id = IDHandler.add(request_state);
 			const init = {
 				method: method,
 				headers: headers,
 				body: body,
 			};
-			obj.request = fetch(url, init);
-			obj.request.then(GodotFetch.onresponse.bind(null, id)).catch(GodotFetch.onerror.bind(null, id));
+			request_state.request = fetch(url, init);
+			request_state.request.then(GodotFetch.onresponse.bind(null, id)).catch(GodotFetch.onerror.bind(null, id));
 			return id;
 		},
 
 		free: function (id) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const request_state = IDHandler.get(id);
+			if (!request_state) {
 				return;
 			}
 			IDHandler.remove(id);
-			if (!obj.request) {
+			if (!request_state.request) {
 				return;
 			}
 			// Try to abort
-			obj.request.then(function (response) {
+			request_state.request.then(function (response) {
 				response.abort();
 			}).catch(function (e) { /* nothing to do */ });
 		},
 
 		read: function (id) {
-			const obj = IDHandler.get(id);
-			if (!obj) {
+			const request_state = IDHandler.get(id);
+			if (!request_state) {
 				return;
 			}
-			if (obj.reader && !obj.reading) {
-				if (obj.done) {
-					obj.reader = null;
+			if (request_state.reader && !request_state.reading) {
+				if (request_state.done) {
+					request_state.reader = null;
 					return;
 				}
-				obj.reading = true;
-				obj.reader.read().then(GodotFetch.onread.bind(null, id)).catch(GodotFetch.onerror.bind(null, id));
-			} else if (obj.reader == null && obj.response.body == null) {
+				request_state.reading = true;
+				request_state.reader.read().then(GodotFetch.onread.bind(null, id)).catch(GodotFetch.onerror.bind(null, id));
+			} else if (request_state.reader == null && request_state.response.body == null) {
 				// Emulate a stream closure to maintain the request lifecycle.
-				obj.reading = true;
+				request_state.reading = true;
 				GodotFetch.onread(id, { value: undefined, done: true });
 			}
 		},
@@ -141,40 +141,40 @@ const GodotFetch = {
 		const url = GodotRuntime.parseString(p_url);
 		const headers = GodotRuntime.parseStringArray(p_headers, p_headers_size);
 		const body = p_body_size ? GodotRuntime.heapSlice(HEAP8, p_body, p_body_size) : null;
-		return GodotFetch.create(method, url, headers.map(function (hv) {
-			const idx = hv.indexOf(':');
-			if (idx <= 0) {
+		return GodotFetch.create(method, url, headers.map(function (header_line) {
+			const separator_index = header_line.indexOf(':');
+			if (separator_index <= 0) {
 				return [];
 			}
 			return [
-				hv.slice(0, idx).trim(),
-				hv.slice(idx + 1).trim(),
+				header_line.slice(0, separator_index).trim(),
+				header_line.slice(separator_index + 1).trim(),
 			];
-		}).filter(function (v) {
-			return v.length === 2;
+		}).filter(function (header_pair) {
+			return header_pair.length === 2;
 		}), body);
 	},
 
 	godot_js_fetch_state_get__proxy: 'sync',
 	godot_js_fetch_state_get__sig: 'ii',
 	godot_js_fetch_state_get: function (p_id) {
-		const obj = IDHandler.get(p_id);
-		if (!obj) {
+		const request_state = IDHandler.get(p_id);
+		if (!request_state) {
 			return -1;
 		}
-		if (obj.error) {
+		if (request_state.error) {
 			return -1;
 		}
-		if (!obj.response) {
+		if (!request_state.response) {
 			return 0;
 		}
 		// If the reader is nullish, but there is no body, and the request is not marked as done,
 		// the same status should be returned as though the request is currently being read
 		// so that the proper lifecycle closure can be handled in `read()`.
-		if (obj.reader || (obj.response.body == null && !obj.done)) {
+		if (request_state.reader || (request_state.response.body == null && !request_state.done)) {
 			return 1;
 		}
-		if (obj.done) {
+		if (request_state.done) {
 			return 2;
 		}
 		return -1;
@@ -183,42 +183,42 @@ const GodotFetch = {
 	godot_js_fetch_http_status_get__proxy: 'sync',
 	godot_js_fetch_http_status_get__sig: 'ii',
 	godot_js_fetch_http_status_get: function (p_id) {
-		const obj = IDHandler.get(p_id);
-		if (!obj || !obj.response) {
+		const request_state = IDHandler.get(p_id);
+		if (!request_state || !request_state.response) {
 			return 0;
 		}
-		return obj.status;
+		return request_state.status;
 	},
 
 	godot_js_fetch_read_headers__proxy: 'sync',
 	godot_js_fetch_read_headers__sig: 'iiii',
 	godot_js_fetch_read_headers: function (p_id, p_parse_cb, p_ref) {
-		const obj = IDHandler.get(p_id);
-		if (!obj || !obj.response) {
+		const request_state = IDHandler.get(p_id);
+		if (!request_state || !request_state.response) {
 			return 1;
 		}
-		const cb = GodotRuntime.get_func(p_parse_cb);
-		const arr = [];
-		obj.response.headers.forEach(function (v, h) {
-			arr.push(`${h}:${v}`);
+		const parse_headers = GodotRuntime.get_func(p_parse_cb);
+		const header_lines = [];
+		request_state.response.headers.forEach(function (header_value, header_name) {
+			header_lines.push(`${header_name}:${header_value}`);
 		});
-		const c_ptr = GodotRuntime.allocStringArray(arr);
-		cb(arr.length, c_ptr, p_ref);
-		GodotRuntime.freeStringArray(c_ptr, arr.length);
+		const header_array_ptr = GodotRuntime.allocStringArray(header_lines);
+		parse_headers(header_lines.length, header_array_ptr, p_ref);
+		GodotRuntime.freeStringArray(header_array_ptr, header_lines.length);
 		return 0;
 	},
 
 	godot_js_fetch_read_chunk__proxy: 'sync',
 	godot_js_fetch_read_chunk__sig: 'iiii',
 	godot_js_fetch_read_chunk: function (p_id, p_buf, p_buf_size) {
-		const obj = IDHandler.get(p_id);
-		if (!obj || !obj.response) {
+		const request_state = IDHandler.get(p_id);
+		if (!request_state || !request_state.response) {
 			return 0;
 		}
 		let to_read = p_buf_size;
-		const chunks = obj.chunks;
+		const chunks = request_state.chunks;
 		while (to_read && chunks.length) {
-			const chunk = obj.chunks[0];
+			const chunk = request_state.chunks[0];
 			if (chunk.length > to_read) {
 				GodotRuntime.heapCopy(HEAP8, chunk.slice(0, to_read), p_buf);
 				chunks[0] = chunk.slice(to_read);
@@ -238,11 +238,11 @@ const GodotFetch = {
 	godot_js_fetch_is_chunked__proxy: 'sync',
 	godot_js_fetch_is_chunked__sig: 'ii',
 	godot_js_fetch_is_chunked: function (p_id) {
-		const obj = IDHandler.get(p_id);
-		if (!obj || !obj.response) {
+		const request_state = IDHandler.get(p_id);
+		if (!request_state || !request_state.response) {
 			return -1;
 		}
-		return obj.chunked ? 1 : 0;
+		return request_state.chunked ? 1 : 0;
 	},
 
 	godot_js_fetch_free__proxy: 'sync',

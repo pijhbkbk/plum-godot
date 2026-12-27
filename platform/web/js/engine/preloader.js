@@ -45,9 +45,9 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 	}
 
 	function retry(func, attempts = 1) {
-		function onerror(err) {
+		function onerror(loadError) {
 			if (attempts <= 1) {
-				return Promise.reject(err);
+				return Promise.reject(loadError);
 			}
 			return new Promise(function (resolve, reject) {
 				setTimeout(function () {
@@ -109,10 +109,10 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 		let buffer = null;
 		if (typeof pathOrBuffer === 'string') {
 			const me = this;
-			return this.loadPromise(pathOrBuffer, fileSize).then(function (buf) {
+			return this.loadPromise(pathOrBuffer, fileSize).then(function (fileBuffer) {
 				me.preloadedFiles.push({
 					path: destPath || pathOrBuffer,
-					buffer: buf,
+					buffer: fileBuffer,
 				});
 				return Promise.resolve();
 			});

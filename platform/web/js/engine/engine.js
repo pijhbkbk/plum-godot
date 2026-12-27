@@ -98,7 +98,7 @@ const Engine = (function () {
 							const cloned = new Response(response.clone().body, { 'headers': [['content-type', 'application/wasm']] });
 							Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {
 								const paths = me.config.persistentPaths;
-								module['initFS'](paths).then(function (err) {
+								module['initFS'](paths).then(function (initError) {
 									me.rtenv = module;
 									if (me.config.unloadAfterInit) {
 										Engine.unload();
