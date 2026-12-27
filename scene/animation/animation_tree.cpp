@@ -57,15 +57,15 @@ void AnimationNode::get_parameter_list(LocalVector<PropertyInfo> *r_list) const 
 }
 
 Variant AnimationNode::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret;
+	Variant default_value;
 	if (p_parameter == current_length || p_parameter == current_position || p_parameter == current_delta) {
 		return 0.0;
 	}
 	if (p_parameter == observer) {
 		return Ref<AnimationNodeObserver>();
 	}
-	GDVIRTUAL_CALL(_get_parameter_default_value, p_parameter, ret);
-	return ret;
+	GDVIRTUAL_CALL(_get_parameter_default_value, p_parameter, default_value);
+	return default_value;
 }
 
 bool AnimationNode::is_parameter_read_only(const StringName &p_parameter) const {
@@ -270,9 +270,9 @@ AnimationNode::NodeTimeInfo AnimationNode::_blend_node(ProcessState &p_process_s
 }
 
 String AnimationNode::get_caption() const {
-	String ret = "Node";
-	GDVIRTUAL_CALL(_get_caption, ret);
-	return ret;
+	String node_caption = "Node";
+	GDVIRTUAL_CALL(_get_caption, node_caption);
+	return node_caption;
 }
 
 bool AnimationNode::add_input(const String &p_name) {
@@ -404,9 +404,9 @@ bool AnimationNode::is_path_filtered(const NodePath &p_path) const {
 }
 
 bool AnimationNode::has_filter() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_has_filter, ret);
-	return ret;
+	bool filter_available = false;
+	GDVIRTUAL_CALL(_has_filter, filter_available);
+	return filter_available;
 }
 
 Array AnimationNode::_get_filters() const {
@@ -453,9 +453,9 @@ void AnimationNode::_validate_property(PropertyInfo &p_property) const {
 }
 
 Ref<AnimationNode> AnimationNode::get_child_by_name(const StringName &p_name) const {
-	Ref<AnimationNode> ret;
-	GDVIRTUAL_CALL(_get_child_by_name, p_name, ret);
-	return ret;
+	Ref<AnimationNode> child_node;
+	GDVIRTUAL_CALL(_get_child_by_name, p_name, child_node);
+	return child_node;
 }
 
 Ref<AnimationNode> AnimationNode::find_node_by_path(const String &p_name) const {

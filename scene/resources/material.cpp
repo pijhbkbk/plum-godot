@@ -132,26 +132,26 @@ void Material::inspect_native_shader_code() {
 }
 
 RID Material::get_shader_rid() const {
-	RID ret;
-	GDVIRTUAL_CALL(_get_shader_rid, ret);
-	return ret;
+	RID material_shader_rid;
+	GDVIRTUAL_CALL(_get_shader_rid, material_shader_rid);
+	return material_shader_rid;
 }
 Shader::Mode Material::get_shader_mode() const {
-	Shader::Mode ret = Shader::MODE_MAX;
-	GDVIRTUAL_CALL(_get_shader_mode, ret);
-	return ret;
+	Shader::Mode shader_mode = Shader::MODE_MAX;
+	GDVIRTUAL_CALL(_get_shader_mode, shader_mode);
+	return shader_mode;
 }
 
 bool Material::_can_do_next_pass() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_can_do_next_pass, ret);
-	return ret;
+	bool next_pass_supported = false;
+	GDVIRTUAL_CALL(_can_do_next_pass, next_pass_supported);
+	return next_pass_supported;
 }
 
 bool Material::_can_use_render_priority() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_can_use_render_priority, ret);
-	return ret;
+	bool render_priority_supported = false;
+	GDVIRTUAL_CALL(_can_use_render_priority, render_priority_supported);
+	return render_priority_supported;
 }
 
 Ref<Resource> Material::create_placeholder() const {

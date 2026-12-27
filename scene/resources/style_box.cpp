@@ -95,9 +95,9 @@ void StyleBox::draw(RID p_canvas_item, const Rect2 &p_rect) const {
 }
 
 Rect2 StyleBox::get_draw_rect(const Rect2 &p_rect) const {
-	Rect2 ret;
-	if (GDVIRTUAL_CALL(_get_draw_rect, p_rect, ret)) {
-		return ret;
+	Rect2 draw_rect;
+	if (GDVIRTUAL_CALL(_get_draw_rect, p_rect, draw_rect)) {
+		return draw_rect;
 	}
 	return p_rect;
 }
@@ -107,9 +107,9 @@ CanvasItem *StyleBox::get_current_item_drawn() const {
 }
 
 bool StyleBox::test_mask(const Point2 &p_point, const Rect2 &p_rect) const {
-	bool ret = true;
-	GDVIRTUAL_CALL(_test_mask, p_point, p_rect, ret);
-	return ret;
+	bool matches_mask = true;
+	GDVIRTUAL_CALL(_test_mask, p_point, p_rect, matches_mask);
+	return matches_mask;
 }
 
 void StyleBox::_bind_methods() {

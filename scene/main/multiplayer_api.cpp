@@ -348,9 +348,9 @@ Error MultiplayerAPIExtension::rpcp(Object *p_obj, int p_peer_id, const StringNa
 	for (int i = 0; i < p_argcount; i++) {
 		args.push_back(*p_arg[i]);
 	}
-	Error ret = FAILED;
-	GDVIRTUAL_CALL(_rpc, p_peer_id, p_obj, p_method, args, ret);
-	return ret;
+	Error rpc_error = FAILED;
+	GDVIRTUAL_CALL(_rpc, p_peer_id, p_obj, p_method, args, rpc_error);
+	return rpc_error;
 }
 
 int MultiplayerAPIExtension::get_remote_sender_id() {

@@ -430,9 +430,9 @@ BaseButton::DrawMode BaseButton::get_draw_mode() const {
 
 bool BaseButton::has_point(const Point2 &p_point) const {
 	ERR_READ_THREAD_GUARD_V(false);
-	bool ret;
-	if (GDVIRTUAL_CALL(_has_point, p_point, ret)) {
-		return ret;
+	bool contains_point;
+	if (GDVIRTUAL_CALL(_has_point, p_point, contains_point)) {
+		return contains_point;
 	}
 	Rect2 rect = Rect2(Point2(), get_size()).grow(theme_cache.click_margin);
 	return rect.has_area() && rect.has_point(p_point);

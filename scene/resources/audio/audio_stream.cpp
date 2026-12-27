@@ -44,21 +44,21 @@ void AudioStreamPlayback::stop() {
 }
 
 bool AudioStreamPlayback::is_playing() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_is_playing, ret);
-	return ret;
+	bool playback_active = false;
+	GDVIRTUAL_CALL(_is_playing, playback_active);
+	return playback_active;
 }
 
 int AudioStreamPlayback::get_loop_count() const {
-	int ret = 0;
-	GDVIRTUAL_CALL(_get_loop_count, ret);
-	return ret;
+	int loop_count = 0;
+	GDVIRTUAL_CALL(_get_loop_count, loop_count);
+	return loop_count;
 }
 
 double AudioStreamPlayback::get_playback_position() const {
-	double ret = 0.0;
-	GDVIRTUAL_CALL(_get_playback_position, ret);
-	return ret;
+	double playback_position_seconds = 0.0;
+	GDVIRTUAL_CALL(_get_playback_position, playback_position_seconds);
+	return playback_position_seconds;
 }
 
 void AudioStreamPlayback::seek(double p_time) {
@@ -66,9 +66,9 @@ void AudioStreamPlayback::seek(double p_time) {
 }
 
 int AudioStreamPlayback::mix(AudioFrame *p_buffer, float p_rate_scale, int p_frames) {
-	int ret = 0;
-	GDVIRTUAL_CALL(_mix, p_buffer, p_rate_scale, p_frames, ret);
-	return ret;
+	int mixed_frames = 0;
+	GDVIRTUAL_CALL(_mix, p_buffer, p_rate_scale, p_frames, mixed_frames);
+	return mixed_frames;
 }
 
 PackedVector2Array AudioStreamPlayback::_mix_audio_bind(float p_rate_scale, int p_frames) {
@@ -116,9 +116,9 @@ void AudioStreamPlayback::set_parameter(const StringName &p_name, const Variant 
 }
 
 Variant AudioStreamPlayback::get_parameter(const StringName &p_name) const {
-	Variant ret;
-	GDVIRTUAL_CALL(_get_parameter, p_name, ret);
-	return ret;
+	Variant parameter_value;
+	GDVIRTUAL_CALL(_get_parameter, p_name, parameter_value);
+	return parameter_value;
 }
 
 Ref<AudioSamplePlayback> AudioStreamPlayback::get_sample_playback() const {
@@ -170,14 +170,14 @@ void AudioStreamPlaybackResampled::begin_resample() {
 }
 
 int AudioStreamPlaybackResampled::_mix_internal(AudioFrame *p_buffer, int p_frames) {
-	int ret = 0;
-	GDVIRTUAL_CALL(_mix_resampled, p_buffer, p_frames, ret);
-	return ret;
+	int mixed_frames = 0;
+	GDVIRTUAL_CALL(_mix_resampled, p_buffer, p_frames, mixed_frames);
+	return mixed_frames;
 }
 float AudioStreamPlaybackResampled::get_stream_sampling_rate() {
-	float ret = 0;
-	GDVIRTUAL_CALL(_get_stream_sampling_rate, ret);
-	return ret;
+	float source_sample_rate_hz = 0;
+	GDVIRTUAL_CALL(_get_stream_sampling_rate, source_sample_rate_hz);
+	return source_sample_rate_hz;
 }
 
 void AudioStreamPlaybackResampled::_bind_methods() {
@@ -246,51 +246,51 @@ int AudioStreamPlaybackResampled::mix(AudioFrame *p_buffer, float p_rate_scale, 
 ////////////////////////////////
 
 Ref<AudioStreamPlayback> AudioStream::instantiate_playback() {
-	Ref<AudioStreamPlayback> ret;
-	GDVIRTUAL_CALL(_instantiate_playback, ret);
-	return ret;
+	Ref<AudioStreamPlayback> created_playback;
+	GDVIRTUAL_CALL(_instantiate_playback, created_playback);
+	return created_playback;
 }
 
 double AudioStream::get_length() const {
-	double ret = 0;
-	GDVIRTUAL_CALL(_get_length, ret);
-	return ret;
+	double duration_seconds = 0;
+	GDVIRTUAL_CALL(_get_length, duration_seconds);
+	return duration_seconds;
 }
 
 bool AudioStream::is_monophonic() const {
-	bool ret = true;
-	GDVIRTUAL_CALL(_is_monophonic, ret);
-	return ret;
+	bool monophonic = true;
+	GDVIRTUAL_CALL(_is_monophonic, monophonic);
+	return monophonic;
 }
 
 double AudioStream::get_bpm() const {
-	double ret = 0;
-	GDVIRTUAL_CALL(_get_bpm, ret);
-	return ret;
+	double beats_per_minute = 0;
+	GDVIRTUAL_CALL(_get_bpm, beats_per_minute);
+	return beats_per_minute;
 }
 
 bool AudioStream::has_loop() const {
-	bool ret = false;
-	GDVIRTUAL_CALL(_has_loop, ret);
-	return ret;
+	bool stream_has_loop = false;
+	GDVIRTUAL_CALL(_has_loop, stream_has_loop);
+	return stream_has_loop;
 }
 
 int AudioStream::get_bar_beats() const {
-	int ret = 0;
-	GDVIRTUAL_CALL(_get_bar_beats, ret);
-	return ret;
+	int beats_per_bar = 0;
+	GDVIRTUAL_CALL(_get_bar_beats, beats_per_bar);
+	return beats_per_bar;
 }
 
 int AudioStream::get_beat_count() const {
-	int ret = 0;
-	GDVIRTUAL_CALL(_get_beat_count, ret);
-	return ret;
+	int beat_count = 0;
+	GDVIRTUAL_CALL(_get_beat_count, beat_count);
+	return beat_count;
 }
 
 Dictionary AudioStream::get_tags() const {
-	Dictionary ret;
-	GDVIRTUAL_CALL(_get_tags, ret);
-	return ret;
+	Dictionary stream_tags;
+	GDVIRTUAL_CALL(_get_tags, stream_tags);
+	return stream_tags;
 }
 
 void AudioStream::tag_used(float p_offset) {

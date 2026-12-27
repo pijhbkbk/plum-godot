@@ -66,9 +66,9 @@ void VideoStreamPlayback::play() {
 }
 
 bool VideoStreamPlayback::is_playing() const {
-	bool ret;
-	if (GDVIRTUAL_CALL(_is_playing, ret)) {
-		return ret;
+	bool playback_active;
+	if (GDVIRTUAL_CALL(_is_playing, playback_active)) {
+		return playback_active;
 	}
 	return false;
 }
@@ -78,25 +78,25 @@ void VideoStreamPlayback::set_paused(bool p_paused) {
 }
 
 bool VideoStreamPlayback::is_paused() const {
-	bool ret;
-	if (GDVIRTUAL_CALL(_is_paused, ret)) {
-		return ret;
+	bool playback_paused;
+	if (GDVIRTUAL_CALL(_is_paused, playback_paused)) {
+		return playback_paused;
 	}
 	return false;
 }
 
 double VideoStreamPlayback::get_length() const {
-	double ret;
-	if (GDVIRTUAL_CALL(_get_length, ret)) {
-		return ret;
+	double duration_seconds;
+	if (GDVIRTUAL_CALL(_get_length, duration_seconds)) {
+		return duration_seconds;
 	}
 	return 0;
 }
 
 double VideoStreamPlayback::get_playback_position() const {
-	double ret;
-	if (GDVIRTUAL_CALL(_get_playback_position, ret)) {
-		return ret;
+	double playback_position_seconds;
+	if (GDVIRTUAL_CALL(_get_playback_position, playback_position_seconds)) {
+		return playback_position_seconds;
 	}
 	return 0;
 }
@@ -110,9 +110,9 @@ void VideoStreamPlayback::set_audio_track(int p_idx) {
 }
 
 Ref<Texture2D> VideoStreamPlayback::get_texture() const {
-	Ref<Texture2D> ret;
-	if (GDVIRTUAL_CALL(_get_texture, ret)) {
-		return ret;
+	Ref<Texture2D> video_texture;
+	if (GDVIRTUAL_CALL(_get_texture, video_texture)) {
+		return video_texture;
 	}
 	return nullptr;
 }
@@ -136,9 +136,9 @@ int VideoStreamPlayback::get_channels() const {
 }
 
 int VideoStreamPlayback::get_mix_rate() const {
-	int ret;
-	if (GDVIRTUAL_CALL(_get_mix_rate, ret)) {
-		return ret;
+	int mix_rate_hz;
+	if (GDVIRTUAL_CALL(_get_mix_rate, mix_rate_hz)) {
+		return mix_rate_hz;
 	}
 	return 0;
 }

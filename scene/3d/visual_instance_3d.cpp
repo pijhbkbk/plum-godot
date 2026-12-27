@@ -40,9 +40,9 @@ STATIC_ASSERT_INCOMPLETE_TYPE(class, RenderingServer);
 #include "servers/rendering/rendering_server.h"
 
 AABB VisualInstance3D::get_aabb() const {
-	AABB ret;
-	GDVIRTUAL_CALL(_get_aabb, ret);
-	return ret;
+	AABB bounding_box;
+	GDVIRTUAL_CALL(_get_aabb, bounding_box);
+	return bounding_box;
 }
 
 void VisualInstance3D::_update_visibility() {
