@@ -7,27 +7,27 @@ import methods
 
 # See also `editor/icons/editor_icons_builders.py`.
 def make_default_theme_icons_action(target, source, env):
-    icons_names = []
-    icons_raw = []
+    icon_names = []
+    svg_literals = []
 
     for src in map(str, source):
         with open(src, encoding="utf-8", newline="\n") as file:
-            icons_raw.append(methods.to_raw_cstring(file.read()))
+            svg_literals.append(methods.to_raw_cstring(file.read()))
 
         name = os.path.splitext(os.path.basename(src))[0]
-        icons_names.append(f'"{name}"')
+        icon_names.append(f'"{name}"')
 
-    icons_names_str = ",\n\t".join(icons_names)
-    icons_raw_str = ",\n\t".join(icons_raw)
+    names_initializer = ",\n\t".join(icon_names)
+    svg_initializer = ",\n\t".join(svg_literals)
 
     with methods.generated_wrapper(str(target[0])) as file:
         file.write(f"""\
-inline constexpr int default_theme_icons_count = {len(icons_names)};
+inline constexpr int default_theme_icons_count = {len(icon_names)};
 inline constexpr const char *default_theme_icons_sources[] = {{
-	{icons_raw_str}
+	{svg_initializer}
 }};
 
 inline constexpr const char *default_theme_icons_names[] = {{
-	{icons_names_str}
+	{names_initializer}
 }};
 """)

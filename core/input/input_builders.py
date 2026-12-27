@@ -14,7 +14,7 @@ def make_default_controller_mappings(target, source, env):
 
 """)
 
-        PLATFORM_VARIABLES = {
+        PLATFORM_MACRO_PREFIXES = {
             "Linux": "LINUXBSD",
             "Windows": "WINDOWS",
             "Mac OS X": "MACOS",
@@ -38,7 +38,7 @@ def make_default_controller_mappings(target, source, env):
                     continue
                 if line[0] == "#":
                     platform_or_header = line[1:].strip()
-                    if platform_or_header not in PLATFORM_VARIABLES:
+                    if platform_or_header not in PLATFORM_MACRO_PREFIXES:
                         continue  # Header
                     current_platform = platform_or_header
                     if current_platform not in platform_mappings:
@@ -54,10 +54,10 @@ def make_default_controller_mappings(target, source, env):
 
         file.write("const char *DefaultControllerMappings::mappings[] = {\n")
         for platform, mappings in platform_mappings.items():
-            variable = PLATFORM_VARIABLES[platform]
-            file.write(f"#ifdef {variable}_ENABLED\n")
+            macro_prefix = PLATFORM_MACRO_PREFIXES[platform]
+            file.write(f"#ifdef {macro_prefix}_ENABLED\n")
             for mapping in mappings.values():
                 file.write(f'\t"{mapping}",\n')
-            file.write(f"#endif // {variable}_ENABLED\n")
+            file.write(f"#endif // {macro_prefix}_ENABLED\n")
 
         file.write("\tnullptr\n};\n")
