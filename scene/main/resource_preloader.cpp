@@ -77,12 +77,12 @@ void ResourcePreloader::add_resource(const StringName &p_name, const Ref<Resourc
 	ERR_FAIL_COND(p_resource.is_null());
 	if (resources.has(p_name)) {
 		StringName new_name;
-		int idx = 2;
+		int index = 2;
 
 		while (true) {
-			new_name = p_name.string() + " " + itos(idx);
+			new_name = p_name.string() + " " + itos(index);
 			if (resources.has(new_name)) {
-				idx++;
+				index++;
 				continue;
 			}
 

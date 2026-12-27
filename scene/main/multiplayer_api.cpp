@@ -67,59 +67,59 @@ Error MultiplayerAPI::encode_and_compress_variant(const Variant &p_variant, uint
 	// Unreachable because `VARIANT_MAX` == 38 and `ENCODE_VARIANT_MASK` == 77
 	CRASH_COND(p_variant.get_type() > VARIANT_META_TYPE_MASK);
 
-	uint8_t *buf = r_buffer;
+	uint8_t *buffer = r_buffer;
 	r_len = 0;
 	uint8_t encode_mode = 0;
 
 	switch (p_variant.get_type()) {
 		case Variant::BOOL: {
-			if (buf) {
+			if (buffer) {
 				// We don't use encode_mode for booleans, so we can use it to store the value.
-				buf[0] = (p_variant.operator bool()) ? (1 << 7) : 0;
-				buf[0] |= p_variant.get_type();
+				buffer[0] = (p_variant.operator bool()) ? (1 << 7) : 0;
+				buffer[0] |= p_variant.get_type();
 			}
 			r_len += 1;
 		} break;
 		case Variant::INT: {
-			if (buf) {
+			if (buffer) {
 				// Reserve the first byte for the meta.
-				buf += 1;
+				buffer += 1;
 			}
 			r_len += 1;
 			int64_t val = p_variant;
 			if (val <= (int64_t)INT8_MAX && val >= (int64_t)INT8_MIN) {
 				// Use 8 bit
 				encode_mode = ENCODE_8;
-				if (buf) {
-					buf[0] = val;
+				if (buffer) {
+					buffer[0] = val;
 				}
 				r_len += 1;
 			} else if (val <= (int64_t)INT16_MAX && val >= (int64_t)INT16_MIN) {
 				// Use 16 bit
 				encode_mode = ENCODE_16;
-				if (buf) {
-					encode_uint16(val, buf);
+				if (buffer) {
+					encode_uint16(val, buffer);
 				}
 				r_len += 2;
 			} else if (val <= (int64_t)INT32_MAX && val >= (int64_t)INT32_MIN) {
 				// Use 32 bit
 				encode_mode = ENCODE_32;
-				if (buf) {
-					encode_uint32(val, buf);
+				if (buffer) {
+					encode_uint32(val, buffer);
 				}
 				r_len += 4;
 			} else {
 				// Use 64 bit
 				encode_mode = ENCODE_64;
-				if (buf) {
-					encode_uint64(val, buf);
+				if (buffer) {
+					encode_uint64(val, buffer);
 				}
 				r_len += 8;
 			}
 			// Store the meta
-			if (buf) {
-				buf -= 1;
-				buf[0] = encode_mode | p_variant.get_type();
+			if (buffer) {
+				buffer -= 1;
+				buffer[0] = encode_mode | p_variant.get_type();
 			}
 		} break;
 		default:
@@ -136,25 +136,25 @@ Error MultiplayerAPI::encode_and_compress_variant(const Variant &p_variant, uint
 }
 
 Error MultiplayerAPI::decode_and_decompress_variant(Variant &r_variant, const uint8_t *p_buffer, int p_len, int *r_len, bool p_allow_object_decoding) {
-	const uint8_t *buf = p_buffer;
+	const uint8_t *buffer = p_buffer;
 	int len = p_len;
 
 	ERR_FAIL_COND_V(len < 1, ERR_INVALID_DATA);
-	uint8_t type = buf[0] & VARIANT_META_TYPE_MASK;
-	uint8_t encode_mode = buf[0] & VARIANT_META_EMODE_MASK;
+	uint8_t type = buffer[0] & VARIANT_META_TYPE_MASK;
+	uint8_t encode_mode = buffer[0] & VARIANT_META_EMODE_MASK;
 
 	ERR_FAIL_COND_V(type >= Variant::VARIANT_MAX, ERR_INVALID_DATA);
 
 	switch (type) {
 		case Variant::BOOL: {
-			bool val = (buf[0] & VARIANT_META_BOOL_MASK) > 0;
+			bool val = (buffer[0] & VARIANT_META_BOOL_MASK) > 0;
 			r_variant = val;
 			if (r_len) {
 				*r_len = 1;
 			}
 		} break;
 		case Variant::INT: {
-			buf += 1;
+			buffer += 1;
 			len -= 1;
 			if (r_len) {
 				*r_len = 1;
@@ -162,7 +162,7 @@ Error MultiplayerAPI::decode_and_decompress_variant(Variant &r_variant, const ui
 			if (encode_mode == ENCODE_8) {
 				// 8 bits.
 				ERR_FAIL_COND_V(len < 1, ERR_INVALID_DATA);
-				int8_t val = buf[0];
+				int8_t val = buffer[0];
 				r_variant = val;
 				if (r_len) {
 					(*r_len) += 1;
@@ -170,7 +170,7 @@ Error MultiplayerAPI::decode_and_decompress_variant(Variant &r_variant, const ui
 			} else if (encode_mode == ENCODE_16) {
 				// 16 bits.
 				ERR_FAIL_COND_V(len < 2, ERR_INVALID_DATA);
-				int16_t val = decode_uint16(buf);
+				int16_t val = decode_uint16(buffer);
 				r_variant = val;
 				if (r_len) {
 					(*r_len) += 2;
@@ -178,7 +178,7 @@ Error MultiplayerAPI::decode_and_decompress_variant(Variant &r_variant, const ui
 			} else if (encode_mode == ENCODE_32) {
 				// 32 bits.
 				ERR_FAIL_COND_V(len < 4, ERR_INVALID_DATA);
-				int32_t val = decode_uint32(buf);
+				int32_t val = decode_uint32(buffer);
 				r_variant = val;
 				if (r_len) {
 					(*r_len) += 4;
@@ -186,7 +186,7 @@ Error MultiplayerAPI::decode_and_decompress_variant(Variant &r_variant, const ui
 			} else {
 				// 64 bits.
 				ERR_FAIL_COND_V(len < 8, ERR_INVALID_DATA);
-				int64_t val = decode_uint64(buf);
+				int64_t val = decode_uint64(buffer);
 				r_variant = val;
 				if (r_len) {
 					(*r_len) += 8;
@@ -266,11 +266,11 @@ Error MultiplayerAPI::decode_and_decompress_variants(Vector<Variant> &r_variants
 }
 
 Error MultiplayerAPI::_rpc_bind(int p_peer, Object *p_object, const StringName &p_method, Array p_args) {
-	Vector<Variant> args;
+	Vector<Variant> arguments;
 	Vector<const Variant *> argsp;
-	args.resize(p_args.size());
+	arguments.resize(p_args.size());
 	argsp.resize(p_args.size());
-	Variant *ptr = args.ptrw();
+	Variant *ptr = arguments.ptrw();
 	const Variant **pptr = argsp.ptrw();
 	for (int i = 0; i < p_args.size(); i++) {
 		ptr[i] = p_args[i];

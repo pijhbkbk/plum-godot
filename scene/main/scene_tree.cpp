@@ -304,14 +304,14 @@ void SceneTree::_process_accessibility_changes(DisplayServerEnums::WindowID p_wi
 
 void SceneTree::_flush_accessibility_changes() {
 	if (is_accessibility_enabled()) {
-		uint64_t time = OS::get_singleton()->get_ticks_msec();
+		uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
 		if (!accessibility_force_update) {
-			if (time - accessibility_last_update < 1000 / accessibility_upd_per_sec) {
+			if (ticks_msec - accessibility_last_update < 1000 / accessibility_upd_per_sec) {
 				return;
 			}
 		}
 		accessibility_force_update = false;
-		accessibility_last_update = time;
+		accessibility_last_update = ticks_msec;
 
 		// Push update to the accessibility driver.
 		AccessibilityServer::get_singleton()->update_if_active(callable_mp(this, &SceneTree::_process_accessibility_changes));
@@ -385,12 +385,12 @@ void SceneTree::call_group_flagsp(uint32_t p_call_flags, const StringName &p_gro
 				return;
 			}
 
-			Vector<Variant> args;
+			Vector<Variant> arguments;
 			for (int i = 0; i < p_argcount; i++) {
-				args.push_back(*p_args[i]);
+				arguments.push_back(*p_args[i]);
 			}
 
-			unique_group_calls[ug] = args;
+			unique_group_calls[ug] = arguments;
 			return;
 		}
 

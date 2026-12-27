@@ -1578,19 +1578,19 @@ void Node::_validate_child_name(Node *p_child, bool p_force_human_readable) {
 }
 
 // Return s + 1 as if it were an integer
-String increase_numeric_string(const String &s) {
-	String res = s;
+String increase_numeric_string(const String &p_s) {
+	String res = p_s;
 	bool carry = res.length() > 0;
 
 	for (int i = res.length() - 1; i >= 0; i--) {
 		if (!carry) {
 			break;
 		}
-		char32_t n = s[i];
+		char32_t n = p_s[i];
 		if (n == '9') { // keep carry as true: 9 + 1
 			res[i] = '0';
 		} else {
-			res[i] = s[i] + 1;
+			res[i] = p_s[i] + 1;
 			carry = false;
 		}
 	}
@@ -4272,14 +4272,14 @@ void Node::get_signals_connected_to_this(List<Connection> *p_connections) const 
 Error Node::connect(const StringName &p_signal, const Callable &p_callable, uint32_t p_flags) {
 	ERR_THREAD_GUARD_V(ERR_INVALID_PARAMETER);
 
-	Error retval = Object::connect(p_signal, p_callable, p_flags);
+	Error error = Object::connect(p_signal, p_callable, p_flags);
 #ifdef TOOLS_ENABLED
 	if (p_flags & CONNECT_PERSIST) {
 		_emit_editor_state_changed();
 	}
 #endif
 
-	return retval;
+	return error;
 }
 
 void Node::disconnect(const StringName &p_signal, const Callable &p_callable) {

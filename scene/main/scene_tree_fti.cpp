@@ -119,11 +119,11 @@ void SceneTreeFTI::tick_update() {
 	uint32_t prev_mirror = curr_mirror ? 0 : 1;
 
 	LocalVector<Node3D *> &curr = data.tick_xform_list[curr_mirror];
-	LocalVector<Node3D *> &prev = data.tick_xform_list[prev_mirror];
+	LocalVector<Node3D *> &previous = data.tick_xform_list[prev_mirror];
 
 	// First detect on the previous list but not on this tick list.
-	for (uint32_t n = 0; n < prev.size(); n++) {
-		Node3D *s = prev[n];
+	for (uint32_t n = 0; n < previous.size(); n++) {
+		Node3D *s = previous[n];
 		if (!s->data.fti_on_tick_xform_list) {
 			// Needs a reset so jittering will stop.
 			s->fti_pump_xform();
@@ -195,7 +195,7 @@ void SceneTreeFTI::tick_update() {
 	}
 
 	// Clear previous list and flip.
-	prev.clear();
+	previous.clear();
 	prev_prop.clear();
 	data.mirror = prev_mirror;
 }
