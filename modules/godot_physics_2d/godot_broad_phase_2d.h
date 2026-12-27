@@ -42,11 +42,11 @@ public:
 
 	typedef uint32_t ID;
 
-	typedef void *(*PairCallback)(GodotCollisionObject2D *A, int p_subindex_A, GodotCollisionObject2D *B, int p_subindex_B, void *p_userdata);
-	typedef void (*UnpairCallback)(GodotCollisionObject2D *A, int p_subindex_A, GodotCollisionObject2D *B, int p_subindex_B, void *p_data, void *p_userdata);
+	typedef void *(*PairCallback)(GodotCollisionObject2D *p_object_a, int p_subindex_a, GodotCollisionObject2D *p_object_b, int p_subindex_b, void *p_userdata);
+	typedef void (*UnpairCallback)(GodotCollisionObject2D *p_object_a, int p_subindex_a, GodotCollisionObject2D *p_object_b, int p_subindex_b, void *p_data, void *p_userdata);
 
 	// 0 is an invalid ID
-	virtual ID create(GodotCollisionObject2D *p_object_, int p_subindex = 0, const Rect2 &p_aabb = Rect2(), bool p_static = false) = 0;
+	virtual ID create(GodotCollisionObject2D *p_object, int p_subindex = 0, const Rect2 &p_aabb = Rect2(), bool p_static = false) = 0;
 	virtual void move(ID p_id, const Rect2 &p_aabb) = 0;
 	virtual void set_static(ID p_id, bool p_static) = 0;
 	virtual void remove(ID p_id) = 0;

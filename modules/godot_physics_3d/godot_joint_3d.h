@@ -38,37 +38,37 @@ protected:
 	bool dynamic_A = false;
 	bool dynamic_B = false;
 
-	void plane_space(const Vector3 &n, Vector3 &p, Vector3 &q) {
-		if (Math::abs(n.z) > Math::SQRT12) {
-			// choose p in y-z plane
-			real_t a = n[1] * n[1] + n[2] * n[2];
+	void plane_space(const Vector3 &p_normal, Vector3 &r_tangent, Vector3 &r_bitangent) {
+		if (Math::abs(p_normal.z) > Math::SQRT12) {
+			// Choose the tangent in the YZ plane.
+			real_t a = p_normal[1] * p_normal[1] + p_normal[2] * p_normal[2];
 			real_t k = 1.0 / Math::sqrt(a);
-			p = Vector3(0, -n[2] * k, n[1] * k);
-			// set q = n x p
-			q = Vector3(a * k, -n[0] * p[2], n[0] * p[1]);
+			r_tangent = Vector3(0, -p_normal[2] * k, p_normal[1] * k);
+			// Compute the bitangent as the normal crossed with the tangent.
+			r_bitangent = Vector3(a * k, -p_normal[0] * r_tangent[2], p_normal[0] * r_tangent[1]);
 		} else {
-			// choose p in x-y plane
-			real_t a = n.x * n.x + n.y * n.y;
+			// Choose the tangent in the XY plane.
+			real_t a = p_normal.x * p_normal.x + p_normal.y * p_normal.y;
 			real_t k = 1.0 / Math::sqrt(a);
-			p = Vector3(-n.y * k, n.x * k, 0);
-			// set q = n x p
-			q = Vector3(-n.z * p.y, n.z * p.x, a * k);
+			r_tangent = Vector3(-p_normal.y * k, p_normal.x * k, 0);
+			// Compute the bitangent as the normal crossed with the tangent.
+			r_bitangent = Vector3(-p_normal.z * r_tangent.y, p_normal.z * r_tangent.x, a * k);
 		}
 	}
 
-	_FORCE_INLINE_ real_t atan2fast(real_t y, real_t x) {
+	_FORCE_INLINE_ real_t atan2fast(real_t p_y, real_t p_x) {
 		real_t coeff_1 = Math::PI / 4.0f;
 		real_t coeff_2 = 3.0f * coeff_1;
-		real_t abs_y = Math::abs(y);
+		real_t abs_y = Math::abs(p_y);
 		real_t angle;
-		if (x >= 0.0f) {
-			real_t r = (x - abs_y) / (x + abs_y);
+		if (p_x >= 0.0f) {
+			real_t r = (p_x - abs_y) / (p_x + abs_y);
 			angle = coeff_1 - coeff_1 * r;
 		} else {
-			real_t r = (x + abs_y) / (abs_y - x);
+			real_t r = (p_x + abs_y) / (abs_y - p_x);
 			angle = coeff_2 - coeff_1 * r;
 		}
-		return (y < 0.0f) ? -angle : angle;
+		return (p_y < 0.0f) ? -angle : angle;
 	}
 
 public:
