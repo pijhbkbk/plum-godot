@@ -75,11 +75,11 @@ SSEffects::SSEffects() {
 
 		const int sub_pass_count = 5;
 		for (int pass = 0; pass < 4; pass++) {
-			for (int subPass = 0; subPass < sub_pass_count; subPass++) {
+			for (int subpass = 0; subpass < sub_pass_count; subpass++) {
 				int a = pass;
 
 				int spmap[5]{ 0, 1, 4, 3, 2 };
-				int b = spmap[subPass];
+				int b = spmap[subpass];
 
 				float ca, sa;
 				float angle0 = (float(a) + float(b) / float(sub_pass_count)) * Math::PI * 0.5f;
@@ -89,10 +89,10 @@ SSEffects::SSEffects() {
 
 				float scale = 1.0f + (a - 1.5f + (b - (sub_pass_count - 1.0f) * 0.5f) / float(sub_pass_count)) * 0.07f;
 
-				gather_constants.rotation_matrices[pass * 20 + subPass * 4 + 0] = scale * ca;
-				gather_constants.rotation_matrices[pass * 20 + subPass * 4 + 1] = scale * -sa;
-				gather_constants.rotation_matrices[pass * 20 + subPass * 4 + 2] = -scale * sa;
-				gather_constants.rotation_matrices[pass * 20 + subPass * 4 + 3] = -scale * ca;
+				gather_constants.rotation_matrices[pass * 20 + subpass * 4 + 0] = scale * ca;
+				gather_constants.rotation_matrices[pass * 20 + subpass * 4 + 1] = scale * -sa;
+				gather_constants.rotation_matrices[pass * 20 + subpass * 4 + 2] = -scale * sa;
+				gather_constants.rotation_matrices[pass * 20 + subpass * 4 + 3] = -scale * ca;
 			}
 		}
 

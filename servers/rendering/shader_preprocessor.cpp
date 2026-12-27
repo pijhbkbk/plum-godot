@@ -1364,12 +1364,12 @@ void ShaderPreprocessor::_prepare_state(ShaderPreprocessor::State &rp_state, con
 Error ShaderPreprocessor::preprocess(const String &p_code, const String &p_filename, String &r_result, HashSet<Ref<ShaderInclude>> *r_includes) {
 	State pp_state;
 	_prepare_state(pp_state, p_filename, false);
-	Error err = preprocess(&pp_state, p_code, r_result);
+	Error error = preprocess(&pp_state, p_code, r_result);
 	if (r_includes) {
 		*r_includes = pp_state.shader_includes;
 	}
 	clear_state();
-	return err;
+	return error;
 }
 
 #ifdef TOOLS_ENABLED

@@ -924,8 +924,8 @@ void RendererCanvasRenderRD::canvas_render_items(RID p_to_render_target, Item *p
 	state.instance_data = nullptr;
 	if (state.instance_data_index > 0) {
 		// If there was any remaining instance data, it must be flushed.
-		RID buf = state.instance_buffers._get(0);
-		RD::get_singleton()->buffer_flush(buf);
+		RID buffer = state.instance_buffers._get(0);
+		RD::get_singleton()->buffer_flush(buffer);
 		state.instance_data_index = 0;
 	}
 }
@@ -1580,8 +1580,8 @@ void RendererCanvasRenderRD::CanvasShaderData::set_code(const String &p_code) {
 	RendererCanvasRenderRD *canvas_singleton = static_cast<RendererCanvasRenderRD *>(RendererCanvasRender::singleton);
 	MutexLock lock(canvas_singleton->shader.mutex);
 
-	Error err = canvas_singleton->shader.compiler.compile(RSE::SHADER_CANVAS_ITEM, code, &actions, path, gen_code);
-	if (err != OK) {
+	Error error = canvas_singleton->shader.compiler.compile(RSE::SHADER_CANVAS_ITEM, code, &actions, path, gen_code);
+	if (error != OK) {
 		if (version.is_valid()) {
 			canvas_singleton->shader.canvas_shader.version_free(version);
 			version = RID();
@@ -3228,7 +3228,7 @@ void RendererCanvasRenderRD::_render_batch(RD::DrawListID p_draw_list, CanvasSha
 	}
 }
 
-RendererCanvasRenderRD::InstanceData *RendererCanvasRenderRD::new_instance_data(Batch &p_current_batch, const InstanceData &template_instance, bool p_use_push_data) {
+RendererCanvasRenderRD::InstanceData *RendererCanvasRenderRD::new_instance_data(Batch &p_current_batch, const InstanceData &p_template_instance, bool p_use_push_data) {
 	InstanceData *instance_data = nullptr;
 
 	if (unlikely(p_use_push_data)) {
@@ -3240,7 +3240,7 @@ RendererCanvasRenderRD::InstanceData *RendererCanvasRenderRD::new_instance_data(
 		instance_data = &state.intermediary_instance_data;
 	}
 
-	memcpy(instance_data, &template_instance, sizeof(InstanceData));
+	memcpy(instance_data, &p_template_instance, sizeof(InstanceData));
 	return instance_data;
 }
 

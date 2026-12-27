@@ -88,7 +88,7 @@ class RenderingServerDefault : public RenderingServer {
 	void _thread_exit();
 	void _thread_loop();
 
-	void _draw(bool p_swap_buffers, double frame_step);
+	void _draw(bool p_swap_buffers, double p_frame_step_seconds);
 	void _run_post_draw_steps();
 	void _init();
 	void _finish();
@@ -1213,7 +1213,7 @@ public:
 
 	virtual void request_frame_drawn_callback(const Callable &p_callable) override;
 
-	virtual void draw(bool p_present, double frame_step) override;
+	virtual void draw(bool p_present, double p_frame_step_seconds) override;
 	virtual void sync() override;
 	virtual bool has_changed() const override;
 	virtual void init() override;

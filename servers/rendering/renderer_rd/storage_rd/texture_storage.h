@@ -502,12 +502,12 @@ private:
 	mutable RID_Owner<RenderTarget> render_target_owner;
 	RenderTarget *get_render_target(RID p_rid) const { return render_target_owner.get_or_null(p_rid); }
 
-	void _clear_render_target(RenderTarget *rt);
-	void _update_render_target(RenderTarget *rt);
-	void _create_render_target_backbuffer(RenderTarget *rt);
-	void _render_target_allocate_sdf(RenderTarget *rt);
-	void _render_target_clear_sdf(RenderTarget *rt);
-	Rect2i _render_target_get_sdf_rect(const RenderTarget *rt) const;
+	void _clear_render_target(RenderTarget *p_render_target);
+	void _update_render_target(RenderTarget *p_render_target);
+	void _create_render_target_backbuffer(RenderTarget *p_render_target);
+	void _render_target_allocate_sdf(RenderTarget *p_render_target);
+	void _render_target_clear_sdf(RenderTarget *p_render_target);
+	Rect2i _render_target_get_sdf_rect(const RenderTarget *p_render_target) const;
 
 	struct RenderTargetSDF {
 		enum {

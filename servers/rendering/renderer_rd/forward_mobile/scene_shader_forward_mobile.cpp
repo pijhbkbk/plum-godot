@@ -169,13 +169,13 @@ void SceneShaderForwardMobile::ShaderData::set_code(const String &p_code) {
 
 	actions.uniforms = &uniforms;
 
-	Error err = OK;
+	Error error = OK;
 	{
 		MutexLock lock(SceneShaderForwardMobile::singleton_mutex);
-		err = SceneShaderForwardMobile::singleton->compiler.compile(RSE::SHADER_SPATIAL, code, &actions, path, gen_code);
+		error = SceneShaderForwardMobile::singleton->compiler.compile(RSE::SHADER_SPATIAL, code, &actions, path, gen_code);
 	}
 
-	if (err != OK) {
+	if (error != OK) {
 		if (version.is_valid()) {
 			SceneShaderForwardMobile::singleton->shader.version_free(version);
 			version = RID();

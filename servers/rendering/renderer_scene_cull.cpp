@@ -206,10 +206,10 @@ void RendererSceneCull::occluder_set_mesh(RID p_occluder, const PackedVector3Arr
 
 /* SCENARIO API */
 
-void RendererSceneCull::_instance_pair(Instance *p_A, Instance *p_B) {
+void RendererSceneCull::_instance_pair(Instance *p_a, Instance *p_b) {
 	RendererSceneCull *self = (RendererSceneCull *)singleton;
-	Instance *A = p_A;
-	Instance *B = p_B;
+	Instance *A = p_a;
+	Instance *B = p_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
@@ -331,10 +331,10 @@ void RendererSceneCull::_instance_pair(Instance *p_A, Instance *p_B) {
 	}
 }
 
-void RendererSceneCull::_instance_unpair(Instance *p_A, Instance *p_B) {
+void RendererSceneCull::_instance_unpair(Instance *p_a, Instance *p_b) {
 	RendererSceneCull *self = singleton;
-	Instance *A = p_A;
-	Instance *B = p_B;
+	Instance *A = p_a;
+	Instance *B = p_b;
 
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
@@ -2811,16 +2811,16 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 #endif
 }
 
-void RendererSceneCull::_visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *cull_data) {
+void RendererSceneCull::_visibility_cull_threaded(uint32_t p_thread, VisibilityCullData *p_cull_data) {
 	uint32_t total_threads = WorkerThreadPool::get_singleton()->get_thread_count();
-	uint32_t bin_from = p_thread * cull_data->cull_count / total_threads;
-	uint32_t bin_to = (p_thread + 1 == total_threads) ? cull_data->cull_count : ((p_thread + 1) * cull_data->cull_count / total_threads);
+	uint32_t bin_from = p_thread * p_cull_data->cull_count / total_threads;
+	uint32_t bin_to = (p_thread + 1 == total_threads) ? p_cull_data->cull_count : ((p_thread + 1) * p_cull_data->cull_count / total_threads);
 
-	_visibility_cull(*cull_data, cull_data->cull_offset + bin_from, cull_data->cull_offset + bin_to);
+	_visibility_cull(*p_cull_data, p_cull_data->cull_offset + bin_from, p_cull_data->cull_offset + bin_to);
 }
 
-void RendererSceneCull::_visibility_cull(const VisibilityCullData &cull_data, uint64_t p_from, uint64_t p_to) {
-	Scenario *scenario = cull_data.scenario;
+void RendererSceneCull::_visibility_cull(const VisibilityCullData &p_cull_data, uint64_t p_from, uint64_t p_to) {
+	Scenario *scenario = p_cull_data.scenario;
 	for (unsigned int i = p_from; i < p_to; i++) {
 		InstanceVisibilityData &vd = scenario->instance_visibility[i];
 		InstanceData &idata = scenario->instance_data[vd.array_index];
@@ -2836,7 +2836,7 @@ void RendererSceneCull::_visibility_cull(const VisibilityCullData &cull_data, ui
 			}
 		}
 
-		int range_check = _visibility_range_check<true>(vd, cull_data.camera_position, cull_data.viewport_mask);
+		int range_check = _visibility_range_check<true>(vd, p_cull_data.camera_position, p_cull_data.viewport_mask);
 
 		if (range_check == -1) {
 			idata.flags |= InstanceData::FLAG_VISIBILITY_DEPENDENCY_HIDDEN;
@@ -2907,13 +2907,13 @@ bool RendererSceneCull::_visibility_parent_check(const CullData &p_cull_data, co
 	return ((parent_flags & InstanceData::FLAG_VISIBILITY_DEPENDENCY_NEEDS_CHECK) == InstanceData::FLAG_VISIBILITY_DEPENDENCY_HIDDEN_CLOSE_RANGE) || (parent_flags & InstanceData::FLAG_VISIBILITY_DEPENDENCY_FADE_CHILDREN);
 }
 
-void RendererSceneCull::_scene_cull_threaded(uint32_t p_thread, CullData *cull_data) {
-	uint32_t cull_total = cull_data->scenario->instance_data.size();
+void RendererSceneCull::_scene_cull_threaded(uint32_t p_thread, CullData *p_cull_data) {
+	uint32_t cull_total = p_cull_data->scenario->instance_data.size();
 	uint32_t total_threads = WorkerThreadPool::get_singleton()->get_thread_count();
 	uint32_t cull_from = p_thread * cull_total / total_threads;
 	uint32_t cull_to = (p_thread + 1 == total_threads) ? cull_total : ((p_thread + 1) * cull_total / total_threads);
 
-	_scene_cull(*cull_data, scene_cull_result_threads[p_thread], cull_from, cull_to);
+	_scene_cull(*p_cull_data, scene_cull_result_threads[p_thread], cull_from, cull_to);
 }
 
 void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cull_result, uint64_t p_from, uint64_t p_to) {

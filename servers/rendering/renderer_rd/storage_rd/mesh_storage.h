@@ -211,13 +211,13 @@ private:
 	};
 
 	RD::VertexFormatID _mesh_surface_generate_vertex_format(uint64_t p_surface_format, uint64_t p_input_mask, bool p_instanced_surface, bool p_input_motion_vectors, bool p_point_size_emulated, uint32_t &r_position_stride);
-	void _mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &v, Mesh::Surface *s, uint64_t p_input_mask, bool p_input_motion_vectors, bool p_point_size_emulated, MeshInstance::Surface *mis = nullptr, uint32_t p_current_buffer = 0, uint32_t p_previous_buffer = 0);
+	void _mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &v, Mesh::Surface *p_surface, uint64_t p_input_mask, bool p_input_motion_vectors, bool p_point_size_emulated, MeshInstance::Surface *p_mesh_instance_surface = nullptr, uint32_t p_current_buffer = 0, uint32_t p_previous_buffer = 0);
 	void _mesh_surface_clear(Mesh *p_mesh, int p_surface);
 
-	void _mesh_instance_clear(MeshInstance *mi);
-	void _mesh_instance_add_surface(MeshInstance *mi, Mesh *mesh, uint32_t p_surface);
-	void _mesh_instance_add_surface_buffer(MeshInstance *mi, Mesh *mesh, MeshInstance::Surface *s, uint32_t p_surface, uint32_t p_buffer_index);
-	void _mesh_instance_remove_surface(MeshInstance *mi, int p_surface);
+	void _mesh_instance_clear(MeshInstance *p_mesh_instance);
+	void _mesh_instance_add_surface(MeshInstance *p_mesh_instance, Mesh *p_mesh, uint32_t p_surface);
+	void _mesh_instance_add_surface_buffer(MeshInstance *p_mesh_instance, Mesh *p_mesh, MeshInstance::Surface *p_s, uint32_t p_surface, uint32_t p_buffer_index);
+	void _mesh_instance_remove_surface(MeshInstance *p_mesh_instance, int p_surface);
 
 	mutable RID_Owner<MeshInstance> mesh_instance_owner;
 
@@ -269,14 +269,14 @@ private:
 
 	MultiMesh *multimesh_dirty_list = nullptr;
 
-	_FORCE_INLINE_ void _multimesh_make_local(MultiMesh *multimesh) const;
-	_FORCE_INLINE_ void _multimesh_enable_motion_vectors(MultiMesh *multimesh);
-	_FORCE_INLINE_ void _multimesh_update_motion_vectors_data_cache(MultiMesh *multimesh);
-	_FORCE_INLINE_ bool _multimesh_uses_motion_vectors(MultiMesh *multimesh);
-	_FORCE_INLINE_ void _multimesh_mark_dirty(MultiMesh *multimesh, int p_index, bool p_aabb);
-	_FORCE_INLINE_ void _multimesh_mark_all_dirty(MultiMesh *multimesh, bool p_data, bool p_aabb);
-	_FORCE_INLINE_ void _multimesh_re_create_aabb(MultiMesh *multimesh, const float *p_data, int p_instances);
-	_FORCE_INLINE_ void _multimesh_create_indirect_command_buffer(MultiMesh *multimesh);
+	_FORCE_INLINE_ void _multimesh_make_local(MultiMesh *p_multimesh) const;
+	_FORCE_INLINE_ void _multimesh_enable_motion_vectors(MultiMesh *p_multimesh);
+	_FORCE_INLINE_ void _multimesh_update_motion_vectors_data_cache(MultiMesh *p_multimesh);
+	_FORCE_INLINE_ bool _multimesh_uses_motion_vectors(MultiMesh *p_multimesh);
+	_FORCE_INLINE_ void _multimesh_mark_dirty(MultiMesh *p_multimesh, int p_index, bool p_aabb);
+	_FORCE_INLINE_ void _multimesh_mark_all_dirty(MultiMesh *p_multimesh, bool p_data, bool p_aabb);
+	_FORCE_INLINE_ void _multimesh_re_create_aabb(MultiMesh *p_multimesh, const float *p_data, int p_instances);
+	_FORCE_INLINE_ void _multimesh_create_indirect_command_buffer(MultiMesh *p_multimesh);
 
 	/* Skeleton */
 
@@ -345,7 +345,7 @@ private:
 
 	mutable RID_Owner<Skeleton, true> skeleton_owner;
 
-	_FORCE_INLINE_ void _skeleton_make_dirty(Skeleton *skeleton);
+	_FORCE_INLINE_ void _skeleton_make_dirty(Skeleton *p_skeleton);
 
 	Skeleton *skeleton_dirty_list = nullptr;
 

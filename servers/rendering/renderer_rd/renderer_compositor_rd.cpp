@@ -40,8 +40,8 @@
 #include "servers/rendering/rendering_server_types.h"
 
 void RendererCompositorRD::blit_render_targets_to_screen(DisplayServerEnums::WindowID p_screen, const RenderingServerTypes::BlitToScreen *p_render_targets, int p_amount) {
-	Error err = RD::get_singleton()->screen_prepare_for_drawing(p_screen);
-	if (err != OK) {
+	Error error = RD::get_singleton()->screen_prepare_for_drawing(p_screen);
+	if (error != OK) {
 		// Window is minimized and does not have valid swapchain, skip drawing without printing errors.
 		return;
 	}
@@ -121,16 +121,16 @@ void RendererCompositorRD::blit_render_targets_to_screen(DisplayServerEnums::Win
 	RD::get_singleton()->draw_list_end();
 }
 
-void RendererCompositorRD::begin_frame(double frame_step) {
+void RendererCompositorRD::begin_frame(double p_frame_step_seconds) {
 	frame++;
-	delta = frame_step;
-	time += frame_step;
+	delta = p_frame_step_seconds;
+	time += p_frame_step_seconds;
 
 	double time_roll_over = GLOBAL_GET_CACHED(double, "rendering/limits/time/time_rollover_secs");
 	time = Math::fmod(time, time_roll_over);
 
 	canvas->set_time(time);
-	scene->set_time(time, frame_step);
+	scene->set_time(time, p_frame_step_seconds);
 }
 
 void RendererCompositorRD::end_frame(bool p_present) {
@@ -189,17 +189,17 @@ void RendererCompositorRD::finalize() {
 	RD::get_singleton()->free_rid(blit.sampler);
 }
 
-RendererCompositorRD::BlitPipelines RendererCompositorRD::_get_blit_pipelines_for_format(RenderingDevice::FramebufferFormatID format) {
-	HashMap<RenderingDevice::FramebufferFormatID, BlitPipelines>::Iterator it = blit.pipelines_by_format.find(format);
+RendererCompositorRD::BlitPipelines RendererCompositorRD::_get_blit_pipelines_for_format(RenderingDevice::FramebufferFormatID p_format) {
+	HashMap<RenderingDevice::FramebufferFormatID, BlitPipelines>::Iterator it = blit.pipelines_by_format.find(p_format);
 	if (it != blit.pipelines_by_format.end()) {
 		return it->value;
 	}
 
 	BlitPipelines pipelines;
 	for (int i = 0; i < BLIT_MODE_MAX; i++) {
-		pipelines.pipelines[i] = RD::get_singleton()->render_pipeline_create(blit.shader.version_get_shader(blit.shader_version, i), format, RD::INVALID_ID, RD::RENDER_PRIMITIVE_TRIANGLES, RD::PipelineRasterizationState(), RD::PipelineMultisampleState(), RD::PipelineDepthStencilState(), i == BLIT_MODE_NORMAL_ALPHA ? RenderingDevice::PipelineColorBlendState::create_blend() : RenderingDevice::PipelineColorBlendState::create_disabled(), 0);
+		pipelines.pipelines[i] = RD::get_singleton()->render_pipeline_create(blit.shader.version_get_shader(blit.shader_version, i), p_format, RD::INVALID_ID, RD::RENDER_PRIMITIVE_TRIANGLES, RD::PipelineRasterizationState(), RD::PipelineMultisampleState(), RD::PipelineDepthStencilState(), i == BLIT_MODE_NORMAL_ALPHA ? RenderingDevice::PipelineColorBlendState::create_blend() : RenderingDevice::PipelineColorBlendState::create_disabled(), 0);
 	}
-	blit.pipelines_by_format.insert(format, pipelines);
+	blit.pipelines_by_format.insert(p_format, pipelines);
 	return pipelines;
 }
 
@@ -217,8 +217,8 @@ void RendererCompositorRD::set_boot_image_with_stretch(const Ref<Image> &p_image
 		return;
 	}
 
-	Error err = RD::get_singleton()->screen_prepare_for_drawing(DisplayServerEnums::MAIN_WINDOW_ID);
-	if (err != OK) {
+	Error error = RD::get_singleton()->screen_prepare_for_drawing(DisplayServerEnums::MAIN_WINDOW_ID);
+	if (error != OK) {
 		// Window is minimized and does not have valid swapchain, skip drawing without printing errors.
 		return;
 	}
@@ -337,12 +337,12 @@ RendererCompositorRD::RendererCompositorRD() {
 		if (user_da.is_null()) {
 			ERR_PRINT("Can't create shader cache folder, no shader caching will happen: " + shader_cache_user_dir);
 		} else {
-			Error err = user_da->change_dir("shader_cache");
-			if (err != OK) {
-				err = user_da->make_dir("shader_cache");
+			Error error = user_da->change_dir("shader_cache");
+			if (error != OK) {
+				error = user_da->make_dir("shader_cache");
 			}
 
-			if (err != OK) {
+			if (error != OK) {
 				ERR_PRINT("Can't create shader cache folder, no shader caching will happen: " + shader_cache_user_dir);
 			} else {
 				shader_cache_user_dir = shader_cache_user_dir.path_join("shader_cache");

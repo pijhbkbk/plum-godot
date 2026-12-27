@@ -178,7 +178,7 @@ public:
 	virtual void environment_set_ambient_light(RID p_env, const Color &p_color, RSE::EnvironmentAmbientSource p_ambient = RSE::ENV_AMBIENT_SOURCE_BG, float p_energy = 1.0, float p_sky_contribution = 0.0, RSE::EnvironmentReflectionSource p_reflection_source = RSE::ENV_REFLECTION_SOURCE_BG) = 0;
 	virtual void environment_set_camera_feed_id(RID p_env, int p_camera_feed_id) = 0;
 
-	virtual RSE::EnvironmentBG environment_get_background(RID p_Env) const = 0;
+	virtual RSE::EnvironmentBG environment_get_background(RID p_environment) const = 0;
 	virtual RID environment_get_sky(RID p_env) const = 0;
 	virtual float environment_get_sky_custom_fov(RID p_env) const = 0;
 	virtual Basis environment_get_sky_orientation(RID p_env) const = 0;

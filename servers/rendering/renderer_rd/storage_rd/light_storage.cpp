@@ -2383,18 +2383,18 @@ void LightStorage::shadow_atlas_free(RID p_atlas) {
 	shadow_atlas_owner.free(p_atlas);
 }
 
-void LightStorage::_update_shadow_atlas(ShadowAtlas *shadow_atlas) {
-	if (shadow_atlas->size > 0 && shadow_atlas->depth.is_null()) {
+void LightStorage::_update_shadow_atlas(ShadowAtlas *p_shadow_atlas) {
+	if (p_shadow_atlas->size > 0 && p_shadow_atlas->depth.is_null()) {
 		RD::TextureFormat tf;
-		tf.format = get_shadow_atlas_depth_format(shadow_atlas->use_16_bits);
-		tf.width = shadow_atlas->size;
-		tf.height = shadow_atlas->size;
+		tf.format = get_shadow_atlas_depth_format(p_shadow_atlas->use_16_bits);
+		tf.width = p_shadow_atlas->size;
+		tf.height = p_shadow_atlas->size;
 		tf.usage_bits = get_shadow_atlas_depth_usage_bits();
 
-		shadow_atlas->depth = RD::get_singleton()->texture_create(tf, RD::TextureView());
+		p_shadow_atlas->depth = RD::get_singleton()->texture_create(tf, RD::TextureView());
 		Vector<RID> fb_tex;
-		fb_tex.push_back(shadow_atlas->depth);
-		shadow_atlas->fb = RD::get_singleton()->framebuffer_create(fb_tex);
+		fb_tex.push_back(p_shadow_atlas->depth);
+		p_shadow_atlas->fb = RD::get_singleton()->framebuffer_create(fb_tex);
 	}
 }
 
@@ -2495,17 +2495,17 @@ void LightStorage::shadow_atlas_set_quadrant_subdivision(RID p_atlas, int p_quad
 	} while (swaps > 0);
 }
 
-bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, int &r_quadrant, int &r_shadow) {
+bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *p_shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, int &r_quadrant, int &r_shadow) {
 	for (int i = p_quadrant_count - 1; i >= 0; i--) {
 		int qidx = p_in_quadrants[i];
 
-		if (shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
+		if (p_shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
 			return false;
 		}
 
 		//look for an empty space
-		int sc = shadow_atlas->quadrants[qidx].shadows.size();
-		const ShadowAtlas::Quadrant::Shadow *sarr = shadow_atlas->quadrants[qidx].shadows.ptr();
+		int sc = p_shadow_atlas->quadrants[qidx].shadows.size();
+		const ShadowAtlas::Quadrant::Shadow *sarr = p_shadow_atlas->quadrants[qidx].shadows.ptr();
 
 		int found_free_idx = -1; //found a free one
 		int found_used_idx = -1; //found existing one, must steal it
@@ -2550,17 +2550,17 @@ bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_i
 	return false;
 }
 
-bool LightStorage::_shadow_atlas_find_omni_shadows(ShadowAtlas *shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, int &r_quadrant, int &r_shadow) {
+bool LightStorage::_shadow_atlas_find_omni_shadows(ShadowAtlas *p_shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, int &r_quadrant, int &r_shadow) {
 	for (int i = p_quadrant_count - 1; i >= 0; i--) {
 		int qidx = p_in_quadrants[i];
 
-		if (shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
+		if (p_shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
 			return false;
 		}
 
 		//look for an empty space
-		int sc = shadow_atlas->quadrants[qidx].shadows.size();
-		const ShadowAtlas::Quadrant::Shadow *sarr = shadow_atlas->quadrants[qidx].shadows.ptr();
+		int sc = p_shadow_atlas->quadrants[qidx].shadows.size();
+		const ShadowAtlas::Quadrant::Shadow *sarr = p_shadow_atlas->quadrants[qidx].shadows.ptr();
 
 		int found_idx = -1;
 		uint64_t min_pass = 0; // sum of currently selected spots, try to get the least recently used pair

@@ -58,9 +58,9 @@ void SortEffects::sort_buffer(RID p_uniform_set, int p_size) {
 
 	bool done = true;
 
-	int numThreadGroups = ((p_size - 1) >> 9) + 1;
+	int thread_group_count = ((p_size - 1) >> 9) + 1;
 
-	if (numThreadGroups > 1) {
+	if (thread_group_count > 1) {
 		done = false;
 	}
 
@@ -69,7 +69,7 @@ void SortEffects::sort_buffer(RID p_uniform_set, int p_size) {
 	RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, pipelines[SORT_MODE_BLOCK]);
 	RD::get_singleton()->compute_list_bind_uniform_set(compute_list, p_uniform_set, 1);
 	RD::get_singleton()->compute_list_set_push_constant(compute_list, &push_constant, sizeof(PushConstant));
-	RD::get_singleton()->compute_list_dispatch(compute_list, numThreadGroups, 1, 1);
+	RD::get_singleton()->compute_list_dispatch(compute_list, thread_group_count, 1, 1);
 
 	int presorted = 512;
 
@@ -79,7 +79,7 @@ void SortEffects::sort_buffer(RID p_uniform_set, int p_size) {
 		done = true;
 		RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, pipelines[SORT_MODE_STEP]);
 
-		numThreadGroups = 0;
+		thread_group_count = 0;
 
 		if (p_size > presorted) {
 			if (p_size > presorted * 2) {
@@ -90,30 +90,30 @@ void SortEffects::sort_buffer(RID p_uniform_set, int p_size) {
 			while (pow2 < p_size) {
 				pow2 *= 2;
 			}
-			numThreadGroups = pow2 >> 9;
+			thread_group_count = pow2 >> 9;
 		}
 
-		unsigned int nMergeSize = presorted * 2;
+		unsigned int merge_size = presorted * 2;
 
-		for (unsigned int nMergeSubSize = nMergeSize >> 1; nMergeSubSize > 256; nMergeSubSize = nMergeSubSize >> 1) {
-			push_constant.job_params[0] = nMergeSubSize;
-			if (nMergeSubSize == nMergeSize >> 1) {
-				push_constant.job_params[1] = (2 * nMergeSubSize - 1);
+		for (unsigned int merge_sub_size = merge_size >> 1; merge_sub_size > 256; merge_sub_size = merge_sub_size >> 1) {
+			push_constant.job_params[0] = merge_sub_size;
+			if (merge_sub_size == merge_size >> 1) {
+				push_constant.job_params[1] = (2 * merge_sub_size - 1);
 				push_constant.job_params[2] = -1;
 			} else {
-				push_constant.job_params[1] = nMergeSubSize;
+				push_constant.job_params[1] = merge_sub_size;
 				push_constant.job_params[2] = 1;
 			}
 			push_constant.job_params[3] = 0;
 
 			RD::get_singleton()->compute_list_set_push_constant(compute_list, &push_constant, sizeof(PushConstant));
-			RD::get_singleton()->compute_list_dispatch(compute_list, numThreadGroups, 1, 1);
+			RD::get_singleton()->compute_list_dispatch(compute_list, thread_group_count, 1, 1);
 			RD::get_singleton()->compute_list_add_barrier(compute_list);
 		}
 
 		RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, pipelines[SORT_MODE_INNER]);
 		RD::get_singleton()->compute_list_set_push_constant(compute_list, &push_constant, sizeof(PushConstant));
-		RD::get_singleton()->compute_list_dispatch(compute_list, numThreadGroups, 1, 1);
+		RD::get_singleton()->compute_list_dispatch(compute_list, thread_group_count, 1, 1);
 
 		presorted *= 2;
 	}

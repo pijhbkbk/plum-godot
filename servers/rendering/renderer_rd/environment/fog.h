@@ -197,7 +197,7 @@ private:
 
 	} volumetric_fog;
 
-	Vector3i _point_get_position_in_froxel_volume(const Vector3 &p_point, float fog_end, const Vector2 &fog_near_size, const Vector2 &fog_far_size, float volumetric_fog_detail_spread, const Vector3 &fog_size, const Transform3D &p_cam_transform);
+	Vector3i _point_get_position_in_froxel_volume(const Vector3 &p_point, float p_fog_end, const Vector2 &p_fog_near_size, const Vector2 &p_fog_far_size, float p_volumetric_fog_detail_spread, const Vector3 &p_fog_size, const Transform3D &p_cam_transform);
 
 	struct FogShaderData : public RendererRD::MaterialStorage::ShaderData {
 		bool valid = false;
@@ -213,7 +213,7 @@ private:
 
 		bool uses_time = false;
 
-		virtual void set_code(const String &p_Code);
+		virtual void set_code(const String &p_code);
 		virtual bool is_animated() const;
 		virtual bool casts_shadows() const;
 		virtual RenderingServerTypes::ShaderNativeSourceCode get_native_source_code() const;
@@ -339,7 +339,7 @@ public:
 
 		bool sync_gi_dependent_sets_validity(bool p_ensure_freed = false);
 
-		void init(const Vector3i &fog_size, RID p_sky_shader);
+		void init(const Vector3i &p_fog_size, RID p_sky_shader);
 		~VolumetricFog();
 	};
 

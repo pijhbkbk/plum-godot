@@ -929,13 +929,13 @@ ShaderLanguage::Token ShaderLanguage::_get_token() {
 
 					//see if keyword
 					//should be converted to a static map
-					int idx = 0;
+					int index = 0;
 
-					while (keyword_list[idx].text) {
-						if (str == keyword_list[idx].text) {
-							return _make_token(keyword_list[idx].token);
+					while (keyword_list[index].text) {
+						if (str == keyword_list[index].text) {
+							return _make_token(keyword_list[index].token);
 						}
-						idx++;
+						index++;
 					}
 
 					str = str.replace("dus_", "_");
@@ -4179,8 +4179,8 @@ bool ShaderLanguage::_compare_datatypes(DataType p_datatype_a, String p_datatype
 	return result;
 }
 
-bool ShaderLanguage::_compare_datatypes_in_nodes(Node *a, Node *b) {
-	return _compare_datatypes(a->get_datatype(), a->get_datatype_name(), a->get_array_size(), b->get_datatype(), b->get_datatype_name(), b->get_array_size());
+bool ShaderLanguage::_compare_datatypes_in_nodes(Node *p_left, Node *p_right) {
+	return _compare_datatypes(p_left->get_datatype(), p_left->get_datatype_name(), p_left->get_array_size(), p_right->get_datatype(), p_right->get_datatype_name(), p_right->get_array_size());
 }
 
 bool ShaderLanguage::_parse_function_arguments(BlockNode *p_block, const FunctionInfo &p_function_info, OperatorNode *p_func, int *r_complete_arg) {
@@ -5401,19 +5401,19 @@ uint32_t ShaderLanguage::get_datatype_component_count(ShaderLanguage::DataType p
 void ShaderLanguage::get_keyword_list(List<String> *r_keywords) {
 	HashSet<String> kws;
 
-	int idx = 0;
+	int index = 0;
 
-	while (keyword_list[idx].text) {
-		kws.insert(keyword_list[idx].text);
-		idx++;
+	while (keyword_list[index].text) {
+		kws.insert(keyword_list[index].text);
+		index++;
 	}
 
-	idx = 0;
+	index = 0;
 
-	while (builtin_func_defs[idx].name) {
-		kws.insert(builtin_func_defs[idx].name);
+	while (builtin_func_defs[index].name) {
+		kws.insert(builtin_func_defs[index].name);
 
-		idx++;
+		index++;
 	}
 
 	for (const String &E : kws) {
@@ -5438,12 +5438,12 @@ bool ShaderLanguage::is_control_flow_keyword(String p_keyword) {
 void ShaderLanguage::get_builtin_funcs(List<String> *r_keywords) {
 	HashSet<String> kws;
 
-	int idx = 0;
+	int index = 0;
 
-	while (builtin_func_defs[idx].name) {
-		kws.insert(builtin_func_defs[idx].name);
+	while (builtin_func_defs[index].name) {
+		kws.insert(builtin_func_defs[index].name);
 
-		idx++;
+		index++;
 	}
 
 	for (const String &E : kws) {
@@ -5654,10 +5654,10 @@ bool ShaderLanguage::_check_node_constness(const Node *p_node) const {
 }
 
 bool ShaderLanguage::_check_restricted_func(const StringName &p_name, const StringName &p_current_function) const {
-	int idx = 0;
+	int index = 0;
 
-	while (frag_only_func_defs[idx].name) {
-		if (StringName(frag_only_func_defs[idx].name) == p_name) {
+	while (frag_only_func_defs[index].name) {
+		if (StringName(frag_only_func_defs[index].name) == p_name) {
 			if (is_supported_frag_only_funcs) {
 				if (p_current_function == "vertex" && stages->has(p_current_function)) {
 					return true;
@@ -5667,7 +5667,7 @@ bool ShaderLanguage::_check_restricted_func(const StringName &p_name, const Stri
 			}
 			break;
 		}
-		idx++;
+		index++;
 	}
 
 	return false;
@@ -5971,7 +5971,7 @@ ShaderLanguage::Node *ShaderLanguage::_parse_array_constructor(BlockNode *p_bloc
 	ArrayConstructNode *an = alloc_node<ArrayConstructNode>();
 
 	if (tk.type == TK_PARENTHESIS_OPEN || auto_size) { // initialization
-		int idx = 0;
+		int index = 0;
 		while (true) {
 			Node *n = _parse_and_reduce_expression(p_block, p_function_info);
 			if (!n) {
@@ -5979,7 +5979,7 @@ ShaderLanguage::Node *ShaderLanguage::_parse_array_constructor(BlockNode *p_bloc
 			}
 
 			// define type by using the first member
-			if (auto_size && idx == 0) {
+			if (auto_size && index == 0) {
 				type = n->get_datatype();
 				if (type == TYPE_STRUCT) {
 					struct_name = n->get_datatype_name();
@@ -6007,7 +6007,7 @@ ShaderLanguage::Node *ShaderLanguage::_parse_array_constructor(BlockNode *p_bloc
 				}
 				return nullptr;
 			}
-			idx++;
+			index++;
 		}
 		if (!auto_size && !undefined_size && an->initializer.size() != array_size) {
 			_set_error(vformat(RTR("Array size mismatch. Expected %d elements (found %d)."), array_size, an->initializer.size()));
@@ -11545,7 +11545,7 @@ Error ShaderLanguage::compile(const String &p_code, const ShaderCompileInfo &p_i
 	nodes = nullptr;
 
 	shader = alloc_node<ShaderNode>();
-	Error err = _parse_shader(p_info.functions, p_info.render_modes, p_info.stencil_modes, p_info.shader_types);
+	Error error = _parse_shader(p_info.functions, p_info.render_modes, p_info.stencil_modes, p_info.shader_types);
 
 #ifdef DEBUG_ENABLED
 	if (check_warnings) {
@@ -11553,8 +11553,8 @@ Error ShaderLanguage::compile(const String &p_code, const ShaderCompileInfo &p_i
 	}
 #endif // DEBUG_ENABLED
 
-	if (err != OK) {
-		return err;
+	if (error != OK) {
+		return error;
 	}
 	return OK;
 }
@@ -12299,12 +12299,12 @@ ShaderLanguage::ShaderLanguage() {
 	completion_class = TAG_GLOBAL;
 
 	if (instance_counter.get() == 0) {
-		int idx = 0;
-		while (builtin_func_defs[idx].name) {
-			if (builtin_func_defs[idx].tag == SubClassTag::TAG_GLOBAL) {
-				global_func_set.insert(builtin_func_defs[idx].name);
+		int index = 0;
+		while (builtin_func_defs[index].name) {
+			if (builtin_func_defs[index].tag == SubClassTag::TAG_GLOBAL) {
+				global_func_set.insert(builtin_func_defs[index].name);
 			}
-			idx++;
+			index++;
 		}
 	}
 	instance_counter.increment();

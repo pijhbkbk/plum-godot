@@ -73,9 +73,9 @@ void RenderingServerDefault::request_frame_drawn_callback(const Callable &p_call
 	frame_drawn_callbacks.push_back(p_callable);
 }
 
-void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
+void RenderingServerDefault::_draw(bool p_swap_buffers, double p_frame_step_seconds) {
 	GodotProfileZoneGroupedFirst(_profile_zone, "rasterizer->begin_frame");
-	RSG::rasterizer->begin_frame(frame_step);
+	RSG::rasterizer->begin_frame(p_frame_step_seconds);
 
 	TIMESTAMP_BEGIN()
 
@@ -442,15 +442,15 @@ void RenderingServerDefault::sync() {
 	}
 }
 
-void RenderingServerDefault::draw(bool p_present, double frame_step) {
+void RenderingServerDefault::draw(bool p_present, double p_frame_step_seconds) {
 	ERR_FAIL_COND_MSG(!Thread::is_main_thread(), "Manually triggering the draw function from the RenderingServer can only be done on the main thread. Call this function from the main thread or use call_deferred().");
 	// Needs to be done before changes is reset to 0, to not force the editor to redraw.
 	RS::get_singleton()->emit_signal(SNAME("frame_pre_draw"));
 	changes = 0;
 	if (create_thread) {
-		command_queue.push(this, &RenderingServerDefault::_draw, p_present, frame_step);
+		command_queue.push(this, &RenderingServerDefault::_draw, p_present, p_frame_step_seconds);
 	} else {
-		_draw(p_present, frame_step);
+		_draw(p_present, p_frame_step_seconds);
 	}
 }
 

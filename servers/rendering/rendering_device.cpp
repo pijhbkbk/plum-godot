@@ -2107,9 +2107,9 @@ static _ALWAYS_INLINE_ void _copy_region(const uint8_t *__restrict p_src, uint8_
 	uint32_t src_offset = (p_src_y * p_src_full_w + p_src_x) * p_unit_size;
 	uint32_t dst_offset = 0;
 	for (uint32_t y = p_src_h; y > 0; y--) {
-		const uint8_t *__restrict src = p_src + src_offset;
-		uint8_t *__restrict dst = p_dst + dst_offset;
-		memcpy(dst, src, size_t(p_src_w) * p_unit_size);
+		const uint8_t *__restrict source = p_src + src_offset;
+		uint8_t *__restrict destination = p_dst + dst_offset;
+		memcpy(destination, source, size_t(p_src_w) * p_unit_size);
 		src_offset += p_src_full_w * p_unit_size;
 		dst_offset += p_dst_pitch;
 	}
@@ -2140,24 +2140,24 @@ uint32_t RenderingDevice::_texture_layer_count(Texture *p_texture) const {
 	}
 }
 
-uint32_t greatest_common_denominator(uint32_t a, uint32_t b) {
+uint32_t greatest_common_denominator(uint32_t p_a, uint32_t p_b) {
 	// Euclidean algorithm.
 	uint32_t t;
-	while (b != 0) {
-		t = b;
-		b = a % b;
-		a = t;
+	while (p_b != 0) {
+		t = p_b;
+		p_b = p_a % p_b;
+		p_a = t;
 	}
 
-	return a;
+	return p_a;
 }
 
-uint32_t least_common_multiple(uint32_t a, uint32_t b) {
-	if (a == 0 || b == 0) {
+uint32_t least_common_multiple(uint32_t p_a, uint32_t p_b) {
+	if (p_a == 0 || p_b == 0) {
 		return 0;
 	}
 
-	return (a / greatest_common_denominator(a, b)) * b;
+	return (p_a / greatest_common_denominator(p_a, p_b)) * p_b;
 }
 
 uint32_t RenderingDevice::_texture_alignment(Texture *p_texture) const {
@@ -5535,10 +5535,10 @@ Error RenderingDevice::screen_prepare_for_drawing(DisplayServerEnums::WindowID p
 		// Flush everything so nothing can be using the swap chain before resizing it.
 		_flush_and_stall_for_all_frames();
 
-		Error err = driver->swap_chain_resize(main_queue, it->value, _get_swap_chain_desired_count());
-		if (err != OK) {
+		Error error = driver->swap_chain_resize(main_queue, it->value, _get_swap_chain_desired_count());
+		if (error != OK) {
 			// Resize is allowed to fail silently because the window can be minimized.
-			return err;
+			return error;
 		}
 
 		framebuffer = driver->swap_chain_acquire_framebuffer(main_queue, it->value, resize_required);
@@ -9091,12 +9091,12 @@ uint64_t RenderingDevice::get_device_allocation_count() const {
 	return context->get_device_allocation_count();
 }
 
-uint64_t RenderingDevice::get_device_memory_by_object_type(uint32_t type) const {
-	return context->get_device_memory_by_object_type(type);
+uint64_t RenderingDevice::get_device_memory_by_object_type(uint32_t p_type) const {
+	return context->get_device_memory_by_object_type(p_type);
 }
 
-uint64_t RenderingDevice::get_device_allocs_by_object_type(uint32_t type) const {
-	return context->get_device_allocs_by_object_type(type);
+uint64_t RenderingDevice::get_device_allocs_by_object_type(uint32_t p_type) const {
+	return context->get_device_allocs_by_object_type(p_type);
 }
 
 uint32_t RenderingDevice::get_captured_timestamps_count() const {

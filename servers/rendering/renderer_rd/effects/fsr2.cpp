@@ -369,8 +369,8 @@ static FfxErrorCode execute_gpu_job_clear_float_rd(FSR2Context::Scratch &p_scrat
 }
 
 static FfxErrorCode execute_gpu_job_copy_rd(FSR2Context::Scratch &p_scratch, const FfxCopyJobDescription &p_job) {
-	RID src = p_scratch.resources.rids[p_job.src.internalIndex];
-	RID dst = p_scratch.resources.rids[p_job.dst.internalIndex];
+	RID source = p_scratch.resources.rids[p_job.src.internalIndex];
+	RID destination = p_scratch.resources.rids[p_job.dst.internalIndex];
 	FfxResourceDescription &src_desc = p_scratch.resources.descriptions[p_job.src.internalIndex];
 	FfxResourceDescription &dst_desc = p_scratch.resources.descriptions[p_job.dst.internalIndex];
 
@@ -378,7 +378,7 @@ static FfxErrorCode execute_gpu_job_copy_rd(FSR2Context::Scratch &p_scratch, con
 	ERR_FAIL_COND_V(dst_desc.type == FFX_RESOURCE_TYPE_BUFFER, FFX_ERROR_INVALID_ARGUMENT);
 
 	for (uint32_t mip_level = 0; mip_level < src_desc.mipCount; mip_level++) {
-		RD::get_singleton()->texture_copy(src, dst, Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(src_desc.width, src_desc.height, src_desc.depth), mip_level, mip_level, 0, 0);
+		RD::get_singleton()->texture_copy(source, destination, Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(src_desc.width, src_desc.height, src_desc.depth), mip_level, mip_level, 0, 0);
 	}
 
 	return FFX_OK;

@@ -1576,9 +1576,9 @@ Error ShaderCompiler::compile(RSE::ShaderMode p_mode, const String &p_code, Iden
 	info.global_shader_uniform_type_func = _get_global_shader_uniform_type;
 	info.base_varying_index = actions.base_varying_index;
 
-	Error err = parser.compile(p_code, info);
+	Error error = parser.compile(p_code, info);
 
-	if (err != OK) {
+	if (error != OK) {
 		Vector<ShaderLanguage::FilePosition> include_positions = parser.get_include_positions();
 
 		String current;
@@ -1655,7 +1655,7 @@ Error ShaderCompiler::compile(RSE::ShaderMode p_mode, const String &p_code, Iden
 		}
 
 		_err_print_error(nullptr, file.utf8().get_data(), line, parser.get_error_text().utf8().get_data(), false, ERR_HANDLER_SHADER);
-		return err;
+		return error;
 	}
 
 	r_gen_code.defines.clear();

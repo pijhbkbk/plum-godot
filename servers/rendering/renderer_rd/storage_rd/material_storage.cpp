@@ -51,8 +51,8 @@ using namespace RendererRD;
 ///////////////////////////////////////////////////////////////////////////
 // UBI helper functions
 
-static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType type, int p_array_size, const Variant &value, uint8_t *data, bool p_linear_color) {
-	switch (type) {
+static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int p_array_size, const Variant &value, uint8_t *data, bool p_linear_color) {
+	switch (p_type) {
 		case ShaderLanguage::TYPE_BOOL: {
 			uint32_t *gui = (uint32_t *)data;
 
@@ -353,43 +353,43 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType type, int p_
 	}
 }
 
-_FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type, const Vector<ShaderLanguage::Scalar> &value, uint8_t *data, bool p_use_linear_color) {
-	switch (type) {
+_FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_type, const Vector<ShaderLanguage::Scalar> &p_value, uint8_t *data, bool p_use_linear_color) {
+	switch (p_type) {
 		case ShaderLanguage::TYPE_BOOL: {
 			uint32_t *gui = (uint32_t *)data;
-			gui[0] = value[0].boolean ? 1 : 0;
+			gui[0] = p_value[0].boolean ? 1 : 0;
 		} break;
 		case ShaderLanguage::TYPE_BVEC2: {
 			uint32_t *gui = (uint32_t *)data;
-			gui[0] = value[0].boolean ? 1 : 0;
-			gui[1] = value[1].boolean ? 1 : 0;
+			gui[0] = p_value[0].boolean ? 1 : 0;
+			gui[1] = p_value[1].boolean ? 1 : 0;
 
 		} break;
 		case ShaderLanguage::TYPE_BVEC3: {
 			uint32_t *gui = (uint32_t *)data;
-			gui[0] = value[0].boolean ? 1 : 0;
-			gui[1] = value[1].boolean ? 1 : 0;
-			gui[2] = value[2].boolean ? 1 : 0;
+			gui[0] = p_value[0].boolean ? 1 : 0;
+			gui[1] = p_value[1].boolean ? 1 : 0;
+			gui[2] = p_value[2].boolean ? 1 : 0;
 
 		} break;
 		case ShaderLanguage::TYPE_BVEC4: {
 			uint32_t *gui = (uint32_t *)data;
-			gui[0] = value[0].boolean ? 1 : 0;
-			gui[1] = value[1].boolean ? 1 : 0;
-			gui[2] = value[2].boolean ? 1 : 0;
-			gui[3] = value[3].boolean ? 1 : 0;
+			gui[0] = p_value[0].boolean ? 1 : 0;
+			gui[1] = p_value[1].boolean ? 1 : 0;
+			gui[2] = p_value[2].boolean ? 1 : 0;
+			gui[3] = p_value[3].boolean ? 1 : 0;
 
 		} break;
 		case ShaderLanguage::TYPE_INT: {
 			int32_t *gui = (int32_t *)data;
-			gui[0] = value[0].sint;
+			gui[0] = p_value[0].sint;
 
 		} break;
 		case ShaderLanguage::TYPE_IVEC2: {
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 2; i++) {
-				gui[i] = value[i].sint;
+				gui[i] = p_value[i].sint;
 			}
 
 		} break;
@@ -397,7 +397,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 3; i++) {
-				gui[i] = value[i].sint;
+				gui[i] = p_value[i].sint;
 			}
 
 		} break;
@@ -405,27 +405,27 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 4; i++) {
-				gui[i] = value[i].sint;
+				gui[i] = p_value[i].sint;
 			}
 
 		} break;
 		case ShaderLanguage::TYPE_UINT: {
 			uint32_t *gui = (uint32_t *)data;
-			gui[0] = value[0].uint;
+			gui[0] = p_value[0].uint;
 
 		} break;
 		case ShaderLanguage::TYPE_UVEC2: {
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 2; i++) {
-				gui[i] = value[i].uint;
+				gui[i] = p_value[i].uint;
 			}
 		} break;
 		case ShaderLanguage::TYPE_UVEC3: {
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 3; i++) {
-				gui[i] = value[i].uint;
+				gui[i] = p_value[i].uint;
 			}
 
 		} break;
@@ -433,24 +433,24 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 			int32_t *gui = (int32_t *)data;
 
 			for (int i = 0; i < 4; i++) {
-				gui[i] = value[i].uint;
+				gui[i] = p_value[i].uint;
 			}
 		} break;
 		case ShaderLanguage::TYPE_FLOAT: {
 			float *gui = reinterpret_cast<float *>(data);
-			gui[0] = value[0].real;
+			gui[0] = p_value[0].real;
 
 		} break;
 		case ShaderLanguage::TYPE_VEC2: {
 			float *gui = reinterpret_cast<float *>(data);
 
 			for (int i = 0; i < 2; i++) {
-				gui[i] = value[i].real;
+				gui[i] = p_value[i].real;
 			}
 
 		} break;
 		case ShaderLanguage::TYPE_VEC3: {
-			Color c = Color(value[0].real, value[1].real, value[2].real);
+			Color c = Color(p_value[0].real, p_value[1].real, p_value[2].real);
 			if (p_use_linear_color) {
 				c = c.srgb_to_linear();
 			}
@@ -463,7 +463,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 
 		} break;
 		case ShaderLanguage::TYPE_VEC4: {
-			Color c = Color(value[0].real, value[1].real, value[2].real, value[3].real);
+			Color c = Color(p_value[0].real, p_value[1].real, p_value[2].real, p_value[3].real);
 			if (p_use_linear_color) {
 				c = c.srgb_to_linear();
 			}
@@ -478,36 +478,36 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 			float *gui = reinterpret_cast<float *>(data);
 
 			//in std140 members of mat2 are treated as vec4s
-			gui[0] = value[0].real;
-			gui[1] = value[1].real;
+			gui[0] = p_value[0].real;
+			gui[1] = p_value[1].real;
 			gui[2] = 0;
 			gui[3] = 0;
-			gui[4] = value[2].real;
-			gui[5] = value[3].real;
+			gui[4] = p_value[2].real;
+			gui[5] = p_value[3].real;
 			gui[6] = 0;
 			gui[7] = 0;
 		} break;
 		case ShaderLanguage::TYPE_MAT3: {
 			float *gui = reinterpret_cast<float *>(data);
 
-			gui[0] = value[0].real;
-			gui[1] = value[1].real;
-			gui[2] = value[2].real;
+			gui[0] = p_value[0].real;
+			gui[1] = p_value[1].real;
+			gui[2] = p_value[2].real;
 			gui[3] = 0;
-			gui[4] = value[3].real;
-			gui[5] = value[4].real;
-			gui[6] = value[5].real;
+			gui[4] = p_value[3].real;
+			gui[5] = p_value[4].real;
+			gui[6] = p_value[5].real;
 			gui[7] = 0;
-			gui[8] = value[6].real;
-			gui[9] = value[7].real;
-			gui[10] = value[8].real;
+			gui[8] = p_value[6].real;
+			gui[9] = p_value[7].real;
+			gui[10] = p_value[8].real;
 			gui[11] = 0;
 		} break;
 		case ShaderLanguage::TYPE_MAT4: {
 			float *gui = reinterpret_cast<float *>(data);
 
 			for (int i = 0; i < 16; i++) {
-				gui[i] = value[i].real;
+				gui[i] = p_value[i].real;
 			}
 		} break;
 		default: {
@@ -515,12 +515,12 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType type,
 	}
 }
 
-_FORCE_INLINE_ static void _fill_std140_ubo_empty(ShaderLanguage::DataType type, int p_array_size, uint8_t *data) {
+_FORCE_INLINE_ static void _fill_std140_ubo_empty(ShaderLanguage::DataType p_type, int p_array_size, uint8_t *data) {
 	if (p_array_size <= 0) {
 		p_array_size = 1;
 	}
 
-	switch (type) {
+	switch (p_type) {
 		case ShaderLanguage::TYPE_BOOL:
 		case ShaderLanguage::TYPE_INT:
 		case ShaderLanguage::TYPE_UINT:
@@ -1574,14 +1574,14 @@ bool MaterialStorage::free(RID p_rid) {
 /* GLOBAL SHADER UNIFORM API */
 
 int32_t MaterialStorage::_global_shader_uniform_allocate(uint32_t p_elements) {
-	int32_t idx = 0;
-	while (idx + p_elements <= global_shader_uniforms.buffer_size) {
-		if (global_shader_uniforms.buffer_usage[idx].elements == 0) {
+	int32_t index = 0;
+	while (index + p_elements <= global_shader_uniforms.buffer_size) {
+		if (global_shader_uniforms.buffer_usage[index].elements == 0) {
 			bool valid = true;
 			for (uint32_t i = 1; i < p_elements; i++) {
-				if (global_shader_uniforms.buffer_usage[idx + i].elements > 0) {
+				if (global_shader_uniforms.buffer_usage[index + i].elements > 0) {
 					valid = false;
-					idx += i + global_shader_uniforms.buffer_usage[idx + i].elements;
+					index += i + global_shader_uniforms.buffer_usage[index + i].elements;
 					break;
 				}
 			}
@@ -1590,9 +1590,9 @@ int32_t MaterialStorage::_global_shader_uniform_allocate(uint32_t p_elements) {
 				continue; //if not valid, idx is in new position
 			}
 
-			return idx;
+			return index;
 		} else {
-			idx += global_shader_uniforms.buffer_usage[idx].elements;
+			index += global_shader_uniforms.buffer_usage[index].elements;
 		}
 	}
 
@@ -2442,16 +2442,16 @@ void MaterialStorage::_material_uniform_set_erased(void *p_material) {
 	}
 }
 
-void MaterialStorage::_material_queue_update(Material *material, bool p_uniform, bool p_texture) {
+void MaterialStorage::_material_queue_update(Material *p_material, bool p_uniform, bool p_texture) {
 	MutexLock lock(material_update_list_mutex);
-	material->uniform_dirty = material->uniform_dirty || p_uniform;
-	material->texture_dirty = material->texture_dirty || p_texture;
+	p_material->uniform_dirty = p_material->uniform_dirty || p_uniform;
+	p_material->texture_dirty = p_material->texture_dirty || p_texture;
 
-	if (material->update_element.in_list()) {
+	if (p_material->update_element.in_list()) {
 		return;
 	}
 
-	material_update_list.add(&material->update_element);
+	material_update_list.add(&p_material->update_element);
 }
 
 void MaterialStorage::_update_queued_materials() {
@@ -2616,12 +2616,12 @@ void MaterialStorage::material_set_next_pass(RID p_material, RID p_next_material
 	material->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MATERIAL);
 }
 
-void MaterialStorage::material_set_render_priority(RID p_material, int priority) {
+void MaterialStorage::material_set_render_priority(RID p_material, int p_priority) {
 	Material *material = material_owner.get_or_null(p_material);
 	ERR_FAIL_NULL(material);
-	material->priority = priority;
+	material->priority = p_priority;
 	if (material->data) {
-		material->data->set_render_priority(priority);
+		material->data->set_render_priority(p_priority);
 	}
 	material->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MATERIAL);
 }
@@ -2697,10 +2697,10 @@ void MaterialStorage::material_update_dependency(RID p_material, DependencyTrack
 	}
 }
 
-MaterialStorage::Samplers MaterialStorage::samplers_rd_allocate(float p_mipmap_bias, RSE::ViewportAnisotropicFiltering anisotropic_filtering_level) const {
+MaterialStorage::Samplers MaterialStorage::samplers_rd_allocate(float p_mipmap_bias, RSE::ViewportAnisotropicFiltering p_anisotropic_filtering_level) const {
 	Samplers samplers;
 	samplers.mipmap_bias = p_mipmap_bias;
-	samplers.anisotropic_filtering_level = (int)anisotropic_filtering_level;
+	samplers.anisotropic_filtering_level = (int)p_anisotropic_filtering_level;
 	samplers.use_nearest_mipmap_filter = GLOBAL_GET_CACHED(bool, "rendering/textures/default_filters/use_nearest_mipmap_filter");
 
 	RD::SamplerFilter mip_filter = samplers.use_nearest_mipmap_filter ? RD::SAMPLER_FILTER_NEAREST : RD::SAMPLER_FILTER_LINEAR;

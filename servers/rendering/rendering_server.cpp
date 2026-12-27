@@ -1394,8 +1394,8 @@ Error RenderingServer::mesh_create_surface_data_from_arrays(RenderingServerTypes
 
 void RenderingServer::mesh_add_surface_from_arrays(RID p_mesh, RSE::PrimitiveType p_primitive, const Array &p_arrays, const Array &p_blend_shapes, const Dictionary &p_lods, BitField<RSE::ArrayFormat> p_compress_format) {
 	RenderingServerTypes::SurfaceData sd;
-	Error err = mesh_create_surface_data_from_arrays(&sd, p_primitive, p_arrays, p_blend_shapes, p_lods, p_compress_format);
-	if (err != OK) {
+	Error error = mesh_create_surface_data_from_arrays(&sd, p_primitive, p_arrays, p_blend_shapes, p_lods, p_compress_format);
+	if (error != OK) {
 		return;
 	}
 	mesh_add_surface(p_mesh, sd);
