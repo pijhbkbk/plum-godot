@@ -214,11 +214,11 @@ TEST_CASE("[SceneTree][Primitive][Box] Box Primitive") {
 
 			// All normals are orthogonal, or pointing in same direction.
 			bool normal_correct_direction{ true };
-			for (int rowIndex = 0; rowIndex < distinct_normals.size(); ++rowIndex) {
-				for (int colIndex = rowIndex + 1; colIndex < distinct_normals.size(); ++colIndex) {
-					if (!Math::is_equal_approx(distinct_normals[rowIndex].normalized().dot(distinct_normals[colIndex].normalized()), 0) &&
-							!Math::is_equal_approx(distinct_normals[rowIndex].normalized().dot(distinct_normals[colIndex].normalized()), 1) &&
-							!Math::is_equal_approx(distinct_normals[rowIndex].normalized().dot(distinct_normals[colIndex].normalized()), -1)) {
+			for (int row_index = 0; row_index < distinct_normals.size(); ++row_index) {
+				for (int col_index = row_index + 1; col_index < distinct_normals.size(); ++col_index) {
+					if (!Math::is_equal_approx(distinct_normals[row_index].normalized().dot(distinct_normals[col_index].normalized()), 0) &&
+							!Math::is_equal_approx(distinct_normals[row_index].normalized().dot(distinct_normals[col_index].normalized()), 1) &&
+							!Math::is_equal_approx(distinct_normals[row_index].normalized().dot(distinct_normals[col_index].normalized()), -1)) {
 						normal_correct_direction = false;
 						break;
 					}
