@@ -37,12 +37,12 @@ int ScriptInstance::get_method_argument_count(const StringName &p_method, bool *
 	Ref<Script> script = get_script();
 	while (script.is_valid()) {
 		bool valid = false;
-		int ret = script->get_script_method_argument_count(p_method, &valid);
+		int argument_count = script->get_script_method_argument_count(p_method, &valid);
 		if (valid) {
 			if (r_is_valid) {
 				*r_is_valid = true;
 			}
-			return ret;
+			return argument_count;
 		}
 
 		script = script->get_base_script();

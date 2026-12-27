@@ -719,8 +719,8 @@ public:
 			argptrs[i] = &arguments[i];
 		}
 		Callable::CallError cerr;
-		const Variant ret = callp(p_method, sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), cerr);
-		return (cerr.error == Callable::CallError::CALL_OK) ? ret : Variant();
+		const Variant call_result = callp(p_method, sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), cerr);
+		return (cerr.error == Callable::CallError::CALL_OK) ? call_result : Variant();
 	}
 
 	// Depending on the boolean, we call either the virtual function _notification_backward or _notification_forward.

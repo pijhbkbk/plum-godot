@@ -269,22 +269,22 @@ void Object::set(const StringName &p_name, const Variant &p_value, bool *r_valid
 }
 
 Variant Object::get(const StringName &p_name, bool *r_valid) const {
-	Variant ret;
+	Variant property_value;
 
 	if (script_instance) {
-		if (script_instance->get(p_name, ret)) {
+		if (script_instance->get(p_name, property_value)) {
 			if (r_valid) {
 				*r_valid = true;
 			}
-			return ret;
+			return property_value;
 		}
 	}
 	if (_extension && _extension->get) {
-		if (_extension->get(_extension_instance, (GDExtensionConstStringNamePtr)&p_name, (GDExtensionVariantPtr)&ret)) {
+		if (_extension->get(_extension_instance, (GDExtensionConstStringNamePtr)&p_name, (GDExtensionVariantPtr)&property_value)) {
 			if (r_valid) {
 				*r_valid = true;
 			}
-			return ret;
+			return property_value;
 		}
 	}
 
@@ -294,22 +294,22 @@ Variant Object::get(const StringName &p_name, bool *r_valid) const {
 	}
 
 	if (p_name == CoreStringName(script)) {
-		ret = get_script();
+		property_value = get_script();
 		if (r_valid) {
 			*r_valid = true;
 		}
-		return ret;
+		return property_value;
 	}
 
 	if (p_name.string().begins_with("metadata/")) {
 		const StringName meta_key = p_name.string().substr(strlen("metadata/"));
 		const Variant *V = metadata.getptr(meta_key);
 		if (V) {
-			ret = *V;
+			property_value = *V;
 			if (r_valid) {
 				*r_valid = true;
 			}
-			return ret;
+			return property_value;
 		} else {
 			if (r_valid) {
 				*r_valid = false;
@@ -321,22 +321,22 @@ Variant Object::get(const StringName &p_name, bool *r_valid) const {
 #ifdef TOOLS_ENABLED
 		if (script_instance) {
 			bool valid;
-			ret = script_instance->property_get_fallback(p_name, &valid);
+			property_value = script_instance->property_get_fallback(p_name, &valid);
 			if (valid) {
 				if (r_valid) {
 					*r_valid = true;
 				}
-				return ret;
+				return property_value;
 			}
 		}
 #endif
 		// Something inside the object... :|
-		bool success = _getv(p_name, ret);
+		bool success = _getv(p_name, property_value);
 		if (success) {
 			if (r_valid) {
 				*r_valid = true;
 			}
-			return ret;
+			return property_value;
 		}
 
 		if (r_valid) {
@@ -771,35 +771,35 @@ int Object::get_method_argument_count(const StringName &p_method, bool *r_is_val
 
 	if (script_instance) {
 		bool valid = false;
-		int ret = script_instance->get_method_argument_count(p_method, &valid);
+		int argument_count = script_instance->get_method_argument_count(p_method, &valid);
 		if (valid) {
 			if (r_is_valid) {
 				*r_is_valid = true;
 			}
-			return ret;
+			return argument_count;
 		}
 	}
 
 	{
 		bool valid = false;
-		int ret = ClassDB::get_method_argument_count(get_class_name(), p_method, &valid);
+		int argument_count = ClassDB::get_method_argument_count(get_class_name(), p_method, &valid);
 		if (valid) {
 			if (r_is_valid) {
 				*r_is_valid = true;
 			}
-			return ret;
+			return argument_count;
 		}
 	}
 
 	const Script *scr = Object::cast_to<Script>(this);
 	while (scr != nullptr) {
 		bool valid = false;
-		int ret = scr->get_script_method_argument_count(p_method, &valid);
+		int argument_count = scr->get_script_method_argument_count(p_method, &valid);
 		if (valid) {
 			if (r_is_valid) {
 				*r_is_valid = true;
 			}
-			return ret;
+			return argument_count;
 		}
 		scr = scr->get_base_script().ptr();
 	}
@@ -841,11 +841,11 @@ Variant Object::callv(const StringName &p_method, const Array &p_args) {
 	}
 
 	Callable::CallError ce;
-	const Variant ret = callp(p_method, argptrs, p_args.size(), ce);
+	const Variant call_result = callp(p_method, argptrs, p_args.size(), ce);
 	if (ce.error != Callable::CallError::CALL_OK) {
 		ERR_FAIL_V_MSG(Variant(), vformat("Error calling method from 'callv': %s.", Variant::get_call_error_text(this, p_method, argptrs, p_args.size(), ce)));
 	}
-	return ret;
+	return call_result;
 }
 
 Variant Object::callp(const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error) {
@@ -880,18 +880,18 @@ Variant Object::callp(const StringName &p_method, const Variant **p_args, int p_
 	OBJ_DEBUG_LOCK
 
 	if (script_instance) {
-		Variant ret = script_instance->callp(p_method, p_args, p_argcount, r_error);
+		Variant call_result = script_instance->callp(p_method, p_args, p_argcount, r_error);
 		// Force jump table.
 		switch (r_error.error) {
 			case Callable::CallError::CALL_OK:
-				return ret;
+				return call_result;
 			case Callable::CallError::CALL_ERROR_INVALID_METHOD:
 				break;
 			case Callable::CallError::CALL_ERROR_INVALID_ARGUMENT:
 			case Callable::CallError::CALL_ERROR_TOO_MANY_ARGUMENTS:
 			case Callable::CallError::CALL_ERROR_TOO_FEW_ARGUMENTS:
 			case Callable::CallError::CALL_ERROR_METHOD_NOT_CONST:
-				return ret;
+				return call_result;
 			case Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL: {
 			}
 		}
@@ -921,11 +921,11 @@ Variant Object::call_const(const StringName &p_method, const Variant **p_args, i
 	OBJ_DEBUG_LOCK
 
 	if (script_instance) {
-		Variant ret = script_instance->call_const(p_method, p_args, p_argcount, r_error);
+		Variant call_result = script_instance->call_const(p_method, p_args, p_argcount, r_error);
 		//force jumptable
 		switch (r_error.error) {
 			case Callable::CallError::CALL_OK:
-				return ret;
+				return call_result;
 			case Callable::CallError::CALL_ERROR_INVALID_METHOD:
 				break;
 			case Callable::CallError::CALL_ERROR_METHOD_NOT_CONST:
@@ -933,7 +933,7 @@ Variant Object::call_const(const StringName &p_method, const Variant **p_args, i
 			case Callable::CallError::CALL_ERROR_INVALID_ARGUMENT:
 			case Callable::CallError::CALL_ERROR_TOO_MANY_ARGUMENTS:
 			case Callable::CallError::CALL_ERROR_TOO_FEW_ARGUMENTS:
-				return ret;
+				return call_result;
 			case Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL: {
 			}
 		}
@@ -1154,15 +1154,15 @@ TypedArray<Dictionary> Object::_get_property_list_bind() const {
 TypedArray<Dictionary> Object::_get_method_list_bind() const {
 	List<MethodInfo> ml;
 	get_method_list(&ml);
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> method_list_bind;
 
 	for (const MethodInfo &mi : ml) {
 		Dictionary d = mi;
 		//va.push_back(d);
-		ret.push_back(d);
+		method_list_bind.push_back(d);
 	}
 
-	return ret;
+	return method_list_bind;
 }
 
 TypedArray<StringName> Object::_get_meta_list_bind() const {
@@ -1363,8 +1363,8 @@ Error Object::emit_signalp(const StringName &p_name, const Variant **p_args, int
 		} else {
 			Callable::CallError ce;
 			_emitting = true;
-			Variant ret;
-			callable.callp(args, argc, ret, ce);
+			Variant call_result;
+			callable.callp(args, argc, call_result, ce);
 			_emitting = false;
 
 			if (ce.error != Callable::CallError::CALL_OK) {
@@ -1463,26 +1463,26 @@ TypedArray<Dictionary> Object::_get_signal_connection_list(const StringName &p_s
 	List<Connection> conns;
 	get_all_signal_connections(&conns);
 
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> signal_connection_list;
 
 	for (const Connection &c : conns) {
 		if (c.signal.get_name() == p_signal) {
-			ret.push_back(c);
+			signal_connection_list.push_back(c);
 		}
 	}
 
-	return ret;
+	return signal_connection_list;
 }
 
 TypedArray<Dictionary> Object::_get_incoming_connections() const {
 	ObjectSignalLock signal_lock(this);
 
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> incoming_connections;
 	for (const Object::Connection &connection : connections) {
-		ret.push_back(connection);
+		incoming_connections.push_back(connection);
 	}
 
-	return ret;
+	return incoming_connections;
 }
 
 bool Object::has_signal(const StringName &p_name) const {

@@ -499,9 +499,9 @@ public:
 
 #endif // DEBUG_ENABLED
 	virtual Variant call(Object *p_object, const Variant **p_args, int p_arg_count, Callable::CallError &r_error) const override {
-		Variant ret;
-		call_with_variant_args_static_ret_dv(function, p_args, p_arg_count, ret, r_error, get_default_arguments());
-		return ret;
+		Variant call_result;
+		call_with_variant_args_static_ret_dv(function, p_args, p_arg_count, call_result, r_error, get_default_arguments());
+		return call_result;
 	}
 
 	virtual void validated_call(Object *p_object, const Variant **p_args, Variant *r_ret) const override {

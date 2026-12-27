@@ -361,8 +361,8 @@ void UndoRedo::_process_operation_list(List<Operation>::Element *r_elements, boo
 
 				if (p_execute) {
 					Callable::CallError ce;
-					Variant ret;
-					op.callable.callp(nullptr, 0, ret, ce);
+					Variant call_result;
+					op.callable.callp(nullptr, 0, call_result, ce);
 					if (ce.error != Callable::CallError::CALL_OK) {
 						ERR_PRINT(vformat("Error calling UndoRedo method operation '%s': %s.", String(op.name), Variant::get_call_error_text(obj, op.name, nullptr, 0, ce)));
 					}
