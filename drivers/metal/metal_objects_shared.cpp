@@ -44,13 +44,13 @@ NS::SharedPtr<MTL::Function> MDResourceFactory::new_func(NS::String *p_source, N
 	NS::SharedPtr<NS::AutoreleasePool> pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
 	NS::SharedPtr<MTL::CompileOptions> options = NS::TransferPtr(MTL::CompileOptions::alloc()->init());
 	NS::Error *err = nullptr;
-	NS::SharedPtr<MTL::Library> mtlLib = NS::TransferPtr(device->newLibrary(p_source, options.get(), &err));
+	NS::SharedPtr<MTL::Library> metal_library = NS::TransferPtr(device->newLibrary(p_source, options.get(), &err));
 	if (err) {
 		if (p_error != nullptr) {
 			*p_error = err;
 		}
 	}
-	return NS::TransferPtr(mtlLib->newFunction(p_name));
+	return NS::TransferPtr(metal_library->newFunction(p_name));
 }
 
 NS::SharedPtr<MTL::Function> MDResourceFactory::new_clear_vert_func(ClearAttKey &p_key) {
@@ -157,74 +157,74 @@ const char *MDResourceFactory::get_format_type_string(MTL::PixelFormat p_fmt) co
 }
 
 NS::SharedPtr<MTL::DepthStencilState> MDResourceFactory::new_depth_stencil_state(bool p_use_depth, bool p_use_stencil) {
-	NS::SharedPtr<MTL::DepthStencilDescriptor> dsDesc = NS::TransferPtr(MTL::DepthStencilDescriptor::alloc()->init());
-	dsDesc->setDepthCompareFunction(MTL::CompareFunctionAlways);
-	dsDesc->setDepthWriteEnabled(p_use_depth);
+	NS::SharedPtr<MTL::DepthStencilDescriptor> depth_stencil_descriptor = NS::TransferPtr(MTL::DepthStencilDescriptor::alloc()->init());
+	depth_stencil_descriptor->setDepthCompareFunction(MTL::CompareFunctionAlways);
+	depth_stencil_descriptor->setDepthWriteEnabled(p_use_depth);
 
 	if (p_use_stencil) {
-		NS::SharedPtr<MTL::StencilDescriptor> sDesc = NS::TransferPtr(MTL::StencilDescriptor::alloc()->init());
-		sDesc->setStencilCompareFunction(MTL::CompareFunctionAlways);
-		sDesc->setStencilFailureOperation(MTL::StencilOperationReplace);
-		sDesc->setDepthFailureOperation(MTL::StencilOperationReplace);
-		sDesc->setDepthStencilPassOperation(MTL::StencilOperationReplace);
+		NS::SharedPtr<MTL::StencilDescriptor> stencil_descriptor = NS::TransferPtr(MTL::StencilDescriptor::alloc()->init());
+		stencil_descriptor->setStencilCompareFunction(MTL::CompareFunctionAlways);
+		stencil_descriptor->setStencilFailureOperation(MTL::StencilOperationReplace);
+		stencil_descriptor->setDepthFailureOperation(MTL::StencilOperationReplace);
+		stencil_descriptor->setDepthStencilPassOperation(MTL::StencilOperationReplace);
 
-		dsDesc->setFrontFaceStencil(sDesc.get());
-		dsDesc->setBackFaceStencil(sDesc.get());
+		depth_stencil_descriptor->setFrontFaceStencil(stencil_descriptor.get());
+		depth_stencil_descriptor->setBackFaceStencil(stencil_descriptor.get());
 	} else {
-		dsDesc->setFrontFaceStencil(nullptr);
-		dsDesc->setBackFaceStencil(nullptr);
+		depth_stencil_descriptor->setFrontFaceStencil(nullptr);
+		depth_stencil_descriptor->setBackFaceStencil(nullptr);
 	}
 
-	return NS::TransferPtr(device->newDepthStencilState(dsDesc.get()));
+	return NS::TransferPtr(device->newDepthStencilState(depth_stencil_descriptor.get()));
 }
 
 NS::SharedPtr<MTL::RenderPipelineState> MDResourceFactory::new_clear_pipeline_state(ClearAttKey &p_key, NS::Error **p_error) {
-	NS::SharedPtr<MTL::Function> vtxFunc = new_clear_vert_func(p_key);
-	NS::SharedPtr<MTL::Function> fragFunc = new_clear_frag_func(p_key);
-	NS::SharedPtr<MTL::RenderPipelineDescriptor> plDesc = NS::TransferPtr(MTL::RenderPipelineDescriptor::alloc()->init());
-	plDesc->setLabel(MTLSTR("ClearRenderAttachments"));
-	plDesc->setVertexFunction(vtxFunc.get());
-	plDesc->setFragmentFunction(fragFunc.get());
-	plDesc->setRasterSampleCount(p_key.sample_count);
-	plDesc->setInputPrimitiveTopology(MTL::PrimitiveTopologyClassTriangle);
+	NS::SharedPtr<MTL::Function> vertex_function = new_clear_vert_func(p_key);
+	NS::SharedPtr<MTL::Function> fragment_function = new_clear_frag_func(p_key);
+	NS::SharedPtr<MTL::RenderPipelineDescriptor> pipeline_descriptor = NS::TransferPtr(MTL::RenderPipelineDescriptor::alloc()->init());
+	pipeline_descriptor->setLabel(MTLSTR("ClearRenderAttachments"));
+	pipeline_descriptor->setVertexFunction(vertex_function.get());
+	pipeline_descriptor->setFragmentFunction(fragment_function.get());
+	pipeline_descriptor->setRasterSampleCount(p_key.sample_count);
+	pipeline_descriptor->setInputPrimitiveTopology(MTL::PrimitiveTopologyClassTriangle);
 
-	for (uint32_t caIdx = 0; caIdx < ClearAttKey::COLOR_COUNT; caIdx++) {
-		MTL::RenderPipelineColorAttachmentDescriptor *colorDesc = plDesc->colorAttachments()->object(caIdx);
-		colorDesc->setPixelFormat((MTL::PixelFormat)p_key.pixel_formats[caIdx]);
-		colorDesc->setWriteMask(p_key.is_enabled(caIdx) ? MTL::ColorWriteMaskAll : MTL::ColorWriteMaskNone);
+	for (uint32_t color_attachment_index = 0; color_attachment_index < ClearAttKey::COLOR_COUNT; color_attachment_index++) {
+		MTL::RenderPipelineColorAttachmentDescriptor *color_descriptor = pipeline_descriptor->colorAttachments()->object(color_attachment_index);
+		color_descriptor->setPixelFormat((MTL::PixelFormat)p_key.pixel_formats[color_attachment_index]);
+		color_descriptor->setWriteMask(p_key.is_enabled(color_attachment_index) ? MTL::ColorWriteMaskAll : MTL::ColorWriteMaskNone);
 	}
 
-	MTL::PixelFormat mtlDepthFormat = (MTL::PixelFormat)p_key.depth_format();
-	if (pixel_formats.isDepthFormat(mtlDepthFormat)) {
-		plDesc->setDepthAttachmentPixelFormat(mtlDepthFormat);
+	MTL::PixelFormat metal_depth_format = (MTL::PixelFormat)p_key.depth_format();
+	if (pixel_formats.isDepthFormat(metal_depth_format)) {
+		pipeline_descriptor->setDepthAttachmentPixelFormat(metal_depth_format);
 	}
 
-	MTL::PixelFormat mtlStencilFormat = (MTL::PixelFormat)p_key.stencil_format();
-	if (pixel_formats.isStencilFormat(mtlStencilFormat)) {
-		plDesc->setStencilAttachmentPixelFormat(mtlStencilFormat);
+	MTL::PixelFormat metal_stencil_format = (MTL::PixelFormat)p_key.stencil_format();
+	if (pixel_formats.isStencilFormat(metal_stencil_format)) {
+		pipeline_descriptor->setStencilAttachmentPixelFormat(metal_stencil_format);
 	}
 
-	MTL::VertexDescriptor *vtxDesc = plDesc->vertexDescriptor();
+	MTL::VertexDescriptor *vertex_descriptor = pipeline_descriptor->vertexDescriptor();
 
 	// Vertex attribute descriptors.
-	NS::UInteger vtxBuffIdx = get_vertex_buffer_index(VERT_CONTENT_BUFFER_INDEX);
-	NS::UInteger vtxStride = 0;
+	NS::UInteger vertex_buffer_index = get_vertex_buffer_index(VERT_CONTENT_BUFFER_INDEX);
+	NS::UInteger vertex_stride = 0;
 
 	// Vertex location.
-	MTL::VertexAttributeDescriptor *vaDesc = vtxDesc->attributes()->object(0);
-	vaDesc->setFormat(MTL::VertexFormatFloat4);
-	vaDesc->setBufferIndex(vtxBuffIdx);
-	vaDesc->setOffset(vtxStride);
-	vtxStride += sizeof(simd::float4);
+	MTL::VertexAttributeDescriptor *vertex_attribute_descriptor = vertex_descriptor->attributes()->object(0);
+	vertex_attribute_descriptor->setFormat(MTL::VertexFormatFloat4);
+	vertex_attribute_descriptor->setBufferIndex(vertex_buffer_index);
+	vertex_attribute_descriptor->setOffset(vertex_stride);
+	vertex_stride += sizeof(simd::float4);
 
 	// Vertex attribute buffer.
-	MTL::VertexBufferLayoutDescriptor *vbDesc = vtxDesc->layouts()->object(vtxBuffIdx);
-	vbDesc->setStepFunction(MTL::VertexStepFunctionPerVertex);
-	vbDesc->setStepRate(1);
-	vbDesc->setStride(vtxStride);
+	MTL::VertexBufferLayoutDescriptor *vertex_buffer_descriptor = vertex_descriptor->layouts()->object(vertex_buffer_index);
+	vertex_buffer_descriptor->setStepFunction(MTL::VertexStepFunctionPerVertex);
+	vertex_buffer_descriptor->setStepRate(1);
+	vertex_buffer_descriptor->setStride(vertex_stride);
 
 	NS::Error *err = nullptr;
-	NS::SharedPtr<MTL::RenderPipelineState> state = NS::TransferPtr(device->newRenderPipelineState(plDesc.get(), &err));
+	NS::SharedPtr<MTL::RenderPipelineState> state = NS::TransferPtr(device->newRenderPipelineState(pipeline_descriptor.get(), &err));
 	if (p_error != nullptr) {
 		*p_error = err;
 	}
@@ -269,22 +269,22 @@ fragment void fullscreenNoopFrag(float4 gl_FragCoord [[position]]) {
 		return {};
 	}
 
-	NS::SharedPtr<MTL::Function> vtxFunc = NS::TransferPtr(mtlLib->newFunction(MTLSTR("fullscreenNoopVert")));
-	NS::SharedPtr<MTL::Function> fragFunc = NS::TransferPtr(mtlLib->newFunction(MTLSTR("fullscreenNoopFrag")));
+	NS::SharedPtr<MTL::Function> vertex_function = NS::TransferPtr(mtlLib->newFunction(MTLSTR("fullscreenNoopVert")));
+	NS::SharedPtr<MTL::Function> fragment_function = NS::TransferPtr(mtlLib->newFunction(MTLSTR("fullscreenNoopFrag")));
 
-	NS::SharedPtr<MTL::RenderPipelineDescriptor> plDesc = NS::TransferPtr(MTL::RenderPipelineDescriptor::alloc()->init());
-	plDesc->setLabel(MTLSTR("EmptyDrawFullscreenTriangle"));
-	plDesc->setVertexFunction(vtxFunc.get());
-	plDesc->setFragmentFunction(fragFunc.get());
-	plDesc->setRasterSampleCount(p_key.sample_count ? p_key.sample_count : 1);
-	plDesc->setInputPrimitiveTopology(MTL::PrimitiveTopologyClassTriangle);
+	NS::SharedPtr<MTL::RenderPipelineDescriptor> pipeline_descriptor = NS::TransferPtr(MTL::RenderPipelineDescriptor::alloc()->init());
+	pipeline_descriptor->setLabel(MTLSTR("EmptyDrawFullscreenTriangle"));
+	pipeline_descriptor->setVertexFunction(vertex_function.get());
+	pipeline_descriptor->setFragmentFunction(fragment_function.get());
+	pipeline_descriptor->setRasterSampleCount(p_key.sample_count ? p_key.sample_count : 1);
+	pipeline_descriptor->setInputPrimitiveTopology(MTL::PrimitiveTopologyClassTriangle);
 
-	MTL::RenderPipelineColorAttachmentDescriptor *colorDesc = plDesc->colorAttachments()->object(0);
-	colorDesc->setPixelFormat((MTL::PixelFormat)p_key.pixel_formats[0]);
-	colorDesc->setWriteMask(MTL::ColorWriteMaskNone);
+	MTL::RenderPipelineColorAttachmentDescriptor *color_descriptor = pipeline_descriptor->colorAttachments()->object(0);
+	color_descriptor->setPixelFormat((MTL::PixelFormat)p_key.pixel_formats[0]);
+	color_descriptor->setWriteMask(MTL::ColorWriteMaskNone);
 
 	err = nullptr;
-	NS::SharedPtr<MTL::RenderPipelineState> state = NS::TransferPtr(device->newRenderPipelineState(plDesc.get(), &err));
+	NS::SharedPtr<MTL::RenderPipelineState> state = NS::TransferPtr(device->newRenderPipelineState(pipeline_descriptor.get(), &err));
 	if (p_error != nullptr && err != nullptr) {
 		*p_error = err;
 	}
@@ -379,8 +379,8 @@ void MDAttachment::linkToSubpass(const MDRenderPass &p_pass) {
 	lastUseSubpassIndex = 0;
 
 	for (const MDSubpass &subpass : p_pass.subpasses) {
-		MTLFmtCaps reqCaps = subpass.getRequiredFmtCapsForAttachmentAt(index);
-		if (reqCaps) {
+		MTLFmtCaps required_capabilities = subpass.getRequiredFmtCapsForAttachmentAt(index);
+		if (required_capabilities) {
 			firstUseSubpassIndex = MIN(subpass.subpass_index, firstUseSubpassIndex);
 			lastUseSubpassIndex = MAX(subpass.subpass_index, lastUseSubpassIndex);
 		}
@@ -551,66 +551,66 @@ void MDCommandBufferBase::render_set_blend_constants(const Color &p_constants) {
 }
 
 void MDCommandBufferBase::_populate_vertices(simd::float4 *p_vertices, Size2i p_fb_size, VectorView<Rect2i> p_rects) {
-	uint32_t idx = 0;
+	uint32_t index = 0;
 	for (uint32_t i = 0; i < p_rects.size(); i++) {
 		const Rect2i &rect = p_rects[i];
-		idx = _populate_vertices(p_vertices, idx, rect, p_fb_size);
+		index = _populate_vertices(p_vertices, index, rect, p_fb_size);
 	}
 }
 
 uint32_t MDCommandBufferBase::_populate_vertices(simd::float4 *p_vertices, uint32_t p_index, const Rect2i &p_rect, Size2i p_fb_size) {
 	// Determine the positions of the four edges of the
 	// clear rectangle as a fraction of the attachment size.
-	float leftPos = (float)(p_rect.position.x) / (float)p_fb_size.width;
-	float rightPos = (float)(p_rect.size.width) / (float)p_fb_size.width + leftPos;
-	float bottomPos = (float)(p_rect.position.y) / (float)p_fb_size.height;
-	float topPos = (float)(p_rect.size.height) / (float)p_fb_size.height + bottomPos;
+	float left_position = (float)(p_rect.position.x) / (float)p_fb_size.width;
+	float right_position = (float)(p_rect.size.width) / (float)p_fb_size.width + left_position;
+	float bottom_position = (float)(p_rect.position.y) / (float)p_fb_size.height;
+	float top_position = (float)(p_rect.size.height) / (float)p_fb_size.height + bottom_position;
 
 	// Transform to clip-space coordinates, which are bounded by (-1.0 < p < 1.0) in clip-space.
-	leftPos = (leftPos * 2.0f) - 1.0f;
-	rightPos = (rightPos * 2.0f) - 1.0f;
-	bottomPos = (bottomPos * 2.0f) - 1.0f;
-	topPos = (topPos * 2.0f) - 1.0f;
+	left_position = (left_position * 2.0f) - 1.0f;
+	right_position = (right_position * 2.0f) - 1.0f;
+	bottom_position = (bottom_position * 2.0f) - 1.0f;
+	top_position = (top_position * 2.0f) - 1.0f;
 
 	simd::float4 vtx;
 
-	uint32_t idx = p_index;
-	uint32_t endLayer = get_current_view_count();
+	uint32_t index = p_index;
+	uint32_t layer_end_exclusive = get_current_view_count();
 
-	for (uint32_t layer = 0; layer < endLayer; layer++) {
+	for (uint32_t layer = 0; layer < layer_end_exclusive; layer++) {
 		vtx.z = 0.0;
 		vtx.w = (float)layer;
 
 		// Top left vertex - First triangle.
-		vtx.y = topPos;
-		vtx.x = leftPos;
-		p_vertices[idx++] = vtx;
+		vtx.y = top_position;
+		vtx.x = left_position;
+		p_vertices[index++] = vtx;
 
 		// Bottom left vertex.
-		vtx.y = bottomPos;
-		vtx.x = leftPos;
-		p_vertices[idx++] = vtx;
+		vtx.y = bottom_position;
+		vtx.x = left_position;
+		p_vertices[index++] = vtx;
 
 		// Bottom right vertex.
-		vtx.y = bottomPos;
-		vtx.x = rightPos;
-		p_vertices[idx++] = vtx;
+		vtx.y = bottom_position;
+		vtx.x = right_position;
+		p_vertices[index++] = vtx;
 
 		// Bottom right vertex - Second triangle.
-		p_vertices[idx++] = vtx;
+		p_vertices[index++] = vtx;
 
 		// Top right vertex.
-		vtx.y = topPos;
-		vtx.x = rightPos;
-		p_vertices[idx++] = vtx;
+		vtx.y = top_position;
+		vtx.x = right_position;
+		p_vertices[index++] = vtx;
 
 		// Top left vertex.
-		vtx.y = topPos;
-		vtx.x = leftPos;
-		p_vertices[idx++] = vtx;
+		vtx.y = top_position;
+		vtx.x = left_position;
+		p_vertices[index++] = vtx;
 	}
 
-	return idx;
+	return index;
 }
 
 void MDCommandBufferBase::_end_render_pass() {
@@ -655,9 +655,9 @@ void MDCommandBufferBase::_render_clear_render_area() {
 	uint32_t clears_count = 0;
 
 	for (uint32_t i = 0; i < color_count; i++) {
-		uint32_t idx = subpass.color_references[i].attachment;
-		if (idx != RDD::AttachmentReference::UNUSED && pass.attachments[idx].shouldClear(subpass, false)) {
-			clears[clears_count++] = { .aspect = RDD::TEXTURE_ASPECT_COLOR_BIT, .color_attachment = idx, .value = clear_values[idx] };
+		uint32_t index = subpass.color_references[i].attachment;
+		if (index != RDD::AttachmentReference::UNUSED && pass.attachments[index].shouldClear(subpass, false)) {
+			clears[clears_count++] = { .aspect = RDD::TEXTURE_ASPECT_COLOR_BIT, .color_attachment = index, .value = clear_values[index] };
 		}
 	}
 

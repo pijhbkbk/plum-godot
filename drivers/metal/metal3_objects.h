@@ -455,11 +455,11 @@ public:
 			dirty.set_flag(DirtyFlag::DIRTY_VERTEX);
 		}
 
-		_FORCE_INLINE_ void mark_uniforms_dirty(std::initializer_list<uint32_t> l) {
+		_FORCE_INLINE_ void mark_uniforms_dirty(std::initializer_list<uint32_t> p_uniform_indices) {
 			if (uniform_sets.is_empty()) {
 				return;
 			}
-			for (uint32_t i : l) {
+			for (uint32_t i : p_uniform_indices) {
 				if (i < uniform_sets.size() && uniform_sets[i] != nullptr) {
 					uniform_set_mask |= 1 << i;
 				}
@@ -577,7 +577,7 @@ public:
 	void render_bind_uniform_sets(VectorView<RDD::UniformSetID> p_uniform_sets, RDD::ShaderID p_shader, uint32_t p_first_set_index, uint32_t p_set_count, uint32_t p_dynamic_offsets) override;
 	void render_clear_attachments(VectorView<RDD::AttachmentClear> p_attachment_clears, VectorView<Rect2i> p_rects) override;
 	void render_begin_pass(RDD::RenderPassID p_render_pass,
-			RDD::FramebufferID p_frameBuffer,
+			RDD::FramebufferID p_frame_buffer,
 			RDD::CommandBufferType p_cmd_buffer_type,
 			const Rect2i &p_rect,
 			VectorView<RDD::RenderPassClearValue> p_clear_values) override;
@@ -651,9 +651,9 @@ public:
 
 // C++ helper to get mipmap level size from texture
 _FORCE_INLINE_ static MTL::Size mipmapLevelSizeFromTexture(MTL::Texture *p_tex, NS::UInteger p_level) {
-	MTL::Size lvlSize;
-	lvlSize.width = MAX(p_tex->width() >> p_level, 1UL);
-	lvlSize.height = MAX(p_tex->height() >> p_level, 1UL);
-	lvlSize.depth = MAX(p_tex->depth() >> p_level, 1UL);
-	return lvlSize;
+	MTL::Size mip_size;
+	mip_size.width = MAX(p_tex->width() >> p_level, 1UL);
+	mip_size.height = MAX(p_tex->height() >> p_level, 1UL);
+	mip_size.depth = MAX(p_tex->depth() >> p_level, 1UL);
+	return mip_size;
 }

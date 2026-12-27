@@ -483,10 +483,10 @@ public:
 
 		p_desc->setLoadAction(load);
 
-		MTL::PixelFormat mtlFmt = p_attachment->pixelFormat();
-		bool isDepthFormat = p_pf.isDepthFormat(mtlFmt);
-		bool isStencilFormat = p_pf.isStencilFormat(mtlFmt);
-		if (isStencilFormat && !p_is_stencil && !isDepthFormat) {
+		MTL::PixelFormat metal_format = p_attachment->pixelFormat();
+		bool is_depth_format = p_pf.isDepthFormat(metal_format);
+		bool is_stencil_format = p_pf.isStencilFormat(metal_format);
+		if (is_stencil_format && !p_is_stencil && !is_depth_format) {
 			p_desc->setStoreAction(MTL::StoreActionDontCare);
 		} else {
 			p_desc->setStoreAction(getMTLStoreAction(p_subpass, p_is_rendering_entire_area, p_has_resolve, p_can_resolve, p_is_stencil));
@@ -732,7 +732,7 @@ public:
 	void render_set_scissor(VectorView<Rect2i> p_scissors);
 	void render_set_blend_constants(const Color &p_constants);
 	virtual void render_begin_pass(RDD::RenderPassID p_render_pass,
-			RDD::FramebufferID p_frameBuffer,
+			RDD::FramebufferID p_frame_buffer,
 			RDD::CommandBufferType p_cmd_buffer_type,
 			const Rect2i &p_rect,
 			VectorView<RDD::RenderPassClearValue> p_clear_values) = 0;
