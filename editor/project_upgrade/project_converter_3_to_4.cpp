@@ -44,16 +44,16 @@
 #include "editor/project_upgrade/renames_map_3_to_4.h"
 
 // Find "OS.set_property(x)", capturing x into $1.
-static String make_regex_gds_os_property_set(const String &name_set) {
-	return String("\\bOS\\.") + name_set + "\\s*\\((.*)\\)";
+static String make_regex_gds_os_property_set(const String &p_name_set) {
+	return String("\\bOS\\.") + p_name_set + "\\s*\\((.*)\\)";
 }
 // Find "OS.property = x", capturing x into $1 or $2.
-static String make_regex_gds_os_property_assign(const String &name) {
-	return String("\\bOS\\.") + name + "\\s*=\\s*([^#]+)";
+static String make_regex_gds_os_property_assign(const String &p_name) {
+	return String("\\bOS\\.") + p_name + "\\s*=\\s*([^#]+)";
 }
 // Find "OS.property" OR "OS.get_property()" / "OS.is_property()".
-static String make_regex_gds_os_property_get(const String &name, const String &get) {
-	return String("\\bOS\\.(") + get + "_)?" + name + "(\\s*\\(\\s*\\))?";
+static String make_regex_gds_os_property_get(const String &p_name, const String &p_get) {
+	return String("\\bOS\\.(") + p_get + "_)?" + p_name + "(\\s*\\(\\s*\\))?";
 }
 
 class ProjectConverter3To4::RegExContainer {
@@ -687,8 +687,8 @@ Vector<String> ProjectConverter3To4::check_for_files() {
 	return collected_files;
 }
 
-Vector<SourceLine> ProjectConverter3To4::split_lines(const String &text) {
-	Vector<String> lines = text.split("\n");
+Vector<SourceLine> ProjectConverter3To4::split_lines(const String &p_text) {
+	Vector<String> lines = p_text.split("\n");
 	Vector<SourceLine> source_lines;
 	for (String &line : lines) {
 		SourceLine source_line;
@@ -701,30 +701,30 @@ Vector<SourceLine> ProjectConverter3To4::split_lines(const String &text) {
 }
 
 // Test expected results of gdscript
-bool ProjectConverter3To4::test_conversion_gdscript_builtin(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &what, const RegExContainer &reg_container, bool builtin_script) {
+bool ProjectConverter3To4::test_conversion_gdscript_builtin(const String &name, const String &expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &, bool), const String &what, const RegExContainer &p_regex_container, bool p_builtin_script) {
 	Vector<SourceLine> got = split_lines(name);
 
-	(this->*func)(got, reg_container, builtin_script);
+	(this->*p_func)(got, p_regex_container, p_builtin_script);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
 	return true;
 }
 
-bool ProjectConverter3To4::test_conversion_with_regex(const String &name, const String &expected, void (ProjectConverter3To4::*func)(Vector<SourceLine> &, const RegExContainer &), const String &what, const RegExContainer &reg_container) {
+bool ProjectConverter3To4::test_conversion_with_regex(const String &name, const String &expected, void (ProjectConverter3To4::*p_func)(Vector<SourceLine> &, const RegExContainer &), const String &what, const RegExContainer &p_regex_container) {
 	Vector<SourceLine> got = split_lines(name);
 
-	(this->*func)(got, reg_container);
+	(this->*p_func)(got, p_regex_container);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
 	return true;
 }
 
-bool ProjectConverter3To4::test_conversion_basic(const String &name, const String &expected, const char *array[][2], LocalVector<Ref<RegEx>> &regex_cache, const String &what) {
+bool ProjectConverter3To4::test_conversion_basic(const String &name, const String &expected, const char *p_array[][2], LocalVector<Ref<RegEx>> &regex_cache, const String &what) {
 	Vector<SourceLine> got = split_lines(name);
 
-	rename_common(array, regex_cache, got);
+	rename_common(p_array, regex_cache, got);
 	String got_str = collect_string_from_vector(got);
 	ERR_FAIL_COND_V_MSG(expected != got_str, false, vformat("Failed to convert %s \"%s\" to \"%s\", got instead \"%s\"", what, name, expected, got_str));
 
@@ -1296,10 +1296,10 @@ Vector<String> ProjectConverter3To4::parse_arguments(const String &line) {
 
 // Finds latest parenthesis owned by function.
 // `function(abc(a,b),DD)):` finds this parenthess `function(abc(a,b),DD => ) <= ):`
-int ProjectConverter3To4::get_end_parenthesis(const String &line) const {
+int ProjectConverter3To4::get_end_parenthesis(const String &p_line) const {
 	int current_state = 0;
-	for (int current_index = 0; line.length() > current_index; current_index++) {
-		char32_t character = line.get(current_index);
+	for (int current_index = 0; p_line.length() > current_index; current_index++) {
+		char32_t character = p_line.get(current_index);
 		if (character == '(') {
 			current_state++;
 		}
@@ -1315,19 +1315,19 @@ int ProjectConverter3To4::get_end_parenthesis(const String &line) const {
 
 // Merges multiple arguments into a single String.
 // Needed when after processing e.g. 2 arguments, later arguments are not changed in any way.
-String ProjectConverter3To4::connect_arguments(const Vector<String> &arguments, int from, int to) const {
-	if (to == -1) {
-		to = arguments.size();
+String ProjectConverter3To4::connect_arguments(const Vector<String> &p_arguments, int p_source, int p_destination) const {
+	if (p_destination == -1) {
+		p_destination = p_arguments.size();
 	}
 
 	String value;
-	if (arguments.size() > 0 && from != 0 && from < to) {
+	if (p_arguments.size() > 0 && p_source != 0 && p_source < p_destination) {
 		value = ", ";
 	}
 
-	for (int i = from; i < to; i++) {
-		value += arguments[i];
-		if (i != to - 1) {
+	for (int i = p_source; i < p_destination; i++) {
+		value += p_arguments[i];
+		if (i != p_destination - 1) {
 			value += ", ";
 		}
 	}
@@ -1335,17 +1335,17 @@ String ProjectConverter3To4::connect_arguments(const Vector<String> &arguments, 
 }
 
 // Returns the indentation (spaces and tabs) at the start of the line e.g. `\t\tmove_this` returns `\t\t`.
-String ProjectConverter3To4::get_starting_space(const String &line) const {
+String ProjectConverter3To4::get_starting_space(const String &p_line) const {
 	String empty_space;
 	int current_character = 0;
 
-	if (line.is_empty()) {
+	if (p_line.is_empty()) {
 		return empty_space;
 	}
 
-	if (line[0] == ' ') {
-		while (current_character < line.size()) {
-			if (line[current_character] == ' ') {
+	if (p_line[0] == ' ') {
+		while (current_character < p_line.size()) {
+			if (p_line[current_character] == ' ') {
 				empty_space += ' ';
 				current_character++;
 			} else {
@@ -1353,9 +1353,9 @@ String ProjectConverter3To4::get_starting_space(const String &line) const {
 			}
 		}
 	}
-	if (line[0] == '\t') {
-		while (current_character < line.size()) {
-			if (line[current_character] == '\t') {
+	if (p_line[0] == '\t') {
+		while (current_character < p_line.size()) {
+			if (p_line[current_character] == '\t') {
 				empty_space += '\t';
 				current_character++;
 			} else {
@@ -1368,8 +1368,8 @@ String ProjectConverter3To4::get_starting_space(const String &line) const {
 
 // Returns the object that’s executing the function in the line.
 // e.g. Passing the line "var roman = kieliszek.funkcja()" to this function returns "kieliszek".
-String ProjectConverter3To4::get_object_of_execution(const String &line) const {
-	int end = line.size() - 1; // Last one is \0
+String ProjectConverter3To4::get_object_of_execution(const String &p_line) const {
+	int end = p_line.size() - 1; // Last one is \0
 	int variable_start = end - 1;
 	int start = end - 1;
 
@@ -1377,7 +1377,7 @@ String ProjectConverter3To4::get_object_of_execution(const String &line) const {
 	bool is_valid_nodepath = false;
 
 	while (start >= 0) {
-		char32_t character = line[start];
+		char32_t character = p_line[start];
 		bool is_variable_char = (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') || character == '.' || character == '_';
 		bool is_nodepath_start = character == '$';
 		bool is_nodepath_sep = character == '/';
@@ -1406,10 +1406,10 @@ String ProjectConverter3To4::get_object_of_execution(const String &line) const {
 	if (is_valid_nodepath) {
 		variable_start = start;
 	}
-	return line.substr(variable_start, (end - variable_start));
+	return p_line.substr(variable_start, (end - variable_start));
 }
 
-void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -1419,7 +1419,7 @@ void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color.")) {
 				for (unsigned int current_index = 0; RenamesMap3To4::color_renames[current_index][0]; current_index++) {
-					line = reg_container.color_regexes[current_index]->sub(line, reg_container.color_renamed[current_index], true);
+					line = p_regex_container.color_regexes[current_index]->sub(line, p_regex_container.color_renamed[current_index], true);
 				}
 			}
 		}
@@ -1427,7 +1427,7 @@ void ProjectConverter3To4::rename_colors(Vector<SourceLine> &source_lines, const
 }
 
 // Convert hexadecimal colors from ARGB to RGBA
-void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -1436,14 +1436,14 @@ void ProjectConverter3To4::convert_hexadecimal_colors(Vector<SourceLine> &source
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color(\"")) {
-				line = reg_container.color_hexadecimal_short_constructor.sub(line, "Color(\"#$2$1", true);
-				line = reg_container.color_hexadecimal_full_constructor.sub(line, "Color(\"#$2$1", true);
+				line = p_regex_container.color_hexadecimal_short_constructor.sub(line, "Color(\"#$2$1", true);
+				line = p_regex_container.color_hexadecimal_full_constructor.sub(line, "Color(\"#$2$1", true);
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
@@ -1451,7 +1451,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lin
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("Color.")) {
 				for (unsigned int current_index = 0; RenamesMap3To4::color_renames[current_index][0]; current_index++) {
-					TypedArray<RegExMatch> reg_match = reg_container.color_regexes[current_index]->search_all(line);
+					TypedArray<RegExMatch> reg_match = p_regex_container.color_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
 						found_renames.append(line_formatter(current_line, RenamesMap3To4::color_renames[current_index][0], RenamesMap3To4::color_renames[current_index][1], line));
 					}
@@ -1464,7 +1464,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_colors(Vector<String> &lin
 	return found_renames;
 }
 
-void ProjectConverter3To4::fix_tool_declaration(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::fix_tool_declaration(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	// In godot4, "tool" became "@tool" and must be located at the top of the file.
 	for (int i = 0; i < source_lines.size(); ++i) {
 		if (source_lines[i].line == "tool") {
@@ -1475,7 +1475,7 @@ void ProjectConverter3To4::fix_tool_declaration(Vector<SourceLine> &source_lines
 	}
 }
 
-void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	// In Godot 3, the pause_mode 2 equals the PAUSE_MODE_PROCESS value.
 	// In Godot 4, the pause_mode PAUSE_MODE_PROCESS was renamed to PROCESS_MODE_ALWAYS and equals the number 3.
 	// We therefore convert pause_mode = 2 to pause_mode = 3.
@@ -1489,7 +1489,7 @@ void ProjectConverter3To4::fix_pause_mode(Vector<SourceLine> &source_lines, cons
 	}
 }
 
-void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -1503,19 +1503,19 @@ void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, cons
 					// Renaming Spatial.tscn to TEMP_RENAMED_CLASS.tscn.
 					if (line.contains(String(RenamesMap3To4::class_renames[current_index][0]) + ".")) {
 						found_ignored_items = true;
-						line = reg_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
-						line = reg_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
-						line = reg_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
+						line = p_regex_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
+						line = p_regex_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
+						line = p_regex_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
 					}
 
 					// Causal renaming Spatial -> Node3D.
-					line = reg_container.class_regexes[current_index]->sub(line, RenamesMap3To4::class_renames[current_index][1], true);
+					line = p_regex_container.class_regexes[current_index]->sub(line, RenamesMap3To4::class_renames[current_index][1], true);
 
 					// Restore Spatial.tscn from TEMP_RENAMED_CLASS.tscn.
 					if (found_ignored_items) {
-						line = reg_container.class_temp_tscn.sub(line, reg_container.class_temp_tscn_renames[current_index], true);
-						line = reg_container.class_temp_gd.sub(line, reg_container.class_temp_gd_renames[current_index], true);
-						line = reg_container.class_temp_shader.sub(line, reg_container.class_temp_shader_renames[current_index], true);
+						line = p_regex_container.class_temp_tscn.sub(line, p_regex_container.class_temp_tscn_renames[current_index], true);
+						line = p_regex_container.class_temp_gd.sub(line, p_regex_container.class_temp_gd_renames[current_index], true);
+						line = p_regex_container.class_temp_shader.sub(line, p_regex_container.class_temp_shader_renames[current_index], true);
 					}
 				}
 			}
@@ -1523,7 +1523,7 @@ void ProjectConverter3To4::rename_classes(Vector<SourceLine> &source_lines, cons
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
@@ -1537,22 +1537,22 @@ Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &li
 					// Renaming Spatial.tscn to TEMP_RENAMED_CLASS.tscn.
 					if (line.contains(String(RenamesMap3To4::class_renames[current_index][0]) + ".")) {
 						found_ignored_items = true;
-						line = reg_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
-						line = reg_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
-						line = reg_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
+						line = p_regex_container.class_tscn_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.tscn", true);
+						line = p_regex_container.class_gd_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.gd", true);
+						line = p_regex_container.class_shader_regexes[current_index]->sub(line, "TEMP_RENAMED_CLASS.shader", true);
 					}
 
 					// Causal renaming Spatial -> Node3D.
-					TypedArray<RegExMatch> reg_match = reg_container.class_regexes[current_index]->search_all(line);
+					TypedArray<RegExMatch> reg_match = p_regex_container.class_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
 						found_renames.append(line_formatter(current_line, RenamesMap3To4::class_renames[current_index][0], RenamesMap3To4::class_renames[current_index][1], old_line));
 					}
 
 					// Restore Spatial.tscn from TEMP_RENAMED_CLASS.tscn.
 					if (found_ignored_items) {
-						line = reg_container.class_temp_tscn.sub(line, reg_container.class_temp_tscn_renames[current_index], true);
-						line = reg_container.class_temp_gd.sub(line, reg_container.class_temp_gd_renames[current_index], true);
-						line = reg_container.class_temp_shader.sub(line, reg_container.class_temp_shader_renames[current_index], true);
+						line = p_regex_container.class_temp_tscn.sub(line, p_regex_container.class_temp_tscn_renames[current_index], true);
+						line = p_regex_container.class_temp_gd.sub(line, p_regex_container.class_temp_gd_renames[current_index], true);
+						line = p_regex_container.class_temp_shader.sub(line, p_regex_container.class_temp_shader_renames[current_index], true);
 					}
 				}
 			}
@@ -1562,7 +1562,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_classes(Vector<String> &li
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_gdscript_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container, bool builtin) {
+void ProjectConverter3To4::rename_gdscript_functions(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -1570,12 +1570,12 @@ void ProjectConverter3To4::rename_gdscript_functions(Vector<SourceLine> &source_
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			process_gdscript_line(line, reg_container, builtin);
+			process_gdscript_line(line, p_regex_container, p_builtin);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<String> &lines, const RegExContainer &reg_container, bool builtin) {
+Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<String> &lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
@@ -1583,7 +1583,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old_line = line;
-			process_gdscript_line(line, reg_container, builtin);
+			process_gdscript_line(line, p_regex_container, p_builtin);
 			if (old_line != line) {
 				found_renames.append(simple_line_formatter(current_line, old_line, line));
 			}
@@ -1593,63 +1593,63 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_functions(Vector<
 	return found_renames;
 }
 
-bool ProjectConverter3To4::contains_function_call(const String &line, const String &function) const {
+bool ProjectConverter3To4::contains_function_call(const String &p_line, const String &p_function) const {
 	// We want to convert the function only if it is completely standalone.
 	// For example, when we search for "connect(", we don't want to accidentally convert "reconnect(".
-	if (!line.contains(function)) {
+	if (!p_line.contains(p_function)) {
 		return false;
 	}
 
-	int index = line.find(function);
+	int index = p_line.find(p_function);
 	if (index == 0) {
 		return true;
 	}
 
-	char32_t previous_char = line.get(index - 1);
+	char32_t previous_char = p_line.get(index - 1);
 	return (previous_char < '0' || previous_char > '9') && (previous_char < 'a' || previous_char > 'z') && (previous_char < 'A' || previous_char > 'Z') && previous_char != '_' && previous_char != '$' && previous_char != '@';
 }
 
 // TODO, this function should run only on all ".gd" files and also on lines in ".tscn" files which are parts of built-in Scripts.
-void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContainer &reg_container, bool builtin) {
+void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContainer &p_regex_container, bool p_builtin) {
 	// In this and other functions, reg.sub() is used only after checking lines with str.contains().
 	// With longer lines, doing so can sometimes be significantly faster.
 
 	if ((line.contains(".lock") || line.contains(".unlock")) && !line.contains("mtx") && !line.contains("mutex") && !line.contains("Mutex")) {
-		line = reg_container.reg_image_lock.sub(line, "false # $1.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
-		line = reg_container.reg_image_unlock.sub(line, "false # $1.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
+		line = p_regex_container.reg_image_lock.sub(line, "false # $1.lock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
+		line = p_regex_container.reg_image_unlock.sub(line, "false # $1.unlock() # TODOConverter3To4, Image no longer requires locking, `false` helps to not break one line if/else, so it can freely be removed", true);
 	}
 
 	// PackedStringArray(req_godot).join('.') -> '.'.join(PackedStringArray(req_godot))       PoolStringArray
 	if (line.contains(".join")) {
-		line = reg_container.reg_join.sub(line, "$2.join($1)", true);
+		line = p_regex_container.reg_join.sub(line, "$2.join($1)", true);
 	}
 
 	// -- empty() -> is_empty()       Pool*Array
 	if (line.contains("empty")) {
-		line = reg_container.reg_is_empty.sub(line, "is_empty(", true);
+		line = p_regex_container.reg_is_empty.sub(line, "is_empty(", true);
 	}
 
 	// -- \t.func() -> \tsuper.func()       Object
 	if (line.contains_char('(') && line.contains_char('.')) {
-		line = reg_container.reg_super.sub(line, "$1super.$2", true); // TODO, not sure if possible, but for now this broke String text e.g. "Chosen .gitignore" -> "Chosen super.gitignore"
+		line = p_regex_container.reg_super.sub(line, "$1super.$2", true); // TODO, not sure if possible, but for now this broke String text e.g. "Chosen .gitignore" -> "Chosen super.gitignore"
 	}
 
 	// -- JSON.parse(a) -> JSON.new().parse(a) etc.    JSON
 	if (line.contains("parse")) {
-		line = reg_container.reg_json_non_new.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
+		line = p_regex_container.reg_json_non_new.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
 	}
 
 	// -- to_json(a) -> JSON.new().stringify(a)     Object
 	if (line.contains("to_json")) {
-		line = reg_container.reg_json_to.sub(line, "JSON.new().stringify", true);
+		line = p_regex_container.reg_json_to.sub(line, "JSON.new().stringify", true);
 	}
 	// -- parse_json(a) -> JSON.get_data() etc.    Object
 	if (line.contains("parse_json")) {
-		line = reg_container.reg_json_parse.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
+		line = p_regex_container.reg_json_parse.sub(line, "$1var test_json_conv = JSON.new()\n$1test_json_conv.parse($3\n$1$2test_json_conv.get_data()", true);
 	}
 	// -- JSON.print( -> JSON.stringify(
 	if (line.contains("JSON.print(")) {
-		line = reg_container.reg_json_print.sub(line, "JSON.stringify(", true);
+		line = p_regex_container.reg_json_print.sub(line, "JSON.stringify(", true);
 	}
 
 	// -- get_node(@ -> get_node(       Node
@@ -1659,125 +1659,125 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 
 	if (line.contains("export")) {
 		// 1. export(float) var lifetime: float = 3.0 -> export var lifetime: float = 3.0
-		line = reg_container.reg_export_typed.sub(line, "export var $2: $1");
+		line = p_regex_container.reg_export_typed.sub(line, "export var $2: $1");
 		// 2. export(float) var lifetime := 3.0 -> export var lifetime := 3.0
-		line = reg_container.reg_export_inferred_type.sub(line, "export var $1 :=");
+		line = p_regex_container.reg_export_inferred_type.sub(line, "export var $1 :=");
 		// 3. export(float) var lifetime = 3.0 -> export var lifetime: float = 3.0     GDScript
-		line = reg_container.reg_export_simple.sub(line, "export var $2: $1");
+		line = p_regex_container.reg_export_simple.sub(line, "export var $2: $1");
 		// 4. export(String, 'AnonymousPro', 'CourierPrime') var _font_name = 'AnonymousPro' -> export var _font_name = 'AnonymousPro' #(String, 'AnonymousPro', 'CourierPrime')   GDScript
-		line = reg_container.reg_export_advanced.sub(line, "export var $2$3 # ($1)");
+		line = p_regex_container.reg_export_advanced.sub(line, "export var $2$3 # ($1)");
 	}
 
 	// Setget Setget
 	if (line.contains("setget")) {
-		line = reg_container.reg_setget_setget.sub(line, "var $1$2: get = $4, set = $3", true);
+		line = p_regex_container.reg_setget_setget.sub(line, "var $1$2: get = $4, set = $3", true);
 	}
 
 	// Setget set
 	if (line.contains("setget")) {
-		line = reg_container.reg_setget_set.sub(line, "var $1$2: set = $3", true);
+		line = p_regex_container.reg_setget_set.sub(line, "var $1$2: set = $3", true);
 	}
 
 	// Setget get
 	if (line.contains("setget")) {
-		line = reg_container.reg_setget_get.sub(line, "var $1$2: get = $3", true);
+		line = p_regex_container.reg_setget_get.sub(line, "var $1$2: get = $3", true);
 	}
 
 	if (line.contains("window_resizable")) {
 		// OS.set_window_resizable(a) -> get_window().unresizable = not (a)
-		line = reg_container.reg_os_set_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
+		line = p_regex_container.reg_os_set_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
 		// OS.window_resizable = a -> same
-		line = reg_container.reg_os_assign_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
+		line = p_regex_container.reg_os_assign_window_resizable.sub(line, "get_window().unresizable = not ($1)", true);
 		// OS.[is_]window_resizable() -> (not get_window().unresizable)
-		line = reg_container.reg_os_is_window_resizable.sub(line, "(not get_window().unresizable)", true);
+		line = p_regex_container.reg_os_is_window_resizable.sub(line, "(not get_window().unresizable)", true);
 	}
 
 	if (line.contains("window_fullscreen")) {
 		// OS.window_fullscreen(a) -> get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_set_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
 		// window_fullscreen = a -> same
-		line = reg_container.reg_os_assign_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_assign_fullscreen.sub(line, "get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_fullscreen() -> ((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))
-		line = reg_container.reg_os_is_fullscreen.sub(line, "((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))", true);
+		line = p_regex_container.reg_os_is_fullscreen.sub(line, "((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))", true);
 	}
 
 	if (line.contains("window_maximized")) {
 		// OS.window_maximized(a) -> get_window().mode = Window.MODE_MAXIMIZED if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_set_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// window_maximized = a -> same
-		line = reg_container.reg_os_assign_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_assign_maximized.sub(line, "get_window().mode = Window.MODE_MAXIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_maximized() -> (get_window().mode == Window.MODE_MAXIMIZED)
-		line = reg_container.reg_os_is_maximized.sub(line, "(get_window().mode == Window.MODE_MAXIMIZED)", true);
+		line = p_regex_container.reg_os_is_maximized.sub(line, "(get_window().mode == Window.MODE_MAXIMIZED)", true);
 	}
 
 	if (line.contains("window_minimized")) {
 		// OS.window_minimized(a) -> get_window().mode = Window.MODE_MINIMIZED if (a) else Window.MODE_WINDOWED
-		line = reg_container.reg_os_set_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_set_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// window_minimized = a -> same
-		line = reg_container.reg_os_assign_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
+		line = p_regex_container.reg_os_assign_minimized.sub(line, "get_window().mode = Window.MODE_MINIMIZED if ($1) else Window.MODE_WINDOWED", true);
 		// OS.[is_]window_minimized() -> (get_window().mode == Window.MODE_MINIMIZED)
-		line = reg_container.reg_os_is_minimized.sub(line, "(get_window().mode == Window.MODE_MINIMIZED)", true);
+		line = p_regex_container.reg_os_is_minimized.sub(line, "(get_window().mode == Window.MODE_MINIMIZED)", true);
 	}
 
 	if (line.contains("set_use_vsync")) {
 		// OS.set_use_vsync(a) -> get_window().window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (a) else DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_set_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
+		line = p_regex_container.reg_os_set_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
 	}
 	if (line.contains("vsync_enabled")) {
 		// vsync_enabled = a -> get_window().window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if (a) else DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_assign_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
+		line = p_regex_container.reg_os_assign_vsync.sub(line, "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if ($1) else DisplayServer.VSYNC_DISABLED)", true);
 		// OS.[is_]vsync_enabled() -> (DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)
-		line = reg_container.reg_os_is_vsync.sub(line, "(DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)", true);
+		line = p_regex_container.reg_os_is_vsync.sub(line, "(DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)", true);
 	}
 
 	if (line.contains("OS.screen_orientation")) { // keep "OS." at start
 		// OS.screen_orientation = a -> DisplayServer.screen_set_orientation(a)
-		line = reg_container.reg_os_assign_screen_orient.sub(line, "$1DisplayServer.screen_set_orientation($2)", true); // assignment
+		line = p_regex_container.reg_os_assign_screen_orient.sub(line, "$1DisplayServer.screen_set_orientation($2)", true); // assignment
 		line = line.replace("OS.screen_orientation", "DisplayServer.screen_get_orientation()"); // value access
 	}
 
 	if (line.contains("_window_always_on_top")) {
 		// OS.set_window_always_on_top(a) -> get_window().always_on_top = (a)
-		line = reg_container.reg_os_set_always_on_top.sub(line, "get_window().always_on_top = ($1)", true);
+		line = p_regex_container.reg_os_set_always_on_top.sub(line, "get_window().always_on_top = ($1)", true);
 		// OS.is_window_always_on_top() -> get_window().always_on_top
-		line = reg_container.reg_os_is_always_on_top.sub(line, "get_window().always_on_top", true);
+		line = p_regex_container.reg_os_is_always_on_top.sub(line, "get_window().always_on_top", true);
 	}
 
 	if (line.contains("et_borderless_window")) {
 		// OS.set_borderless_window(a) -> get_window().borderless = (a)
-		line = reg_container.reg_os_set_borderless.sub(line, "get_window().borderless = ($1)", true);
+		line = p_regex_container.reg_os_set_borderless.sub(line, "get_window().borderless = ($1)", true);
 		// OS.get_borderless_window() -> get_window().borderless
-		line = reg_container.reg_os_get_borderless.sub(line, "get_window().borderless", true);
+		line = p_regex_container.reg_os_get_borderless.sub(line, "get_window().borderless", true);
 	}
 
 	// OS.SCREEN_ORIENTATION_* -> DisplayServer.SCREEN_*
 	if (line.contains("OS.SCREEN_ORIENTATION_")) {
-		line = reg_container.reg_os_screen_orient_enum.sub(line, "DisplayServer.SCREEN_$1", true);
+		line = p_regex_container.reg_os_screen_orient_enum.sub(line, "DisplayServer.SCREEN_$1", true);
 	}
 
 	// OS -> Window simple replacements with optional set/get.
 	if (line.contains("current_screen")) {
-		line = reg_container.reg_os_current_screen.sub(line, "get_window().$1current_screen", true);
+		line = p_regex_container.reg_os_current_screen.sub(line, "get_window().$1current_screen", true);
 	}
 	if (line.contains("min_window_size")) {
-		line = reg_container.reg_os_min_window_size.sub(line, "get_window().$1min_size", true);
+		line = p_regex_container.reg_os_min_window_size.sub(line, "get_window().$1min_size", true);
 	}
 	if (line.contains("max_window_size")) {
-		line = reg_container.reg_os_max_window_size.sub(line, "get_window().$1max_size", true);
+		line = p_regex_container.reg_os_max_window_size.sub(line, "get_window().$1max_size", true);
 	}
 	if (line.contains("window_position")) {
-		line = reg_container.reg_os_window_position.sub(line, "get_window().$1position", true);
+		line = p_regex_container.reg_os_window_position.sub(line, "get_window().$1position", true);
 	}
 	if (line.contains("window_size")) {
-		line = reg_container.reg_os_window_size.sub(line, "get_window().$1size", true);
+		line = p_regex_container.reg_os_window_size.sub(line, "get_window().$1size", true);
 	}
 	if (line.contains("et_screen_orientation")) {
-		line = reg_container.reg_os_getset_screen_orient.sub(line, "DisplayServer.screen_$1et_orientation", true);
+		line = p_regex_container.reg_os_getset_screen_orient.sub(line, "DisplayServer.screen_$1et_orientation", true);
 	}
 
 	// Instantiate
 	if (contains_function_call(line, "instance")) {
-		line = reg_container.reg_instantiate.sub(line, ".instantiate($1)", true);
+		line = p_regex_container.reg_instantiate.sub(line, ".instantiate($1)", true);
 	}
 
 	// -- r.move_and_slide( a, b, c, d, e )  ->  r.set_velocity(a) ... r.move_and_slide()         KinematicBody
@@ -1946,7 +1946,7 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 		if (end > -1) {
 			Vector<String> parts = parse_arguments(line.substr(start, end));
 			if (parts.size() == 2) {
-				if (builtin) {
+				if (p_builtin) {
 					line = line.substr(0, start) + "await " + parts[0] + "." + parts[1].replace("\\\"", "").replace("\\'", "").remove_char(' ') + line.substr(end + start);
 				} else {
 					line = line.substr(0, start) + "await " + parts[0] + "." + parts[1].remove_chars("\"' ") + line.substr(end + start);
@@ -2330,7 +2330,7 @@ void ProjectConverter3To4::process_gdscript_line(String &line, const RegExContai
 	}
 }
 
-void ProjectConverter3To4::process_csharp_line(String &line, const RegExContainer &reg_container) {
+void ProjectConverter3To4::process_csharp_line(String &line, const RegExContainer &p_regex_container) {
 	line = line.replace("OS.GetWindowSafeArea()", "DisplayServer.ScreenGetUsableRect()");
 
 	// GetTree().SetInputAsHandled() -> GetViewport().SetInputAsHandled()
@@ -2382,7 +2382,7 @@ void ProjectConverter3To4::process_csharp_line(String &line, const RegExContaine
 	}
 }
 
-void ProjectConverter3To4::rename_csharp_functions(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_csharp_functions(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -2390,12 +2390,12 @@ void ProjectConverter3To4::rename_csharp_functions(Vector<SourceLine> &source_li
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			process_csharp_line(line, reg_container);
+			process_csharp_line(line, p_regex_container);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
@@ -2403,7 +2403,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<St
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old_line = line;
-			process_csharp_line(line, reg_container);
+			process_csharp_line(line, p_regex_container);
 			if (old_line != line) {
 				found_renames.append(simple_line_formatter(current_line, old_line, line));
 			}
@@ -2413,7 +2413,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_csharp_functions(Vector<St
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_csharp_attributes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_csharp_attributes(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	static String error_message = "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using Multiplayer.GetRemoteSenderId()\n";
 
 	for (SourceLine &source_line : source_lines) {
@@ -2423,17 +2423,17 @@ void ProjectConverter3To4::rename_csharp_attributes(Vector<SourceLine> &source_l
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			line = reg_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
-			line = reg_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
-			line = reg_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
-			line = reg_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
-			line = reg_container.keyword_csharp_master.sub(line, error_message + "[RPC]", true);
-			line = reg_container.keyword_csharp_mastersync.sub(line, error_message + "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
+			line = p_regex_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_master.sub(line, error_message + "[RPC]", true);
+			line = p_regex_container.keyword_csharp_mastersync.sub(line, error_message + "[RPC(CallLocal = true)]", true);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_csharp_attributes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_csharp_attributes(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	int current_line = 1;
 
 	Vector<String> found_renames;
@@ -2442,37 +2442,37 @@ Vector<String> ProjectConverter3To4::check_for_rename_csharp_attributes(Vector<S
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			String old;
 			old = line;
-			line = reg_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
+			line = p_regex_container.keyword_csharp_remote.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Remote]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_remotesync.sub(line, "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[RemoteSync]", "[RPC(MultiplayerAPI.RPCMode.AnyPeer, CallLocal = true)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_puppet.sub(line, "[RPC]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Puppet]", "[RPC]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_puppetsync.sub(line, "[RPC(CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[PuppetSync]", "[RPC(CallLocal = true)]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_master.sub(line, "[RPC]", true);
+			line = p_regex_container.keyword_csharp_master.sub(line, "[RPC]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[Master]", "[RPC]", line));
 			}
 
 			old = line;
-			line = reg_container.keyword_csharp_mastersync.sub(line, "[RPC(CallLocal = true)]", true);
+			line = p_regex_container.keyword_csharp_mastersync.sub(line, "[RPC(CallLocal = true)]", true);
 			if (old != line) {
 				found_renames.append(line_formatter(current_line, "[MasterSync]", "[RPC(CallLocal = true)]", line));
 			}
@@ -2491,7 +2491,7 @@ _FORCE_INLINE_ static String builtin_escape(const String &p_str, bool p_builtin)
 	}
 }
 
-void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &source_lines, const RegExContainer &reg_container, bool builtin) {
+void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	static String error_message = "The master and mastersync rpc behavior is not officially supported anymore. Try using another keyword or making custom logic using get_multiplayer().get_remote_sender_id()\n";
 
 	for (SourceLine &source_line : source_lines) {
@@ -2502,43 +2502,43 @@ void ProjectConverter3To4::rename_gdscript_keywords(Vector<SourceLine> &source_l
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			if (line.contains("export")) {
-				line = reg_container.keyword_gdscript_export_single.sub(line, "@export", true);
+				line = p_regex_container.keyword_gdscript_export_single.sub(line, "@export", true);
 			}
 			if (line.contains("export")) {
-				line = reg_container.keyword_gdscript_export_multi.sub(line, "$1@export", true);
+				line = p_regex_container.keyword_gdscript_export_multi.sub(line, "$1@export", true);
 			}
 			if (line.contains("onready")) {
-				line = reg_container.keyword_gdscript_onready.sub(line, "@onready", true);
+				line = p_regex_container.keyword_gdscript_onready.sub(line, "@onready", true);
 			}
 			if (line.contains("remote")) {
-				line = reg_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", p_builtin), true);
 			}
 			if (line.contains("remote")) {
-				line = reg_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("sync")) {
-				line = reg_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("slave")) {
-				line = reg_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
 			}
 			if (line.contains("puppet")) {
-				line = reg_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
 			}
 			if (line.contains("puppet")) {
-				line = reg_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 			}
 			if (line.contains("master")) {
-				line = reg_container.keyword_gdscript_master.sub(line, error_message + "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, error_message + "@rpc func", true);
 			}
 			if (line.contains("master")) {
-				line = reg_container.keyword_gdscript_mastersync.sub(line, error_message + builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_mastersync.sub(line, error_message + builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<String> &lines, const RegExContainer &reg_container, bool builtin) {
+Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<String> &lines, const RegExContainer &p_regex_container, bool p_builtin) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
@@ -2548,7 +2548,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("tool")) {
 				old = line;
-				line = reg_container.keyword_gdscript_tool.sub(line, "@tool", true);
+				line = p_regex_container.keyword_gdscript_tool.sub(line, "@tool", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "tool", "@tool", line));
 				}
@@ -2556,7 +2556,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("export")) {
 				old = line;
-				line = reg_container.keyword_gdscript_export_single.sub(line, "$1@export", true);
+				line = p_regex_container.keyword_gdscript_export_single.sub(line, "$1@export", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "export", "@export", line));
 				}
@@ -2564,7 +2564,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("export")) {
 				old = line;
-				line = reg_container.keyword_gdscript_export_multi.sub(line, "@export", true);
+				line = p_regex_container.keyword_gdscript_export_multi.sub(line, "@export", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "export", "@export", line));
 				}
@@ -2572,7 +2572,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("onready")) {
 				old = line;
-				line = reg_container.keyword_gdscript_tool.sub(line, "@onready", true);
+				line = p_regex_container.keyword_gdscript_tool.sub(line, "@onready", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "onready", "@onready", line));
 				}
@@ -2580,31 +2580,31 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("remote")) {
 				old = line;
-				line = reg_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remote.sub(line, builtin_escape("@rpc(\"any_peer\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "remote func", builtin_escape("@rpc(\"any_peer\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "remote func", builtin_escape("@rpc(\"any_peer\") func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("remote")) {
 				old = line;
-				line = reg_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), true);
+				line = p_regex_container.keyword_gdscript_remotesync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "remotesync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), line));
+					found_renames.append(line_formatter(current_line, "remotesync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("sync")) {
 				old = line;
-				line = reg_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), true);
+				line = p_regex_container.keyword_gdscript_sync.sub(line, builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "sync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", builtin), line));
+					found_renames.append(line_formatter(current_line, "sync func", builtin_escape("@rpc(\"any_peer\", \"call_local\")) func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("slave")) {
 				old = line;
-				line = reg_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_slave.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "slave func", "@rpc func", line));
 				}
@@ -2612,7 +2612,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("puppet")) {
 				old = line;
-				line = reg_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_puppet.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "puppet func", "@rpc func", line));
 				}
@@ -2620,15 +2620,15 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("puppet")) {
 				old = line;
-				line = reg_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_puppetsync.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "puppetsync func", builtin_escape("@rpc(\"call_local\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "puppetsync func", builtin_escape("@rpc(\"call_local\") func", p_builtin), line));
 				}
 			}
 
 			if (line.contains("master")) {
 				old = line;
-				line = reg_container.keyword_gdscript_master.sub(line, "@rpc func", true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, "@rpc func", true);
 				if (old != line) {
 					found_renames.append(line_formatter(current_line, "master func", "@rpc func", line));
 				}
@@ -2636,9 +2636,9 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 
 			if (line.contains("master")) {
 				old = line;
-				line = reg_container.keyword_gdscript_master.sub(line, builtin_escape("@rpc(\"call_local\") func", builtin), true);
+				line = p_regex_container.keyword_gdscript_master.sub(line, builtin_escape("@rpc(\"call_local\") func", p_builtin), true);
 				if (old != line) {
-					found_renames.append(line_formatter(current_line, "mastersync func", builtin_escape("@rpc(\"call_local\") func", builtin), line));
+					found_renames.append(line_formatter(current_line, "mastersync func", builtin_escape("@rpc(\"call_local\") func", p_builtin), line));
 				}
 			}
 		}
@@ -2648,7 +2648,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_gdscript_keywords(Vector<S
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	// The old Special Key, now colliding with CMD_OR_CTRL.
 	const int old_spkey = (1 << 24);
 
@@ -2659,7 +2659,7 @@ void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.input_map_keycode.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.input_map_keycode.search_all(line);
 
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
@@ -2677,7 +2677,7 @@ void ProjectConverter3To4::rename_input_map_scancode(Vector<SourceLine> &source_
 	}
 }
 
-void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -2685,7 +2685,7 @@ void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &so
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			// Remap button indexes.
-			TypedArray<RegExMatch> reg_match = reg_container.joypad_button_index.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.joypad_button_index.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2699,11 +2699,11 @@ void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &so
 					line = line.replace(button_index_entry, ",\"axis\":5,\"axis_value\":1.0");
 				} else if (button_index_value < 22) { // There are no mappings for indexes greater than 22 in both Godot 3 & 4.
 					const String &pressure_and_pressed_properties = strings[2];
-					line = line.replace(button_index_entry, ",\"button_index\":" + String::num_int64(reg_container.joypad_button_mappings[button_index_value]) + "," + pressure_and_pressed_properties);
+					line = line.replace(button_index_entry, ",\"button_index\":" + String::num_int64(p_regex_container.joypad_button_mappings[button_index_value]) + "," + pressure_and_pressed_properties);
 				}
 			}
 			// Remap axes. Only L2 and R2 need remapping.
-			reg_match = reg_container.joypad_axis.search_all(line);
+			reg_match = p_regex_container.joypad_axis.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2719,13 +2719,13 @@ void ProjectConverter3To4::rename_joypad_buttons_and_axes(Vector<SourceLine> &so
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 	int current_line = 1;
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			// Remap button indexes.
-			TypedArray<RegExMatch> reg_match = reg_container.joypad_button_index.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.joypad_button_index.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2738,11 +2738,11 @@ Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Ve
 					found_renames.append(line_formatter(current_line, "InputEventJoypadButton", "InputEventJoypadMotion", line));
 					found_renames.append(line_formatter(current_line, button_index_entry, ",\"axis\":5", line));
 				} else if (button_index_value < 22) { // There are no mappings for indexes greater than 22 in both Godot 3 & 4.
-					found_renames.append(line_formatter(current_line, "\"button_index\":" + strings[1], "\"button_index\":" + String::num_int64(reg_container.joypad_button_mappings[button_index_value]), line));
+					found_renames.append(line_formatter(current_line, "\"button_index\":" + strings[1], "\"button_index\":" + String::num_int64(p_regex_container.joypad_button_mappings[button_index_value]), line));
 				}
 			}
 			// Remap axes. Only L2 and R2 need remapping.
-			reg_match = reg_container.joypad_axis.search_all(line);
+			reg_match = p_regex_container.joypad_axis.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2760,7 +2760,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_joypad_buttons_and_axes(Ve
 	return found_renames;
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 
 	// The old Special Key, now colliding with CMD_OR_CTRL.
@@ -2769,7 +2769,7 @@ Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<
 	int current_line = 1;
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.input_map_keycode.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.input_map_keycode.search_all(line);
 
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
@@ -2789,14 +2789,14 @@ Vector<String> ProjectConverter3To4::check_for_rename_input_map_scancode(Vector<
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &source_lines, const RegExContainer &reg_container) {
+void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &source_lines, const RegExContainer &p_regex_container) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
 		}
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.animation_suffix.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.animation_suffix.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2807,13 +2807,13 @@ void ProjectConverter3To4::rename_animation_suffixes(Vector<SourceLine> &source_
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<String> &lines, const RegExContainer &reg_container) {
+Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<String> &lines, const RegExContainer &p_regex_container) {
 	Vector<String> found_renames;
 	int current_line = 1;
 
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			TypedArray<RegExMatch> reg_match = reg_container.animation_suffix.search_all(line);
+			TypedArray<RegExMatch> reg_match = p_regex_container.animation_suffix.search_all(line);
 			for (int i = 0; i < reg_match.size(); ++i) {
 				Ref<RegExMatch> match = reg_match[i];
 				PackedStringArray strings = match->get_strings();
@@ -2826,8 +2826,8 @@ Vector<String> ProjectConverter3To4::check_for_rename_animation_suffixes(Vector<
 	return found_renames;
 }
 
-void ProjectConverter3To4::custom_rename(Vector<SourceLine> &source_lines, const String &from, const String &to) {
-	RegEx reg = RegEx(String("\\b") + from + "\\b");
+void ProjectConverter3To4::custom_rename(Vector<SourceLine> &source_lines, const String &p_source, const String &p_destination) {
+	RegEx reg = RegEx(String("\\b") + p_source + "\\b");
 	CRASH_COND(!reg.is_valid());
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
@@ -2836,15 +2836,15 @@ void ProjectConverter3To4::custom_rename(Vector<SourceLine> &source_lines, const
 
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
-			line = reg.sub(line, to, true);
+			line = reg.sub(line, p_destination, true);
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lines, const String &from, const String &to) {
+Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lines, const String &p_source, const String &p_destination) {
 	Vector<String> found_renames;
 
-	RegEx reg = RegEx(String("\\b") + from + "\\b");
+	RegEx reg = RegEx(String("\\b") + p_source + "\\b");
 	CRASH_COND(!reg.is_valid());
 
 	int current_line = 1;
@@ -2852,7 +2852,7 @@ Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lin
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			TypedArray<RegExMatch> reg_match = reg.search_all(line);
 			if (reg_match.size() > 0) {
-				found_renames.append(line_formatter(current_line, from.replace("\\.", "."), to, line)); // Without replacing it will print "\.shader" instead ".shader".
+				found_renames.append(line_formatter(current_line, p_source.replace("\\.", "."), p_destination, line)); // Without replacing it will print "\.shader" instead ".shader".
 			}
 		}
 		current_line++;
@@ -2860,7 +2860,7 @@ Vector<String> ProjectConverter3To4::check_for_custom_rename(Vector<String> &lin
 	return found_renames;
 }
 
-void ProjectConverter3To4::rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<SourceLine> &source_lines) {
+void ProjectConverter3To4::rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<SourceLine> &source_lines) {
 	for (SourceLine &source_line : source_lines) {
 		if (source_line.is_comment) {
 			continue;
@@ -2869,15 +2869,15 @@ void ProjectConverter3To4::rename_common(const char *array[][2], LocalVector<Ref
 		String &line = source_line.line;
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			for (unsigned int current_index = 0; current_index < cached_regexes.size(); current_index++) {
-				if (line.contains(array[current_index][0])) {
-					line = cached_regexes[current_index]->sub(line, array[current_index][1], true);
+				if (line.contains(p_array[current_index][0])) {
+					line = cached_regexes[current_index]->sub(line, p_array[current_index][1], true);
 				}
 			}
 		}
 	}
 }
 
-Vector<String> ProjectConverter3To4::check_for_rename_common(const char *array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<String> &lines) {
+Vector<String> ProjectConverter3To4::check_for_rename_common(const char *p_array[][2], LocalVector<Ref<RegEx>> &cached_regexes, Vector<String> &lines) {
 	Vector<String> found_renames;
 
 	int current_line = 1;
@@ -2885,10 +2885,10 @@ Vector<String> ProjectConverter3To4::check_for_rename_common(const char *array[]
 	for (String &line : lines) {
 		if (uint64_t(line.length()) <= maximum_line_length) {
 			for (unsigned int current_index = 0; current_index < cached_regexes.size(); current_index++) {
-				if (line.contains(array[current_index][0])) {
+				if (line.contains(p_array[current_index][0])) {
 					TypedArray<RegExMatch> reg_match = cached_regexes[current_index]->search_all(line);
 					if (reg_match.size() > 0) {
-						found_renames.append(line_formatter(current_line, array[current_index][0], array[current_index][1], line));
+						found_renames.append(line_formatter(current_line, p_array[current_index][0], p_array[current_index][1], line));
 					}
 				}
 			}
@@ -2901,38 +2901,38 @@ Vector<String> ProjectConverter3To4::check_for_rename_common(const char *array[]
 
 // Prints full info about renamed things e.g.:
 // Line (67) remove -> remove_at  -  LINE """ doubler._blacklist.remove(0) """
-String ProjectConverter3To4::line_formatter(int current_line, String from, String to, String line) {
-	if (from.size() > 200) {
-		from = from.substr(0, 197) + "...";
+String ProjectConverter3To4::line_formatter(int p_current_line, String p_source, String p_destination, String p_line) {
+	if (p_source.size() > 200) {
+		p_source = p_source.substr(0, 197) + "...";
 	}
-	if (to.size() > 200) {
-		to = to.substr(0, 197) + "...";
+	if (p_destination.size() > 200) {
+		p_destination = p_destination.substr(0, 197) + "...";
 	}
-	if (line.size() > 400) {
-		line = line.substr(0, 397) + "...";
+	if (p_line.size() > 400) {
+		p_line = p_line.substr(0, 397) + "...";
 	}
 
-	from = from.strip_escapes();
-	to = to.strip_escapes();
-	line = line.remove_chars("\r\n").strip_edges();
+	p_source = p_source.strip_escapes();
+	p_destination = p_destination.strip_escapes();
+	p_line = p_line.remove_chars("\r\n").strip_edges();
 
-	return vformat("Line(%d), %s -> %s  -  LINE \"\"\" %s \"\"\"", current_line, from, to, line);
+	return vformat("Line(%d), %s -> %s  -  LINE \"\"\" %s \"\"\"", p_current_line, p_source, p_destination, p_line);
 }
 
 // Prints only full lines e.g.:
 // Line (1) - FULL LINES - """yield(get_tree().create_timer(3), 'timeout')"""  =====>  """ await get_tree().create_timer(3).timeout """
-String ProjectConverter3To4::simple_line_formatter(int current_line, String old_line, String new_line) {
-	if (old_line.size() > 1000) {
-		old_line = old_line.substr(0, 997) + "...";
+String ProjectConverter3To4::simple_line_formatter(int p_current_line, String p_old_line, String p_new_line) {
+	if (p_old_line.size() > 1000) {
+		p_old_line = p_old_line.substr(0, 997) + "...";
 	}
-	if (new_line.size() > 1000) {
-		new_line = new_line.substr(0, 997) + "...";
+	if (p_new_line.size() > 1000) {
+		p_new_line = p_new_line.substr(0, 997) + "...";
 	}
 
-	old_line = old_line.remove_chars("\r\n").strip_edges();
-	new_line = new_line.remove_chars("\r\n").strip_edges();
+	p_old_line = p_old_line.remove_chars("\r\n").strip_edges();
+	p_new_line = p_new_line.remove_chars("\r\n").strip_edges();
 
-	return vformat("Line (%d) - FULL LINES - \"\"\" %s \"\"\"  =====>  \"\"\" %s \"\"\"", current_line, old_line, new_line);
+	return vformat("Line (%d) - FULL LINES - \"\"\" %s \"\"\"  =====>  \"\"\" %s \"\"\"", p_current_line, p_old_line, p_new_line);
 }
 
 // Collects string from vector strings
