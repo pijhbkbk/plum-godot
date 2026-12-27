@@ -480,8 +480,8 @@ struct ManifoldOperation {
 	}
 	ManifoldOperation() :
 			operation(manifold::OpType::Add) {}
-	ManifoldOperation(const manifold::Manifold &p_m, manifold::OpType p_op) :
-			manifold(p_m), operation(p_op) {}
+	ManifoldOperation(const manifold::Manifold &p_manifold, manifold::OpType p_op) :
+			manifold(p_manifold), operation(p_op) {}
 };
 
 CSGBrush *CSGShape3D::_get_brush() {
