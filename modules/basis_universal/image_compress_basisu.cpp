@@ -158,11 +158,11 @@ Vector<uint8_t> basis_universal_packer(const Ref<Image> &p_image, Image::UsedCha
 		basisu::vector<basisu::imagef> basisu_mipmaps_hdr;
 
 		for (int32_t i = 0; i <= image->get_mipmap_count(); i++) {
-			int64_t ofs, size;
+			int64_t offset, size;
 			int mip_width, mip_height;
-			image->get_mipmap_offset_size_and_dimensions(i, ofs, size, mip_width, mip_height);
+			image->get_mipmap_offset_size_and_dimensions(i, offset, size, mip_width, mip_height);
 
-			const uint8_t *image_mip_data = image_data.ptr() + ofs;
+			const uint8_t *image_mip_data = image_data.ptr() + offset;
 
 			// Copy the source mipmap's data to a BasisU image.
 			if (is_hdr) {
