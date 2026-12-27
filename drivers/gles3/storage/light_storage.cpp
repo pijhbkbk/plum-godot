@@ -397,28 +397,28 @@ AABB LightStorage::light_get_aabb(RID p_light) const {
 
 	switch (light->type) {
 		case RSE::LIGHT_SPOT: {
-			float len = light->param[RSE::LIGHT_PARAM_RANGE];
+			float light_range = light->param[RSE::LIGHT_PARAM_RANGE];
 			float angle = Math::deg_to_rad(light->param[RSE::LIGHT_PARAM_SPOT_ANGLE]);
 
 			if (angle > Math::PI * 0.5) {
 				// Light casts backwards as well.
-				return AABB(Vector3(-1, -1, -1) * len, Vector3(2, 2, 2) * len);
+				return AABB(Vector3(-1, -1, -1) * light_range, Vector3(2, 2, 2) * light_range);
 			}
 
-			float size = Math::sin(angle) * len;
-			return AABB(Vector3(-size, -size, -len), Vector3(size * 2, size * 2, len));
+			float size = Math::sin(angle) * light_range;
+			return AABB(Vector3(-size, -size, -light_range), Vector3(size * 2, size * 2, light_range));
 		};
 		case RSE::LIGHT_OMNI: {
 			float r = light->param[RSE::LIGHT_PARAM_RANGE];
 			return AABB(-Vector3(r, r, r), Vector3(r, r, r) * 2);
 		};
 		case RSE::LIGHT_AREA: {
-			float len = light->param[RSE::LIGHT_PARAM_RANGE];
+			float light_range = light->param[RSE::LIGHT_PARAM_RANGE];
 
-			float width = light->area_size.x / 2.0 + len;
-			float height = light->area_size.y / 2.0 + len;
+			float width = light->area_size.x / 2.0 + light_range;
+			float height = light->area_size.y / 2.0 + light_range;
 
-			return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -len));
+			return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -light_range));
 		};
 		case RSE::LIGHT_DIRECTIONAL: {
 			return AABB();
@@ -1572,20 +1572,20 @@ bool LightStorage::shadow_atlas_update_light(RID p_atlas, RID p_light_instance, 
 	return should_redraw;
 }
 
-bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, bool is_omni, int &r_quadrant, int &r_shadow) {
+bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *p_shadow_atlas, int *p_in_quadrants, int p_quadrant_count, int p_current_subdiv, uint64_t p_tick, bool p_omni, int &r_quadrant, int &r_shadow) {
 	for (int i = p_quadrant_count - 1; i >= 0; i--) {
 		int qidx = p_in_quadrants[i];
 
-		if (shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
+		if (p_shadow_atlas->quadrants[qidx].subdivision == (uint32_t)p_current_subdiv) {
 			return false;
 		}
 
 		// Look for an empty space.
-		int sc = shadow_atlas->quadrants[qidx].shadows.size();
-		const ShadowAtlas::Quadrant::Shadow *sarr = shadow_atlas->quadrants[qidx].shadows.ptr();
+		int sc = p_shadow_atlas->quadrants[qidx].shadows.size();
+		const ShadowAtlas::Quadrant::Shadow *sarr = p_shadow_atlas->quadrants[qidx].shadows.ptr();
 
 		// We have a free space in this quadrant, allocate a texture and use it.
-		if (sc > (int)shadow_atlas->quadrants[qidx].textures.size()) {
+		if (sc > (int)p_shadow_atlas->quadrants[qidx].textures.size()) {
 			GLuint fbo_id = 0;
 			glGenFramebuffers(1, &fbo_id);
 			glBindFramebuffer(GL_FRAMEBUFFER, fbo_id);
@@ -1594,12 +1594,12 @@ bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_i
 			glGenTextures(1, &texture_id);
 			glActiveTexture(GL_TEXTURE0);
 
-			int size = (shadow_atlas->size >> 1) / shadow_atlas->quadrants[qidx].subdivision;
+			int size = (p_shadow_atlas->size >> 1) / p_shadow_atlas->quadrants[qidx].subdivision;
 
-			GLenum format = shadow_atlas->use_16_bits ? GL_DEPTH_COMPONENT16 : GL_DEPTH_COMPONENT24;
-			GLenum type = shadow_atlas->use_16_bits ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
+			GLenum format = p_shadow_atlas->use_16_bits ? GL_DEPTH_COMPONENT16 : GL_DEPTH_COMPONENT24;
+			GLenum type = p_shadow_atlas->use_16_bits ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
 
-			if (is_omni) {
+			if (p_omni) {
 				glBindTexture(GL_TEXTURE_CUBE_MAP, texture_id);
 				for (int id = 0; id < 6; id++) {
 					glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + id, 0, format, size / 2, size / 2, 0, GL_DEPTH_COMPONENT, type, nullptr);
@@ -1644,10 +1644,10 @@ bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_i
 			glBindFramebuffer(GL_FRAMEBUFFER, GLES3::TextureStorage::system_fbo);
 
 			r_quadrant = qidx;
-			r_shadow = shadow_atlas->quadrants[qidx].textures.size();
+			r_shadow = p_shadow_atlas->quadrants[qidx].textures.size();
 
-			shadow_atlas->quadrants[qidx].textures.push_back(texture_id);
-			shadow_atlas->quadrants[qidx].fbos.push_back(fbo_id);
+			p_shadow_atlas->quadrants[qidx].textures.push_back(texture_id);
+			p_shadow_atlas->quadrants[qidx].fbos.push_back(fbo_id);
 
 			return true;
 		}
@@ -1656,7 +1656,7 @@ bool LightStorage::_shadow_atlas_find_shadow(ShadowAtlas *shadow_atlas, int *p_i
 		uint64_t min_pass = 0; // Pass of the existing one, try to use the least recently used one (LRU fashion).
 
 		for (int j = 0; j < sc; j++) {
-			if (sarr[j].owner_is_omni != is_omni) {
+			if (sarr[j].owner_is_omni != p_omni) {
 				// Existing light instance type doesn't match new light instance type skip.
 				continue;
 			}

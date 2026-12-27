@@ -253,16 +253,16 @@ private:
 
 	mutable RID_Owner<Mesh, true> mesh_owner;
 
-	void _mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &v, Mesh::Surface *s, uint64_t p_input_mask, bool p_uses_motion_vectors, MeshInstance::Surface *mis = nullptr, int p_current_vertex_buffer = 0, int p_prev_vertex_buffer = 0);
-	void _mesh_surface_clear(Mesh *mesh, int p_surface);
+	void _mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &r_version, Mesh::Surface *p_surface, uint64_t p_input_mask, bool p_uses_motion_vectors, MeshInstance::Surface *p_instance_surface = nullptr, int p_current_vertex_buffer = 0, int p_prev_vertex_buffer = 0);
+	void _mesh_surface_clear(Mesh *p_mesh, int p_surface);
 
 	/* Mesh Instance API */
 
 	mutable RID_Owner<MeshInstance> mesh_instance_owner;
 
-	void _mesh_instance_clear(MeshInstance *mi);
-	void _mesh_instance_add_surface(MeshInstance *mi, Mesh *mesh, uint32_t p_surface);
-	void _mesh_instance_remove_surface(MeshInstance *mi, int p_surface);
+	void _mesh_instance_clear(MeshInstance *p_mesh_instance);
+	void _mesh_instance_add_surface(MeshInstance *p_mesh_instance, Mesh *p_mesh, uint32_t p_surface);
+	void _mesh_instance_remove_surface(MeshInstance *p_mesh_instance, int p_surface);
 	void _blend_shape_bind_mesh_instance_buffer(MeshInstance *p_mi, uint32_t p_surface);
 	SelfList<MeshInstance>::List dirty_mesh_instance_weights;
 	SelfList<MeshInstance>::List dirty_mesh_instance_arrays;
@@ -274,15 +274,15 @@ private:
 	MultiMesh *multimesh_dirty_list = nullptr;
 
 	_FORCE_INLINE_ void _multimesh_make_local(MultiMesh *multimesh) const;
-	_FORCE_INLINE_ void _multimesh_mark_dirty(MultiMesh *multimesh, int p_index, bool p_aabb);
-	_FORCE_INLINE_ void _multimesh_mark_all_dirty(MultiMesh *multimesh, bool p_data, bool p_aabb);
+	_FORCE_INLINE_ void _multimesh_mark_dirty(MultiMesh *p_multimesh, int p_index, bool p_aabb);
+	_FORCE_INLINE_ void _multimesh_mark_all_dirty(MultiMesh *p_multimesh, bool p_data, bool p_aabb);
 	_FORCE_INLINE_ void _multimesh_re_create_aabb(MultiMesh *multimesh, const float *p_data, int p_instances);
 
 	/* Skeleton */
 
 	mutable RID_Owner<Skeleton, true> skeleton_owner;
 
-	_FORCE_INLINE_ void _skeleton_make_dirty(Skeleton *skeleton);
+	_FORCE_INLINE_ void _skeleton_make_dirty(Skeleton *p_skeleton);
 	void _compute_skeleton(MeshInstance *p_mi, Skeleton *p_sk, uint32_t p_surface);
 
 	Skeleton *skeleton_dirty_list = nullptr;

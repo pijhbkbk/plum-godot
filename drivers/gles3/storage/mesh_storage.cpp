@@ -160,9 +160,9 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
 					case RSE::ARRAY_CUSTOM1:
 					case RSE::ARRAY_CUSTOM2:
 					case RSE::ARRAY_CUSTOM3: {
-						int idx = i - RSE::ARRAY_CUSTOM0;
+						int custom_attribute_index = i - RSE::ARRAY_CUSTOM0;
 						uint32_t fmt_shift[RSE::ARRAY_CUSTOM_COUNT] = { RSE::ARRAY_FORMAT_CUSTOM0_SHIFT, RSE::ARRAY_FORMAT_CUSTOM1_SHIFT, RSE::ARRAY_FORMAT_CUSTOM2_SHIFT, RSE::ARRAY_FORMAT_CUSTOM3_SHIFT };
-						uint32_t fmt = (p_surface.format >> fmt_shift[idx]) & RSE::ARRAY_FORMAT_CUSTOM_MASK;
+						uint32_t fmt = (p_surface.format >> fmt_shift[custom_attribute_index]) & RSE::ARRAY_FORMAT_CUSTOM_MASK;
 						uint32_t fmtsize[RSE::ARRAY_CUSTOM_MAX] = { 4, 4, 4, 8, 4, 8, 12, 16 };
 						attrib_stride += fmtsize[fmt];
 
@@ -450,8 +450,8 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
 	mesh->material_cache.clear();
 }
 
-void MeshStorage::_mesh_surface_clear(Mesh *mesh, int p_surface) {
-	Mesh::Surface &s = *mesh->surfaces[p_surface];
+void MeshStorage::_mesh_surface_clear(Mesh *p_mesh, int p_surface) {
+	Mesh::Surface &s = *p_mesh->surfaces[p_surface];
 
 	if (s.vertex_buffer != 0) {
 		GLES3::Utilities::get_singleton()->buffer_free_data(s.vertex_buffer);
@@ -499,8 +499,8 @@ void MeshStorage::_mesh_surface_clear(Mesh *mesh, int p_surface) {
 		memdelete_arr(s.lods);
 	}
 
-	if (mesh->blend_shape_count) {
-		for (uint32_t j = 0; j < mesh->blend_shape_count; j++) {
+	if (p_mesh->blend_shape_count) {
+		for (uint32_t j = 0; j < p_mesh->blend_shape_count; j++) {
 			if (s.blend_shapes[j].vertex_buffer != 0) {
 				GLES3::Utilities::get_singleton()->buffer_free_data(s.blend_shapes[j].vertex_buffer);
 				s.blend_shapes[j].vertex_buffer = 0;
@@ -513,7 +513,7 @@ void MeshStorage::_mesh_surface_clear(Mesh *mesh, int p_surface) {
 		memdelete_arr(s.blend_shapes);
 	}
 
-	memdelete(mesh->surfaces[p_surface]);
+	memdelete(p_mesh->surfaces[p_surface]);
 }
 
 int MeshStorage::mesh_get_blend_shape_count(RID p_mesh) const {
@@ -875,7 +875,7 @@ void MeshStorage::mesh_clear(RID p_mesh) {
 	}
 }
 
-void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &v, Mesh::Surface *s, uint64_t p_input_mask, bool p_uses_motion_vectors, MeshInstance::Surface *mis, int p_current_vertex_buffer, int p_prev_vertex_buffer) {
+void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::Version &r_version, Mesh::Surface *p_surface, uint64_t p_input_mask, bool p_uses_motion_vectors, MeshInstance::Surface *p_instance_surface, int p_current_vertex_buffer, int p_prev_vertex_buffer) {
 	Mesh::Surface::Attrib attribs[RSE::ARRAY_MAX];
 
 	int position_stride = 0; // Vertex position only.
@@ -886,7 +886,7 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 	for (int i = 0; i < RSE::ARRAY_INDEX; i++) {
 		attribs[i].enabled = false;
 		attribs[i].integer = false;
-		if (!(s->format & (1ULL << i))) {
+		if (!(p_surface->format & (1ULL << i))) {
 			continue;
 		}
 
@@ -901,11 +901,11 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 				attribs[i].offset = 0;
 				attribs[i].type = GL_FLOAT;
 				attribs[i].normalized = GL_FALSE;
-				if (s->format & RSE::ARRAY_FLAG_USE_2D_VERTICES) {
+				if (p_surface->format & RSE::ARRAY_FLAG_USE_2D_VERTICES) {
 					attribs[i].size = 2;
 					position_stride = attribs[i].size * sizeof(float);
 				} else {
-					if (!mis && (s->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES)) {
+					if (!p_instance_surface && (p_surface->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES)) {
 						attribs[i].size = 4;
 						position_stride = attribs[i].size * sizeof(uint16_t);
 						attribs[i].type = GL_UNSIGNED_SHORT;
@@ -917,7 +917,7 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 				}
 			} break;
 			case RSE::ARRAY_NORMAL: {
-				if (!mis && (s->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES)) {
+				if (!p_instance_surface && (p_surface->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES)) {
 					attribs[i].size = 2;
 					normal_tangent_stride += 2 * attribs[i].size;
 				} else {
@@ -925,22 +925,22 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 					// A small trick here: if we are uncompressed and we have normals, but no tangents. We need
 					// the shader to think there are 4 components to "axis_tangent_attrib". So we give a size of 4,
 					// but a stride based on only having 2 elements.
-					if (!(s->format & RSE::ARRAY_FORMAT_TANGENT)) {
-						normal_tangent_stride += (mis ? sizeof(float) : sizeof(uint16_t)) * 2;
+					if (!(p_surface->format & RSE::ARRAY_FORMAT_TANGENT)) {
+						normal_tangent_stride += (p_instance_surface ? sizeof(float) : sizeof(uint16_t)) * 2;
 					} else {
-						normal_tangent_stride += (mis ? sizeof(float) : sizeof(uint16_t)) * 4;
+						normal_tangent_stride += (p_instance_surface ? sizeof(float) : sizeof(uint16_t)) * 4;
 					}
 				}
 
-				if (mis) {
+				if (p_instance_surface) {
 					// Transform feedback has interleave all or no attributes. It can't mix interleaving.
 					attribs[i].offset = position_stride;
 					normal_tangent_stride += position_stride;
 					position_stride = normal_tangent_stride;
 				} else {
-					attribs[i].offset = position_stride * s->vertex_count;
+					attribs[i].offset = position_stride * p_surface->vertex_count;
 				}
-				attribs[i].type = (mis ? GL_FLOAT : GL_UNSIGNED_SHORT);
+				attribs[i].type = (p_instance_surface ? GL_FLOAT : GL_UNSIGNED_SHORT);
 				attribs[i].normalized = GL_TRUE;
 			} break;
 			case RSE::ARRAY_TANGENT: {
@@ -958,7 +958,7 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 			case RSE::ARRAY_TEX_UV: {
 				attribs[i].offset = attributes_stride;
 				attribs[i].size = 2;
-				if (s->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
+				if (p_surface->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
 					attribs[i].type = GL_UNSIGNED_SHORT;
 					attributes_stride += 2 * sizeof(uint16_t);
 					attribs[i].normalized = GL_TRUE;
@@ -971,7 +971,7 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 			case RSE::ARRAY_TEX_UV2: {
 				attribs[i].offset = attributes_stride;
 				attribs[i].size = 2;
-				if (s->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
+				if (p_surface->format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
 					attribs[i].type = GL_UNSIGNED_SHORT;
 					attributes_stride += 2 * sizeof(uint16_t);
 					attribs[i].normalized = GL_TRUE;
@@ -987,9 +987,9 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 			case RSE::ARRAY_CUSTOM3: {
 				attribs[i].offset = attributes_stride;
 
-				int idx = i - RSE::ARRAY_CUSTOM0;
+				int custom_attribute_index = i - RSE::ARRAY_CUSTOM0;
 				uint32_t fmt_shift[RSE::ARRAY_CUSTOM_COUNT] = { RSE::ARRAY_FORMAT_CUSTOM0_SHIFT, RSE::ARRAY_FORMAT_CUSTOM1_SHIFT, RSE::ARRAY_FORMAT_CUSTOM2_SHIFT, RSE::ARRAY_FORMAT_CUSTOM3_SHIFT };
-				uint32_t fmt = (s->format >> fmt_shift[idx]) & RSE::ARRAY_FORMAT_CUSTOM_MASK;
+				uint32_t fmt = (p_surface->format >> fmt_shift[custom_attribute_index]) & RSE::ARRAY_FORMAT_CUSTOM_MASK;
 				uint32_t fmtsize[RSE::ARRAY_CUSTOM_MAX] = { 4, 4, 4, 8, 4, 8, 12, 16 };
 				GLenum gl_type[RSE::ARRAY_CUSTOM_MAX] = { GL_UNSIGNED_BYTE, GL_BYTE, GL_HALF_FLOAT, GL_HALF_FLOAT, GL_FLOAT, GL_FLOAT, GL_FLOAT, GL_FLOAT };
 				GLboolean norm[RSE::ARRAY_CUSTOM_MAX] = { GL_TRUE, GL_TRUE, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE };
@@ -1017,8 +1017,8 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 		}
 	}
 
-	glGenVertexArrays(1, &v.vertex_array);
-	glBindVertexArray(v.vertex_array);
+	glGenVertexArrays(1, &r_version.vertex_array);
+	glBindVertexArray(r_version.vertex_array);
 
 	for (int i = 0; i < RSE::ARRAY_INDEX; i++) {
 		if (!attribs[i].enabled) {
@@ -1027,17 +1027,17 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 		}
 		if (i <= RSE::ARRAY_TANGENT) {
 			attribs[i].stride = (i == RSE::ARRAY_VERTEX) ? position_stride : normal_tangent_stride;
-			if (mis) {
-				glBindBuffer(GL_ARRAY_BUFFER, mis->vertex_buffers[p_current_vertex_buffer]);
+			if (p_instance_surface) {
+				glBindBuffer(GL_ARRAY_BUFFER, p_instance_surface->vertex_buffers[p_current_vertex_buffer]);
 			} else {
-				glBindBuffer(GL_ARRAY_BUFFER, s->vertex_buffer);
+				glBindBuffer(GL_ARRAY_BUFFER, p_surface->vertex_buffer);
 			}
 		} else if (i <= RSE::ARRAY_CUSTOM3) {
 			attribs[i].stride = attributes_stride;
-			glBindBuffer(GL_ARRAY_BUFFER, s->attribute_buffer);
+			glBindBuffer(GL_ARRAY_BUFFER, p_surface->attribute_buffer);
 		} else {
 			attribs[i].stride = skin_stride;
-			glBindBuffer(GL_ARRAY_BUFFER, s->skin_buffer);
+			glBindBuffer(GL_ARRAY_BUFFER, p_surface->skin_buffer);
 		}
 
 		if (attribs[i].integer) {
@@ -1050,10 +1050,10 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 
 	if (p_uses_motion_vectors) {
 		for (int i = 0; i < RSE::ARRAY_TANGENT; i++) {
-			if (mis) {
-				glBindBuffer(GL_ARRAY_BUFFER, mis->vertex_buffers[mis->prev_vertex_buffer]);
+			if (p_instance_surface) {
+				glBindBuffer(GL_ARRAY_BUFFER, p_instance_surface->vertex_buffers[p_instance_surface->prev_vertex_buffer]);
 			} else {
-				glBindBuffer(GL_ARRAY_BUFFER, s->vertex_buffer);
+				glBindBuffer(GL_ARRAY_BUFFER, p_surface->vertex_buffer);
 			}
 
 			glVertexAttribPointer(i + 16, attribs[i].size, attribs[i].type, attribs[i].normalized, attribs[i].stride, CAST_INT_TO_UCHAR_PTR(attribs[i].offset));
@@ -1066,10 +1066,10 @@ void MeshStorage::_mesh_surface_generate_version_for_input_mask(Mesh::Surface::V
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-	v.input_mask = p_input_mask;
-	v.uses_motion_vectors = p_uses_motion_vectors;
-	v.current_vertex_buffer = p_current_vertex_buffer;
-	v.prev_vertex_buffer = p_prev_vertex_buffer;
+	r_version.input_mask = p_input_mask;
+	r_version.uses_motion_vectors = p_uses_motion_vectors;
+	r_version.current_vertex_buffer = p_current_vertex_buffer;
+	r_version.prev_vertex_buffer = p_prev_vertex_buffer;
 }
 
 void MeshStorage::mesh_surface_remove(RID p_mesh, int p_surface) {
@@ -1171,25 +1171,25 @@ void MeshStorage::mesh_instance_set_blend_shape_weight(RID p_mesh_instance, int 
 	mi->dirty = true;
 }
 
-void MeshStorage::_mesh_instance_clear(MeshInstance *mi) {
-	while (mi->surfaces.size()) {
-		_mesh_instance_remove_surface(mi, mi->surfaces.size() - 1);
+void MeshStorage::_mesh_instance_clear(MeshInstance *p_mesh_instance) {
+	while (p_mesh_instance->surfaces.size()) {
+		_mesh_instance_remove_surface(p_mesh_instance, p_mesh_instance->surfaces.size() - 1);
 	}
-	mi->dirty = false;
+	p_mesh_instance->dirty = false;
 }
 
-void MeshStorage::_mesh_instance_add_surface(MeshInstance *mi, Mesh *mesh, uint32_t p_surface) {
-	if (mesh->blend_shape_count > 0) {
-		mi->blend_weights.resize(mesh->blend_shape_count);
-		for (uint32_t i = 0; i < mi->blend_weights.size(); i++) {
-			mi->blend_weights[i] = 0.0;
+void MeshStorage::_mesh_instance_add_surface(MeshInstance *p_mesh_instance, Mesh *p_mesh, uint32_t p_surface) {
+	if (p_mesh->blend_shape_count > 0) {
+		p_mesh_instance->blend_weights.resize(p_mesh->blend_shape_count);
+		for (uint32_t i = 0; i < p_mesh_instance->blend_weights.size(); i++) {
+			p_mesh_instance->blend_weights[i] = 0.0;
 		}
 	}
 
 	MeshInstance::Surface s;
-	if ((mesh->blend_shape_count > 0 || (mesh->surfaces[p_surface]->format & RSE::ARRAY_FORMAT_BONES)) && mesh->surfaces[p_surface]->vertex_buffer_size > 0) {
+	if ((p_mesh->blend_shape_count > 0 || (p_mesh->surfaces[p_surface]->format & RSE::ARRAY_FORMAT_BONES)) && p_mesh->surfaces[p_surface]->vertex_buffer_size > 0) {
 		// Cache surface properties
-		s.format_cache = mesh->surfaces[p_surface]->format;
+		s.format_cache = p_mesh->surfaces[p_surface]->format;
 		if ((s.format_cache & (1ULL << RSE::ARRAY_VERTEX))) {
 			if (s.format_cache & RSE::ARRAY_FLAG_USE_2D_VERTICES) {
 				s.vertex_size_cache = 2;
@@ -1207,14 +1207,14 @@ void MeshStorage::_mesh_instance_add_surface(MeshInstance *mi, Mesh *mesh, uint3
 			s.vertex_stride_cache += sizeof(uint32_t) * 2;
 		}
 
-		int buffer_size = s.vertex_stride_cache * mesh->surfaces[p_surface]->vertex_count;
+		int buffer_size = s.vertex_stride_cache * p_mesh->surfaces[p_surface]->vertex_count;
 
 		// First buffer to be used for rendering. Final output of skeleton and blend shapes.
 		// If motion vectors are enabled, a second buffer will be created on demand, and they'll be swapped every frame.
 		glGenBuffers(1, &s.vertex_buffers[0]);
 		glBindBuffer(GL_ARRAY_BUFFER, s.vertex_buffers[0]);
 		GLES3::Utilities::get_singleton()->buffer_allocate_data(GL_ARRAY_BUFFER, s.vertex_buffers[0], buffer_size, nullptr, GL_DYNAMIC_DRAW, "MeshInstance vertex buffer");
-		if (mesh->blend_shape_count > 0) {
+		if (p_mesh->blend_shape_count > 0) {
 			// Ping-Pong buffers for processing blendshapes.
 			glGenBuffers(2, s.blend_shape_vertex_buffers);
 			for (uint32_t i = 0; i < 2; i++) {
@@ -1225,12 +1225,12 @@ void MeshStorage::_mesh_instance_add_surface(MeshInstance *mi, Mesh *mesh, uint3
 		glBindBuffer(GL_ARRAY_BUFFER, 0); //unbind
 	}
 
-	mi->surfaces.push_back(s);
-	mi->dirty = true;
+	p_mesh_instance->surfaces.push_back(s);
+	p_mesh_instance->dirty = true;
 }
 
-void MeshStorage::_mesh_instance_remove_surface(MeshInstance *mi, int p_surface) {
-	MeshInstance::Surface &surface = mi->surfaces[p_surface];
+void MeshStorage::_mesh_instance_remove_surface(MeshInstance *p_mesh_instance, int p_surface) {
+	MeshInstance::Surface &surface = p_mesh_instance->surfaces[p_surface];
 
 	if (surface.version_count != 0) {
 		for (uint32_t j = 0; j < surface.version_count; j++) {
@@ -1254,14 +1254,14 @@ void MeshStorage::_mesh_instance_remove_surface(MeshInstance *mi, int p_surface)
 		}
 	}
 
-	mi->surfaces.remove_at(p_surface);
+	p_mesh_instance->surfaces.remove_at(p_surface);
 
-	if (mi->surfaces.is_empty()) {
-		mi->blend_weights.clear();
-		mi->weights_dirty = false;
-		mi->skeleton_version = 0;
+	if (p_mesh_instance->surfaces.is_empty()) {
+		p_mesh_instance->blend_weights.clear();
+		p_mesh_instance->weights_dirty = false;
+		p_mesh_instance->skeleton_version = 0;
 	}
-	mi->dirty = true;
+	p_mesh_instance->dirty = true;
 }
 
 void MeshStorage::mesh_instance_check_for_update(RID p_mesh_instance) {
@@ -1708,48 +1708,48 @@ void MeshStorage::_multimesh_make_local(MultiMesh *multimesh) const {
 	multimesh->data_cache_used_dirty_regions = 0;
 }
 
-void MeshStorage::_multimesh_mark_dirty(MultiMesh *multimesh, int p_index, bool p_aabb) {
+void MeshStorage::_multimesh_mark_dirty(MultiMesh *p_multimesh, int p_index, bool p_aabb) {
 	uint32_t region_index = p_index / MULTIMESH_DIRTY_REGION_SIZE;
 #ifdef DEBUG_ENABLED
-	uint32_t data_cache_dirty_region_count = Math::division_round_up(multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
+	uint32_t data_cache_dirty_region_count = Math::division_round_up(p_multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
 	ERR_FAIL_UNSIGNED_INDEX(region_index, data_cache_dirty_region_count); //bug
 #endif
-	if (!multimesh->data_cache_dirty_regions[region_index]) {
-		multimesh->data_cache_dirty_regions[region_index] = true;
-		multimesh->data_cache_used_dirty_regions++;
+	if (!p_multimesh->data_cache_dirty_regions[region_index]) {
+		p_multimesh->data_cache_dirty_regions[region_index] = true;
+		p_multimesh->data_cache_used_dirty_regions++;
 	}
 
 	if (p_aabb) {
-		multimesh->aabb_dirty = true;
+		p_multimesh->aabb_dirty = true;
 	}
 
-	if (!multimesh->dirty) {
-		multimesh->dirty_list = multimesh_dirty_list;
-		multimesh_dirty_list = multimesh;
-		multimesh->dirty = true;
+	if (!p_multimesh->dirty) {
+		p_multimesh->dirty_list = multimesh_dirty_list;
+		multimesh_dirty_list = p_multimesh;
+		p_multimesh->dirty = true;
 	}
 }
 
-void MeshStorage::_multimesh_mark_all_dirty(MultiMesh *multimesh, bool p_data, bool p_aabb) {
+void MeshStorage::_multimesh_mark_all_dirty(MultiMesh *p_multimesh, bool p_data, bool p_aabb) {
 	if (p_data) {
-		uint32_t data_cache_dirty_region_count = Math::division_round_up(multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
+		uint32_t data_cache_dirty_region_count = Math::division_round_up(p_multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
 
 		for (uint32_t i = 0; i < data_cache_dirty_region_count; i++) {
-			if (!multimesh->data_cache_dirty_regions[i]) {
-				multimesh->data_cache_dirty_regions[i] = true;
-				multimesh->data_cache_used_dirty_regions++;
+			if (!p_multimesh->data_cache_dirty_regions[i]) {
+				p_multimesh->data_cache_dirty_regions[i] = true;
+				p_multimesh->data_cache_used_dirty_regions++;
 			}
 		}
 	}
 
 	if (p_aabb) {
-		multimesh->aabb_dirty = true;
+		p_multimesh->aabb_dirty = true;
 	}
 
-	if (!multimesh->dirty) {
-		multimesh->dirty_list = multimesh_dirty_list;
-		multimesh_dirty_list = multimesh;
-		multimesh->dirty = true;
+	if (!p_multimesh->dirty) {
+		p_multimesh->dirty_list = multimesh_dirty_list;
+		multimesh_dirty_list = p_multimesh;
+		p_multimesh->dirty = true;
 	}
 }
 
@@ -2133,18 +2133,18 @@ RID MeshStorage::_multimesh_get_buffer_rd_rid(RID p_multimesh) const {
 Vector<float> MeshStorage::_multimesh_get_buffer(RID p_multimesh) const {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL_V(multimesh, Vector<float>());
-	Vector<float> ret;
+	Vector<float> instance_data;
 	if (multimesh->buffer[multimesh->current_buffer] == 0 || multimesh->instances == 0) {
 		return Vector<float>();
 	} else if (multimesh->data_cache.size()) {
-		ret = multimesh->data_cache;
+		instance_data = multimesh->data_cache;
 	} else {
 		// Buffer not cached, so fetch from GPU memory. This can be a stalling operation, avoid whenever possible.
 
 		Vector<uint8_t> buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, multimesh->buffer[multimesh->current_buffer], multimesh->instances * multimesh->stride_cache * sizeof(float));
-		ret.resize(multimesh->instances * multimesh->stride_cache);
+		instance_data.resize(multimesh->instances * multimesh->stride_cache);
 		{
-			float *w = ret.ptrw();
+			float *w = instance_data.ptrw();
 			const uint8_t *r = buffer.ptr();
 			memcpy(w, r, buffer.size());
 		}
@@ -2158,7 +2158,7 @@ Vector<float> MeshStorage::_multimesh_get_buffer(RID p_multimesh) const {
 		Vector<float> decompressed;
 		decompressed.resize(multimesh->instances * (int)new_stride);
 		float *w = decompressed.ptrw();
-		const float *r = ret.ptr();
+		const float *r = instance_data.ptr();
 
 		for (int i = 0; i < multimesh->instances; i++) {
 			{
@@ -2198,7 +2198,7 @@ Vector<float> MeshStorage::_multimesh_get_buffer(RID p_multimesh) const {
 		}
 		return decompressed;
 	} else {
-		return ret;
+		return instance_data;
 	}
 }
 
@@ -2369,11 +2369,11 @@ void MeshStorage::skeleton_free(RID p_rid) {
 	skeleton_owner.free(p_rid);
 }
 
-void MeshStorage::_skeleton_make_dirty(Skeleton *skeleton) {
-	if (!skeleton->dirty) {
-		skeleton->dirty = true;
-		skeleton->dirty_list = skeleton_dirty_list;
-		skeleton_dirty_list = skeleton;
+void MeshStorage::_skeleton_make_dirty(Skeleton *p_skeleton) {
+	if (!p_skeleton->dirty) {
+		p_skeleton->dirty = true;
+		p_skeleton->dirty_list = skeleton_dirty_list;
+		skeleton_dirty_list = p_skeleton;
 	}
 }
 

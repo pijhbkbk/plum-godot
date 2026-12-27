@@ -1427,8 +1427,8 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 
 	int i = 0;
 	uint32_t specialization = 0;
-	const int outputFlagArray[4] = { 0, TexBlitShaderGLES3::USE_OUTPUT1, TexBlitShaderGLES3::USE_OUTPUT2, TexBlitShaderGLES3::USE_OUTPUT3 };
-	const int srgbMaskArray[4] = { 1, 2, 4, 8 };
+	const int OUTPUT_FLAGS[4] = { 0, TexBlitShaderGLES3::USE_OUTPUT1, TexBlitShaderGLES3::USE_OUTPUT2, TexBlitShaderGLES3::USE_OUTPUT3 };
+	const int SRGB_MASKS[4] = { 1, 2, 4, 8 };
 	while (i < 4) {
 		// Attach Targets to Framebuffer
 		if (i < p_textures.size()) {
@@ -1437,11 +1437,11 @@ void TextureStorage::texture_drawable_blit_rect(const TypedArray<RID> &p_texture
 			if (i > 0) {
 				ERR_FAIL_COND_MSG(texture_get_size(p_textures[i - 1]) != texture_get_size(p_textures[i]), "All Blit_Rect output textures must be same size.");
 			}
-			specialization |= outputFlagArray[i];
+			specialization |= OUTPUT_FLAGS[i];
 			draw_buffers.push_back(GL_COLOR_ATTACHMENT0 + i);
 			ERR_FAIL_COND_MSG(p_to_mipmap >= tar_textures[i]->mipmaps, vformat("Drawable Texture Target does not have mipmap level %d.", p_to_mipmap));
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, tar_textures[i]->tex_id, p_to_mipmap);
-			convert_to_srgb_mask += tar_textures[i]->drawable_type == RSE::TEXTURE_DRAWABLE_FORMAT_RGBA8_SRGB ? srgbMaskArray[i] : 0;
+			convert_to_srgb_mask += tar_textures[i]->drawable_type == RSE::TEXTURE_DRAWABLE_FORMAT_RGBA8_SRGB ? SRGB_MASKS[i] : 0;
 		}
 
 		// Bind Sources to buffer. Use placeholder Black Texture if source is bad.
@@ -1578,14 +1578,14 @@ Ref<Image> TextureStorage::texture_2d_get(RID p_texture) const {
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
 
 		for (int i = 0; i < texture->mipmaps; i++) {
-			int64_t ofs = Image::get_image_mipmap_offset(texture->alloc_width, texture->alloc_height, texture->real_format, i);
+			int64_t mipmap_offset_bytes = Image::get_image_mipmap_offset(texture->alloc_width, texture->alloc_height, texture->real_format, i);
 
 			if (texture->compressed) {
 				glPixelStorei(GL_PACK_ALIGNMENT, 4);
-				glGetCompressedTexImage(texture->target, i, &w[ofs]);
+				glGetCompressedTexImage(texture->target, i, &w[mipmap_offset_bytes]);
 			} else {
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
-				glGetTexImage(texture->target, i, texture->gl_format_cache, texture->gl_type_cache, &w[ofs]);
+				glGetTexImage(texture->target, i, texture->gl_format_cache, texture->gl_type_cache, &w[mipmap_offset_bytes]);
 			}
 		}
 
@@ -1747,7 +1747,7 @@ Ref<Image> TextureStorage::texture_2d_layer_get(RID p_texture, int p_layer) cons
 Vector<Ref<Image>> TextureStorage::_texture_3d_read_framebuffer(GLES3::Texture *p_texture) const {
 	ERR_FAIL_NULL_V(p_texture, Vector<Ref<Image>>());
 
-	Vector<Ref<Image>> ret;
+	Vector<Ref<Image>> slice_images;
 	Vector<uint8_t> data;
 
 	int width = p_texture->width;
@@ -1778,7 +1778,7 @@ Vector<Ref<Image>> TextureStorage::_texture_3d_read_framebuffer(GLES3::Texture *
 				img->convert(p_texture->format);
 			}
 
-			ret.push_back(img);
+			slice_images.push_back(img);
 		}
 
 		width = MAX(1, width >> 1);
@@ -1786,7 +1786,7 @@ Vector<Ref<Image>> TextureStorage::_texture_3d_read_framebuffer(GLES3::Texture *
 		depth = MAX(1, depth >> 1);
 	}
 
-	return ret;
+	return slice_images;
 }
 
 Vector<Ref<Image>> TextureStorage::texture_3d_get(RID p_texture) const {
@@ -1824,7 +1824,7 @@ Vector<Ref<Image>> TextureStorage::texture_3d_get(RID p_texture) const {
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_3D, texture->tex_id);
 
-	Vector<Ref<Image>> ret = _texture_3d_read_framebuffer(texture);
+	Vector<Ref<Image>> slice_images = _texture_3d_read_framebuffer(texture);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, GLES3::TextureStorage::system_fbo);
 	glDeleteTextures(1, &temp_color_texture);
@@ -1832,11 +1832,11 @@ Vector<Ref<Image>> TextureStorage::texture_3d_get(RID p_texture) const {
 
 #ifdef TOOLS_ENABLED
 	if (Engine::get_singleton()->is_editor_hint() && !texture->is_render_target) {
-		texture->image_cache_3d = ret;
+		texture->image_cache_3d = slice_images;
 	}
 #endif
 
-	return ret;
+	return slice_images;
 }
 
 void TextureStorage::texture_drawable_generate_mipmaps(RID p_texture) {
@@ -2088,17 +2088,17 @@ void TextureStorage::_texture_set_data(RID p_texture, const Ref<Image> &p_image,
 	int tsize = 0;
 
 	for (int i = 0; i < mipmaps; i++) {
-		int64_t size, ofs;
-		img->get_mipmap_offset_and_size(i, ofs, size);
+		int64_t size, mipmap_offset_bytes;
+		img->get_mipmap_offset_and_size(i, mipmap_offset_bytes, size);
 		if (compressed) {
 			glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 			if (texture->target == GL_TEXTURE_2D_ARRAY) {
 				if (p_initialize) {
 					glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, i, internal_format, w, h, texture->layers, 0, size * texture->layers, nullptr);
 				}
-				glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, i, 0, 0, p_layer, w, h, 1, internal_format, size, &read[ofs]);
+				glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, i, 0, 0, p_layer, w, h, 1, internal_format, size, &read[mipmap_offset_bytes]);
 			} else {
-				glCompressedTexImage2D(blit_target, i, internal_format, w, h, 0, size, &read[ofs]);
+				glCompressedTexImage2D(blit_target, i, internal_format, w, h, 0, size, &read[mipmap_offset_bytes]);
 			}
 		} else {
 			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
@@ -2106,9 +2106,9 @@ void TextureStorage::_texture_set_data(RID p_texture, const Ref<Image> &p_image,
 				if (p_initialize) {
 					glTexImage3D(GL_TEXTURE_2D_ARRAY, i, internal_format, w, h, texture->layers, 0, format, type, nullptr);
 				}
-				glTexSubImage3D(GL_TEXTURE_2D_ARRAY, i, 0, 0, p_layer, w, h, 1, format, type, &read[ofs]);
+				glTexSubImage3D(GL_TEXTURE_2D_ARRAY, i, 0, 0, p_layer, w, h, 1, format, type, &read[mipmap_offset_bytes]);
 			} else {
-				glTexImage2D(blit_target, i, internal_format, w, h, 0, format, type, &read[ofs]);
+				glTexImage2D(blit_target, i, internal_format, w, h, 0, format, type, &read[mipmap_offset_bytes]);
 			}
 		}
 
@@ -2398,10 +2398,10 @@ void TextureStorage::update_texture_atlas() {
 		itemsv.resize(texture_atlas.textures.size());
 		uint32_t base_size = 8;
 
-		int idx = 0;
+		int item_index = 0;
 
 		for (const KeyValue<RID, TextureAtlas::Texture> &E : texture_atlas.textures) {
-			TextureAtlas::SortItem &si = itemsv.write[idx];
+			TextureAtlas::SortItem &si = itemsv.write[item_index];
 
 			Texture *src_tex = get_texture(E.key);
 
@@ -2414,7 +2414,7 @@ void TextureStorage::update_texture_atlas() {
 			}
 
 			si.texture = E.key;
-			idx++;
+			item_index++;
 		}
 
 		//sort items by size
@@ -2728,10 +2728,10 @@ void TextureStorage::update_decal_atlas() {
 		itemsv.resize(decal_atlas.textures.size());
 		uint32_t base_size = 8;
 
-		int idx = 0;
+		int item_index = 0;
 
 		for (const KeyValue<RID, DecalAtlas::Texture> &E : decal_atlas.textures) {
-			DecalAtlas::SortItem &si = itemsv.write[idx];
+			DecalAtlas::SortItem &si = itemsv.write[item_index];
 
 			Texture *src_tex = get_texture(E.key);
 
@@ -2744,7 +2744,7 @@ void TextureStorage::update_decal_atlas() {
 			}
 
 			si.texture = E.key;
-			idx++;
+			item_index++;
 		}
 
 		//sort items by size
@@ -3553,36 +3553,36 @@ void TextureStorage::_create_render_target_backbuffer(RenderTarget *rt) {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-void TextureStorage::_clear_render_target(RenderTarget *rt) {
+void TextureStorage::_clear_render_target(RenderTarget *p_render_target) {
 	// there is nothing else to clear when DIRECT_TO_SCREEN is used
-	if (rt->direct_to_screen) {
+	if (p_render_target->direct_to_screen) {
 		return;
 	}
 
-	for (KeyValue<uint32_t, GLuint> &E : rt->overridden.velocity_fbo_cache) {
+	for (KeyValue<uint32_t, GLuint> &E : p_render_target->overridden.velocity_fbo_cache) {
 		glDeleteFramebuffers(1, &E.value);
 	}
-	rt->overridden.velocity_fbo_cache.clear();
-	rt->overridden.velocity_fbo = 0;
+	p_render_target->overridden.velocity_fbo_cache.clear();
+	p_render_target->overridden.velocity_fbo = 0;
 
 	// Dispose of the cached fbo's and the allocated textures
-	for (KeyValue<uint32_t, RenderTarget::RTOverridden::FBOCacheEntry> &E : rt->overridden.fbo_cache) {
+	for (KeyValue<uint32_t, RenderTarget::RTOverridden::FBOCacheEntry> &E : p_render_target->overridden.fbo_cache) {
 		glDeleteTextures(E.value.allocated_textures.size(), E.value.allocated_textures.ptr());
 		// Don't delete the current FBO, we'll do that a couple lines down.
-		if (E.value.fbo != rt->fbo) {
+		if (E.value.fbo != p_render_target->fbo) {
 			glDeleteFramebuffers(1, &E.value.fbo);
 		}
 	}
-	rt->overridden.fbo_cache.clear();
+	p_render_target->overridden.fbo_cache.clear();
 
-	if (rt->fbo) {
-		glDeleteFramebuffers(1, &rt->fbo);
-		rt->fbo = 0;
+	if (p_render_target->fbo) {
+		glDeleteFramebuffers(1, &p_render_target->fbo);
+		p_render_target->fbo = 0;
 	}
 
-	if (rt->overridden.color.is_null()) {
-		if (rt->texture.is_valid()) {
-			Texture *tex = get_texture(rt->texture);
+	if (p_render_target->overridden.color.is_null()) {
+		if (p_render_target->texture.is_valid()) {
+			Texture *tex = get_texture(p_render_target->texture);
 			tex->alloc_height = 0;
 			tex->alloc_width = 0;
 			tex->width = 0;
@@ -3594,44 +3594,44 @@ void TextureStorage::_clear_render_target(RenderTarget *rt) {
 			tex->gl_set_repeat(RSE::CANVAS_ITEM_TEXTURE_REPEAT_MAX);
 		}
 	} else {
-		Texture *tex = get_texture(rt->overridden.color);
+		Texture *tex = get_texture(p_render_target->overridden.color);
 		tex->render_target = nullptr;
 		tex->is_render_target = false;
 	}
 
-	if (rt->overridden.color.is_valid()) {
-		rt->overridden.color = RID();
-	} else if (rt->color) {
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->color);
-		if (rt->texture.is_valid()) {
-			Texture *tex = get_texture(rt->texture);
+	if (p_render_target->overridden.color.is_valid()) {
+		p_render_target->overridden.color = RID();
+	} else if (p_render_target->color) {
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->color);
+		if (p_render_target->texture.is_valid()) {
+			Texture *tex = get_texture(p_render_target->texture);
 			tex->tex_id = 0;
 		}
 	}
-	rt->color = 0;
+	p_render_target->color = 0;
 
-	if (rt->overridden.depth.is_valid()) {
-		rt->overridden.depth = RID();
-	} else if (rt->depth) {
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->depth);
+	if (p_render_target->overridden.depth.is_valid()) {
+		p_render_target->overridden.depth = RID();
+	} else if (p_render_target->depth) {
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->depth);
 	}
-	rt->depth = 0;
+	p_render_target->depth = 0;
 
-	rt->overridden.is_overridden = false;
+	p_render_target->overridden.is_overridden = false;
 
-	if (rt->backbuffer_fbo != 0) {
-		glDeleteFramebuffers(1, &rt->backbuffer_fbo);
-		rt->backbuffer_fbo = 0;
+	if (p_render_target->backbuffer_fbo != 0) {
+		glDeleteFramebuffers(1, &p_render_target->backbuffer_fbo);
+		p_render_target->backbuffer_fbo = 0;
 	}
-	if (rt->backbuffer != 0) {
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->backbuffer);
-		rt->backbuffer = 0;
+	if (p_render_target->backbuffer != 0) {
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->backbuffer);
+		p_render_target->backbuffer = 0;
 	}
-	if (rt->backbuffer_depth != 0) {
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->backbuffer_depth);
-		rt->backbuffer_depth = 0;
+	if (p_render_target->backbuffer_depth != 0) {
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->backbuffer_depth);
+		p_render_target->backbuffer_depth = 0;
 	}
-	_render_target_clear_sdf(rt);
+	_render_target_clear_sdf(p_render_target);
 }
 
 RID TextureStorage::render_target_create() {
@@ -4118,10 +4118,10 @@ void TextureStorage::render_target_set_sdf_size_and_scale(RID p_render_target, R
 	_render_target_clear_sdf(rt);
 }
 
-Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *rt) const {
+Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *p_render_target) const {
 	Size2i margin;
 	int scale;
-	switch (rt->sdf_oversize) {
+	switch (p_render_target->sdf_oversize) {
 		case RSE::VIEWPORT_SDF_OVERSIZE_100_PERCENT: {
 			scale = 100;
 		} break;
@@ -4140,9 +4140,9 @@ Rect2i TextureStorage::_render_target_get_sdf_rect(const RenderTarget *rt) const
 		} break;
 	}
 
-	margin = (rt->size * scale / 100) - rt->size;
+	margin = (p_render_target->size * scale / 100) - p_render_target->size;
 
-	Rect2i r(Vector2i(), rt->size);
+	Rect2i r(Vector2i(), p_render_target->size);
 	r.position -= margin;
 	r.size += margin * 2;
 
@@ -4255,19 +4255,19 @@ void TextureStorage::_render_target_allocate_sdf(RenderTarget *rt) {
 	GLES3::Utilities::get_singleton()->texture_allocated_data(rt->sdf_texture_read, rt->process_size.width * rt->process_size.height * 4, "SDF texture (read)");
 }
 
-void TextureStorage::_render_target_clear_sdf(RenderTarget *rt) {
-	if (rt->sdf_texture_write_fb != 0) {
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->sdf_texture_read);
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->sdf_texture_write);
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->sdf_texture_process[0]);
-		GLES3::Utilities::get_singleton()->texture_free_data(rt->sdf_texture_process[1]);
+void TextureStorage::_render_target_clear_sdf(RenderTarget *p_render_target) {
+	if (p_render_target->sdf_texture_write_fb != 0) {
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->sdf_texture_read);
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->sdf_texture_write);
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->sdf_texture_process[0]);
+		GLES3::Utilities::get_singleton()->texture_free_data(p_render_target->sdf_texture_process[1]);
 
-		glDeleteFramebuffers(1, &rt->sdf_texture_write_fb);
-		rt->sdf_texture_read = 0;
-		rt->sdf_texture_write = 0;
-		rt->sdf_texture_process[0] = 0;
-		rt->sdf_texture_process[1] = 0;
-		rt->sdf_texture_write_fb = 0;
+		glDeleteFramebuffers(1, &p_render_target->sdf_texture_write_fb);
+		p_render_target->sdf_texture_read = 0;
+		p_render_target->sdf_texture_write = 0;
+		p_render_target->sdf_texture_process[0] = 0;
+		p_render_target->sdf_texture_process[1] = 0;
+		p_render_target->sdf_texture_write_fb = 0;
 	}
 }
 

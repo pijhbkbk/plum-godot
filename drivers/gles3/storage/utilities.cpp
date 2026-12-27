@@ -121,31 +121,31 @@ Utilities::~Utilities() {
 }
 
 Vector<uint8_t> Utilities::buffer_get_data(GLenum p_target, GLuint p_buffer, uint32_t p_buffer_size) {
-	Vector<uint8_t> ret;
+	Vector<uint8_t> buffer_data;
 
 	if (p_buffer_size == 0) {
-		return ret;
+		return buffer_data;
 	}
 
-	ret.resize(p_buffer_size);
+	buffer_data.resize(p_buffer_size);
 	glBindBuffer(p_target, p_buffer);
 
 #if defined(__EMSCRIPTEN__)
 	{
-		uint8_t *w = ret.ptrw();
+		uint8_t *w = buffer_data.ptrw();
 		godot_webgl2_glGetBufferSubData(p_target, 0, p_buffer_size, w);
 	}
 #else
 	void *data = glMapBufferRange(p_target, 0, p_buffer_size, GL_MAP_READ_BIT);
 	ERR_FAIL_NULL_V(data, Vector<uint8_t>());
 	{
-		uint8_t *w = ret.ptrw();
+		uint8_t *w = buffer_data.ptrw();
 		memcpy(w, data, p_buffer_size);
 	}
 	glUnmapBuffer(p_target);
 #endif
 	glBindBuffer(p_target, 0);
-	return ret;
+	return buffer_data;
 }
 
 /* INSTANCES */

@@ -255,13 +255,13 @@ private:
 	};
 
 	void _particles_process(Particles *p_particles, double p_delta);
-	void _particles_free_data(Particles *particles);
-	void _particles_update_buffers(Particles *particles);
-	void _particles_allocate_history_buffers(Particles *particles);
-	void _particles_update_instance_buffer(Particles *particles, const Vector3 &p_axis, const Vector3 &p_up_axis);
+	void _particles_free_data(Particles *p_particles);
+	void _particles_update_buffers(Particles *p_particles);
+	void _particles_allocate_history_buffers(Particles *p_particles);
+	void _particles_update_instance_buffer(Particles *p_particles, const Vector3 &p_axis, const Vector3 &p_up_axis);
 
 	template <typename T>
-	void _particles_reverse_lifetime_sort(Particles *particles);
+	void _particles_reverse_lifetime_sort(Particles *p_particles);
 
 	struct ParticlesShader {
 		RID default_shader;

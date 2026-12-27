@@ -221,34 +221,34 @@ struct Texture {
 
 	CanvasTexture *canvas_texture = nullptr;
 
-	void copy_from(const Texture &o) {
-		proxy_to = o.proxy_to;
-		is_proxy = o.is_proxy;
-		is_from_native_handle = o.is_from_native_handle;
-		width = o.width;
-		height = o.height;
-		alloc_width = o.alloc_width;
-		alloc_height = o.alloc_height;
-		format = o.format;
-		type = o.type;
-		layered_type = o.layered_type;
-		target = o.target;
-		total_data_size = o.total_data_size;
-		compressed = o.compressed;
-		mipmaps = o.mipmaps;
-		resize_to_po2 = o.resize_to_po2;
-		active = o.active;
-		tex_id = o.tex_id;
-		stored_cube_sides = o.stored_cube_sides;
-		render_target = o.render_target;
-		is_render_target = o.is_render_target;
-		redraw_if_visible = o.redraw_if_visible;
-		detect_3d_callback = o.detect_3d_callback;
-		detect_3d_callback_ud = o.detect_3d_callback_ud;
-		detect_normal_callback = o.detect_normal_callback;
-		detect_normal_callback_ud = o.detect_normal_callback_ud;
-		detect_roughness_callback = o.detect_roughness_callback;
-		detect_roughness_callback_ud = o.detect_roughness_callback_ud;
+	void copy_from(const Texture &p_source) {
+		proxy_to = p_source.proxy_to;
+		is_proxy = p_source.is_proxy;
+		is_from_native_handle = p_source.is_from_native_handle;
+		width = p_source.width;
+		height = p_source.height;
+		alloc_width = p_source.alloc_width;
+		alloc_height = p_source.alloc_height;
+		format = p_source.format;
+		type = p_source.type;
+		layered_type = p_source.layered_type;
+		target = p_source.target;
+		total_data_size = p_source.total_data_size;
+		compressed = p_source.compressed;
+		mipmaps = p_source.mipmaps;
+		resize_to_po2 = p_source.resize_to_po2;
+		active = p_source.active;
+		tex_id = p_source.tex_id;
+		stored_cube_sides = p_source.stored_cube_sides;
+		render_target = p_source.render_target;
+		is_render_target = p_source.is_render_target;
+		redraw_if_visible = p_source.redraw_if_visible;
+		detect_3d_callback = p_source.detect_3d_callback;
+		detect_3d_callback_ud = p_source.detect_3d_callback_ud;
+		detect_normal_callback = p_source.detect_normal_callback;
+		detect_normal_callback_ud = p_source.detect_normal_callback_ud;
+		detect_roughness_callback = p_source.detect_roughness_callback;
+		detect_roughness_callback_ud = p_source.detect_roughness_callback_ud;
 	}
 
 	// texture state
@@ -587,13 +587,13 @@ private:
 
 	mutable RID_Owner<RenderTarget> render_target_owner;
 
-	void _clear_render_target(RenderTarget *rt);
+	void _clear_render_target(RenderTarget *p_render_target);
 	void _update_render_target_color(RenderTarget *rt);
 	void _update_render_target_velocity(RenderTarget *rt);
 	void _create_render_target_backbuffer(RenderTarget *rt);
 	void _render_target_allocate_sdf(RenderTarget *rt);
-	void _render_target_clear_sdf(RenderTarget *rt);
-	Rect2i _render_target_get_sdf_rect(const RenderTarget *rt) const;
+	void _render_target_clear_sdf(RenderTarget *p_render_target);
+	Rect2i _render_target_get_sdf_rect(const RenderTarget *p_render_target) const;
 
 	void _texture_set_data(RID p_texture, const Ref<Image> &p_image, int p_layer, bool p_initialize);
 	void _texture_set_3d_data(RID p_texture, const Vector<Ref<Image>> &p_data, bool p_initialize);
@@ -935,8 +935,8 @@ public:
 	virtual void render_target_set_velocity_target_size(RID p_render_target, const Size2i &p_target_size) override;
 	virtual Size2i render_target_get_velocity_target_size(RID p_render_target) const override;
 
-	void bind_framebuffer(GLuint framebuffer) {
-		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+	void bind_framebuffer(GLuint p_framebuffer) {
+		glBindFramebuffer(GL_FRAMEBUFFER, p_framebuffer);
 	}
 
 	void bind_framebuffer_system() {
