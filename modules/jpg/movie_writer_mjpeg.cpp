@@ -232,22 +232,22 @@ void MovieWriterMJPEG::write_end() {
 		// Finalize the file (frame indices)
 		f->store_buffer((const uint8_t *)"idx1", 4);
 		f->store_32(8 * 4 * frame_count);
-		uint32_t ofs = 4;
+		uint32_t offset = 4;
 		uint32_t all_data_size = 0;
 		for (uint32_t i = 0; i < frame_count; i++) {
 			f->store_buffer((const uint8_t *)"00db", 4);
 			f->store_32(16); // AVI_KEYFRAME
-			f->store_32(ofs);
+			f->store_32(offset);
 			f->store_32(jpg_frame_sizes[i]);
 
-			ofs += jpg_frame_sizes[i] + 8;
+			offset += jpg_frame_sizes[i] + 8;
 
 			f->store_buffer((const uint8_t *)"01wb", 4);
 			f->store_32(16); // AVI_KEYFRAME
-			f->store_32(ofs);
+			f->store_32(offset);
 			f->store_32(audio_block_size);
 
-			ofs += audio_block_size + 8;
+			offset += audio_block_size + 8;
 			all_data_size += jpg_frame_sizes[i] + audio_block_size;
 		}
 
