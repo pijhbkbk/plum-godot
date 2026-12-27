@@ -202,8 +202,8 @@ Vector<Ref<Texture2D>> EditorInterface::make_mesh_previews(const Vector<Ref<Mesh
 		RS::get_singleton()->instance_set_transform(inst, mesh_xform);
 
 		AABB aabb = mesh->get_aabb();
-		Vector3 ofs = aabb.get_center();
-		aabb.position -= ofs;
+		Vector3 offset = aabb.get_center();
+		aabb.position -= offset;
 		Transform3D xform;
 		xform.basis = Basis().rotated(Vector3(0, 1, 0), -Math::PI / 6);
 		xform.basis = Basis().rotated(Vector3(1, 0, 0), Math::PI / 6) * xform.basis;
@@ -213,7 +213,7 @@ Vector<Ref<Texture2D>> EditorInterface::make_mesh_previews(const Vector<Ref<Mesh
 			textures.push_back(Ref<Texture2D>());
 			continue;
 		}
-		xform.origin = -xform.basis.xform(ofs); //-ofs*m;
+		xform.origin = -xform.basis.xform(offset); //-ofs*m;
 		xform.origin.z -= rot_aabb.size.z * 2;
 		xform.invert();
 		xform = mesh_xform * xform;
@@ -717,19 +717,19 @@ void EditorInterface::edit_script(const Ref<Script> &p_script, int p_line, int p
 	ScriptEditor::get_singleton()->edit(p_script, p_line - 1, p_col - 1, p_grab_focus);
 }
 
-void EditorInterface::open_scene_from_path(const String &scene_path, bool p_set_inherited) {
+void EditorInterface::open_scene_from_path(const String &p_scene_path, bool p_set_inherited) {
 	if (EditorNode::get_singleton()->is_changing_scene()) {
 		return;
 	}
-	EditorNode::get_singleton()->open_scene(scene_path, false, p_set_inherited);
+	EditorNode::get_singleton()->open_scene(p_scene_path, false, p_set_inherited);
 }
 
-void EditorInterface::reload_scene_from_path(const String &scene_path) {
+void EditorInterface::reload_scene_from_path(const String &p_scene_path) {
 	if (EditorNode::get_singleton()->is_changing_scene()) {
 		return;
 	}
 
-	EditorNode::get_singleton()->reload_scene(scene_path);
+	EditorNode::get_singleton()->reload_scene(p_scene_path);
 }
 
 void EditorInterface::set_object_edited(Object *p_object, bool p_edited) {
@@ -820,8 +820,8 @@ void EditorInterface::play_current_scene() {
 	EditorRunBar::get_singleton()->play_current_scene();
 }
 
-void EditorInterface::play_custom_scene(const String &scene_path) {
-	EditorRunBar::get_singleton()->play_custom_scene(scene_path);
+void EditorInterface::play_custom_scene(const String &p_scene_path) {
+	EditorRunBar::get_singleton()->play_custom_scene(p_scene_path);
 }
 
 void EditorInterface::stop_playing_scene() {
