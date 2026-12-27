@@ -89,10 +89,10 @@ CubemapFilter::~CubemapFilter() {
 
 // Helper functions for IBL filtering
 
-Vector3 importance_sample_GGX(Vector2 xi, float roughness4) {
+Vector3 importance_sample_GGX(Vector2 p_xi, float p_roughness_fourth_power) {
 	// Compute distribution direction
-	float phi = 2.0 * Math::PI * xi.x;
-	float cos_theta = std::sqrt((1.0 - xi.y) / (1.0 + (roughness4 - 1.0) * xi.y));
+	float phi = 2.0 * Math::PI * p_xi.x;
+	float cos_theta = std::sqrt((1.0 - p_xi.y) / (1.0 + (p_roughness_fourth_power - 1.0) * p_xi.y));
 	float sin_theta = std::sqrt(1.0 - cos_theta * cos_theta);
 
 	// Convert to spherical direction
@@ -104,26 +104,26 @@ Vector3 importance_sample_GGX(Vector2 xi, float roughness4) {
 	return half_vector;
 }
 
-float distribution_GGX(float NdotH, float roughness4) {
-	float NdotH2 = NdotH * NdotH;
-	float denom = (NdotH2 * (roughness4 - 1.0) + 1.0);
+float distribution_GGX(float p_normal_dot_half, float p_roughness_fourth_power) {
+	float normal_dot_half_squared = p_normal_dot_half * p_normal_dot_half;
+	float denom = (normal_dot_half_squared * (p_roughness_fourth_power - 1.0) + 1.0);
 	denom = Math::PI * denom * denom;
 
-	return roughness4 / denom;
+	return p_roughness_fourth_power / denom;
 }
 
-float radical_inverse_vdC(uint32_t bits) {
-	bits = (bits << 16) | (bits >> 16);
-	bits = ((bits & 0x55555555) << 1) | ((bits & 0xAAAAAAAA) >> 1);
-	bits = ((bits & 0x33333333) << 2) | ((bits & 0xCCCCCCCC) >> 2);
-	bits = ((bits & 0x0F0F0F0F) << 4) | ((bits & 0xF0F0F0F0) >> 4);
-	bits = ((bits & 0x00FF00FF) << 8) | ((bits & 0xFF00FF00) >> 8);
+float radical_inverse_vdC(uint32_t p_bits) {
+	p_bits = (p_bits << 16) | (p_bits >> 16);
+	p_bits = ((p_bits & 0x55555555) << 1) | ((p_bits & 0xAAAAAAAA) >> 1);
+	p_bits = ((p_bits & 0x33333333) << 2) | ((p_bits & 0xCCCCCCCC) >> 2);
+	p_bits = ((p_bits & 0x0F0F0F0F) << 4) | ((p_bits & 0xF0F0F0F0) >> 4);
+	p_bits = ((p_bits & 0x00FF00FF) << 8) | ((p_bits & 0xFF00FF00) >> 8);
 
-	return float(bits) * 2.3283064365386963e-10;
+	return float(p_bits) * 2.3283064365386963e-10;
 }
 
-Vector2 hammersley(uint32_t i, uint32_t N) {
-	return Vector2(float(i) / float(N), radical_inverse_vdC(i));
+Vector2 hammersley(uint32_t p_sample_index, uint32_t p_sample_count) {
+	return Vector2(float(p_sample_index) / float(p_sample_count), radical_inverse_vdC(p_sample_index));
 }
 
 void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubemap, GLuint p_dest_framebuffer, int p_source_size, int p_mipmap_count, int p_layer) {
@@ -154,8 +154,8 @@ void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubem
 
 		float roughness = float(p_layer) / (p_mipmap_count - 1);
 		roughness *= roughness; // Convert to non-perceptual roughness.
-		float roughness4 = roughness * roughness;
-		roughness4 *= roughness4;
+		float roughness_fourth_power = roughness * roughness;
+		roughness_fourth_power *= roughness_fourth_power;
 
 		float solid_angle_texel = 4.0 * Math::PI / float(6 * p_source_size * p_source_size);
 
@@ -166,7 +166,7 @@ void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubem
 		float weight = 0.0;
 		for (uint32_t i = 0; i < sample_count; i++) {
 			Vector2 xi = hammersley(i, sample_count);
-			Vector3 dir = importance_sample_GGX(xi, roughness4);
+			Vector3 dir = importance_sample_GGX(xi, roughness_fourth_power);
 			Vector3 light_vec = (2.0 * dir.z * dir - Vector3(0.0, 0.0, 1.0));
 
 			if (light_vec.z <= 0.0) {
@@ -177,7 +177,7 @@ void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubem
 			sample_directions[index * 4 + 1] = light_vec.y;
 			sample_directions[index * 4 + 2] = light_vec.z;
 
-			float D = distribution_GGX(dir.z, roughness4);
+			float D = distribution_GGX(dir.z, roughness_fourth_power);
 			float pdf = D * dir.z / (4.0 * dir.z) + 0.0001;
 
 			float solid_angle_sample = 1.0 / (float(sample_count) * pdf + 0.0001);

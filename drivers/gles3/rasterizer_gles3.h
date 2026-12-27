@@ -98,7 +98,7 @@ public:
 	void set_boot_image_with_stretch(const Ref<Image> &p_image, const Color &p_color, RSE::SplashStretchMode p_stretch_mode, bool p_use_filter = true);
 
 	void initialize();
-	void begin_frame(double frame_step);
+	void begin_frame(double p_frame_step_seconds);
 
 	void blit_render_targets_to_screen(DisplayServerEnums::WindowID p_screen, const RenderingServerTypes::BlitToScreen *p_render_targets, int p_amount);
 

@@ -105,8 +105,8 @@ private:
 		LocalVector<AHashMap<uint64_t, Specialization>> variants;
 	};
 
-	void _get_uniform_locations(Version::Specialization &spec, Version *p_version);
-	void _compile_specialization(Version::Specialization &spec, uint32_t p_variant, Version *p_version, uint64_t p_specialization);
+	void _get_uniform_locations(Version::Specialization &r_specialization, Version *p_version);
+	void _compile_specialization(Version::Specialization &r_specialization, uint32_t p_variant, Version *p_version, uint64_t p_specialization);
 
 	void _clear_version(Version *p_version);
 	void _initialize_version(Version *p_version);

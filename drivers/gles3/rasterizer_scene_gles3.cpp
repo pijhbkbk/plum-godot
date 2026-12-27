@@ -94,31 +94,31 @@ void RasterizerSceneGLES3::GeometryInstanceGLES3::clear_light_instances() {
 }
 
 void RasterizerSceneGLES3::GeometryInstanceGLES3::pair_light_instance(
-		const RID p_light_instance, RSE::LightType light_type, uint32_t placement_idx) {
-	if (placement_idx < GLES3::Config::get_singleton()->max_lights_per_object) {
-		switch (light_type) {
+		const RID p_light_instance, RSE::LightType p_light_type, uint32_t p_placement_index) {
+	if (p_placement_index < GLES3::Config::get_singleton()->max_lights_per_object) {
+		switch (p_light_type) {
 			case RSE::LIGHT_OMNI: {
-				if (placement_idx >= paired_omni_light_count) {
+				if (p_placement_index >= paired_omni_light_count) {
 					paired_omni_lights.push_back(p_light_instance);
 					++paired_omni_light_count;
 				} else {
-					paired_omni_lights[placement_idx] = p_light_instance;
+					paired_omni_lights[p_placement_index] = p_light_instance;
 				}
 			} break;
 			case RSE::LIGHT_SPOT: {
-				if (placement_idx >= paired_spot_light_count) {
+				if (p_placement_index >= paired_spot_light_count) {
 					paired_spot_lights.push_back(p_light_instance);
 					++paired_spot_light_count;
 				} else {
-					paired_spot_lights[placement_idx] = p_light_instance;
+					paired_spot_lights[p_placement_index] = p_light_instance;
 				}
 			} break;
 			case RSE::LIGHT_AREA: {
-				if (placement_idx >= paired_area_light_count) {
+				if (p_placement_index >= paired_area_light_count) {
 					paired_area_lights.push_back(p_light_instance);
 					++paired_area_light_count;
 				} else {
-					paired_area_lights[placement_idx] = p_light_instance;
+					paired_area_lights[p_placement_index] = p_light_instance;
 				}
 			} break;
 			default:
@@ -231,7 +231,7 @@ void RasterizerSceneGLES3::_geometry_instance_dependency_deleted(const RID &p_de
 	static_cast<GeometryInstanceGLES3 *>(p_tracker->userdata)->data->dirty_dependencies = true;
 }
 
-void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(GeometryInstanceGLES3 *ginstance, uint32_t p_surface, GLES3::SceneMaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh) {
+void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(GeometryInstanceGLES3 *p_geometry_instance, uint32_t p_surface, GLES3::SceneMaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh) {
 	GLES3::MeshStorage *mesh_storage = GLES3::MeshStorage::get_singleton();
 
 	bool has_read_screen_alpha = p_material->shader_data->uses_screen_texture || p_material->shader_data->uses_depth_texture || p_material->shader_data->uses_normal_texture;
@@ -253,7 +253,7 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(Geometry
 		flags |= GeometryInstanceSurface::FLAG_USES_NORMAL_TEXTURE;
 	}
 
-	if (ginstance->data->cast_double_sided_shadows) {
+	if (p_geometry_instance->data->cast_double_sided_shadows) {
 		flags |= GeometryInstanceSurface::FLAG_USES_DOUBLE_SIDED_SHADOWS;
 	}
 
@@ -311,8 +311,8 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(Geometry
 	sdcache->primitive = mesh_storage->mesh_surface_get_primitive(sdcache->surface);
 	sdcache->surface_index = p_surface;
 
-	if (ginstance->data->dirty_dependencies) {
-		RSG::utilities->base_update_dependency(p_mesh, &ginstance->data->dependency_tracker);
+	if (p_geometry_instance->data->dirty_dependencies) {
+		RSG::utilities->base_update_dependency(p_mesh, &p_geometry_instance->data->dependency_tracker);
 	}
 
 	//shadow
@@ -321,10 +321,10 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(Geometry
 
 	sdcache->surface_shadow = surface_shadow ? surface_shadow : sdcache->surface;
 
-	sdcache->owner = ginstance;
+	sdcache->owner = p_geometry_instance;
 
-	sdcache->next = ginstance->surface_caches;
-	ginstance->surface_caches = sdcache;
+	sdcache->next = p_geometry_instance->surface_caches;
+	p_geometry_instance->surface_caches = sdcache;
 
 	//sortkey
 
@@ -346,11 +346,11 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material(Geometry
 	}
 }
 
-void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material_chain(GeometryInstanceGLES3 *ginstance, uint32_t p_surface, GLES3::SceneMaterialData *p_material_data, RID p_mat_src, RID p_mesh) {
+void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material_chain(GeometryInstanceGLES3 *p_geometry_instance, uint32_t p_surface, GLES3::SceneMaterialData *p_material_data, RID p_mat_src, RID p_mesh) {
 	GLES3::SceneMaterialData *material_data = p_material_data;
 	GLES3::MaterialStorage *material_storage = GLES3::MaterialStorage::get_singleton();
 
-	_geometry_instance_add_surface_with_material(ginstance, p_surface, material_data, p_mat_src.get_local_index(), material_storage->material_get_shader_id(p_mat_src), p_mesh);
+	_geometry_instance_add_surface_with_material(p_geometry_instance, p_surface, material_data, p_mat_src.get_local_index(), material_storage->material_get_shader_id(p_mat_src), p_mesh);
 
 	while (material_data->next_pass.is_valid()) {
 		RID next_pass = material_data->next_pass;
@@ -358,18 +358,18 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface_with_material_chain(Ge
 		if (!material_data || !material_data->shader_data->valid) {
 			break;
 		}
-		if (ginstance->data->dirty_dependencies) {
-			material_storage->material_update_dependency(next_pass, &ginstance->data->dependency_tracker);
+		if (p_geometry_instance->data->dirty_dependencies) {
+			material_storage->material_update_dependency(next_pass, &p_geometry_instance->data->dependency_tracker);
 		}
-		_geometry_instance_add_surface_with_material(ginstance, p_surface, material_data, next_pass.get_local_index(), material_storage->material_get_shader_id(next_pass), p_mesh);
+		_geometry_instance_add_surface_with_material(p_geometry_instance, p_surface, material_data, next_pass.get_local_index(), material_storage->material_get_shader_id(next_pass), p_mesh);
 	}
 }
 
-void RasterizerSceneGLES3::_geometry_instance_add_surface(GeometryInstanceGLES3 *ginstance, uint32_t p_surface, RID p_material, RID p_mesh) {
+void RasterizerSceneGLES3::_geometry_instance_add_surface(GeometryInstanceGLES3 *p_geometry_instance, uint32_t p_surface, RID p_material, RID p_mesh) {
 	GLES3::MaterialStorage *material_storage = GLES3::MaterialStorage::get_singleton();
 	RID m_src;
 
-	m_src = ginstance->data->material_override.is_valid() ? ginstance->data->material_override : p_material;
+	m_src = p_geometry_instance->data->material_override.is_valid() ? p_geometry_instance->data->material_override : p_material;
 
 	GLES3::SceneMaterialData *material_data = nullptr;
 
@@ -381,8 +381,8 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface(GeometryInstanceGLES3 
 	}
 
 	if (material_data) {
-		if (ginstance->data->dirty_dependencies) {
-			material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+		if (p_geometry_instance->data->dirty_dependencies) {
+			material_storage->material_update_dependency(m_src, &p_geometry_instance->data->dependency_tracker);
 		}
 	} else {
 		material_data = static_cast<GLES3::SceneMaterialData *>(material_storage->material_get_data(scene_globals.default_material, RSE::SHADER_SPATIAL));
@@ -391,18 +391,18 @@ void RasterizerSceneGLES3::_geometry_instance_add_surface(GeometryInstanceGLES3 
 
 	ERR_FAIL_NULL(material_data);
 
-	_geometry_instance_add_surface_with_material_chain(ginstance, p_surface, material_data, m_src, p_mesh);
+	_geometry_instance_add_surface_with_material_chain(p_geometry_instance, p_surface, material_data, m_src, p_mesh);
 
-	if (ginstance->data->material_overlay.is_valid()) {
-		m_src = ginstance->data->material_overlay;
+	if (p_geometry_instance->data->material_overlay.is_valid()) {
+		m_src = p_geometry_instance->data->material_overlay;
 
 		material_data = static_cast<GLES3::SceneMaterialData *>(material_storage->material_get_data(m_src, RSE::SHADER_SPATIAL));
 		if (material_data && material_data->shader_data->valid) {
-			if (ginstance->data->dirty_dependencies) {
-				material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+			if (p_geometry_instance->data->dirty_dependencies) {
+				material_storage->material_update_dependency(m_src, &p_geometry_instance->data->dependency_tracker);
 			}
 
-			_geometry_instance_add_surface_with_material_chain(ginstance, p_surface, material_data, m_src, p_mesh);
+			_geometry_instance_add_surface_with_material_chain(p_geometry_instance, p_surface, material_data, m_src, p_mesh);
 		}
 	}
 }
@@ -3994,15 +3994,15 @@ void RasterizerSceneGLES3::_render_list_template(RenderListParameters *p_params,
 					uint64_t current_frame = RSG::rasterizer->get_frame_number();
 					uint32_t decals[2] = { 0xFFFFFFFF, 0xFFFFFFFF };
 
-					uint32_t idx = 0;
+					uint32_t decal_index = 0;
 					for (uint32_t d = 0; d < inst->decals_count; d++) {
-						uint32_t ofs = idx < 4 ? 0 : 1;
-						uint32_t shift = (idx & 0x3) << 3;
+						uint32_t decal_word_index = decal_index < 4 ? 0 : 1;
+						uint32_t shift = (decal_index & 0x3) << 3;
 						uint32_t mask = ~(0xFF << shift);
 						if (texture_storage->get_decal_last_pass(inst->decals[d]) == current_frame) {
-							decals[ofs] &= mask;
-							decals[ofs] |= uint32_t(texture_storage->get_decal_map(inst->decals[d])) << shift;
-							idx++;
+							decals[decal_word_index] &= mask;
+							decals[decal_word_index] |= uint32_t(texture_storage->get_decal_map(inst->decals[d])) << shift;
+							decal_index++;
 						}
 					}
 
@@ -4560,7 +4560,7 @@ TypedArray<Image> RasterizerSceneGLES3::bake_render_uv2(RID p_base, const TypedA
 
 	geometry_instance_free(gi_inst);
 
-	TypedArray<Image> ret;
+	TypedArray<Image> baked_images;
 
 	// Create a dummy texture so we can use texture_2d_get.
 	RID tex_rid = GLES3::TextureStorage::get_singleton()->texture_allocate();
@@ -4585,21 +4585,21 @@ TypedArray<Image> RasterizerSceneGLES3::bake_render_uv2(RID p_base, const TypedA
 		tex->tex_id = albedo_alpha_tex;
 		Ref<Image> img = GLES3::TextureStorage::get_singleton()->texture_2d_get(tex_rid);
 		GLES3::Utilities::get_singleton()->texture_free_data(albedo_alpha_tex);
-		ret.push_back(img);
+		baked_images.push_back(img);
 	}
 
 	{
 		tex->tex_id = normal_tex;
 		Ref<Image> img = GLES3::TextureStorage::get_singleton()->texture_2d_get(tex_rid);
 		GLES3::Utilities::get_singleton()->texture_free_data(normal_tex);
-		ret.push_back(img);
+		baked_images.push_back(img);
 	}
 
 	{
 		tex->tex_id = orm_tex;
 		Ref<Image> img = GLES3::TextureStorage::get_singleton()->texture_2d_get(tex_rid);
 		GLES3::Utilities::get_singleton()->texture_free_data(orm_tex);
-		ret.push_back(img);
+		baked_images.push_back(img);
 	}
 
 	{
@@ -4611,7 +4611,7 @@ TypedArray<Image> RasterizerSceneGLES3::bake_render_uv2(RID p_base, const TypedA
 		}
 		Ref<Image> img = GLES3::TextureStorage::get_singleton()->texture_2d_get(tex_rid);
 		GLES3::Utilities::get_singleton()->texture_free_data(emission_tex);
-		ret.push_back(img);
+		baked_images.push_back(img);
 	}
 
 	tex->is_render_target = false;
@@ -4620,7 +4620,7 @@ TypedArray<Image> RasterizerSceneGLES3::bake_render_uv2(RID p_base, const TypedA
 
 	GLES3::Utilities::get_singleton()->texture_free_data(depth_tex);
 	glDeleteFramebuffers(1, &fbo);
-	return ret;
+	return baked_images;
 }
 
 bool RasterizerSceneGLES3::free(RID p_rid) {

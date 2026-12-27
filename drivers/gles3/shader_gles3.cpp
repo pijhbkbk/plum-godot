@@ -165,77 +165,77 @@ RID ShaderGLES3::version_create() {
 	return version_owner.make_rid(version);
 }
 
-void ShaderGLES3::_build_variant_code(StringBuilder &builder, uint32_t p_variant, const Version *p_version, StageType p_stage_type, uint64_t p_specialization) {
+void ShaderGLES3::_build_variant_code(StringBuilder &p_builder, uint32_t p_variant, const Version *p_version, StageType p_stage_type, uint64_t p_specialization) {
 	if (RasterizerUtilGLES3::is_gles_over_gl()) {
-		builder.append("#version 330\n");
-		builder.append("#define USE_GLES_OVER_GL\n");
+		p_builder.append("#version 330\n");
+		p_builder.append("#define USE_GLES_OVER_GL\n");
 	} else {
-		builder.append("#version 300 es\n");
+		p_builder.append("#version 300 es\n");
 	}
 
 	if (GLES3::Config::get_singleton()->polyfill_half2float) {
-		builder.append("#define USE_HALF2FLOAT\n");
+		p_builder.append("#define USE_HALF2FLOAT\n");
 	}
 
 	for (int i = 0; i < specialization_count; i++) {
 		if (p_specialization & (uint64_t(1) << uint64_t(i))) {
-			builder.append("#define " + String(specializations[i].name) + "\n");
+			p_builder.append("#define " + String(specializations[i].name) + "\n");
 		}
 	}
 	if (p_version->uniforms.size()) {
-		builder.append("#define MATERIAL_UNIFORMS_USED\n");
+		p_builder.append("#define MATERIAL_UNIFORMS_USED\n");
 	}
 	for (const KeyValue<StringName, CharString> &E : p_version->code_sections) {
-		builder.append(String("#define ") + String(E.key) + "_CODE_USED\n");
+		p_builder.append(String("#define ") + String(E.key) + "_CODE_USED\n");
 	}
 
-	builder.append("\n"); //make sure defines begin at newline
-	builder.append(general_defines.get_data());
-	builder.append(variant_defines[p_variant]);
-	builder.append("\n");
+	p_builder.append("\n"); //make sure defines begin at newline
+	p_builder.append(general_defines.get_data());
+	p_builder.append(variant_defines[p_variant]);
+	p_builder.append("\n");
 	for (int j = 0; j < p_version->custom_defines.size(); j++) {
-		builder.append(p_version->custom_defines[j].get_data());
+		p_builder.append(p_version->custom_defines[j].get_data());
 	}
-	builder.append("\n"); //make sure defines begin at newline
+	p_builder.append("\n"); //make sure defines begin at newline
 
 	// Optional support for external textures.
 	if (GLES3::Config::get_singleton()->external_texture_supported) {
-		builder.append("#extension GL_OES_EGL_image_external : enable\n");
-		builder.append("#extension GL_OES_EGL_image_external_essl3 : enable\n");
+		p_builder.append("#extension GL_OES_EGL_image_external : enable\n");
+		p_builder.append("#extension GL_OES_EGL_image_external_essl3 : enable\n");
 	} else {
-		builder.append("#define samplerExternalOES sampler2D\n");
+		p_builder.append("#define samplerExternalOES sampler2D\n");
 	}
 
 	// Insert multiview extension loading, because it needs to appear before
 	// any non-preprocessor code (like the "precision highp..." lines below).
-	builder.append("#ifdef USE_MULTIVIEW\n");
+	p_builder.append("#ifdef USE_MULTIVIEW\n");
 	if (GLES3::Config::get_singleton()->multiview_supported) {
-		builder.append("#if defined(GL_OVR_multiview2)\n");
-		builder.append("#extension GL_OVR_multiview2 : require\n");
-		builder.append("#elif defined(GL_OVR_multiview)\n");
-		builder.append("#extension GL_OVR_multiview : require\n");
-		builder.append("#endif\n");
+		p_builder.append("#if defined(GL_OVR_multiview2)\n");
+		p_builder.append("#extension GL_OVR_multiview2 : require\n");
+		p_builder.append("#elif defined(GL_OVR_multiview)\n");
+		p_builder.append("#extension GL_OVR_multiview : require\n");
+		p_builder.append("#endif\n");
 		if (p_stage_type == StageType::STAGE_TYPE_VERTEX) {
-			builder.append("layout(num_views=2) in;\n");
+			p_builder.append("layout(num_views=2) in;\n");
 		}
-		builder.append("#define ViewIndex gl_ViewID_OVR\n");
+		p_builder.append("#define ViewIndex gl_ViewID_OVR\n");
 	} else {
-		builder.append("#define EMULATE_MULTIVIEW\n");
+		p_builder.append("#define EMULATE_MULTIVIEW\n");
 	}
-	builder.append("#define MAX_VIEWS 2\n");
-	builder.append("#else\n");
-	builder.append("#define ViewIndex uint(0)\n");
-	builder.append("#define MAX_VIEWS 1\n");
-	builder.append("#endif\n");
+	p_builder.append("#define MAX_VIEWS 2\n");
+	p_builder.append("#else\n");
+	p_builder.append("#define ViewIndex uint(0)\n");
+	p_builder.append("#define MAX_VIEWS 1\n");
+	p_builder.append("#endif\n");
 
 	// Default to highp precision unless specified otherwise.
-	builder.append("precision highp float;\n");
-	builder.append("precision highp int;\n");
+	p_builder.append("precision highp float;\n");
+	p_builder.append("precision highp int;\n");
 	if (!RasterizerUtilGLES3::is_gles_over_gl()) {
-		builder.append("precision highp sampler2D;\n");
-		builder.append("precision highp samplerCube;\n");
-		builder.append("precision highp sampler2DArray;\n");
-		builder.append("precision highp sampler3D;\n");
+		p_builder.append("precision highp sampler2D;\n");
+		p_builder.append("precision highp samplerCube;\n");
+		p_builder.append("precision highp sampler2DArray;\n");
+		p_builder.append("precision highp sampler3D;\n");
 	}
 
 	const StageTemplate &stage_template = stage_templates[p_stage_type];
@@ -243,21 +243,21 @@ void ShaderGLES3::_build_variant_code(StringBuilder &builder, uint32_t p_variant
 		const StageTemplate::Chunk &chunk = stage_template.chunks[i];
 		switch (chunk.type) {
 			case StageTemplate::Chunk::TYPE_MATERIAL_UNIFORMS: {
-				builder.append(String::utf8(p_version->uniforms.get_data())); //uniforms (same for vertex and fragment)
+				p_builder.append(String::utf8(p_version->uniforms.get_data())); //uniforms (same for vertex and fragment)
 			} break;
 			case StageTemplate::Chunk::TYPE_VERTEX_GLOBALS: {
-				builder.append(String::utf8(p_version->vertex_globals.get_data())); // vertex globals
+				p_builder.append(String::utf8(p_version->vertex_globals.get_data())); // vertex globals
 			} break;
 			case StageTemplate::Chunk::TYPE_FRAGMENT_GLOBALS: {
-				builder.append(String::utf8(p_version->fragment_globals.get_data())); // fragment globals
+				p_builder.append(String::utf8(p_version->fragment_globals.get_data())); // fragment globals
 			} break;
 			case StageTemplate::Chunk::TYPE_CODE: {
 				if (p_version->code_sections.has(chunk.code)) {
-					builder.append(String::utf8(p_version->code_sections[chunk.code].get_data()));
+					p_builder.append(String::utf8(p_version->code_sections[chunk.code].get_data()));
 				}
 			} break;
 			case StageTemplate::Chunk::TYPE_TEXT: {
-				builder.append(String::utf8(chunk.text.get_data()));
+				p_builder.append(String::utf8(chunk.text.get_data()));
 			} break;
 		}
 	}
@@ -275,16 +275,16 @@ static void _display_error_with_code(const String &p_error, const String &p_code
 	ERR_PRINT(p_error);
 }
 
-void ShaderGLES3::_get_uniform_locations(Version::Specialization &spec, Version *p_version) {
-	glUseProgram(spec.id);
+void ShaderGLES3::_get_uniform_locations(Version::Specialization &r_specialization, Version *p_version) {
+	glUseProgram(r_specialization.id);
 
-	spec.uniform_location.resize(uniform_count);
+	r_specialization.uniform_location.resize(uniform_count);
 	for (int i = 0; i < uniform_count; i++) {
-		spec.uniform_location[i] = glGetUniformLocation(spec.id, uniform_names[i]);
+		r_specialization.uniform_location[i] = glGetUniformLocation(r_specialization.id, uniform_names[i]);
 	}
 
 	for (int i = 0; i < texunit_pair_count; i++) {
-		GLint loc = glGetUniformLocation(spec.id, texunit_pairs[i].name);
+		GLint loc = glGetUniformLocation(r_specialization.id, texunit_pairs[i].name);
 		if (loc >= 0) {
 			if (texunit_pairs[i].index < 0) {
 				glUniform1i(loc, max_image_units + texunit_pairs[i].index);
@@ -295,16 +295,16 @@ void ShaderGLES3::_get_uniform_locations(Version::Specialization &spec, Version 
 	}
 
 	for (int i = 0; i < ubo_count; i++) {
-		GLint loc = glGetUniformBlockIndex(spec.id, ubo_pairs[i].name);
+		GLint loc = glGetUniformBlockIndex(r_specialization.id, ubo_pairs[i].name);
 		if (loc >= 0) {
-			glUniformBlockBinding(spec.id, loc, ubo_pairs[i].index);
+			glUniformBlockBinding(r_specialization.id, loc, ubo_pairs[i].index);
 		}
 	}
 	// textures
 	int texture_index = 0;
 	for (uint32_t i = 0; i < p_version->texture_uniforms.size(); i++) {
 		String native_uniform_name = _mkid(p_version->texture_uniforms[i].name);
-		GLint location = glGetUniformLocation(spec.id, (native_uniform_name).ascii().get_data());
+		GLint location = glGetUniformLocation(r_specialization.id, (native_uniform_name).ascii().get_data());
 		Vector<int32_t> texture_uniform_bindings;
 		int texture_count = p_version->texture_uniforms[i].array_size;
 		for (int j = 0; j < texture_count; j++) {
@@ -317,9 +317,9 @@ void ShaderGLES3::_get_uniform_locations(Version::Specialization &spec, Version 
 	glUseProgram(0);
 }
 
-void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_t p_variant, Version *p_version, uint64_t p_specialization) {
-	spec.id = glCreateProgram();
-	spec.ok = false;
+void ShaderGLES3::_compile_specialization(Version::Specialization &r_specialization, uint32_t p_variant, Version *p_version, uint64_t p_specialization) {
+	r_specialization.id = glCreateProgram();
+	r_specialization.ok = false;
 	GLint status;
 
 	//vertex stage
@@ -327,23 +327,23 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 		StringBuilder builder;
 		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_VERTEX, p_specialization);
 
-		spec.vert_id = glCreateShader(GL_VERTEX_SHADER);
+		r_specialization.vert_id = glCreateShader(GL_VERTEX_SHADER);
 		String builder_string = builder.as_string();
 		CharString cs = builder_string.utf8();
 		const char *cstr = cs.ptr();
 		GLint cstr_len = cs.length();
-		glShaderSource(spec.vert_id, 1, &cstr, &cstr_len);
-		glCompileShader(spec.vert_id);
+		glShaderSource(r_specialization.vert_id, 1, &cstr, &cstr_len);
+		glCompileShader(r_specialization.vert_id);
 
-		glGetShaderiv(spec.vert_id, GL_COMPILE_STATUS, &status);
+		glGetShaderiv(r_specialization.vert_id, GL_COMPILE_STATUS, &status);
 		if (status == GL_FALSE) {
 			GLsizei iloglen;
-			glGetShaderiv(spec.vert_id, GL_INFO_LOG_LENGTH, &iloglen);
+			glGetShaderiv(r_specialization.vert_id, GL_INFO_LOG_LENGTH, &iloglen);
 
 			if (iloglen < 0) {
-				glDeleteShader(spec.vert_id);
-				glDeleteProgram(spec.id);
-				spec.id = 0;
+				glDeleteShader(r_specialization.vert_id);
+				glDeleteProgram(r_specialization.id);
+				r_specialization.id = 0;
 
 				ERR_PRINT("No OpenGL vertex shader compiler log.");
 			} else {
@@ -352,7 +352,7 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 				}
 
 				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
-				glGetShaderInfoLog(spec.vert_id, iloglen, &iloglen, ilogmem);
+				glGetShaderInfoLog(r_specialization.vert_id, iloglen, &iloglen, ilogmem);
 
 				String err_string = name + ": Vertex shader compilation failed:\n";
 
@@ -361,9 +361,9 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 				_display_error_with_code(err_string, builder_string);
 
 				Memory::free_static(ilogmem);
-				glDeleteShader(spec.vert_id);
-				glDeleteProgram(spec.id);
-				spec.id = 0;
+				glDeleteShader(r_specialization.vert_id);
+				glDeleteProgram(r_specialization.id);
+				r_specialization.id = 0;
 			}
 
 			ERR_FAIL();
@@ -375,23 +375,23 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 		StringBuilder builder;
 		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_FRAGMENT, p_specialization);
 
-		spec.frag_id = glCreateShader(GL_FRAGMENT_SHADER);
+		r_specialization.frag_id = glCreateShader(GL_FRAGMENT_SHADER);
 		String builder_string = builder.as_string();
 		CharString cs = builder_string.utf8();
 		const char *cstr = cs.ptr();
 		GLint cstr_len = cs.length();
-		glShaderSource(spec.frag_id, 1, &cstr, &cstr_len);
-		glCompileShader(spec.frag_id);
+		glShaderSource(r_specialization.frag_id, 1, &cstr, &cstr_len);
+		glCompileShader(r_specialization.frag_id);
 
-		glGetShaderiv(spec.frag_id, GL_COMPILE_STATUS, &status);
+		glGetShaderiv(r_specialization.frag_id, GL_COMPILE_STATUS, &status);
 		if (status == GL_FALSE) {
 			GLsizei iloglen;
-			glGetShaderiv(spec.frag_id, GL_INFO_LOG_LENGTH, &iloglen);
+			glGetShaderiv(r_specialization.frag_id, GL_INFO_LOG_LENGTH, &iloglen);
 
 			if (iloglen < 0) {
-				glDeleteShader(spec.frag_id);
-				glDeleteProgram(spec.id);
-				spec.id = 0;
+				glDeleteShader(r_specialization.frag_id);
+				glDeleteProgram(r_specialization.id);
+				r_specialization.id = 0;
 
 				ERR_PRINT("No OpenGL fragment shader compiler log.");
 			} else {
@@ -400,7 +400,7 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 				}
 
 				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
-				glGetShaderInfoLog(spec.frag_id, iloglen, &iloglen, ilogmem);
+				glGetShaderInfoLog(r_specialization.frag_id, iloglen, &iloglen, ilogmem);
 
 				String err_string = name + ": Fragment shader compilation failed:\n";
 
@@ -409,17 +409,17 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 				_display_error_with_code(err_string, builder_string);
 
 				Memory::free_static(ilogmem);
-				glDeleteShader(spec.frag_id);
-				glDeleteProgram(spec.id);
-				spec.id = 0;
+				glDeleteShader(r_specialization.frag_id);
+				glDeleteProgram(r_specialization.id);
+				r_specialization.id = 0;
 			}
 
 			ERR_FAIL();
 		}
 	}
 
-	glAttachShader(spec.id, spec.frag_id);
-	glAttachShader(spec.id, spec.vert_id);
+	glAttachShader(r_specialization.id, r_specialization.frag_id);
+	glAttachShader(r_specialization.id, r_specialization.vert_id);
 
 	// If feedback exists, set it up.
 
@@ -433,22 +433,22 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 		}
 
 		if (feedback.size()) {
-			glTransformFeedbackVaryings(spec.id, feedback.size(), feedback.ptr(), GL_INTERLEAVED_ATTRIBS);
+			glTransformFeedbackVaryings(r_specialization.id, feedback.size(), feedback.ptr(), GL_INTERLEAVED_ATTRIBS);
 		}
 	}
 
-	glLinkProgram(spec.id);
+	glLinkProgram(r_specialization.id);
 
-	glGetProgramiv(spec.id, GL_LINK_STATUS, &status);
+	glGetProgramiv(r_specialization.id, GL_LINK_STATUS, &status);
 	if (status == GL_FALSE) {
 		GLsizei iloglen;
-		glGetProgramiv(spec.id, GL_INFO_LOG_LENGTH, &iloglen);
+		glGetProgramiv(r_specialization.id, GL_INFO_LOG_LENGTH, &iloglen);
 
 		if (iloglen < 0) {
-			glDeleteShader(spec.frag_id);
-			glDeleteShader(spec.vert_id);
-			glDeleteProgram(spec.id);
-			spec.id = 0;
+			glDeleteShader(r_specialization.frag_id);
+			glDeleteShader(r_specialization.vert_id);
+			glDeleteProgram(r_specialization.id);
+			r_specialization.id = 0;
 
 			ERR_PRINT("No OpenGL program link log. Something is wrong.");
 			ERR_FAIL();
@@ -460,7 +460,7 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 
 		char *ilogmem = (char *)Memory::alloc_static(iloglen + 1);
 		ilogmem[iloglen] = '\0';
-		glGetProgramInfoLog(spec.id, iloglen, &iloglen, ilogmem);
+		glGetProgramInfoLog(r_specialization.id, iloglen, &iloglen, ilogmem);
 
 		String err_string = name + ": Program linking failed:\n";
 
@@ -469,17 +469,17 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
 		_display_error_with_code(err_string, String());
 
 		Memory::free_static(ilogmem);
-		glDeleteShader(spec.frag_id);
-		glDeleteShader(spec.vert_id);
-		glDeleteProgram(spec.id);
-		spec.id = 0;
+		glDeleteShader(r_specialization.frag_id);
+		glDeleteShader(r_specialization.vert_id);
+		glDeleteProgram(r_specialization.id);
+		r_specialization.id = 0;
 
 		ERR_FAIL();
 	}
 
-	_get_uniform_locations(spec, p_version);
+	_get_uniform_locations(r_specialization, p_version);
 
-	spec.ok = true;
+	r_specialization.ok = true;
 }
 
 RenderingServerTypes::ShaderNativeSourceCode ShaderGLES3::version_get_native_source_code(RID p_version) {

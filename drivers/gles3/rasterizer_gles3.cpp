@@ -99,17 +99,17 @@ bool RasterizerGLES3::screen_flipped_y = false;
 int RasterizerGLES3::screen_y_offset = 0;
 #endif
 
-void RasterizerGLES3::begin_frame(double frame_step) {
+void RasterizerGLES3::begin_frame(double p_frame_step_seconds) {
 	frame++;
-	delta = frame_step;
+	delta = p_frame_step_seconds;
 
-	time_total += frame_step;
+	time_total += p_frame_step_seconds;
 
 	double time_roll_over = GLOBAL_GET_CACHED(double, "rendering/limits/time/time_rollover_secs");
 	time_total = Math::fmod(time_total, time_roll_over);
 
 	canvas->set_time(time_total);
-	scene->set_time(time_total, frame_step);
+	scene->set_time(time_total, p_frame_step_seconds);
 
 	GLES3::Utilities *utils = GLES3::Utilities::get_singleton();
 	utils->_capture_timestamps_begin();
@@ -131,53 +131,53 @@ void RasterizerGLES3::gl_end_frame(bool p_swap_buffers) {
 }
 
 #ifdef GL_DEBUG_CALLBACK
-static void GLAPIENTRY _gl_debug_print(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const GLvoid *userParam) {
+static void GLAPIENTRY _gl_debug_print(GLenum p_source, GLenum p_type, GLuint p_id, GLenum p_severity, GLsizei p_length_bytes, const GLchar *p_message, const GLvoid *p_user_data) {
 	// These are ultimately annoying, so removing for now.
-	if (type == _EXT_DEBUG_TYPE_OTHER_ARB || type == _EXT_DEBUG_TYPE_PERFORMANCE_ARB || type == _EXT_DEBUG_TYPE_MARKER_ARB) {
+	if (p_type == _EXT_DEBUG_TYPE_OTHER_ARB || p_type == _EXT_DEBUG_TYPE_PERFORMANCE_ARB || p_type == _EXT_DEBUG_TYPE_MARKER_ARB) {
 		return;
 	}
 
-	char debSource[256], debType[256], debSev[256];
+	char source_label[256], type_label[256], severity_label[256];
 
-	if (source == _EXT_DEBUG_SOURCE_API_ARB) {
-		strcpy(debSource, "OpenGL");
-	} else if (source == _EXT_DEBUG_SOURCE_WINDOW_SYSTEM_ARB) {
-		strcpy(debSource, "Windows");
-	} else if (source == _EXT_DEBUG_SOURCE_SHADER_COMPILER_ARB) {
-		strcpy(debSource, "Shader Compiler");
-	} else if (source == _EXT_DEBUG_SOURCE_THIRD_PARTY_ARB) {
-		strcpy(debSource, "Third Party");
-	} else if (source == _EXT_DEBUG_SOURCE_APPLICATION_ARB) {
-		strcpy(debSource, "Application");
-	} else if (source == _EXT_DEBUG_SOURCE_OTHER_ARB) {
-		strcpy(debSource, "Other");
+	if (p_source == _EXT_DEBUG_SOURCE_API_ARB) {
+		strcpy(source_label, "OpenGL");
+	} else if (p_source == _EXT_DEBUG_SOURCE_WINDOW_SYSTEM_ARB) {
+		strcpy(source_label, "Windows");
+	} else if (p_source == _EXT_DEBUG_SOURCE_SHADER_COMPILER_ARB) {
+		strcpy(source_label, "Shader Compiler");
+	} else if (p_source == _EXT_DEBUG_SOURCE_THIRD_PARTY_ARB) {
+		strcpy(source_label, "Third Party");
+	} else if (p_source == _EXT_DEBUG_SOURCE_APPLICATION_ARB) {
+		strcpy(source_label, "Application");
+	} else if (p_source == _EXT_DEBUG_SOURCE_OTHER_ARB) {
+		strcpy(source_label, "Other");
 	} else {
-		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled source '%d' in debug callback.", source));
+		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled source '%d' in debug callback.", p_source));
 	}
 
-	if (type == _EXT_DEBUG_TYPE_ERROR_ARB) {
-		strcpy(debType, "Error");
-	} else if (type == _EXT_DEBUG_TYPE_DEPRECATED_BEHAVIOR_ARB) {
-		strcpy(debType, "Deprecated behavior");
-	} else if (type == _EXT_DEBUG_TYPE_UNDEFINED_BEHAVIOR_ARB) {
-		strcpy(debType, "Undefined behavior");
-	} else if (type == _EXT_DEBUG_TYPE_PORTABILITY_ARB) {
-		strcpy(debType, "Portability");
+	if (p_type == _EXT_DEBUG_TYPE_ERROR_ARB) {
+		strcpy(type_label, "Error");
+	} else if (p_type == _EXT_DEBUG_TYPE_DEPRECATED_BEHAVIOR_ARB) {
+		strcpy(type_label, "Deprecated behavior");
+	} else if (p_type == _EXT_DEBUG_TYPE_UNDEFINED_BEHAVIOR_ARB) {
+		strcpy(type_label, "Undefined behavior");
+	} else if (p_type == _EXT_DEBUG_TYPE_PORTABILITY_ARB) {
+		strcpy(type_label, "Portability");
 	} else {
-		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled type '%d' in debug callback.", type));
+		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled type '%d' in debug callback.", p_type));
 	}
 
-	if (severity == _EXT_DEBUG_SEVERITY_HIGH_ARB) {
-		strcpy(debSev, "High");
-	} else if (severity == _EXT_DEBUG_SEVERITY_MEDIUM_ARB) {
-		strcpy(debSev, "Medium");
-	} else if (severity == _EXT_DEBUG_SEVERITY_LOW_ARB) {
-		strcpy(debSev, "Low");
+	if (p_severity == _EXT_DEBUG_SEVERITY_HIGH_ARB) {
+		strcpy(severity_label, "High");
+	} else if (p_severity == _EXT_DEBUG_SEVERITY_MEDIUM_ARB) {
+		strcpy(severity_label, "Medium");
+	} else if (p_severity == _EXT_DEBUG_SEVERITY_LOW_ARB) {
+		strcpy(severity_label, "Low");
 	} else {
-		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled severity '%d' in debug callback.", severity));
+		ERR_FAIL_MSG(vformat("GL ERROR: Invalid or unhandled severity '%d' in debug callback.", p_severity));
 	}
 
-	String output = String() + "GL ERROR: Source: " + debSource + "\tType: " + debType + "\tID: " + itos(id) + "\tSeverity: " + debSev + "\tMessage: " + message;
+	String output = String() + "GL ERROR: Source: " + source_label + "\tType: " + type_label + "\tID: " + itos(p_id) + "\tSeverity: " + severity_label + "\tMessage: " + p_message;
 
 	ERR_PRINT(output);
 }
