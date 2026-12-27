@@ -71,13 +71,13 @@ GODOT_MSVC_WARNING_POP
 #endif
 
 /*************************************************************************/
-/*  bmp_font_t HarfBuzz Bitmap font interface                            */
+/*  BitmapFontData HarfBuzz Bitmap font interface                            */
 /*************************************************************************/
 
 hb_font_funcs_t *TextServerAdvanced::funcs = nullptr;
 
-TextServerAdvanced::bmp_font_t *TextServerAdvanced::_bmp_font_create(TextServerAdvanced::FontForSizeAdvanced *p_face, bool p_unref) {
-	bmp_font_t *bm_font = memnew(bmp_font_t);
+TextServerAdvanced::BitmapFontData *TextServerAdvanced::_bmp_font_create(TextServerAdvanced::FontForSizeAdvanced *p_face, bool p_unref) {
+	BitmapFontData *bm_font = memnew(BitmapFontData);
 
 	if (!bm_font) {
 		return nullptr;
@@ -90,12 +90,12 @@ TextServerAdvanced::bmp_font_t *TextServerAdvanced::_bmp_font_create(TextServerA
 }
 
 void TextServerAdvanced::_bmp_font_destroy(void *p_data) {
-	bmp_font_t *bm_font = static_cast<bmp_font_t *>(p_data);
+	BitmapFontData *bm_font = static_cast<BitmapFontData *>(p_data);
 	memdelete(bm_font);
 }
 
 hb_bool_t TextServerAdvanced::_bmp_get_nominal_glyph(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_unicode, hb_codepoint_t *r_glyph, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return false;
@@ -115,7 +115,7 @@ hb_bool_t TextServerAdvanced::_bmp_get_nominal_glyph(hb_font_t *p_font, void *p_
 }
 
 hb_position_t TextServerAdvanced::_bmp_get_glyph_h_advance(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_glyph, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return 0;
@@ -130,7 +130,7 @@ hb_position_t TextServerAdvanced::_bmp_get_glyph_h_advance(hb_font_t *p_font, vo
 }
 
 hb_position_t TextServerAdvanced::_bmp_get_glyph_v_advance(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_glyph, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return 0;
@@ -145,7 +145,7 @@ hb_position_t TextServerAdvanced::_bmp_get_glyph_v_advance(hb_font_t *p_font, vo
 }
 
 hb_position_t TextServerAdvanced::_bmp_get_glyph_h_kerning(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_left_glyph, hb_codepoint_t p_right_glyph, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return 0;
@@ -159,7 +159,7 @@ hb_position_t TextServerAdvanced::_bmp_get_glyph_h_kerning(hb_font_t *p_font, vo
 }
 
 hb_bool_t TextServerAdvanced::_bmp_get_glyph_v_origin(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_glyph, hb_position_t *r_x, hb_position_t *r_y, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return false;
@@ -177,7 +177,7 @@ hb_bool_t TextServerAdvanced::_bmp_get_glyph_v_origin(hb_font_t *p_font, void *p
 }
 
 hb_bool_t TextServerAdvanced::_bmp_get_glyph_extents(hb_font_t *p_font, void *p_font_data, hb_codepoint_t p_glyph, hb_glyph_extents_t *r_extents, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return false;
@@ -197,7 +197,7 @@ hb_bool_t TextServerAdvanced::_bmp_get_glyph_extents(hb_font_t *p_font, void *p_
 }
 
 hb_bool_t TextServerAdvanced::_bmp_get_font_h_extents(hb_font_t *p_font, void *p_font_data, hb_font_extents_t *r_metrics, void *p_user_data) {
-	const bmp_font_t *bm_font = static_cast<const bmp_font_t *>(p_font_data);
+	const BitmapFontData *bm_font = static_cast<const BitmapFontData *>(p_font_data);
 
 	if (!bm_font->face) {
 		return false;
