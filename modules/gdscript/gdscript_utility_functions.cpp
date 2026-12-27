@@ -215,14 +215,14 @@ struct GDScriptUtilityFunctionsDefinitions {
 				GDFUNC_FAIL_COND_MSG(err != OK, "Cannot resize array.");
 
 				if (incr > 0) {
-					int64_t idx = 0;
+					int64_t index = 0;
 					for (int64_t i = from; i < to; i += incr) {
-						arr[idx++] = i;
+						arr[index++] = i;
 					}
 				} else {
-					int64_t idx = 0;
+					int64_t index = 0;
 					for (int64_t i = from; i > to; i += incr) {
-						arr[idx++] = i;
+						arr[index++] = i;
 					}
 				}
 

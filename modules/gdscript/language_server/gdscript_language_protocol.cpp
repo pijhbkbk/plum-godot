@@ -66,8 +66,8 @@ Error GDScriptLanguageProtocol::LSPeer::handle_data() {
 				req_pos = 0;
 				ERR_FAIL_V_MSG(ERR_OUT_OF_MEMORY, "Response header too big");
 			}
-			Error err = connection->get_partial_data(&req_buf[req_pos], 1, read);
-			if (err != OK) {
+			Error error = connection->get_partial_data(&req_buf[req_pos], 1, read);
+			if (error != OK) {
 				return FAILED;
 			} else if (read != 1) { // Busy, wait until next poll
 				return ERR_BUSY;
@@ -94,8 +94,8 @@ Error GDScriptLanguageProtocol::LSPeer::handle_data() {
 				has_header = false;
 				ERR_FAIL_COND_V_MSG(req_pos >= LSP_MAX_BUFFER_SIZE, ERR_OUT_OF_MEMORY, "Response content too big");
 			}
-			Error err = connection->get_partial_data(&req_buf[req_pos], 1, read);
-			if (err != OK) {
+			Error error = connection->get_partial_data(&req_buf[req_pos], 1, read);
+			if (error != OK) {
 				return FAILED;
 			} else if (read != 1) {
 				return ERR_BUSY;

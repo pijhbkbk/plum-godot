@@ -373,9 +373,9 @@ Error GDScriptAnalyzer::resolve_class_inheritance(GDScriptParser::ClassNode *p_c
 			return ERR_PARSE_ERROR;
 		}
 
-		Error err = parser_ref->raise_status(GDScriptParserRef::PARSED);
-		if (err) {
-			push_error(vformat(R"(Could not parse script "%s": %s.)", p_class->self_type.script_path, error_names[err]), p_source);
+		Error error = parser_ref->raise_status(GDScriptParserRef::PARSED);
+		if (error) {
+			push_error(vformat(R"(Could not parse script "%s": %s.)", p_class->self_type.script_path, error_names[error]), p_source);
 			return ERR_PARSE_ERROR;
 		}
 
@@ -450,10 +450,10 @@ Error GDScriptAnalyzer::resolve_class_inheritance(GDScriptParser::ClassNode *p_c
 				return ERR_PARSE_ERROR;
 			}
 
-			Error err = ext_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
-			if (err != OK) {
+			Error error = ext_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+			if (error != OK) {
 				push_error(vformat(R"(Could not resolve super class inheritance from "%s".)", p_class->extends_path), p_class);
-				return err;
+				return error;
 			}
 
 #ifdef DEBUG_ENABLED
@@ -484,10 +484,10 @@ Error GDScriptAnalyzer::resolve_class_inheritance(GDScriptParser::ClassNode *p_c
 						return ERR_PARSE_ERROR;
 					}
 
-					Error err = base_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
-					if (err != OK) {
+					Error error = base_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+					if (error != OK) {
 						push_error(vformat(R"(Could not resolve super class inheritance from "%s".)", name), id);
-						return err;
+						return error;
 					}
 
 #ifdef DEBUG_ENABLED
@@ -514,10 +514,10 @@ Error GDScriptAnalyzer::resolve_class_inheritance(GDScriptParser::ClassNode *p_c
 					return ERR_PARSE_ERROR;
 				}
 
-				Error err = info_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
-				if (err != OK) {
+				Error error = info_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+				if (error != OK) {
 					push_error(vformat(R"(Could not resolve super class inheritance from "%s".)", name), id);
-					return err;
+					return error;
 				}
 
 #ifdef DEBUG_ENABLED
@@ -1021,8 +1021,8 @@ void GDScriptAnalyzer::resolve_class_member(GDScriptParser::ClassNode *p_class, 
 
 	// If it's already resolving, that's ok.
 	if (!p_class->base_type.is_resolving()) {
-		Error err = resolve_class_inheritance(p_class);
-		if (err) {
+		Error error = resolve_class_inheritance(p_class);
+		if (error) {
 			return;
 		}
 	}
@@ -1033,9 +1033,9 @@ void GDScriptAnalyzer::resolve_class_member(GDScriptParser::ClassNode *p_class, 
 			return;
 		}
 
-		Error err = parser_ref->raise_status(GDScriptParserRef::PARSED);
-		if (err) {
-			push_error(vformat(R"(Could not parse script "%s": %s (While resolving external class member "%s").)", p_class->self_type.script_path, error_names[err], member.get_name()), p_source);
+		Error error = parser_ref->raise_status(GDScriptParserRef::PARSED);
+		if (error) {
+			push_error(vformat(R"(Could not parse script "%s": %s (While resolving external class member "%s").)", p_class->self_type.script_path, error_names[error], member.get_name()), p_source);
 			return;
 		}
 
@@ -4659,8 +4659,8 @@ void GDScriptAnalyzer::reduce_identifier(GDScriptParser::IdentifierNode *p_ident
 			if (ResourceLoader::get_resource_type(autoload.path) == "GDScript") {
 				Ref<GDScriptParserRef> single_parser = parser->get_depended_parser_for(autoload.path);
 				if (single_parser.is_valid()) {
-					Error err = single_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
-					if (err == OK) {
+					Error error = single_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+					if (error == OK) {
 						result = type_from_metatype(single_parser->get_parser()->head->self_type);
 					}
 				}
@@ -4673,8 +4673,8 @@ void GDScriptAnalyzer::reduce_identifier(GDScriptParser::IdentifierNode *p_ident
 						if (scr.is_valid()) {
 							Ref<GDScriptParserRef> single_parser = parser->get_depended_parser_for(scr->get_script_path());
 							if (single_parser.is_valid()) {
-								Error err = single_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
-								if (err == OK) {
+								Error error = single_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+								if (error == OK) {
 									result = type_from_metatype(single_parser->get_parser()->head->self_type);
 								}
 							}
@@ -4823,16 +4823,16 @@ void GDScriptAnalyzer::reduce_preload(GDScriptParser::PreloadNode *p_preload) {
 			// as ResourceLoader::load() detects and rejects those.
 			const String &res_type = ResourceLoader::get_resource_type(p_preload->resolved_path);
 			if (res_type == "GDScript") {
-				Error err = OK;
-				Ref<GDScript> res = get_depended_shallow_script(p_preload->resolved_path, err);
+				Error error = OK;
+				Ref<GDScript> res = get_depended_shallow_script(p_preload->resolved_path, error);
 				p_preload->resource = res;
-				if (err != OK) {
+				if (error != OK) {
 					push_error(vformat(R"(Could not preload resource script "%s".)", p_preload->resolved_path), p_preload->path);
 				}
 			} else {
-				Error err = OK;
-				p_preload->resource = ResourceLoader::load(p_preload->resolved_path, res_type, ResourceFormatLoader::CACHE_MODE_REUSE, &err);
-				if (err == ERR_BUSY) {
+				Error error = OK;
+				p_preload->resource = ResourceLoader::load(p_preload->resolved_path, res_type, ResourceFormatLoader::CACHE_MODE_REUSE, &error);
+				if (error == ERR_BUSY) {
 					p_preload->resource = ResourceLoader::ensure_resource_ref_override_for_outer_load(p_preload->resolved_path, res_type);
 				}
 				if (p_preload->resource.is_null()) {
@@ -5683,9 +5683,9 @@ Dictionary GDScriptAnalyzer::make_dictionary_from_element_datatype(const GDScrip
 	if (p_key_element_datatype.builtin_type == Variant::OBJECT) {
 		Ref<Script> script_type = p_key_element_datatype.script_type;
 		if (p_key_element_datatype.kind == GDScriptParser::DataType::CLASS && script_type.is_null()) {
-			Error err = OK;
-			Ref<GDScript> scr = get_depended_shallow_script(p_key_element_datatype.script_path, err);
-			if (err) {
+			Error error = OK;
+			Ref<GDScript> scr = get_depended_shallow_script(p_key_element_datatype.script_path, error);
+			if (error) {
 				push_error(vformat(R"(Error while getting cache for script "%s".)", p_key_element_datatype.script_path), p_source_node);
 				return dictionary;
 			}
@@ -5699,9 +5699,9 @@ Dictionary GDScriptAnalyzer::make_dictionary_from_element_datatype(const GDScrip
 	if (p_value_element_datatype.builtin_type == Variant::OBJECT) {
 		Ref<Script> script_type = p_value_element_datatype.script_type;
 		if (p_value_element_datatype.kind == GDScriptParser::DataType::CLASS && script_type.is_null()) {
-			Error err = OK;
-			Ref<GDScript> scr = get_depended_shallow_script(p_value_element_datatype.script_path, err);
-			if (err) {
+			Error error = OK;
+			Ref<GDScript> scr = get_depended_shallow_script(p_value_element_datatype.script_path, error);
+			if (error) {
 				push_error(vformat(R"(Error while getting cache for script "%s".)", p_value_element_datatype.script_path), p_source_node);
 				return dictionary;
 			}

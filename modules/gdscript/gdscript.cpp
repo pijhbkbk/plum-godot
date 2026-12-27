@@ -456,17 +456,17 @@ void GDScript::set_source_code(const String &p_code) {
 }
 
 #ifdef TOOLS_ENABLED
-void GDScript::_update_exports_values(HashMap<StringName, Variant> &values, List<PropertyInfo> &propnames) {
+void GDScript::_update_exports_values(HashMap<StringName, Variant> &values, List<PropertyInfo> &r_property_names) {
 	for (const KeyValue<StringName, Variant> &E : member_default_values_cache) {
 		values[E.key] = E.value;
 	}
 
 	for (const PropertyInfo &E : members_cache) {
-		propnames.push_back(E);
+		r_property_names.push_back(E);
 	}
 
 	if (base_cache.is_valid()) {
-		base_cache->_update_exports_values(values, propnames);
+		base_cache->_update_exports_values(values, r_property_names);
 	}
 }
 
@@ -783,8 +783,8 @@ Error GDScript::reload(bool p_keep_state) {
 				GDScriptCache::singleton->shallow_gdscript_cache[source_path] = Ref<GDScript>(this);
 			}
 			if (GDScriptCache::has_parser(source_path)) {
-				Error err = OK;
-				Ref<GDScriptParserRef> parser_ref = GDScriptCache::get_parser(source_path, GDScriptParserRef::EMPTY, err);
+				Error error = OK;
+				Ref<GDScriptParserRef> parser_ref = GDScriptCache::get_parser(source_path, GDScriptParserRef::EMPTY, error);
 				if (parser_ref.is_valid()) {
 					uint32_t source_hash;
 					if (!binary_tokens.is_empty()) {
@@ -810,13 +810,13 @@ Error GDScript::reload(bool p_keep_state) {
 
 	valid = false;
 	GDScriptParser parser;
-	Error err;
+	Error error;
 	if (!binary_tokens.is_empty()) {
-		err = parser.parse_binary(binary_tokens, path);
+		error = parser.parse_binary(binary_tokens, path);
 	} else {
-		err = parser.parse(source, path, false);
+		error = parser.parse(source, path, false);
 	}
-	if (err) {
+	if (error) {
 		if (EngineDebugger::is_active()) {
 			GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), parser.get_errors().front()->get().start_line, "Parser Error: " + parser.get_errors().front()->get().message);
 		}
@@ -827,16 +827,16 @@ Error GDScript::reload(bool p_keep_state) {
 	}
 
 	GDScriptAnalyzer analyzer(&parser);
-	err = analyzer.analyze();
+	error = analyzer.analyze();
 
 #ifdef DEBUG_ENABLED
-	if (err == OK) {
+	if (error == OK) {
 		GDScriptLinter linter(parser);
-		err = linter.lint();
+		error = linter.lint();
 	}
 #endif
 
-	if (err) {
+	if (error) {
 		if (EngineDebugger::is_active()) {
 			GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), parser.get_errors().front()->get().start_line, "Parser Error: " + parser.get_errors().front()->get().message);
 		}
@@ -853,9 +853,9 @@ Error GDScript::reload(bool p_keep_state) {
 	can_run = ScriptServer::is_scripting_enabled() || parser.is_tool();
 
 	GDScriptCompiler compiler;
-	err = compiler.compile(&parser, this, p_keep_state);
+	error = compiler.compile(&parser, this, p_keep_state);
 
-	if (err) {
+	if (error) {
 		// TODO: Provide the script function as the first argument.
 		_err_print_error("GDScript::reload", path.is_empty() ? "built-in" : (const char *)path.utf8().get_data(), compiler.get_error_line(), ("Compile Error: " + compiler.get_error()).utf8().get_data(), false, ERR_HANDLER_SCRIPT);
 		if (can_run) {
@@ -866,7 +866,7 @@ Error GDScript::reload(bool p_keep_state) {
 			return ERR_COMPILATION_FAILED;
 		} else {
 			reloading = false;
-			return err;
+			return error;
 		}
 	}
 
@@ -887,9 +887,9 @@ Error GDScript::reload(bool p_keep_state) {
 #endif
 
 	if (can_run) {
-		err = _static_init();
-		if (err) {
-			return err;
+		error = _static_init();
+		if (error) {
+			return error;
 		}
 	}
 
@@ -1036,18 +1036,18 @@ bool GDScript::_set(const StringName &p_name, const Variant &p_value) {
 			Variant tmp;
 			const Variant *value = &p_value;
 			if (!member->data_type.is_type(p_value)) {
-				const Variant *args = &p_value;
+				const Variant *arguments = &p_value;
 				Callable::CallError err;
-				Variant::construct(member->data_type.builtin_type, tmp, &args, 1, err);
+				Variant::construct(member->data_type.builtin_type, tmp, &arguments, 1, err);
 				if (err.error != Callable::CallError::CALL_OK || !member->data_type.is_type(tmp)) {
 					return false;
 				}
 				value = &tmp;
 			}
 			if (likely(top->valid) && member->setter) {
-				const Variant *args = value;
+				const Variant *arguments = value;
 				Callable::CallError err;
-				callp(member->setter, &args, 1, err);
+				callp(member->setter, &arguments, 1, err);
 				return err.error == Callable::CallError::CALL_OK;
 			} else {
 				top->static_variables.write[member->index] = *value;
@@ -1558,18 +1558,18 @@ bool GDScriptInstance::set(const StringName &p_name, const Variant &p_value) {
 			Variant tmp;
 			const Variant *value = &p_value;
 			if (!member->data_type.is_type(p_value)) {
-				const Variant *args = &p_value;
+				const Variant *arguments = &p_value;
 				Callable::CallError err;
-				Variant::construct(member->data_type.builtin_type, tmp, &args, 1, err);
+				Variant::construct(member->data_type.builtin_type, tmp, &arguments, 1, err);
 				if (err.error != Callable::CallError::CALL_OK || !member->data_type.is_type(tmp)) {
 					return false;
 				}
 				value = &tmp;
 			}
 			if (likely(script->valid) && member->setter) {
-				const Variant *args = value;
+				const Variant *arguments = value;
 				Callable::CallError err;
-				callp(member->setter, &args, 1, err);
+				callp(member->setter, &arguments, 1, err);
 				return err.error == Callable::CallError::CALL_OK;
 			} else {
 				members[member->index] = *value;
@@ -1587,18 +1587,18 @@ bool GDScriptInstance::set(const StringName &p_name, const Variant &p_value) {
 				Variant tmp;
 				const Variant *value = &p_value;
 				if (!member->data_type.is_type(p_value)) {
-					const Variant *args = &p_value;
+					const Variant *arguments = &p_value;
 					Callable::CallError err;
-					Variant::construct(member->data_type.builtin_type, tmp, &args, 1, err);
+					Variant::construct(member->data_type.builtin_type, tmp, &arguments, 1, err);
 					if (err.error != Callable::CallError::CALL_OK || !member->data_type.is_type(tmp)) {
 						return false;
 					}
 					value = &tmp;
 				}
 				if (likely(sptr->valid) && member->setter) {
-					const Variant *args = value;
+					const Variant *arguments = value;
 					Callable::CallError err;
-					callp(member->setter, &args, 1, err);
+					callp(member->setter, &arguments, 1, err);
 					return err.error == Callable::CallError::CALL_OK;
 				} else {
 					sptr->static_variables.write[member->index] = *value;
@@ -1611,10 +1611,10 @@ bool GDScriptInstance::set(const StringName &p_name, const Variant &p_value) {
 			HashMap<StringName, GDScriptFunction *>::Iterator E = sptr->member_functions.find(GDScriptLanguage::get_singleton()->strings._set);
 			if (E) {
 				Variant name = p_name;
-				const Variant *args[2] = { &name, &p_value };
+				const Variant *arguments[2] = { &name, &p_value };
 
 				Callable::CallError err;
-				Variant ret = E->value->call(this, (const Variant **)args, 2, err);
+				Variant ret = E->value->call(this, (const Variant **)arguments, 2, err);
 				if (err.error == Callable::CallError::CALL_OK && ret.get_type() == Variant::BOOL && ret.operator bool()) {
 					return true;
 				}
