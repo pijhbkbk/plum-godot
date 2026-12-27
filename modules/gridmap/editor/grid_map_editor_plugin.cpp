@@ -87,8 +87,8 @@ void GridMapEditor::_menu_option(int p_option) {
 		case MENU_OPTION_Z_AXIS: {
 			int new_axis = p_option - MENU_OPTION_X_AXIS;
 			for (int i = 0; i < 3; i++) {
-				int idx = options->get_popup()->get_item_index(MENU_OPTION_X_AXIS + i);
-				options->get_popup()->set_item_checked(idx, i == new_axis);
+				int index = options->get_popup()->get_item_index(MENU_OPTION_X_AXIS + i);
+				options->get_popup()->set_item_checked(index, i == new_axis);
 			}
 			edit_axis_select = Vector3::Axis(new_axis);
 
@@ -159,8 +159,8 @@ void GridMapEditor::_menu_option(int p_option) {
 		} break;
 
 		case MENU_OPTION_PASTE_SELECTS: {
-			int idx = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
-			options->get_popup()->set_item_checked(idx, !options->get_popup()->is_item_checked(idx));
+			int index = options->get_popup()->get_item_index(MENU_OPTION_PASTE_SELECTS);
+			options->get_popup()->set_item_checked(index, !options->get_popup()->is_item_checked(index));
 		} break;
 
 		case MENU_OPTION_SELECTION_DUPLICATE: {
