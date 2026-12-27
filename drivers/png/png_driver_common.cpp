@@ -107,10 +107,10 @@ Error png_to_image(const uint8_t *p_source, size_t p_size, bool p_force_linear, 
 
 	const png_uint_32 stride = PNG_IMAGE_ROW_STRIDE(png_img);
 	Vector<uint8_t> buffer;
-	Error err = buffer.resize(PNG_IMAGE_BUFFER_SIZE(png_img, stride));
-	if (err) {
+	Error error = buffer.resize(PNG_IMAGE_BUFFER_SIZE(png_img, stride));
+	if (error) {
 		png_image_free(&png_img); // only required when we return before finish_read
-		return err;
+		return error;
 	}
 	uint8_t *writer = buffer.ptrw();
 

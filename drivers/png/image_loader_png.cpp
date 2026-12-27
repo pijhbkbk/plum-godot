@@ -32,13 +32,13 @@
 
 #include "drivers/png/png_driver_common.h"
 
-Error ImageLoaderPNG::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
-	const uint64_t buffer_size = f->get_length();
+Error ImageLoaderPNG::load_image(Ref<Image> p_image, Ref<FileAccess> p_file, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
+	const uint64_t buffer_size = p_file->get_length();
 	Vector<uint8_t> file_buffer;
 	RETURN_IF_ERROR(file_buffer.resize(buffer_size));
 	{
 		uint8_t *writer = file_buffer.ptrw();
-		f->get_buffer(writer, buffer_size);
+		p_file->get_buffer(writer, buffer_size);
 	}
 	const uint8_t *reader = file_buffer.ptr();
 	return PNGDriverCommon::png_to_image(reader, buffer_size, p_flags & FLAG_FORCE_LINEAR, p_image);
@@ -84,8 +84,8 @@ Vector<uint8_t> ImageLoaderPNG::lossless_pack_png(const Ref<Image> &p_image) {
 		memcpy(writer, "PNG ", 4);
 	}
 
-	Error err = PNGDriverCommon::image_to_png(p_image, out_buffer);
-	if (err) {
+	Error error = PNGDriverCommon::image_to_png(p_image, out_buffer);
+	if (error) {
 		ERR_FAIL_V(Vector<uint8_t>());
 	}
 

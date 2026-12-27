@@ -43,9 +43,9 @@ Error ResourceSaverPNG::save(const Ref<Resource> &p_resource, const String &p_pa
 
 	Ref<Image> img = texture->get_image();
 
-	Error err = save_image(p_path, img);
+	Error error = save_image(p_path, img);
 
-	return err;
+	return error;
 }
 
 Error ResourceSaverPNG::save_image(const String &p_path, const Ref<Image> &p_img) {
