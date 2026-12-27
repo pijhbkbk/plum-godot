@@ -34,13 +34,13 @@
 
 #include "core/string/ustring.h"
 
-GodotJavaViewWrapper::GodotJavaViewWrapper(jobject godot_view) {
+GodotJavaViewWrapper::GodotJavaViewWrapper(jobject p_godot_view) {
 	JNIEnv *env = get_jni_env();
 	ERR_FAIL_NULL(env);
 
-	_godot_view = env->NewGlobalRef(godot_view);
+	_godot_view = env->NewGlobalRef(p_godot_view);
 
-	_cls = (jclass)env->NewGlobalRef(env->GetObjectClass(godot_view));
+	_cls = (jclass)env->NewGlobalRef(env->GetObjectClass(p_godot_view));
 
 	_configure_pointer_icon = env->GetMethodID(_cls, "configurePointerIcon", "(ILjava/lang/String;FF)V");
 	_set_pointer_icon = env->GetMethodID(_cls, "setPointerIcon", "(I)V");
@@ -89,23 +89,23 @@ void GodotJavaViewWrapper::release_pointer_capture() {
 	}
 }
 
-void GodotJavaViewWrapper::configure_pointer_icon(int pointer_type, const String &image_path, const Vector2 &p_hotspot) {
+void GodotJavaViewWrapper::configure_pointer_icon(int p_pointer_type, const String &p_image_path, const Vector2 &p_hotspot) {
 	if (_configure_pointer_icon != nullptr) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
 
-		jstring jImagePath = env->NewStringUTF(image_path.utf8().get_data());
-		env->CallVoidMethod(_godot_view, _configure_pointer_icon, pointer_type, jImagePath, p_hotspot.x, p_hotspot.y);
-		env->DeleteLocalRef(jImagePath);
+		jstring java_image_path = env->NewStringUTF(p_image_path.utf8().get_data());
+		env->CallVoidMethod(_godot_view, _configure_pointer_icon, p_pointer_type, java_image_path, p_hotspot.x, p_hotspot.y);
+		env->DeleteLocalRef(java_image_path);
 	}
 }
 
-void GodotJavaViewWrapper::set_pointer_icon(int pointer_type) {
+void GodotJavaViewWrapper::set_pointer_icon(int p_pointer_type) {
 	if (_set_pointer_icon != nullptr) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
 
-		env->CallVoidMethod(_godot_view, _set_pointer_icon, pointer_type);
+		env->CallVoidMethod(_godot_view, _set_pointer_icon, p_pointer_type);
 	}
 }
 

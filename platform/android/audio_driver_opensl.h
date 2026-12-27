@@ -70,18 +70,18 @@ class AudioDriverOpenSL : public AudioDriver {
 	static AudioDriverOpenSL *s_ad;
 
 	void _buffer_callback(
-			SLAndroidSimpleBufferQueueItf queueItf);
+			SLAndroidSimpleBufferQueueItf p_queue_interface);
 
 	static void _buffer_callbacks(
-			SLAndroidSimpleBufferQueueItf queueItf,
-			void *pContext);
+			SLAndroidSimpleBufferQueueItf p_queue_interface,
+			void *p_context);
 
 	void _record_buffer_callback(
-			SLAndroidSimpleBufferQueueItf queueItf);
+			SLAndroidSimpleBufferQueueItf p_queue_interface);
 
 	static void _record_buffer_callbacks(
-			SLAndroidSimpleBufferQueueItf queueItf,
-			void *pContext);
+			SLAndroidSimpleBufferQueueItf p_queue_interface,
+			void *p_context);
 
 	Error init_input_device();
 

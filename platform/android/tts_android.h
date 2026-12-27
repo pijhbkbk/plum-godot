@@ -61,7 +61,7 @@ class TTS_Android {
 	static SafeFlag quit_request;
 	static SafeFlag init_done;
 
-	static void _thread_function(void *self);
+	static void _thread_function(void *p_self);
 
 	static HashMap<int64_t, Char16String> ids;
 

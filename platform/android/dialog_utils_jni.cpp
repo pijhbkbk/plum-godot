@@ -35,17 +35,17 @@
 
 extern "C" {
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_utils_DialogUtils_dialogCallback(JNIEnv *env, jclass clazz, jint p_button_index) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_utils_DialogUtils_dialogCallback(JNIEnv *p_env, jclass p_java_class, jint p_button_index) {
 	DisplayServerAndroid *ds = (DisplayServerAndroid *)DisplayServer::get_singleton();
 	if (ds) {
 		ds->emit_dialog_callback(p_button_index);
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_utils_DialogUtils_inputDialogCallback(JNIEnv *env, jclass clazz, jstring p_text) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_utils_DialogUtils_inputDialogCallback(JNIEnv *p_env, jclass p_java_class, jstring p_text) {
 	DisplayServerAndroid *ds = (DisplayServerAndroid *)DisplayServer::get_singleton();
 	if (ds) {
-		String text = jstring_to_string(p_text, env);
+		String text = jstring_to_string(p_text, p_env);
 		ds->emit_input_dialog_callback(text);
 	}
 }

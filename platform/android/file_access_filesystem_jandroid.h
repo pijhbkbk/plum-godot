@@ -61,7 +61,7 @@ class FileAccessFilesystemJAndroid : public FileAccess {
 	String path_src;
 
 	void _close(); ///< close a file
-	void _set_eof(bool eof);
+	void _set_eof(bool p_at_end_of_file);
 
 public:
 	virtual Error open_internal(const String &p_path, int p_mode_flags) override; ///< open a file

@@ -66,13 +66,13 @@
 
 const char *OS_Android::ANDROID_EXEC_PATH = "apk";
 
-String _remove_symlink(const String &dir) {
+String _remove_symlink(const String &p_dir) {
 	// Workaround for Android 6.0+ using a symlink.
 	// Save the current directory.
 	char current_dir_name[2048];
 	getcwd(current_dir_name, 2048);
 	// Change directory to the external data directory.
-	chdir(dir.utf8().get_data());
+	chdir(p_dir.utf8().get_data());
 	// Get the actual directory without the potential symlink.
 	char dir_name_without_symlink[2048];
 	getcwd(dir_name_without_symlink, 2048);
@@ -274,10 +274,10 @@ String OS_Android::get_name() const {
 	return "Android";
 }
 
-String OS_Android::get_system_property(const char *key) const {
+String OS_Android::get_system_property(const char *p_key) const {
 	String value;
 	char value_str[PROP_VALUE_MAX];
-	if (__system_property_get(key, value_str)) {
+	if (__system_property_get(p_key, value_str)) {
 		value = String(value_str);
 	}
 	return value;
@@ -526,8 +526,8 @@ void OS_Android::_load_system_font_config() const {
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	String root = String(getenv("ANDROID_ROOT")).path_join("fonts");
 
-	Error err = parser->open(String(getenv("ANDROID_ROOT")).path_join("/etc/fonts.xml"));
-	if (err == OK) {
+	Error error = parser->open(String(getenv("ANDROID_ROOT")).path_join("/etc/fonts.xml"));
+	if (error == OK) {
 		bool in_font_node = false;
 		String fb, fn;
 		FontInfo fi;
@@ -956,11 +956,11 @@ OS_Android::OS_Android(GodotJavaWrapper *p_godot_java, GodotIOJavaWrapper *p_god
 	DisplayServerAndroid::register_android_driver();
 }
 
-Error OS_Android::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
+Error OS_Android::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool p_read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
 	if (p_path == ANDROID_EXEC_PATH) {
 		return create_instance(p_arguments);
 	} else {
-		return OS_Unix::execute(p_path, p_arguments, r_pipe, r_exitcode, read_stderr, p_pipe_mutex, p_open_console);
+		return OS_Unix::execute(p_path, p_arguments, r_pipe, r_exitcode, p_read_stderr, p_pipe_mutex, p_open_console);
 	}
 }
 
@@ -1001,12 +1001,12 @@ Error OS_Android::get_entropy(uint8_t *r_buffer, int p_bytes) {
 
 Error OS_Android::setup_remote_filesystem(const String &p_server_host, int p_port, const String &p_password, String &r_project_path) {
 	r_project_path = OS::get_user_data_dir();
-	Error err = OS_Unix::setup_remote_filesystem(p_server_host, p_port, p_password, r_project_path);
-	if (err == OK) {
+	Error error = OS_Unix::setup_remote_filesystem(p_server_host, p_port, p_password, r_project_path);
+	if (error == OK) {
 		remote_fs_dir = r_project_path;
 		FileAccess::make_default<FileAccessFilesystemJAndroid>(FileAccess::ACCESS_RESOURCES);
 	}
-	return err;
+	return error;
 }
 
 void OS_Android::load_platform_gdextensions() const {

@@ -58,10 +58,10 @@ RenderingContextDriver::SurfaceID RenderingContextDriverVulkanAndroid::surface_c
 
 bool RenderingContextDriverVulkanAndroid::_use_validation_layers() const {
 	TightLocalVector<const char *> layer_names;
-	Error err = _find_validation_layers(layer_names);
+	Error error = _find_validation_layers(layer_names);
 
 	// On Android, we use validation layers automatically if they were explicitly linked with the app.
-	return (err == OK) && !layer_names.is_empty();
+	return (error == OK) && !layer_names.is_empty();
 }
 
 #endif // VULKAN_ENABLED

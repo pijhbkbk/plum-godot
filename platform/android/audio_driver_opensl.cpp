@@ -39,7 +39,7 @@
 /* Structure for passing information to callback function */
 
 void AudioDriverOpenSL::_buffer_callback(
-		SLAndroidSimpleBufferQueueItf queueItf) {
+		SLAndroidSimpleBufferQueueItf p_queue_interface) {
 	bool mix = true;
 
 	if (pause) {
@@ -70,23 +70,23 @@ void AudioDriverOpenSL::_buffer_callback(
 		ptr[i] = src_buff[i] >> 16;
 	}
 
-	(*queueItf)->Enqueue(queueItf, ptr, 4 * buffer_size);
+	(*p_queue_interface)->Enqueue(p_queue_interface, ptr, 4 * buffer_size);
 }
 
 void AudioDriverOpenSL::_buffer_callbacks(
-		SLAndroidSimpleBufferQueueItf queueItf,
-		void *pContext) {
-	AudioDriverOpenSL *ad = static_cast<AudioDriverOpenSL *>(pContext);
+		SLAndroidSimpleBufferQueueItf p_queue_interface,
+		void *p_context) {
+	AudioDriverOpenSL *ad = static_cast<AudioDriverOpenSL *>(p_context);
 
-	ad->_buffer_callback(queueItf);
+	ad->_buffer_callback(p_queue_interface);
 }
 
 Error AudioDriverOpenSL::init() {
 	SLresult res;
-	SLEngineOption EngineOption[] = {
+	SLEngineOption engine_options[] = {
 		{ (SLuint32)SL_ENGINEOPTION_THREADSAFE, (SLuint32)SL_BOOLEAN_TRUE }
 	};
-	res = slCreateEngine(&sl, 1, EngineOption, 0, nullptr, nullptr);
+	res = slCreateEngine(&sl, 1, engine_options, 0, nullptr, nullptr);
 	ERR_FAIL_COND_V_MSG(res != SL_RESULT_SUCCESS, ERR_INVALID_PARAMETER, "Could not initialize OpenSL.");
 
 	res = (*sl)->Realize(sl, SL_BOOLEAN_FALSE);
@@ -181,7 +181,7 @@ void AudioDriverOpenSL::start() {
 	active = true;
 }
 
-void AudioDriverOpenSL::_record_buffer_callback(SLAndroidSimpleBufferQueueItf queueItf) {
+void AudioDriverOpenSL::_record_buffer_callback(SLAndroidSimpleBufferQueueItf p_queue_interface) {
 	for (int i = 0; i < rec_buffer.size(); i++) {
 		int32_t sample = rec_buffer[i] << 16;
 		input_buffer_write(sample);
@@ -192,10 +192,10 @@ void AudioDriverOpenSL::_record_buffer_callback(SLAndroidSimpleBufferQueueItf qu
 	ERR_FAIL_COND(res != SL_RESULT_SUCCESS);
 }
 
-void AudioDriverOpenSL::_record_buffer_callbacks(SLAndroidSimpleBufferQueueItf queueItf, void *pContext) {
-	AudioDriverOpenSL *ad = static_cast<AudioDriverOpenSL *>(pContext);
+void AudioDriverOpenSL::_record_buffer_callbacks(SLAndroidSimpleBufferQueueItf p_queue_interface, void *p_context) {
+	AudioDriverOpenSL *ad = static_cast<AudioDriverOpenSL *>(p_context);
 
-	ad->_record_buffer_callback(queueItf);
+	ad->_record_buffer_callback(p_queue_interface);
 }
 
 Error AudioDriverOpenSL::init_input_device() {
@@ -205,7 +205,7 @@ Error AudioDriverOpenSL::init_input_device() {
 		SL_DEFAULTDEVICEID_AUDIOINPUT,
 		nullptr
 	};
-	SLDataSource recSource = { &loc_dev, nullptr };
+	SLDataSource recording_source = { &loc_dev, nullptr };
 
 	SLDataLocator_AndroidSimpleBufferQueue loc_bq = {
 		SL_DATALOCATOR_ANDROIDSIMPLEBUFFERQUEUE,
@@ -220,12 +220,12 @@ Error AudioDriverOpenSL::init_input_device() {
 		SL_SPEAKER_FRONT_CENTER,
 		SL_BYTEORDER_LITTLEENDIAN
 	};
-	SLDataSink recSnk = { &loc_bq, &format_pcm };
+	SLDataSink recording_sink = { &loc_bq, &format_pcm };
 
 	const SLInterfaceID ids[2] = { SL_IID_ANDROIDSIMPLEBUFFERQUEUE, SL_IID_ANDROIDCONFIGURATION };
 	const SLboolean req[2] = { SL_BOOLEAN_TRUE, SL_BOOLEAN_TRUE };
 
-	SLresult res = (*EngineItf)->CreateAudioRecorder(EngineItf, &recorder, &recSource, &recSnk, 2, ids, req);
+	SLresult res = (*EngineItf)->CreateAudioRecorder(EngineItf, &recorder, &recording_source, &recording_sink, 2, ids, req);
 	ERR_FAIL_COND_V(res != SL_RESULT_SUCCESS, ERR_CANT_OPEN);
 
 	res = (*recorder)->Realize(recorder, SL_BOOLEAN_FALSE);
@@ -271,11 +271,11 @@ Error AudioDriverOpenSL::input_start() {
 	}
 
 	if (OS::get_singleton()->request_permission("RECORD_AUDIO")) {
-		Error err = init_input_device();
-		if (err != OK) {
+		Error error = init_input_device();
+		if (error != OK) {
 			input_stop();
 		}
-		return err;
+		return error;
 	}
 
 	WARN_PRINT("Unable to start audio capture - No RECORD_AUDIO permission");

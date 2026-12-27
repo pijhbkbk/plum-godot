@@ -237,7 +237,7 @@ public:
 	void process_gyroscope(const Vector3 &p_gyroscope);
 	void process_device_orientation(const Quaternion &p_orientation);
 
-	void _cursor_set_shape_helper(DisplayServerEnums::CursorShape p_shape, bool force = false);
+	void _cursor_set_shape_helper(DisplayServerEnums::CursorShape p_shape, bool p_force_update = false);
 	virtual void cursor_set_shape(DisplayServerEnums::CursorShape p_shape) override;
 	virtual DisplayServerEnums::CursorShape cursor_get_shape() const override;
 	virtual void cursor_set_custom_image(const Ref<Resource> &p_cursor, DisplayServerEnums::CursorShape p_shape = DisplayServerEnums::CURSOR_ARROW, const Vector2 &p_hotspot = Vector2()) override;

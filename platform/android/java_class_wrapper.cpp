@@ -33,7 +33,7 @@
 #include "jni_utils.h"
 #include "thread_jandroid.h"
 
-bool JavaClass::_call_method(JavaObject *p_instance, const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error, Variant &ret) {
+bool JavaClass::_call_method(JavaObject *p_instance, const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error, Variant &r_result) {
 	HashMap<StringName, List<MethodInfo>>::Iterator M = methods.find(p_method);
 	if (!M) {
 		r_error.error = Callable::CallError::CALL_ERROR_INVALID_METHOD;
@@ -305,67 +305,67 @@ bool JavaClass::_call_method(JavaObject *p_instance, const StringName &p_method,
 			} else {
 				env->CallVoidMethodA(p_instance->instance, method->method, argv);
 			}
-			ret = Variant();
+			r_result = Variant();
 
 		} break;
 		case ARG_TYPE_BOOLEAN: {
 			if (method->_static) {
-				ret = env->CallStaticBooleanMethodA(_class, method->method, argv);
+				r_result = env->CallStaticBooleanMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallBooleanMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallBooleanMethodA(p_instance->instance, method->method, argv);
 			}
 		} break;
 		case ARG_TYPE_BYTE: {
 			if (method->_static) {
-				ret = env->CallStaticByteMethodA(_class, method->method, argv);
+				r_result = env->CallStaticByteMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallByteMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallByteMethodA(p_instance->instance, method->method, argv);
 			}
 		} break;
 		case ARG_TYPE_CHAR: {
 			if (method->_static) {
-				ret = env->CallStaticCharMethodA(_class, method->method, argv);
+				r_result = env->CallStaticCharMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallCharMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallCharMethodA(p_instance->instance, method->method, argv);
 			}
 		} break;
 		case ARG_TYPE_SHORT: {
 			if (method->_static) {
-				ret = env->CallStaticShortMethodA(_class, method->method, argv);
+				r_result = env->CallStaticShortMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallShortMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallShortMethodA(p_instance->instance, method->method, argv);
 			}
 
 		} break;
 		case ARG_TYPE_INT: {
 			if (method->_static) {
-				ret = env->CallStaticIntMethodA(_class, method->method, argv);
+				r_result = env->CallStaticIntMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallIntMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallIntMethodA(p_instance->instance, method->method, argv);
 			}
 
 		} break;
 		case ARG_TYPE_LONG: {
 			if (method->_static) {
-				ret = (int64_t)env->CallStaticLongMethodA(_class, method->method, argv);
+				r_result = (int64_t)env->CallStaticLongMethodA(_class, method->method, argv);
 			} else {
-				ret = (int64_t)env->CallLongMethodA(p_instance->instance, method->method, argv);
+				r_result = (int64_t)env->CallLongMethodA(p_instance->instance, method->method, argv);
 			}
 
 		} break;
 		case ARG_TYPE_FLOAT: {
 			if (method->_static) {
-				ret = env->CallStaticFloatMethodA(_class, method->method, argv);
+				r_result = env->CallStaticFloatMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallFloatMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallFloatMethodA(p_instance->instance, method->method, argv);
 			}
 
 		} break;
 		case ARG_TYPE_DOUBLE: {
 			if (method->_static) {
-				ret = env->CallStaticDoubleMethodA(_class, method->method, argv);
+				r_result = env->CallStaticDoubleMethodA(_class, method->method, argv);
 			} else {
-				ret = env->CallDoubleMethodA(p_instance->instance, method->method, argv);
+				r_result = env->CallDoubleMethodA(p_instance->instance, method->method, argv);
 			}
 
 		} break;
@@ -380,10 +380,10 @@ bool JavaClass::_call_method(JavaObject *p_instance, const StringName &p_method,
 			}
 
 			if (!obj) {
-				ret = Variant();
+				r_result = Variant();
 			} else {
-				if (!_convert_object_to_variant(env, obj, ret, method->return_type)) {
-					ret = Variant();
+				if (!_convert_object_to_variant(env, obj, r_result, method->return_type)) {
+					r_result = Variant();
 					r_error.error = Callable::CallError::CALL_ERROR_INVALID_METHOD;
 					success = false;
 				}
@@ -849,15 +849,15 @@ JavaObject::~JavaObject() {
 
 ////////////////////
 
-bool JavaClassWrapper::_get_type_sig(JNIEnv *env, jobject obj, uint32_t &sig, String &strsig) {
-	jstring name2 = (jstring)env->CallObjectMethod(obj, Class_getName);
-	String str_type = jstring_to_string(name2, env);
-	env->DeleteLocalRef(name2);
+bool JavaClassWrapper::_get_type_sig(JNIEnv *p_env, jobject p_object, uint32_t &r_signature, String &r_signature_text) {
+	jstring name2 = (jstring)p_env->CallObjectMethod(p_object, Class_getName);
+	String str_type = jstring_to_string(name2, p_env);
+	p_env->DeleteLocalRef(name2);
 	uint32_t t = 0;
 
 	if (str_type.begins_with("[")) {
 		t = JavaClass::ARG_ARRAY_BIT;
-		strsig = "[";
+		r_signature_text = "[";
 		str_type = str_type.substr(1);
 		if (str_type.begins_with("[")) {
 			print_line("Nested arrays not supported for type: " + str_type);
@@ -870,71 +870,71 @@ bool JavaClassWrapper::_get_type_sig(JNIEnv *env, jobject obj, uint32_t &sig, St
 
 	if (str_type == "void" || str_type == "V") {
 		t |= JavaClass::ARG_TYPE_VOID;
-		strsig += "V";
+		r_signature_text += "V";
 	} else if (str_type == "boolean" || str_type == "Z") {
 		t |= JavaClass::ARG_TYPE_BOOLEAN;
-		strsig += "Z";
+		r_signature_text += "Z";
 	} else if (str_type == "byte" || str_type == "B") {
 		t |= JavaClass::ARG_TYPE_BYTE;
-		strsig += "B";
+		r_signature_text += "B";
 	} else if (str_type == "char" || str_type == "C") {
 		t |= JavaClass::ARG_TYPE_CHAR;
-		strsig += "C";
+		r_signature_text += "C";
 	} else if (str_type == "short" || str_type == "S") {
 		t |= JavaClass::ARG_TYPE_SHORT;
-		strsig += "S";
+		r_signature_text += "S";
 	} else if (str_type == "int" || str_type == "I") {
 		t |= JavaClass::ARG_TYPE_INT;
-		strsig += "I";
+		r_signature_text += "I";
 	} else if (str_type == "long" || str_type == "J") {
 		t |= JavaClass::ARG_TYPE_LONG;
-		strsig += "J";
+		r_signature_text += "J";
 	} else if (str_type == "float" || str_type == "F") {
 		t |= JavaClass::ARG_TYPE_FLOAT;
-		strsig += "F";
+		r_signature_text += "F";
 	} else if (str_type == "double" || str_type == "D") {
 		t |= JavaClass::ARG_TYPE_DOUBLE;
-		strsig += "D";
+		r_signature_text += "D";
 	} else if (str_type == "java.lang.String") {
 		t |= JavaClass::ARG_TYPE_STRING;
-		strsig += "Ljava/lang/String;";
+		r_signature_text += "Ljava/lang/String;";
 	} else if (str_type == "java.lang.CharSequence") {
 		t |= JavaClass::ARG_TYPE_CHARSEQUENCE;
-		strsig += "Ljava/lang/CharSequence;";
+		r_signature_text += "Ljava/lang/CharSequence;";
 	} else if (str_type == "org.godotengine.godot.variant.Callable") {
 		t |= JavaClass::ARG_TYPE_CALLABLE;
-		strsig += "Lorg/godotengine/godot/variant/Callable;";
+		r_signature_text += "Lorg/godotengine/godot/variant/Callable;";
 	} else if (str_type == "java.lang.Boolean") {
 		t |= JavaClass::ARG_TYPE_BOOLEAN | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Boolean;";
+		r_signature_text += "Ljava/lang/Boolean;";
 	} else if (str_type == "java.lang.Byte") {
 		t |= JavaClass::ARG_TYPE_BYTE | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Byte;";
+		r_signature_text += "Ljava/lang/Byte;";
 	} else if (str_type == "java.lang.Character") {
 		t |= JavaClass::ARG_TYPE_CHAR | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Character;";
+		r_signature_text += "Ljava/lang/Character;";
 	} else if (str_type == "java.lang.Short") {
 		t |= JavaClass::ARG_TYPE_SHORT | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Short;";
+		r_signature_text += "Ljava/lang/Short;";
 	} else if (str_type == "java.lang.Integer") {
 		t |= JavaClass::ARG_TYPE_INT | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Integer;";
+		r_signature_text += "Ljava/lang/Integer;";
 	} else if (str_type == "java.lang.Long") {
 		t |= JavaClass::ARG_TYPE_LONG | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Long;";
+		r_signature_text += "Ljava/lang/Long;";
 	} else if (str_type == "java.lang.Float") {
 		t |= JavaClass::ARG_TYPE_FLOAT | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Float;";
+		r_signature_text += "Ljava/lang/Float;";
 	} else if (str_type == "java.lang.Double") {
 		t |= JavaClass::ARG_TYPE_DOUBLE | JavaClass::ARG_NUMBER_CLASS_BIT;
-		strsig += "Ljava/lang/Double;";
+		r_signature_text += "Ljava/lang/Double;";
 	} else {
 		//a class likely
-		strsig += "L" + str_type.replace_char('.', '/') + ";";
+		r_signature_text += "L" + str_type.replace_char('.', '/') + ";";
 		t |= JavaClass::ARG_TYPE_CLASS;
 	}
 
-	sig = t;
+	r_signature = t;
 
 	return true;
 }
@@ -1044,8 +1044,8 @@ bool JavaClass::_convert_variant_to_jvalue(JNIEnv *p_env, const Variant &p_varia
 		case ARG_TYPE_STRING:
 		case ARG_TYPE_CHARSEQUENCE: {
 			String s = p_variant;
-			jstring jStr = p_env->NewStringUTF(s.utf8().get_data());
-			r_ret.l = jStr;
+			jstring java_string = p_env->NewStringUTF(s.utf8().get_data());
+			r_ret.l = java_string;
 		} break;
 		case ARG_TYPE_CALLABLE: {
 			jobject jcallable = callable_to_jcallable(p_env, p_variant);
@@ -1216,9 +1216,9 @@ bool JavaClass::_convert_variant_to_jvalue(JNIEnv *p_env, const Variant &p_varia
 				p_env->DeleteLocalRef(sclass);
 				for (int j = 0; j < arr.size(); j++) {
 					String s = arr[j];
-					jstring jStr = p_env->NewStringUTF(s.utf8().get_data());
-					p_env->SetObjectArrayElement(a, j, jStr);
-					p_env->DeleteLocalRef(jStr);
+					jstring java_string = p_env->NewStringUTF(s.utf8().get_data());
+					p_env->SetObjectArrayElement(a, j, java_string);
+					p_env->DeleteLocalRef(java_string);
 				}
 			} else if (p_variant.get_type() == Variant::PACKED_STRING_ARRAY) {
 				PackedStringArray arr = p_variant;
@@ -1227,9 +1227,9 @@ bool JavaClass::_convert_variant_to_jvalue(JNIEnv *p_env, const Variant &p_varia
 				p_env->DeleteLocalRef(sclass);
 				for (int j = 0; j < arr.size(); j++) {
 					String s = arr[j];
-					jstring jStr = p_env->NewStringUTF(s.utf8().get_data());
-					p_env->SetObjectArrayElement(a, j, jStr);
-					p_env->DeleteLocalRef(jStr);
+					jstring java_string = p_env->NewStringUTF(s.utf8().get_data());
+					p_env->SetObjectArrayElement(a, j, java_string);
+					p_env->DeleteLocalRef(java_string);
 				}
 			}
 
@@ -1272,9 +1272,9 @@ bool JavaClass::_convert_variant_to_jvalue(JNIEnv *p_env, const Variant &p_varia
 	return true;
 }
 
-bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &var, uint32_t p_sig) {
+bool JavaClass::_convert_object_to_variant(JNIEnv *p_env, jobject obj, Variant &r_value, uint32_t p_sig) {
 	if (!obj) {
-		var = Variant(); //seems null is just null...
+		r_value = Variant(); //seems null is just null...
 		return true;
 	}
 
@@ -1283,67 +1283,67 @@ bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &va
 			return Variant();
 		} break;
 		case ARG_TYPE_BOOLEAN | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallBooleanMethod(obj, JavaClassWrapper::singleton->Boolean_booleanValue);
+			r_value = p_env->CallBooleanMethod(obj, JavaClassWrapper::singleton->Boolean_booleanValue);
 			return true;
 		} break;
 		case ARG_TYPE_BYTE | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallByteMethod(obj, JavaClassWrapper::singleton->Byte_byteValue);
+			r_value = p_env->CallByteMethod(obj, JavaClassWrapper::singleton->Byte_byteValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_CHAR | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallCharMethod(obj, JavaClassWrapper::singleton->Character_characterValue);
+			r_value = p_env->CallCharMethod(obj, JavaClassWrapper::singleton->Character_characterValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_SHORT | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallShortMethod(obj, JavaClassWrapper::singleton->Short_shortValue);
+			r_value = p_env->CallShortMethod(obj, JavaClassWrapper::singleton->Short_shortValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_INT | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallIntMethod(obj, JavaClassWrapper::singleton->Integer_integerValue);
+			r_value = p_env->CallIntMethod(obj, JavaClassWrapper::singleton->Integer_integerValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_LONG | ARG_NUMBER_CLASS_BIT: {
-			var = (int64_t)env->CallLongMethod(obj, JavaClassWrapper::singleton->Long_longValue);
+			r_value = (int64_t)p_env->CallLongMethod(obj, JavaClassWrapper::singleton->Long_longValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_FLOAT | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallFloatMethod(obj, JavaClassWrapper::singleton->Float_floatValue);
+			r_value = p_env->CallFloatMethod(obj, JavaClassWrapper::singleton->Float_floatValue);
 			return true;
 
 		} break;
 		case ARG_TYPE_DOUBLE | ARG_NUMBER_CLASS_BIT: {
-			var = env->CallDoubleMethod(obj, JavaClassWrapper::singleton->Double_doubleValue);
+			r_value = p_env->CallDoubleMethod(obj, JavaClassWrapper::singleton->Double_doubleValue);
 			return true;
 		} break;
 		case ARG_TYPE_STRING: {
-			var = jstring_to_string((jstring)obj, env);
+			r_value = jstring_to_string((jstring)obj, p_env);
 			return true;
 		} break;
 		case ARG_TYPE_CHARSEQUENCE: {
-			var = charsequence_to_string(env, obj);
+			r_value = charsequence_to_string(p_env, obj);
 			return true;
 		} break;
 		case ARG_TYPE_CALLABLE: {
-			var = jcallable_to_callable(env, obj);
+			r_value = jcallable_to_callable(p_env, obj);
 			return true;
 		} break;
 		case ARG_TYPE_CLASS: {
-			jclass java_class = env->GetObjectClass(obj);
+			jclass java_class = p_env->GetObjectClass(obj);
 			Ref<JavaClass> java_class_wrapped = JavaClassWrapper::singleton->wrap_jclass(java_class);
-			env->DeleteLocalRef(java_class);
+			p_env->DeleteLocalRef(java_class);
 
 			if (java_class_wrapped.is_valid()) {
 				String cn = java_class_wrapped->get_java_class_name();
 				if (cn == "org.godotengine.godot.Dictionary") {
-					var = _jobject_to_variant(env, obj);
+					r_value = _jobject_to_variant(p_env, obj);
 				} else {
 					Ref<JavaObject> ret = Ref<JavaObject>(memnew(JavaObject(java_class_wrapped, obj)));
-					var = ret;
+					r_value = ret;
 				}
 				return true;
 			}
@@ -1351,23 +1351,23 @@ bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &va
 			return false;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_VOID: {
-			var = Array(); // ?
+			r_value = Array(); // ?
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_BOOLEAN: {
 			Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			for (int i = 0; i < count; i++) {
 				jboolean val;
-				env->GetBooleanArrayRegion((jbooleanArray)arr, i, 1, &val);
+				p_env->GetBooleanArrayRegion((jbooleanArray)arr, i, 1, &val);
 				ret[i] = (bool)val;
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 
 		} break;
@@ -1375,103 +1375,103 @@ bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &va
 			PackedByteArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
-			env->GetByteArrayRegion((jbyteArray)arr, 0, count, (int8_t *)ret.ptrw());
+			p_env->GetByteArrayRegion((jbyteArray)arr, 0, count, (int8_t *)ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_CHAR: {
 			PackedByteArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			// Char arrays are UTF-16 encoded, so it's double the length.
 			ret.resize(count * 2);
-			env->GetCharArrayRegion((jcharArray)arr, 0, count, (jchar *)ret.ptrw());
+			p_env->GetCharArrayRegion((jcharArray)arr, 0, count, (jchar *)ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_SHORT: {
 			PackedInt32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			int32_t *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
 				jshort val;
-				env->GetShortArrayRegion((jshortArray)arr, i, 1, &val);
+				p_env->GetShortArrayRegion((jshortArray)arr, i, 1, &val);
 				ptr[i] = val;
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_INT: {
 			PackedInt32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
-			env->GetIntArrayRegion((jintArray)arr, 0, count, ret.ptrw());
+			p_env->GetIntArrayRegion((jintArray)arr, 0, count, ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_LONG: {
 			PackedInt64Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
-			env->GetLongArrayRegion((jlongArray)arr, 0, count, ret.ptrw());
+			p_env->GetLongArrayRegion((jlongArray)arr, 0, count, ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_FLOAT: {
 			PackedFloat32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
-			env->GetFloatArrayRegion((jfloatArray)arr, 0, count, ret.ptrw());
+			p_env->GetFloatArrayRegion((jfloatArray)arr, 0, count, ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_DOUBLE: {
 			PackedFloat64Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
-			env->GetDoubleArrayRegion((jdoubleArray)arr, 0, count, ret.ptrw());
+			p_env->GetDoubleArrayRegion((jdoubleArray)arr, 0, count, ret.ptrw());
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_BOOLEAN: {
 			Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (o) {
-					bool val = env->CallBooleanMethod(o, JavaClassWrapper::singleton->Boolean_booleanValue);
+					bool val = p_env->CallBooleanMethod(o, JavaClassWrapper::singleton->Boolean_booleanValue);
 					ret[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 
 		} break;
@@ -1479,156 +1479,156 @@ bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &va
 			PackedByteArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			uint8_t *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0;
 				} else {
-					int val = env->CallByteMethod(o, JavaClassWrapper::singleton->Byte_byteValue);
+					int val = p_env->CallByteMethod(o, JavaClassWrapper::singleton->Byte_byteValue);
 					ptr[i] = (uint8_t)val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_CHAR: {
 			PackedByteArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			// Char arrays are UTF-16 encoded, so it's double the length.
 			ret.resize(count * 2);
 
 			jchar *ptr = (jchar *)ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					count = i;
 					break;
 				} else {
-					int val = env->CallCharMethod(o, JavaClassWrapper::singleton->Character_characterValue);
+					int val = p_env->CallCharMethod(o, JavaClassWrapper::singleton->Character_characterValue);
 					ptr[i] = (jchar)val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_SHORT: {
 			PackedInt32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			int32_t *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0;
 				} else {
-					int val = env->CallShortMethod(o, JavaClassWrapper::singleton->Short_shortValue);
+					int val = p_env->CallShortMethod(o, JavaClassWrapper::singleton->Short_shortValue);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_INT: {
 			PackedInt32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			int32_t *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0;
 				} else {
-					int val = env->CallIntMethod(o, JavaClassWrapper::singleton->Integer_integerValue);
+					int val = p_env->CallIntMethod(o, JavaClassWrapper::singleton->Integer_integerValue);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_LONG: {
 			PackedInt64Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			int64_t *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0;
 				} else {
-					int64_t val = env->CallLongMethod(o, JavaClassWrapper::singleton->Long_longValue);
+					int64_t val = p_env->CallLongMethod(o, JavaClassWrapper::singleton->Long_longValue);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_FLOAT: {
 			PackedFloat32Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			float *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0.0;
 				} else {
-					float val = env->CallFloatMethod(o, JavaClassWrapper::singleton->Float_floatValue);
+					float val = p_env->CallFloatMethod(o, JavaClassWrapper::singleton->Float_floatValue);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_NUMBER_CLASS_BIT | ARG_ARRAY_BIT | ARG_TYPE_DOUBLE: {
 			PackedFloat64Array ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			double *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (!o) {
 					ptr[i] = 0.0;
 				} else {
-					double val = env->CallDoubleMethod(o, JavaClassWrapper::singleton->Double_doubleValue);
+					double val = p_env->CallDoubleMethod(o, JavaClassWrapper::singleton->Double_doubleValue);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 
@@ -1636,85 +1636,85 @@ bool JavaClass::_convert_object_to_variant(JNIEnv *env, jobject obj, Variant &va
 			PackedStringArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			String *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (o) {
-					String val = jstring_to_string((jstring)o, env);
+					String val = jstring_to_string((jstring)o, p_env);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_CHARSEQUENCE: {
 			PackedStringArray ret;
 			jobjectArray arr = (jobjectArray)obj;
 
-			int count = env->GetArrayLength(arr);
+			int count = p_env->GetArrayLength(arr);
 			ret.resize(count);
 
 			String *ptr = ret.ptrw();
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(arr, i);
+				jobject o = p_env->GetObjectArrayElement(arr, i);
 				if (o) {
-					String val = charsequence_to_string(env, o);
+					String val = charsequence_to_string(p_env, o);
 					ptr[i] = val;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_CALLABLE: {
 			Array ret;
 			jobjectArray jarr = (jobjectArray)obj;
-			int count = env->GetArrayLength(jarr);
+			int count = p_env->GetArrayLength(jarr);
 			ret.resize(count);
 			for (int i = 0; i < count; i++) {
-				jobject o = env->GetObjectArrayElement(jarr, i);
+				jobject o = p_env->GetObjectArrayElement(jarr, i);
 				if (o) {
-					Callable callable = jcallable_to_callable(env, o);
+					Callable callable = jcallable_to_callable(p_env, o);
 					ret[i] = callable;
 				}
-				env->DeleteLocalRef(o);
+				p_env->DeleteLocalRef(o);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 		case ARG_ARRAY_BIT | ARG_TYPE_CLASS: {
 			Array ret;
 			jobjectArray jarr = (jobjectArray)obj;
-			int count = env->GetArrayLength(jarr);
+			int count = p_env->GetArrayLength(jarr);
 			ret.resize(count);
 			for (int i = 0; i < count; i++) {
-				jobject obj = env->GetObjectArrayElement(jarr, i);
+				jobject obj = p_env->GetObjectArrayElement(jarr, i);
 				if (obj) {
-					jclass java_class = env->GetObjectClass(obj);
+					jclass java_class = p_env->GetObjectClass(obj);
 					Ref<JavaClass> java_class_wrapped = JavaClassWrapper::singleton->wrap_jclass(java_class);
-					env->DeleteLocalRef(java_class);
+					p_env->DeleteLocalRef(java_class);
 
 					if (java_class_wrapped.is_valid()) {
 						String cn = java_class_wrapped->get_java_class_name();
 						if (cn == "org.godotengine.godot.Dictionary") {
-							ret[i] = _jobject_to_variant(env, obj);
+							ret[i] = _jobject_to_variant(p_env, obj);
 						} else {
 							Ref<JavaObject> java_obj_wrapped = Ref<JavaObject>(memnew(JavaObject(java_class_wrapped, obj)));
 							ret[i] = java_obj_wrapped;
 						}
 					}
 				}
-				env->DeleteLocalRef(obj);
+				p_env->DeleteLocalRef(obj);
 			}
 
-			var = ret;
+			r_value = ret;
 			return true;
 		} break;
 	}

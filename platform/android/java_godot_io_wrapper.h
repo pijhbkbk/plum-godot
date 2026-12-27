@@ -76,7 +76,7 @@ public:
 	String get_model();
 	int get_screen_dpi();
 	float get_scaled_density();
-	float get_screen_refresh_rate(float fallback);
+	float get_screen_refresh_rate(float p_fallback_hz);
 	TypedArray<Rect2> get_display_cutouts();
 	Rect2i get_display_safe_area();
 	String get_unique_id();

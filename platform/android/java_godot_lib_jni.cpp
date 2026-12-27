@@ -93,7 +93,7 @@ static Vector3 magnetometer;
 static Vector3 gyroscope;
 static Quaternion device_orientation;
 
-static void _terminate(JNIEnv *env, bool p_restart = false) {
+static void _terminate(JNIEnv *p_env, bool p_restart = false) {
 	if (step.get() == STEP_TERMINATED) {
 		return;
 	}
@@ -135,12 +135,12 @@ static void _terminate(JNIEnv *env, bool p_restart = false) {
 	godot_cleanup_profiler();
 
 	if (godot_java) {
-		godot_java->on_godot_terminating(env);
+		godot_java->on_godot_terminating(p_env);
 		if (!restart_on_cleanup) {
 			if (p_restart) {
-				godot_java->restart(env);
+				godot_java->restart(p_env);
 			} else {
-				godot_java->force_quit(env);
+				godot_java->force_quit(p_env);
 			}
 		}
 		delete godot_java;
@@ -164,24 +164,24 @@ static String rendering_source_to_string(OS::RenderingSource p_source) {
 
 extern "C" {
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setVirtualKeyboardHeight(JNIEnv *env, jclass clazz, jint p_height) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setVirtualKeyboardHeight(JNIEnv *p_env, jclass p_java_class, jint p_height) {
 	if (godot_io_java) {
 		godot_io_java->set_vk_height(p_height);
 	}
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_initialize(JNIEnv *env, jclass clazz, jobject p_godot_native_bridge, jobject p_asset_manager, jobject p_godot_io, jobject p_net_utils, jobject p_directory_access_handler, jobject p_file_access_handler, jboolean p_use_apk_expansion) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_initialize(JNIEnv *p_env, jclass p_java_class, jobject p_godot_native_bridge, jobject p_asset_manager, jobject p_godot_io, jobject p_net_utils, jobject p_directory_access_handler, jobject p_file_access_handler, jboolean p_use_apk_expansion) {
 	godot_init_profiler();
 
 	JavaVM *jvm;
-	env->GetJavaVM(&jvm);
+	p_env->GetJavaVM(&jvm);
 
-	init_thread_jandroid(jvm, env);
+	init_thread_jandroid(jvm, p_env);
 	setup_android_class_loader();
 
 	// create our wrapper classes
-	godot_java = new GodotJavaWrapper(env, p_godot_native_bridge);
-	godot_io_java = new GodotIOJavaWrapper(env, p_godot_io);
+	godot_java = new GodotJavaWrapper(p_env, p_godot_native_bridge);
+	godot_io_java = new GodotIOJavaWrapper(p_env, p_godot_io);
 
 	FileAccessAndroid::setup(p_asset_manager);
 	DirAccessJAndroid::setup(p_directory_access_handler);
@@ -193,18 +193,18 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_initialize(JNIEnv
 	return true;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_ondestroy(JNIEnv *env, jclass clazz) {
-	_terminate(env, false);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_ondestroy(JNIEnv *p_env, jclass p_java_class) {
+	_terminate(p_env, false);
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *env, jclass clazz, jobjectArray p_cmdline, jobject p_godot_tts) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *p_env, jclass p_java_class, jobjectArray p_cmdline, jobject p_godot_tts) {
 	setup_android_thread();
 
 	const char **cmdline = nullptr;
 	jstring *j_cmdline = nullptr;
 	int cmdlen = 0;
 	if (p_cmdline) {
-		cmdlen = env->GetArrayLength(p_cmdline);
+		cmdlen = p_env->GetArrayLength(p_cmdline);
 		if (cmdlen) {
 			cmdline = (const char **)memalloc((cmdlen + 1) * sizeof(const char *));
 			ERR_FAIL_NULL_V_MSG(cmdline, false, "Out of memory.");
@@ -213,20 +213,20 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *env
 			ERR_FAIL_NULL_V_MSG(j_cmdline, false, "Out of memory.");
 
 			for (int i = 0; i < cmdlen; i++) {
-				jstring string = (jstring)env->GetObjectArrayElement(p_cmdline, i);
-				const char *rawString = env->GetStringUTFChars(string, nullptr);
+				jstring string = (jstring)p_env->GetObjectArrayElement(p_cmdline, i);
+				const char *utf8_argument = p_env->GetStringUTFChars(string, nullptr);
 
-				cmdline[i] = rawString;
+				cmdline[i] = utf8_argument;
 				j_cmdline[i] = string;
 			}
 		}
 	}
 
-	Error err = Main::setup(OS_Android::ANDROID_EXEC_PATH, cmdlen, (char **)cmdline, false);
+	Error error = Main::setup(OS_Android::ANDROID_EXEC_PATH, cmdlen, (char **)cmdline, false);
 	if (cmdline) {
 		if (j_cmdline) {
 			for (int i = 0; i < cmdlen; ++i) {
-				env->ReleaseStringUTFChars(j_cmdline[i], cmdline[i]);
+				p_env->ReleaseStringUTFChars(j_cmdline[i], cmdline[i]);
 			}
 			memfree(j_cmdline);
 		}
@@ -234,7 +234,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *env
 	}
 
 	// Note: --help and --version return ERR_HELP, but this should be translated to 0 if exit codes are propagated.
-	if (err != OK) {
+	if (error != OK) {
 		return false;
 	}
 
@@ -247,14 +247,14 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *env
 	return true;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_resize(JNIEnv *env, jclass clazz, jobject p_surface, jint p_width, jint p_height) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_resize(JNIEnv *p_env, jclass p_java_class, jobject p_surface, jint p_width, jint p_height) {
 	if (os_android) {
 		os_android->set_display_size(Size2i(p_width, p_height));
 
 		// No need to reset the surface during startup
 		if (step.get() > STEP_SETUP) {
 			if (p_surface) {
-				ANativeWindow *native_window = ANativeWindow_fromSurface(env, p_surface);
+				ANativeWindow *native_window = ANativeWindow_fromSurface(p_env, p_surface);
 				os_android->set_native_window(native_window);
 			}
 
@@ -266,22 +266,22 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_resize(JNIEnv *env, j
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_newcontext(JNIEnv *env, jclass clazz, jobject p_surface) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_newcontext(JNIEnv *p_env, jclass p_java_class, jobject p_surface) {
 	if (os_android) {
 		if (step.get() == STEP_SETUP) {
 			// During startup
 			if (p_surface) {
-				ANativeWindow *native_window = ANativeWindow_fromSurface(env, p_surface);
+				ANativeWindow *native_window = ANativeWindow_fromSurface(p_env, p_surface);
 				os_android->set_native_window(native_window);
 			}
 		} else {
 			// Rendering context recreated because it was lost; restart app to let it reload everything
-			_terminate(env, true);
+			_terminate(p_env, true);
 		}
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_back(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_back(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -291,11 +291,11 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_back(JNIEnv *env, jcl
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_ttsCallback(JNIEnv *env, jclass clazz, jint event, jlong id, jint pos) {
-	TTS_Android::_java_utterance_callback(event, id, pos);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_ttsCallback(JNIEnv *p_env, jclass p_java_class, jint p_event, jlong p_utterance_id, jint p_position) {
+	TTS_Android::_java_utterance_callback(p_event, p_utterance_id, p_position);
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_createAccessKitAdapter(JNIEnv *env, jclass clazz, jlong p_window_id) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_createAccessKitAdapter(JNIEnv *p_env, jclass p_java_class, jlong p_window_id) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac && ac->is_supported()) {
 		return ac->window_create((DisplayServerEnums::WindowID)p_window_id, nullptr);
@@ -303,14 +303,14 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_createAccessKitAd
 	return false;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_freeAccessKitAdapter(JNIEnv *env, jclass clazz, jlong p_window_id) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_freeAccessKitAdapter(JNIEnv *p_env, jclass p_java_class, jlong p_window_id) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac && ac->has_window((DisplayServerEnums::WindowID)p_window_id)) {
 		ac->window_destroy((DisplayServerEnums::WindowID)p_window_id);
 	}
 }
 
-JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_createAccessibilityNodeInfo(JNIEnv *env, jclass clazz, jlong p_window_id, jobject p_host, jint p_virtual_view_id) {
+JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_createAccessibilityNodeInfo(JNIEnv *p_env, jclass p_java_class, jlong p_window_id, jobject p_host, jint p_virtual_view_id) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac) {
 		return (jobject)ac->native_create_node_info((DisplayServerEnums::WindowID)p_window_id, (void *)p_host, p_virtual_view_id);
@@ -318,7 +318,7 @@ JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_createAccessibilit
 	return nullptr;
 }
 
-JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_findAccessibilityFocus(JNIEnv *env, jclass clazz, jlong p_window_id, jobject p_host, jint p_focus_type) {
+JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_findAccessibilityFocus(JNIEnv *p_env, jclass p_java_class, jlong p_window_id, jobject p_host, jint p_focus_type) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac) {
 		return (jobject)ac->native_find_focus((DisplayServerEnums::WindowID)p_window_id, (void *)p_host, p_focus_type);
@@ -326,7 +326,7 @@ JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_findAccessibilityF
 	return nullptr;
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_performAccessibilityAction(JNIEnv *env, jclass clazz, jlong p_window_id, jobject p_host, jint p_virtual_view_id, jint p_action, jobject p_arguments) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_performAccessibilityAction(JNIEnv *p_env, jclass p_java_class, jlong p_window_id, jobject p_host, jint p_virtual_view_id, jint p_action, jobject p_arguments) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac) {
 		return ac->native_perform_action((DisplayServerEnums::WindowID)p_window_id, (void *)p_host, p_virtual_view_id, p_action, (void *)p_arguments);
@@ -334,7 +334,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_performAccessibil
 	return false;
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_onAccessibilityHoverEvent(JNIEnv *env, jclass clazz, jlong p_window_id, jobject p_host, jint p_action, jfloat p_x, jfloat p_y) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_onAccessibilityHoverEvent(JNIEnv *p_env, jclass p_java_class, jlong p_window_id, jobject p_host, jint p_action, jfloat p_x, jfloat p_y) {
 	AccessibilityServer *ac = AccessibilityServer::get_singleton();
 	if (ac) {
 		return ac->native_on_hover((DisplayServerEnums::WindowID)p_window_id, (void *)p_host, p_action, p_x, p_y);
@@ -342,7 +342,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_onAccessibilityHo
 	return false;
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() == STEP_TERMINATED) {
 		return true;
 	}
@@ -354,7 +354,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env,
 		if (Main::setup2(false) != OK) {
 			ERR_PRINT("Unable to complete engine setup!");
 			OS::get_singleton()->alert("Unable to complete engine setup!");
-			_terminate(env, false);
+			_terminate(p_env, false);
 			return false;
 		}
 		input_handler = new AndroidInputHandler();
@@ -385,13 +385,13 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env,
 		if (Main::start() != EXIT_SUCCESS) {
 			ERR_PRINT("Unable to start engine!");
 			OS::get_singleton()->alert("Unable to start engine!");
-			_terminate(env, false);
+			_terminate(p_env, false);
 			return false;
 		}
 
-		godot_java->on_godot_setup_completed(env);
+		godot_java->on_godot_setup_completed(p_env);
 		os_android->main_loop_begin();
-		godot_java->on_godot_main_loop_started(env);
+		godot_java->on_godot_main_loop_started(p_env);
 		step.increment();
 	}
 
@@ -406,14 +406,14 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env,
 
 	bool should_swap_buffers = false;
 	if (os_android->main_loop_iterate(&should_swap_buffers)) {
-		_terminate(env, false);
+		_terminate(p_env, false);
 	}
 
 	return should_swap_buffers;
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchMouseEvent(JNIEnv *env, jclass clazz, jint p_event_type, jint p_button_mask, jfloat p_x, jfloat p_y, jfloat p_delta_x, jfloat p_delta_y, jboolean p_double_click, jboolean p_source_mouse_relative, jfloat p_pressure, jfloat p_tilt_x, jfloat p_tilt_y, jboolean p_emulated) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchMouseEvent(JNIEnv *p_env, jclass p_java_class, jint p_event_type, jint p_button_mask, jfloat p_x, jfloat p_y, jfloat p_delta_x, jfloat p_delta_y, jboolean p_double_click, jboolean p_source_mouse_relative, jfloat p_pressure, jfloat p_tilt_x, jfloat p_tilt_y, jboolean p_emulated) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -422,15 +422,15 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchMouseEvent(JN
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchTouchEvent(JNIEnv *env, jclass clazz, jint ev, jint pointer, jint pointer_count, jfloatArray position, jboolean p_double_tap, jboolean p_long_press) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchTouchEvent(JNIEnv *p_env, jclass p_java_class, jint p_event, jint p_pointer, jint p_pointer_count, jfloatArray p_positions, jboolean p_double_tap, jboolean p_long_press) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
 
 	Vector<AndroidInputHandler::TouchPos> points;
-	for (int i = 0; i < pointer_count; i++) {
+	for (int i = 0; i < p_pointer_count; i++) {
 		jfloat p[6];
-		env->GetFloatArrayRegion(position, i * 6, 6, p);
+		p_env->GetFloatArrayRegion(p_positions, i * 6, 6, p);
 		AndroidInputHandler::TouchPos tp;
 		tp.id = (int)p[0];
 		tp.pos = Point2(p[1], p[2]);
@@ -441,11 +441,11 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_dispatchTouchEvent(JN
 		points.push_back(tp);
 	}
 
-	input_handler->process_touch_event(ev, pointer, points, !p_long_press);
+	input_handler->process_touch_event(p_event, p_pointer, points, !p_long_press);
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_magnify(JNIEnv *env, jclass clazz, jfloat p_x, jfloat p_y, jfloat p_factor) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_magnify(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_factor) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -453,7 +453,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_magnify(JNIEnv *env, 
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_pan(JNIEnv *env, jclass clazz, jfloat p_x, jfloat p_y, jfloat p_delta_x, jfloat p_delta_y) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_pan(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_delta_x, jfloat p_delta_y) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -461,7 +461,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_pan(JNIEnv *env, jcla
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joybutton(JNIEnv *env, jclass clazz, jint p_device, jint p_button, jboolean p_pressed) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joybutton(JNIEnv *p_env, jclass p_java_class, jint p_device, jint p_button, jboolean p_pressed) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -476,7 +476,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joybutton(JNIEnv *env
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyaxis(JNIEnv *env, jclass clazz, jint p_device, jint p_axis, jfloat p_value) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyaxis(JNIEnv *p_env, jclass p_java_class, jint p_device, jint p_axis, jfloat p_value) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -491,7 +491,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyaxis(JNIEnv *env, 
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyhat(JNIEnv *env, jclass clazz, jint p_device, jint p_hat_x, jint p_hat_y) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyhat(JNIEnv *p_env, jclass p_java_class, jint p_device, jint p_hat_x, jint p_hat_y) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -520,9 +520,9 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyhat(JNIEnv *env, j
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyconnectionchanged(JNIEnv *env, jclass clazz, jint p_device, jboolean p_connected, jstring p_name) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyconnectionchanged(JNIEnv *p_env, jclass p_java_class, jint p_device, jboolean p_connected, jstring p_name) {
 	if (os_android) {
-		String name = jstring_to_string(p_name, env);
+		String name = jstring_to_string(p_name, p_env);
 		Input *input = Input::get_singleton();
 		if (input) {
 			input->joy_connection_changed(p_device, p_connected, name);
@@ -531,34 +531,34 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyconnectionchanged(
 }
 
 // Called on the UI thread
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_key(JNIEnv *env, jclass clazz, jint p_physical_keycode, jint p_unicode, jint p_key_label, jboolean p_pressed, jboolean p_echo) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_key(JNIEnv *p_env, jclass p_java_class, jint p_physical_keycode, jint p_unicode, jint p_key_label, jboolean p_pressed, jboolean p_echo) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
 	input_handler->process_key_event(p_physical_keycode, p_unicode, p_key_label, p_pressed, p_echo);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_accelerometer(JNIEnv *env, jclass clazz, jfloat x, jfloat y, jfloat z) {
-	accelerometer = Vector3(x, y, z);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_accelerometer(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_z) {
+	accelerometer = Vector3(p_x, p_y, p_z);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_gravity(JNIEnv *env, jclass clazz, jfloat x, jfloat y, jfloat z) {
-	gravity = Vector3(x, y, z);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_gravity(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_z) {
+	gravity = Vector3(p_x, p_y, p_z);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_magnetometer(JNIEnv *env, jclass clazz, jfloat x, jfloat y, jfloat z) {
-	magnetometer = Vector3(x, y, z);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_magnetometer(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_z) {
+	magnetometer = Vector3(p_x, p_y, p_z);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_gyroscope(JNIEnv *env, jclass clazz, jfloat x, jfloat y, jfloat z) {
-	gyroscope = Vector3(x, y, z);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_gyroscope(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_z) {
+	gyroscope = Vector3(p_x, p_y, p_z);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_deviceOrientation(JNIEnv *env, jclass clazz, jfloat x, jfloat y, jfloat z, jfloat w) {
-	device_orientation = Quaternion(x, y, z, w);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_deviceOrientation(JNIEnv *p_env, jclass p_java_class, jfloat p_x, jfloat p_y, jfloat p_z, jfloat p_w) {
+	device_orientation = Quaternion(p_x, p_y, p_z, p_w);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusin(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusin(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -566,7 +566,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusin(JNIEnv *env, 
 	os_android->main_loop_focusin();
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusout(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusout(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -574,15 +574,15 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_focusout(JNIEnv *env,
 	os_android->main_loop_focusout();
 }
 
-JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getGlobal(JNIEnv *env, jclass clazz, jstring path) {
-	String js = jstring_to_string(path, env);
+JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getGlobal(JNIEnv *p_env, jclass p_java_class, jstring p_path) {
+	String js = jstring_to_string(p_path, p_env);
 
 	Variant setting_with_override = GLOBAL_GET(js);
 	String setting_value = (setting_with_override.get_type() == Variant::NIL) ? "" : setting_with_override;
-	return env->NewStringUTF(setting_value.utf8().get_data());
+	return p_env->NewStringUTF(setting_value.utf8().get_data());
 }
 
-JNIEXPORT jobjectArray JNICALL Java_org_godotengine_godot_GodotLib_getRendererInfo(JNIEnv *env, jclass clazz, jboolean p_vulkan_requirements_met) {
+JNIEXPORT jobjectArray JNICALL Java_org_godotengine_godot_GodotLib_getRendererInfo(JNIEnv *p_env, jclass p_java_class, jboolean p_vulkan_requirements_met) {
 	String rendering_driver_original = RenderingServer::get_singleton()->get_current_rendering_driver_name();
 	String rendering_driver_chosen = rendering_driver_original;
 	String rendering_method = RenderingServer::get_singleton()->get_current_rendering_method();
@@ -616,21 +616,21 @@ JNIEXPORT jobjectArray JNICALL Java_org_godotengine_godot_GodotLib_getRendererIn
 	String rendering_driver_source = rendering_source_to_string(OS::get_singleton()->get_current_rendering_driver_name_source());
 	String rendering_method_source = rendering_source_to_string(OS::get_singleton()->get_current_rendering_method_source());
 
-	jobjectArray result = env->NewObjectArray(5, jni_find_class(env, "java/lang/String"), nullptr);
-	env->SetObjectArrayElement(result, 0, env->NewStringUTF(rendering_driver_chosen.utf8().get_data()));
-	env->SetObjectArrayElement(result, 1, env->NewStringUTF(rendering_driver_original.utf8().get_data()));
-	env->SetObjectArrayElement(result, 2, env->NewStringUTF(rendering_method.utf8().get_data()));
-	env->SetObjectArrayElement(result, 3, env->NewStringUTF(rendering_driver_source.utf8().get_data()));
-	env->SetObjectArrayElement(result, 4, env->NewStringUTF(rendering_method_source.utf8().get_data()));
+	jobjectArray result = p_env->NewObjectArray(5, jni_find_class(p_env, "java/lang/String"), nullptr);
+	p_env->SetObjectArrayElement(result, 0, p_env->NewStringUTF(rendering_driver_chosen.utf8().get_data()));
+	p_env->SetObjectArrayElement(result, 1, p_env->NewStringUTF(rendering_driver_original.utf8().get_data()));
+	p_env->SetObjectArrayElement(result, 2, p_env->NewStringUTF(rendering_method.utf8().get_data()));
+	p_env->SetObjectArrayElement(result, 3, p_env->NewStringUTF(rendering_driver_source.utf8().get_data()));
+	p_env->SetObjectArrayElement(result, 4, p_env->NewStringUTF(rendering_method_source.utf8().get_data()));
 
 	return result;
 }
 
-JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getEditorSetting(JNIEnv *env, jclass clazz, jstring p_setting_key) {
+JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getEditorSetting(JNIEnv *p_env, jclass p_java_class, jstring p_setting_key) {
 	String editor_setting_value = "";
 #ifdef TOOLS_ENABLED
 	if (EditorSettings::get_singleton() != nullptr) {
-		String godot_setting_key = jstring_to_string(p_setting_key, env);
+		String godot_setting_key = jstring_to_string(p_setting_key, p_env);
 		Variant editor_setting = EDITOR_GET(godot_setting_key);
 		editor_setting_value = (editor_setting.get_type() == Variant::NIL) ? "" : editor_setting;
 	}
@@ -638,14 +638,14 @@ JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getEditorSetting(J
 	WARN_PRINT("Access to the Editor Settings in only available on Editor builds");
 #endif
 
-	return env->NewStringUTF(editor_setting_value.utf8().get_data());
+	return p_env->NewStringUTF(editor_setting_value.utf8().get_data());
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorSetting(JNIEnv *env, jclass clazz, jstring p_key, jobject p_data) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorSetting(JNIEnv *p_env, jclass p_java_class, jstring p_key, jobject p_data) {
 #ifdef TOOLS_ENABLED
 	if (EditorSettings::get_singleton() != nullptr) {
-		String key = jstring_to_string(p_key, env);
-		Variant data = _jobject_to_variant(env, p_data);
+		String key = jstring_to_string(p_key, p_env);
+		Variant data = _jobject_to_variant(p_env, p_data);
 		EditorSettings::get_singleton()->set(key, data);
 	}
 #else
@@ -653,16 +653,16 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorSetting(JNIE
 #endif
 }
 
-JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_getEditorProjectMetadata(JNIEnv *env, jclass clazz, jstring p_section, jstring p_key, jobject p_default_value) {
+JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_getEditorProjectMetadata(JNIEnv *p_env, jclass p_java_class, jstring p_section, jstring p_key, jobject p_default_value) {
 	jvalue result;
 
 #ifdef TOOLS_ENABLED
 	if (EditorSettings::get_singleton() != nullptr) {
-		String section = jstring_to_string(p_section, env);
-		String key = jstring_to_string(p_key, env);
-		Variant default_value = _jobject_to_variant(env, p_default_value);
+		String section = jstring_to_string(p_section, p_env);
+		String key = jstring_to_string(p_key, p_env);
+		Variant default_value = _jobject_to_variant(p_env, p_default_value);
 		Variant data = EditorSettings::get_singleton()->get_project_metadata(section, key, default_value);
-		result.l = _variant_to_jobject(env, data.get_type(), &data);
+		result.l = _variant_to_jobject(p_env, data.get_type(), &data);
 	}
 #else
 	WARN_PRINT("Access to the Editor Settings Project Metadata is only available on Editor builds");
@@ -671,12 +671,12 @@ JNIEXPORT jobject JNICALL Java_org_godotengine_godot_GodotLib_getEditorProjectMe
 	return result.l;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorProjectMetadata(JNIEnv *env, jclass clazz, jstring p_section, jstring p_key, jobject p_data) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorProjectMetadata(JNIEnv *p_env, jclass p_java_class, jstring p_section, jstring p_key, jobject p_data) {
 #ifdef TOOLS_ENABLED
 	if (EditorSettings::get_singleton() != nullptr) {
-		String section = jstring_to_string(p_section, env);
-		String key = jstring_to_string(p_key, env);
-		Variant data = _jobject_to_variant(env, p_data);
+		String section = jstring_to_string(p_section, p_env);
+		String key = jstring_to_string(p_key, p_env);
+		Variant data = _jobject_to_variant(p_env, p_data);
 		EditorSettings::get_singleton()->set_project_metadata(section, key, data);
 	}
 #else
@@ -684,38 +684,38 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setEditorProjectMetad
 #endif
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onNightModeChanged(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onNightModeChanged(JNIEnv *p_env, jclass p_java_class) {
 	DisplayServerAndroid *ds = (DisplayServerAndroid *)DisplayServer::get_singleton();
 	if (ds) {
 		ds->emit_system_theme_changed();
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_hardwareKeyboardConnected(JNIEnv *env, jclass clazz, jboolean p_connected) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_hardwareKeyboardConnected(JNIEnv *p_env, jclass p_java_class, jboolean p_connected) {
 	DisplayServerAndroid *ds = (DisplayServerAndroid *)DisplayServer::get_singleton();
 	if (ds) {
 		ds->emit_hardware_keyboard_connection_changed(p_connected);
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_filePickerCallback(JNIEnv *env, jclass clazz, jboolean p_ok, jobjectArray p_selected_paths) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_filePickerCallback(JNIEnv *p_env, jclass p_java_class, jboolean p_ok, jobjectArray p_selected_paths) {
 	DisplayServerAndroid *ds = (DisplayServerAndroid *)DisplayServer::get_singleton();
 	if (ds) {
 		Vector<String> selected_paths;
 
-		jint length = env->GetArrayLength(p_selected_paths);
+		jint length = p_env->GetArrayLength(p_selected_paths);
 		for (jint i = 0; i < length; ++i) {
-			jstring java_string = (jstring)env->GetObjectArrayElement(p_selected_paths, i);
-			String path = jstring_to_string(java_string, env);
+			jstring java_string = (jstring)p_env->GetObjectArrayElement(p_selected_paths, i);
+			String path = jstring_to_string(java_string, p_env);
 			selected_paths.push_back(path);
-			env->DeleteLocalRef(java_string);
+			p_env->DeleteLocalRef(java_string);
 		}
 		ds->emit_file_picker_callback(p_ok, selected_paths);
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_requestPermissionResult(JNIEnv *env, jclass clazz, jstring p_permission, jboolean p_result) {
-	String permission = jstring_to_string(p_permission, env);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_requestPermissionResult(JNIEnv *p_env, jclass p_java_class, jstring p_permission, jboolean p_result) {
+	String permission = jstring_to_string(p_permission, p_env);
 	if (permission == "android.permission.RECORD_AUDIO" && p_result) {
 		AudioServer::get_singleton()->set_input_device_active(true);
 	}
@@ -725,7 +725,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_requestPermissionResu
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererResumed(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererResumed(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -741,7 +741,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererResumed(JNI
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererPaused(JNIEnv *env, jclass clazz) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererPaused(JNIEnv *p_env, jclass p_java_class) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -760,7 +760,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onRendererPaused(JNIE
 	}
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onOrientationChange(JNIEnv *env, jclass clazz, jint p_orientation) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onOrientationChange(JNIEnv *p_env, jclass p_java_class, jint p_orientation) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}
@@ -776,7 +776,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onOrientationChange(J
 	}
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_shouldDispatchInputToRenderThread(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_shouldDispatchInputToRenderThread(JNIEnv *p_env, jclass p_java_class) {
 	Input *input = Input::get_singleton();
 	if (input) {
 		return !input->is_agile_input_event_flushing();
@@ -784,11 +784,11 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_shouldDispatchInp
 	return false;
 }
 
-JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getProjectResourceDir(JNIEnv *env, jclass clazz) {
+JNIEXPORT jstring JNICALL Java_org_godotengine_godot_GodotLib_getProjectResourceDir(JNIEnv *p_env, jclass p_java_class) {
 	const String resource_dir = OS::get_singleton()->get_resource_dir();
-	return env->NewStringUTF(resource_dir.utf8().get_data());
+	return p_env->NewStringUTF(resource_dir.utf8().get_data());
 }
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isEditorHint(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isEditorHint(JNIEnv *p_env, jclass p_java_class) {
 	Engine *engine = Engine::get_singleton();
 	if (engine) {
 		return engine->is_editor_hint();
@@ -796,7 +796,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isEditorHint(JNIE
 	return false;
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isProjectManagerHint(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isProjectManagerHint(JNIEnv *p_env, jclass p_java_class) {
 	Engine *engine = Engine::get_singleton();
 	if (engine) {
 		return engine->is_project_manager_hint();
@@ -804,16 +804,16 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_isProjectManagerH
 	return false;
 }
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_hasFeature(JNIEnv *env, jclass clazz, jstring p_feature) {
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_hasFeature(JNIEnv *p_env, jclass p_java_class, jstring p_feature) {
 	OS *os = OS::get_singleton();
 	if (os) {
-		String feature = jstring_to_string(p_feature, env);
+		String feature = jstring_to_string(p_feature, p_env);
 		return os->has_feature(feature);
 	}
 	return false;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onPictureInPictureModeChanged(JNIEnv *env, jclass clazz, jboolean p_is_in_picture_in_picture_mode) {
+JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_onPictureInPictureModeChanged(JNIEnv *p_env, jclass p_java_class, jboolean p_is_in_picture_in_picture_mode) {
 	if (step.get() <= STEP_SETUP) {
 		return;
 	}

@@ -77,22 +77,22 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_editor_utils_EditorUtils_runSc
 			editor_run_bar->play_custom_scene(scene, scene_args);
 		}
 	} else {
-		List<String> args;
+		List<String> arguments;
 
 		for (const String &a : Main::get_forwardable_cli_arguments(Main::CLI_SCOPE_PROJECT)) {
-			args.push_back(a);
+			arguments.push_back(a);
 		}
 
 		for (const String &arg : scene_args) {
-			args.push_back(arg);
+			arguments.push_back(arg);
 		}
 
 		if (!scene.is_empty()) {
-			args.push_back("--scene");
-			args.push_back(scene);
+			arguments.push_back("--scene");
+			arguments.push_back(scene);
 		}
 
-		Error err = OS::get_singleton()->create_instance(args);
+		Error err = OS::get_singleton()->create_instance(arguments);
 		ERR_FAIL_COND(err);
 	}
 #endif

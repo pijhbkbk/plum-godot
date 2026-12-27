@@ -90,9 +90,9 @@ Error GodotIOJavaWrapper::open_uri(const String &p_uri) {
 	if (_open_URI) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL_V(env, ERR_UNAVAILABLE);
-		jstring jStr = env->NewStringUTF(p_uri.utf8().get_data());
-		Error result = env->CallIntMethod(godot_io_instance, _open_URI, jStr) ? ERR_CANT_OPEN : OK;
-		env->DeleteLocalRef(jStr);
+		jstring java_string = env->NewStringUTF(p_uri.utf8().get_data());
+		Error result = env->CallIntMethod(godot_io_instance, _open_URI, java_string) ? ERR_CANT_OPEN : OK;
+		env->DeleteLocalRef(java_string);
 		return result;
 	} else {
 		return ERR_UNAVAILABLE;
@@ -174,17 +174,17 @@ float GodotIOJavaWrapper::get_scaled_density() {
 	}
 }
 
-float GodotIOJavaWrapper::get_screen_refresh_rate(float fallback) {
+float GodotIOJavaWrapper::get_screen_refresh_rate(float p_fallback_hz) {
 	if (_get_screen_refresh_rate) {
 		JNIEnv *env = get_jni_env();
 		if (env == nullptr) {
 			ERR_PRINT("An error occurred while trying to get screen refresh rate.");
-			return fallback;
+			return p_fallback_hz;
 		}
-		return (float)env->CallDoubleMethod(godot_io_instance, _get_screen_refresh_rate, (double)fallback);
+		return (float)env->CallDoubleMethod(godot_io_instance, _get_screen_refresh_rate, (double)p_fallback_hz);
 	}
 	ERR_PRINT("An error occurred while trying to get the screen refresh rate.");
-	return fallback;
+	return p_fallback_hz;
 }
 
 TypedArray<Rect2> GodotIOJavaWrapper::get_display_cutouts() {
@@ -192,19 +192,19 @@ TypedArray<Rect2> GodotIOJavaWrapper::get_display_cutouts() {
 	ERR_FAIL_NULL_V(_get_display_cutouts, result);
 	JNIEnv *env = get_jni_env();
 	ERR_FAIL_NULL_V(env, result);
-	jintArray returnArray = (jintArray)env->CallObjectMethod(godot_io_instance, _get_display_cutouts);
-	jint arrayLength = env->GetArrayLength(returnArray);
-	jint *arrayBody = env->GetIntArrayElements(returnArray, JNI_FALSE);
-	int cutouts = arrayLength / 4;
+	jintArray result_array = (jintArray)env->CallObjectMethod(godot_io_instance, _get_display_cutouts);
+	jint element_count = env->GetArrayLength(result_array);
+	jint *array_elements = env->GetIntArrayElements(result_array, JNI_FALSE);
+	int cutouts = element_count / 4;
 	for (int i = 0; i < cutouts; i++) {
-		int x = arrayBody[i * 4];
-		int y = arrayBody[i * 4 + 1];
-		int width = arrayBody[i * 4 + 2];
-		int height = arrayBody[i * 4 + 3];
+		int x = array_elements[i * 4];
+		int y = array_elements[i * 4 + 1];
+		int width = array_elements[i * 4 + 2];
+		int height = array_elements[i * 4 + 3];
 		Rect2 cutout(x, y, width, height);
 		result.append(cutout);
 	}
-	env->ReleaseIntArrayElements(returnArray, arrayBody, 0);
+	env->ReleaseIntArrayElements(result_array, array_elements, 0);
 	return result;
 }
 
@@ -215,9 +215,9 @@ Rect2i GodotIOJavaWrapper::get_display_safe_area() {
 	ERR_FAIL_NULL_V(env, result);
 	jintArray returnArray = (jintArray)env->CallObjectMethod(godot_io_instance, _get_display_safe_area);
 	ERR_FAIL_COND_V(env->GetArrayLength(returnArray) != 4, result);
-	jint *arrayBody = env->GetIntArrayElements(returnArray, JNI_FALSE);
-	result = Rect2i(arrayBody[0], arrayBody[1], arrayBody[2], arrayBody[3]);
-	env->ReleaseIntArrayElements(returnArray, arrayBody, 0);
+	jint *array_elements = env->GetIntArrayElements(returnArray, JNI_FALSE);
+	result = Rect2i(array_elements[0], array_elements[1], array_elements[2], array_elements[3]);
+	env->ReleaseIntArrayElements(returnArray, array_elements, 0);
 	return result;
 }
 
@@ -250,9 +250,9 @@ void GodotIOJavaWrapper::show_vk(const String &p_existing, int p_type, int p_max
 	if (_show_keyboard) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
-		jstring jStr = env->NewStringUTF(p_existing.utf8().get_data());
-		env->CallVoidMethod(godot_io_instance, _show_keyboard, jStr, p_type, p_max_input_length, p_cursor_start, p_cursor_end);
-		env->DeleteLocalRef(jStr);
+		jstring java_string = env->NewStringUTF(p_existing.utf8().get_data());
+		env->CallVoidMethod(godot_io_instance, _show_keyboard, java_string, p_type, p_max_input_length, p_cursor_start, p_cursor_end);
+		env->DeleteLocalRef(java_string);
 	}
 }
 

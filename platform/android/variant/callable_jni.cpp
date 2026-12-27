@@ -43,14 +43,14 @@ static Callable _generate_callable(JNIEnv *p_env, jlong p_object_id, jstring p_m
 
 	int count = p_env->GetArrayLength(p_parameters);
 
-	Variant *args = (Variant *)alloca(sizeof(Variant) * count);
+	Variant *variant_arguments = (Variant *)alloca(sizeof(Variant) * count);
 	const Variant **argptrs = (const Variant **)alloca(sizeof(Variant *) * count);
 
 	for (int i = 0; i < count; i++) {
 		jobject jobj = p_env->GetObjectArrayElement(p_parameters, i);
 		ERR_FAIL_NULL_V(jobj, Callable());
-		memnew_placement(&args[i], Variant(_jobject_to_variant(p_env, jobj)));
-		argptrs[i] = &args[i];
+		memnew_placement(&variant_arguments[i], Variant(_jobject_to_variant(p_env, jobj)));
+		argptrs[i] = &variant_arguments[i];
 		p_env->DeleteLocalRef(jobj);
 	}
 
@@ -58,7 +58,7 @@ static Callable _generate_callable(JNIEnv *p_env, jlong p_object_id, jstring p_m
 
 	// Manually invoke the destructor to decrease the reference counts for the variant arguments.
 	for (int i = 0; i < count; i++) {
-		args[i].~Variant();
+		variant_arguments[i].~Variant();
 	}
 
 	return ret;
@@ -74,14 +74,14 @@ JNIEXPORT jobject JNICALL Java_org_godotengine_godot_variant_Callable_nativeCall
 
 	int count = p_env->GetArrayLength(p_parameters);
 
-	Variant *args = (Variant *)alloca(sizeof(Variant) * count);
+	Variant *variant_arguments = (Variant *)alloca(sizeof(Variant) * count);
 	const Variant **argptrs = (const Variant **)alloca(sizeof(Variant *) * count);
 
 	for (int i = 0; i < count; i++) {
 		jobject jobj = p_env->GetObjectArrayElement(p_parameters, i);
 		ERR_FAIL_NULL_V(jobj, nullptr);
-		memnew_placement(&args[i], Variant(_jobject_to_variant(p_env, jobj)));
-		argptrs[i] = &args[i];
+		memnew_placement(&variant_arguments[i], Variant(_jobject_to_variant(p_env, jobj)));
+		argptrs[i] = &variant_arguments[i];
 		p_env->DeleteLocalRef(jobj);
 	}
 
@@ -96,7 +96,7 @@ JNIEXPORT jobject JNICALL Java_org_godotengine_godot_variant_Callable_nativeCall
 
 	// Manually invoke the destructor to decrease the reference counts for the variant arguments.
 	for (int i = 0; i < count; i++) {
-		args[i].~Variant();
+		variant_arguments[i].~Variant();
 	}
 
 	return ret;
@@ -120,7 +120,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_variant_Callable_nativeCallObj
 }
 
 JNIEXPORT void JNICALL
-Java_org_godotengine_godot_variant_Callable_releaseNativePointer(JNIEnv *p_env, jclass clazz, jlong p_native_pointer) {
+Java_org_godotengine_godot_variant_Callable_releaseNativePointer(JNIEnv *p_env, jclass p_java_class, jlong p_native_pointer) {
 	Variant *variant = reinterpret_cast<Variant *>(p_native_pointer);
 	ERR_FAIL_NULL(variant);
 	memdelete(variant);

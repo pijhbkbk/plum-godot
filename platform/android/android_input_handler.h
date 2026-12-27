@@ -79,18 +79,18 @@ private:
 	MouseEventInfo mouse_event_info;
 	Point2 hover_prev_pos; // needed to calculate the relative position on hover events
 
-	void _set_key_modifier_state(Ref<InputEventWithModifiers> ev, Key p_keycode);
+	void _set_key_modifier_state(Ref<InputEventWithModifiers> p_event, Key p_keycode);
 
-	static MouseButton _button_index_from_mask(BitField<MouseButtonMask> button_mask);
-	static BitField<MouseButtonMask> _android_button_mask_to_godot_button_mask(int android_button_mask);
+	static MouseButton _button_index_from_mask(BitField<MouseButtonMask> p_button_mask);
+	static BitField<MouseButtonMask> _android_button_mask_to_godot_button_mask(int p_android_button_mask);
 
-	void _wheel_button_click(BitField<MouseButtonMask> event_buttons_mask, const Ref<InputEventMouseButton> &ev, MouseButton wheel_button, float factor);
+	void _wheel_button_click(BitField<MouseButtonMask> p_event_buttons_mask, const Ref<InputEventMouseButton> &p_event, MouseButton p_wheel_button, float p_factor);
 
-	void _parse_mouse_event_info(BitField<MouseButtonMask> event_buttons_mask, bool p_pressed, bool p_canceled, bool p_double_click, bool p_source_mouse_relative, bool p_emulated);
+	void _parse_mouse_event_info(BitField<MouseButtonMask> p_event_buttons_mask, bool p_pressed, bool p_canceled, bool p_double_click, bool p_source_mouse_relative, bool p_emulated);
 
-	void _release_mouse_event_info(bool p_source_mouse_relative = false, bool emulated = false);
+	void _release_mouse_event_info(bool p_source_mouse_relative = false, bool p_emulated = false);
 
-	void _cancel_mouse_event_info(bool p_source_mouse_relative = false, bool emulated = false);
+	void _cancel_mouse_event_info(bool p_source_mouse_relative = false, bool p_emulated = false);
 
 	void _parse_all_touch(bool p_pressed, bool p_canceled = false);
 

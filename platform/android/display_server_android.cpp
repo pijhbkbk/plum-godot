@@ -974,11 +974,11 @@ BitField<MouseButtonMask> DisplayServerAndroid::mouse_get_button_state() const {
 	return Input::get_singleton()->get_mouse_button_mask();
 }
 
-void DisplayServerAndroid::_cursor_set_shape_helper(DisplayServerEnums::CursorShape p_shape, bool force) {
+void DisplayServerAndroid::_cursor_set_shape_helper(DisplayServerEnums::CursorShape p_shape, bool p_force_update) {
 	if (!OS_Android::get_singleton()->get_godot_java()->get_godot_view()->can_update_pointer_icon()) {
 		return;
 	}
-	if (cursor_shape == p_shape && !force) {
+	if (cursor_shape == p_shape && !p_force_update) {
 		return;
 	}
 

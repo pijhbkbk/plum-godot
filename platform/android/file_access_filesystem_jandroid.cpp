@@ -160,13 +160,13 @@ bool FileAccessFilesystemJAndroid::eof_reached() const {
 	}
 }
 
-void FileAccessFilesystemJAndroid::_set_eof(bool eof) {
+void FileAccessFilesystemJAndroid::_set_eof(bool p_at_end_of_file) {
 	if (_file_set_eof) {
 		ERR_FAIL_COND_MSG(!is_open(), "File must be opened before use.");
 
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
-		env->CallVoidMethod(file_access_handler, _file_set_eof, id, eof);
+		env->CallVoidMethod(file_access_handler, _file_set_eof, id, p_at_end_of_file);
 	}
 }
 

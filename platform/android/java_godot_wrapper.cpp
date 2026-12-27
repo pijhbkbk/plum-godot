@@ -207,11 +207,11 @@ void GodotJavaWrapper::alert(const String &p_message, const String &p_title) {
 	if (_alert) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
-		jstring jStrMessage = env->NewStringUTF(p_message.utf8().get_data());
-		jstring jStrTitle = env->NewStringUTF(p_title.utf8().get_data());
-		env->CallVoidMethod(godot_native_bridge, _alert, jStrMessage, jStrTitle);
-		env->DeleteLocalRef(jStrMessage);
-		env->DeleteLocalRef(jStrTitle);
+		jstring java_message = env->NewStringUTF(p_message.utf8().get_data());
+		jstring java_title = env->NewStringUTF(p_title.utf8().get_data());
+		env->CallVoidMethod(godot_native_bridge, _alert, java_message, java_title);
+		env->DeleteLocalRef(java_message);
+		env->DeleteLocalRef(java_title);
 	}
 }
 
@@ -302,9 +302,9 @@ void GodotJavaWrapper::set_clipboard(const String &p_text) {
 	if (_set_clipboard) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
-		jstring jStr = env->NewStringUTF(p_text.utf8().get_data());
-		env->CallVoidMethod(godot_native_bridge, _set_clipboard, jStr);
-		env->DeleteLocalRef(jStr);
+		jstring java_string = env->NewStringUTF(p_text.utf8().get_data());
+		env->CallVoidMethod(godot_native_bridge, _set_clipboard, java_string);
+		env->DeleteLocalRef(java_string);
 	}
 }
 
@@ -348,13 +348,13 @@ Error GodotJavaWrapper::show_input_dialog(const String &p_title, const String &p
 	if (_show_input_dialog) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL_V(env, ERR_UNCONFIGURED);
-		jstring jStrTitle = env->NewStringUTF(p_title.utf8().get_data());
-		jstring jStrMessage = env->NewStringUTF(p_message.utf8().get_data());
-		jstring jStrExistingText = env->NewStringUTF(p_existing_text.utf8().get_data());
-		env->CallVoidMethod(godot_native_bridge, _show_input_dialog, jStrTitle, jStrMessage, jStrExistingText);
-		env->DeleteLocalRef(jStrTitle);
-		env->DeleteLocalRef(jStrMessage);
-		env->DeleteLocalRef(jStrExistingText);
+		jstring java_title = env->NewStringUTF(p_title.utf8().get_data());
+		jstring java_message = env->NewStringUTF(p_message.utf8().get_data());
+		jstring java_existing_text = env->NewStringUTF(p_existing_text.utf8().get_data());
+		env->CallVoidMethod(godot_native_bridge, _show_input_dialog, java_title, java_message, java_existing_text);
+		env->DeleteLocalRef(java_title);
+		env->DeleteLocalRef(java_message);
+		env->DeleteLocalRef(java_existing_text);
 		return OK;
 	} else {
 		return ERR_UNCONFIGURED;
@@ -393,9 +393,9 @@ bool GodotJavaWrapper::request_permission(const String &p_name) {
 	if (_request_permission) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL_V(env, false);
-		jstring jStrName = env->NewStringUTF(p_name.utf8().get_data());
-		bool result = env->CallBooleanMethod(godot_native_bridge, _request_permission, jStrName);
-		env->DeleteLocalRef(jStrName);
+		jstring java_name = env->NewStringUTF(p_name.utf8().get_data());
+		bool result = env->CallBooleanMethod(godot_native_bridge, _request_permission, java_name);
+		env->DeleteLocalRef(java_name);
 		return result;
 	} else {
 		return false;
@@ -485,13 +485,13 @@ void GodotJavaWrapper::vibrate(int p_duration_ms, float p_amplitude) {
 	}
 }
 
-int GodotJavaWrapper::create_new_godot_instance(const List<String> &args) {
+int GodotJavaWrapper::create_new_godot_instance(const List<String> &p_arguments) {
 	if (_create_new_godot_instance) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL_V(env, 0);
-		jobjectArray jargs = env->NewObjectArray(args.size(), jni_find_class(env, "java/lang/String"), env->NewStringUTF(""));
+		jobjectArray jargs = env->NewObjectArray(p_arguments.size(), jni_find_class(env, "java/lang/String"), env->NewStringUTF(""));
 		int i = 0;
-		for (List<String>::ConstIterator itr = args.begin(); itr != args.end(); ++itr, ++i) {
+		for (List<String>::ConstIterator itr = p_arguments.begin(); itr != p_arguments.end(); ++itr, ++i) {
 			jstring j_arg = env->NewStringUTF(itr->utf8().get_data());
 			env->SetObjectArrayElement(jargs, i, j_arg);
 			env->DeleteLocalRef(j_arg);
@@ -526,11 +526,11 @@ void GodotJavaWrapper::end_benchmark_measure(const String &p_context, const Stri
 	}
 }
 
-void GodotJavaWrapper::dump_benchmark(const String &benchmark_file) {
+void GodotJavaWrapper::dump_benchmark(const String &p_benchmark_file) {
 	if (_dump_benchmark) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
-		jstring j_benchmark_file = env->NewStringUTF(benchmark_file.utf8().get_data());
+		jstring j_benchmark_file = env->NewStringUTF(p_benchmark_file.utf8().get_data());
 		env->CallVoidMethod(godot_native_bridge, _dump_benchmark, j_benchmark_file);
 		env->DeleteLocalRef(j_benchmark_file);
 	}
@@ -642,8 +642,8 @@ void GodotJavaWrapper::set_window_color(const Color &p_color) {
 		JNIEnv *env = get_jni_env();
 		ERR_FAIL_NULL(env);
 		String color = "#" + p_color.to_html(false);
-		jstring jStrColor = env->NewStringUTF(color.utf8().get_data());
-		env->CallVoidMethod(godot_native_bridge, _set_window_color, jStrColor);
+		jstring java_color = env->NewStringUTF(color.utf8().get_data());
+		env->CallVoidMethod(godot_native_bridge, _set_window_color, java_color);
 	}
 }
 

@@ -50,16 +50,16 @@ void unregister_plugins_singletons() {
 
 extern "C" {
 
-JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterSingleton(JNIEnv *env, jclass clazz, jstring name, jobject obj) {
-	String singname = jstring_to_string(name, env);
+JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterSingleton(JNIEnv *p_env, jclass p_java_class, jstring p_name, jobject p_object) {
+	String singname = jstring_to_string(p_name, p_env);
 
 	ERR_FAIL_COND_V(jni_singletons.has(singname), false);
 
-	jclass java_class = env->GetObjectClass(obj);
+	jclass java_class = p_env->GetObjectClass(p_object);
 	Ref<JavaClass> java_class_wrapped = JavaClassWrapper::get_singleton()->wrap_jclass(java_class, true);
-	env->DeleteLocalRef(java_class);
+	p_env->DeleteLocalRef(java_class);
 
-	Ref<JavaObject> plugin_object = memnew(JavaObject(java_class_wrapped, obj));
+	Ref<JavaObject> plugin_object = memnew(JavaObject(java_class_wrapped, p_object));
 	JNISingleton *plugin_singleton = memnew(JNISingleton(plugin_object));
 	jni_singletons[singname] = plugin_singleton;
 
@@ -67,71 +67,71 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeR
 	return true;
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterMethod(JNIEnv *env, jclass clazz, jstring sname, jstring name, jstring ret, jobjectArray args) {
-	String singname = jstring_to_string(sname, env);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterMethod(JNIEnv *p_env, jclass p_java_class, jstring p_singleton_name, jstring p_name, jstring p_return_type, jobjectArray p_argument_types) {
+	String singname = jstring_to_string(p_singleton_name, p_env);
 
 	ERR_FAIL_COND(!jni_singletons.has(singname));
 
 	JNISingleton *s = jni_singletons.get(singname);
 
-	String mname = jstring_to_string(name, env);
-	String retval = jstring_to_string(ret, env);
+	String mname = jstring_to_string(p_name, p_env);
+	String retval = jstring_to_string(p_return_type, p_env);
 	Vector<Variant::Type> types;
 
-	int stringCount = env->GetArrayLength(args);
+	int string_count = p_env->GetArrayLength(p_argument_types);
 
-	for (int i = 0; i < stringCount; i++) {
-		jstring string = (jstring)env->GetObjectArrayElement(args, i);
-		const String rawString = jstring_to_string(string, env);
-		types.push_back(get_jni_type(rawString));
+	for (int i = 0; i < string_count; i++) {
+		jstring string = (jstring)p_env->GetObjectArrayElement(p_argument_types, i);
+		const String argument_type = jstring_to_string(string, p_env);
+		types.push_back(get_jni_type(argument_type));
 	}
 
 	s->add_method(mname, types, get_jni_type(retval));
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterSignal(JNIEnv *env, jclass clazz, jstring j_plugin_name, jstring j_signal_name, jobjectArray j_signal_param_types) {
-	String singleton_name = jstring_to_string(j_plugin_name, env);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeRegisterSignal(JNIEnv *p_env, jclass p_java_class, jstring p_plugin_name, jstring p_signal_name, jobjectArray p_signal_parameter_types) {
+	String singleton_name = jstring_to_string(p_plugin_name, p_env);
 
 	ERR_FAIL_COND(!jni_singletons.has(singleton_name));
 
 	JNISingleton *singleton = jni_singletons.get(singleton_name);
 
-	String signal_name = jstring_to_string(j_signal_name, env);
+	String signal_name = jstring_to_string(p_signal_name, p_env);
 	Vector<Variant::Type> types;
 
-	int stringCount = env->GetArrayLength(j_signal_param_types);
+	int string_count = p_env->GetArrayLength(p_signal_parameter_types);
 
-	for (int i = 0; i < stringCount; i++) {
-		jstring j_signal_param_type = (jstring)env->GetObjectArrayElement(j_signal_param_types, i);
-		const String signal_param_type = jstring_to_string(j_signal_param_type, env);
+	for (int i = 0; i < string_count; i++) {
+		jstring j_signal_param_type = (jstring)p_env->GetObjectArrayElement(p_signal_parameter_types, i);
+		const String signal_param_type = jstring_to_string(j_signal_param_type, p_env);
 		types.push_back(get_jni_type(signal_param_type));
 	}
 
 	singleton->add_signal(signal_name, types);
 }
 
-JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeEmitSignal(JNIEnv *env, jclass clazz, jstring j_plugin_name, jstring j_signal_name, jobjectArray j_signal_params) {
-	String singleton_name = jstring_to_string(j_plugin_name, env);
+JNIEXPORT void JNICALL Java_org_godotengine_godot_plugin_GodotPlugin_nativeEmitSignal(JNIEnv *p_env, jclass p_java_class, jstring p_plugin_name, jstring p_signal_name, jobjectArray p_signal_parameters) {
+	String singleton_name = jstring_to_string(p_plugin_name, p_env);
 
 	ERR_FAIL_COND(!jni_singletons.has(singleton_name));
 
 	JNISingleton *singleton = jni_singletons.get(singleton_name);
 
-	String signal_name = jstring_to_string(j_signal_name, env);
+	String signal_name = jstring_to_string(p_signal_name, p_env);
 
-	int count = env->GetArrayLength(j_signal_params);
+	int count = p_env->GetArrayLength(p_signal_parameters);
 
 	Variant *variant_params = (Variant *)alloca(sizeof(Variant) * count);
-	const Variant **args = (const Variant **)alloca(sizeof(Variant *) * count);
+	const Variant **variant_arguments = (const Variant **)alloca(sizeof(Variant *) * count);
 
 	for (int i = 0; i < count; i++) {
-		jobject j_param = env->GetObjectArrayElement(j_signal_params, i);
-		memnew_placement(&variant_params[i], Variant(_jobject_to_variant(env, j_param)));
-		args[i] = &variant_params[i];
-		env->DeleteLocalRef(j_param);
+		jobject j_param = p_env->GetObjectArrayElement(p_signal_parameters, i);
+		memnew_placement(&variant_params[i], Variant(_jobject_to_variant(p_env, j_param)));
+		variant_arguments[i] = &variant_params[i];
+		p_env->DeleteLocalRef(j_param);
 	}
 
-	singleton->emit_signalp(StringName(signal_name), args, count);
+	singleton->emit_signalp(StringName(signal_name), variant_arguments, count);
 
 	// Manually invoke the destructor to decrease the reference counts for the variant arguments.
 	for (int i = 0; i < count; i++) {

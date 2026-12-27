@@ -93,7 +93,7 @@ String charsequence_to_string(JNIEnv *p_env, jobject p_charsequence) {
 	return result;
 }
 
-jobject _variant_to_jobject(JNIEnv *env, Variant::Type p_type, const Variant *p_arg, int p_depth) {
+jobject _variant_to_jobject(JNIEnv *p_env, Variant::Type p_type, const Variant *p_arg, int p_depth) {
 	jobject ret = nullptr;
 
 	if (p_depth > RECURSION_DEPTH_LIMIT) {
@@ -101,111 +101,111 @@ jobject _variant_to_jobject(JNIEnv *env, Variant::Type p_type, const Variant *p_
 		return ret;
 	}
 
-	env->PushLocalFrame(2);
-	if (env->ExceptionCheck()) {
-		env->ExceptionDescribe();
-		env->ExceptionClear();
+	p_env->PushLocalFrame(2);
+	if (p_env->ExceptionCheck()) {
+		p_env->ExceptionDescribe();
+		p_env->ExceptionClear();
 		return ret;
 	}
 
 	switch (p_type) {
 		case Variant::BOOL: {
-			jclass bclass = jni_find_class(env, "java/lang/Boolean");
-			jmethodID ctor = env->GetMethodID(bclass, "<init>", "(Z)V");
+			jclass bclass = jni_find_class(p_env, "java/lang/Boolean");
+			jmethodID ctor = p_env->GetMethodID(bclass, "<init>", "(Z)V");
 			jvalue val;
 			val.z = (bool)(*p_arg);
-			ret = env->NewObjectA(bclass, ctor, &val);
-			env->DeleteLocalRef(bclass);
+			ret = p_env->NewObjectA(bclass, ctor, &val);
+			p_env->DeleteLocalRef(bclass);
 		} break;
 		case Variant::INT: {
-			jclass bclass = jni_find_class(env, "java/lang/Long");
-			jmethodID ctor = env->GetMethodID(bclass, "<init>", "(J)V");
+			jclass bclass = jni_find_class(p_env, "java/lang/Long");
+			jmethodID ctor = p_env->GetMethodID(bclass, "<init>", "(J)V");
 			jvalue val;
 			val.j = (jlong)(*p_arg);
-			ret = env->NewObjectA(bclass, ctor, &val);
-			env->DeleteLocalRef(bclass);
+			ret = p_env->NewObjectA(bclass, ctor, &val);
+			p_env->DeleteLocalRef(bclass);
 		} break;
 		case Variant::FLOAT: {
-			jclass bclass = jni_find_class(env, "java/lang/Double");
-			jmethodID ctor = env->GetMethodID(bclass, "<init>", "(D)V");
+			jclass bclass = jni_find_class(p_env, "java/lang/Double");
+			jmethodID ctor = p_env->GetMethodID(bclass, "<init>", "(D)V");
 			jvalue val;
 			val.d = (double)(*p_arg);
-			ret = env->NewObjectA(bclass, ctor, &val);
-			env->DeleteLocalRef(bclass);
+			ret = p_env->NewObjectA(bclass, ctor, &val);
+			p_env->DeleteLocalRef(bclass);
 		} break;
 		case Variant::STRING: {
 			String s = *p_arg;
-			jstring jStr = env->NewStringUTF(s.utf8().get_data());
-			ret = jStr;
+			jstring java_string = p_env->NewStringUTF(s.utf8().get_data());
+			ret = java_string;
 		} break;
 		case Variant::PACKED_STRING_ARRAY: {
 			Vector<String> sarray = *p_arg;
-			jobjectArray arr = env->NewObjectArray(sarray.size(), jni_find_class(env, "java/lang/String"), env->NewStringUTF(""));
+			jobjectArray arr = p_env->NewObjectArray(sarray.size(), jni_find_class(p_env, "java/lang/String"), p_env->NewStringUTF(""));
 
 			for (int j = 0; j < sarray.size(); j++) {
-				jstring str = env->NewStringUTF(sarray[j].utf8().get_data());
-				env->SetObjectArrayElement(arr, j, str);
-				env->DeleteLocalRef(str);
+				jstring str = p_env->NewStringUTF(sarray[j].utf8().get_data());
+				p_env->SetObjectArrayElement(arr, j, str);
+				p_env->DeleteLocalRef(str);
 			}
 			ret = arr;
 		} break;
 
 		case Variant::CALLABLE: {
-			jobject jcallable = callable_to_jcallable(env, *p_arg);
+			jobject jcallable = callable_to_jcallable(p_env, *p_arg);
 			ret = jcallable;
 		} break;
 
 		case Variant::DICTIONARY: {
 			Dictionary dict = *p_arg;
-			jclass dclass = jni_find_class(env, "org/godotengine/godot/Dictionary");
-			jmethodID ctor = env->GetMethodID(dclass, "<init>", "()V");
-			jobject jdict = env->NewObject(dclass, ctor);
+			jclass dclass = jni_find_class(p_env, "org/godotengine/godot/Dictionary");
+			jmethodID ctor = p_env->GetMethodID(dclass, "<init>", "()V");
+			jobject jdict = p_env->NewObject(dclass, ctor);
 
 			Array keys = dict.keys();
 
-			jobjectArray jkeys = env->NewObjectArray(keys.size(), jni_find_class(env, "java/lang/String"), env->NewStringUTF(""));
+			jobjectArray jkeys = p_env->NewObjectArray(keys.size(), jni_find_class(p_env, "java/lang/String"), p_env->NewStringUTF(""));
 			for (int j = 0; j < keys.size(); j++) {
-				jstring str = env->NewStringUTF(String(keys[j]).utf8().get_data());
-				env->SetObjectArrayElement(jkeys, j, str);
-				env->DeleteLocalRef(str);
+				jstring str = p_env->NewStringUTF(String(keys[j]).utf8().get_data());
+				p_env->SetObjectArrayElement(jkeys, j, str);
+				p_env->DeleteLocalRef(str);
 			}
 
-			jmethodID set_keys = env->GetMethodID(dclass, "set_keys", "([Ljava/lang/String;)V");
+			jmethodID set_keys = p_env->GetMethodID(dclass, "set_keys", "([Ljava/lang/String;)V");
 			jvalue val;
 			val.l = jkeys;
-			env->CallVoidMethodA(jdict, set_keys, &val);
-			env->DeleteLocalRef(jkeys);
+			p_env->CallVoidMethodA(jdict, set_keys, &val);
+			p_env->DeleteLocalRef(jkeys);
 
-			jobjectArray jvalues = env->NewObjectArray(keys.size(), jni_find_class(env, "java/lang/Object"), nullptr);
+			jobjectArray jvalues = p_env->NewObjectArray(keys.size(), jni_find_class(p_env, "java/lang/Object"), nullptr);
 
 			for (int j = 0; j < keys.size(); j++) {
 				Variant var = dict[keys[j]];
-				jobject jvar = _variant_to_jobject(env, var.get_type(), &var, p_depth + 1);
-				env->SetObjectArrayElement(jvalues, j, jvar);
+				jobject jvar = _variant_to_jobject(p_env, var.get_type(), &var, p_depth + 1);
+				p_env->SetObjectArrayElement(jvalues, j, jvar);
 				if (jvar) {
-					env->DeleteLocalRef(jvar);
+					p_env->DeleteLocalRef(jvar);
 				}
 			}
 
-			jmethodID set_values = env->GetMethodID(dclass, "set_values", "([Ljava/lang/Object;)V");
+			jmethodID set_values = p_env->GetMethodID(dclass, "set_values", "([Ljava/lang/Object;)V");
 			val.l = jvalues;
-			env->CallVoidMethodA(jdict, set_values, &val);
-			env->DeleteLocalRef(jvalues);
-			env->DeleteLocalRef(dclass);
+			p_env->CallVoidMethodA(jdict, set_values, &val);
+			p_env->DeleteLocalRef(jvalues);
+			p_env->DeleteLocalRef(dclass);
 
 			ret = jdict;
 		} break;
 
 		case Variant::ARRAY: {
 			Array array = *p_arg;
-			jobjectArray arr = env->NewObjectArray(array.size(), jni_find_class(env, "java/lang/Object"), nullptr);
+			jobjectArray arr = p_env->NewObjectArray(array.size(), jni_find_class(p_env, "java/lang/Object"), nullptr);
 
 			for (int j = 0; j < array.size(); j++) {
 				Variant var = array[j];
-				jobject jvar = _variant_to_jobject(env, var.get_type(), &var, p_depth + 1);
-				env->SetObjectArrayElement(arr, j, jvar);
+				jobject jvar = _variant_to_jobject(p_env, var.get_type(), &var, p_depth + 1);
+				p_env->SetObjectArrayElement(arr, j, jvar);
 				if (jvar) {
-					env->DeleteLocalRef(jvar);
+					p_env->DeleteLocalRef(jvar);
 				}
 			}
 			ret = arr;
@@ -213,43 +213,43 @@ jobject _variant_to_jobject(JNIEnv *env, Variant::Type p_type, const Variant *p_
 
 		case Variant::PACKED_INT32_ARRAY: {
 			Vector<int> array = *p_arg;
-			jintArray arr = env->NewIntArray(array.size());
+			jintArray arr = p_env->NewIntArray(array.size());
 			const int *r = array.ptr();
-			env->SetIntArrayRegion(arr, 0, array.size(), r);
+			p_env->SetIntArrayRegion(arr, 0, array.size(), r);
 			ret = arr;
 		} break;
 		case Variant::PACKED_INT64_ARRAY: {
 			Vector<int64_t> array = *p_arg;
-			jlongArray arr = env->NewLongArray(array.size());
+			jlongArray arr = p_env->NewLongArray(array.size());
 			const int64_t *r = array.ptr();
-			env->SetLongArrayRegion(arr, 0, array.size(), r);
+			p_env->SetLongArrayRegion(arr, 0, array.size(), r);
 			ret = arr;
 		} break;
 		case Variant::PACKED_BYTE_ARRAY: {
 			Vector<uint8_t> array = *p_arg;
-			jbyteArray arr = env->NewByteArray(array.size());
+			jbyteArray arr = p_env->NewByteArray(array.size());
 			const uint8_t *r = array.ptr();
-			env->SetByteArrayRegion(arr, 0, array.size(), reinterpret_cast<const signed char *>(r));
+			p_env->SetByteArrayRegion(arr, 0, array.size(), reinterpret_cast<const signed char *>(r));
 			ret = arr;
 		} break;
 		case Variant::PACKED_FLOAT32_ARRAY: {
 			Vector<float> array = *p_arg;
-			jfloatArray arr = env->NewFloatArray(array.size());
+			jfloatArray arr = p_env->NewFloatArray(array.size());
 			const float *r = array.ptr();
-			env->SetFloatArrayRegion(arr, 0, array.size(), r);
+			p_env->SetFloatArrayRegion(arr, 0, array.size(), r);
 			ret = arr;
 		} break;
 		case Variant::PACKED_FLOAT64_ARRAY: {
 			Vector<double> array = *p_arg;
-			jdoubleArray arr = env->NewDoubleArray(array.size());
+			jdoubleArray arr = p_env->NewDoubleArray(array.size());
 			const double *r = array.ptr();
-			env->SetDoubleArrayRegion(arr, 0, array.size(), r);
+			p_env->SetDoubleArrayRegion(arr, 0, array.size(), r);
 			ret = arr;
 		} break;
 		case Variant::OBJECT: {
 			Ref<JavaObject> generic_object = *p_arg;
 			if (generic_object.is_valid()) {
-				jobject obj = env->NewLocalRef(generic_object->get_instance());
+				jobject obj = p_env->NewLocalRef(generic_object->get_instance());
 				ret = obj;
 			}
 		} break;
@@ -259,170 +259,170 @@ jobject _variant_to_jobject(JNIEnv *env, Variant::Type p_type, const Variant *p_
 			break;
 	}
 
-	return env->PopLocalFrame(ret);
+	return p_env->PopLocalFrame(ret);
 }
 
-String _get_class_name(JNIEnv *env, jclass cls, bool *array) {
-	jclass cclass = jni_find_class(env, "java/lang/Class");
-	jmethodID getName = env->GetMethodID(cclass, "getName", "()Ljava/lang/String;");
-	jstring clsName = (jstring)env->CallObjectMethod(cls, getName);
+String _get_class_name(JNIEnv *p_env, jclass p_java_class, bool *r_is_array) {
+	jclass cclass = jni_find_class(p_env, "java/lang/Class");
+	jmethodID get_name_method = p_env->GetMethodID(cclass, "getName", "()Ljava/lang/String;");
+	jstring class_name_string = (jstring)p_env->CallObjectMethod(p_java_class, get_name_method);
 
-	if (array) {
-		jmethodID isArray = env->GetMethodID(cclass, "isArray", "()Z");
-		jboolean isarr = env->CallBooleanMethod(cls, isArray);
-		(*array) = isarr != 0;
+	if (r_is_array) {
+		jmethodID is_array_method = p_env->GetMethodID(cclass, "isArray", "()Z");
+		jboolean isarr = p_env->CallBooleanMethod(p_java_class, is_array_method);
+		(*r_is_array) = isarr != 0;
 	}
-	String name = jstring_to_string(clsName, env);
-	env->DeleteLocalRef(clsName);
-	env->DeleteLocalRef(cclass);
+	String name = jstring_to_string(class_name_string, p_env);
+	p_env->DeleteLocalRef(class_name_string);
+	p_env->DeleteLocalRef(cclass);
 
 	return name;
 }
 
-Variant _jobject_to_variant(JNIEnv *env, jobject obj, int p_depth) {
+Variant _jobject_to_variant(JNIEnv *p_env, jobject p_object, int p_depth) {
 	ERR_FAIL_COND_V_MSG(p_depth > RECURSION_DEPTH_LIMIT, Variant(), "Variant is too deep! Bailing.");
 
-	if (obj == nullptr) {
+	if (p_object == nullptr) {
 		return Variant();
 	}
 
-	jclass c = env->GetObjectClass(obj);
+	jclass c = p_env->GetObjectClass(p_object);
 	bool array;
-	String name = _get_class_name(env, c, &array);
+	String name = _get_class_name(p_env, c, &array);
 
 	if (name == "java.lang.String") {
-		return jstring_to_string((jstring)obj, env);
+		return jstring_to_string((jstring)p_object, p_env);
 	}
 
 	if (name == "java.lang.CharSequence") {
-		return charsequence_to_string(env, obj);
+		return charsequence_to_string(p_env, p_object);
 	}
 
 	if (name == "[Ljava.lang.String;") {
-		jobjectArray arr = (jobjectArray)obj;
-		int stringCount = env->GetArrayLength(arr);
+		jobjectArray arr = (jobjectArray)p_object;
+		int string_count = p_env->GetArrayLength(arr);
 		Vector<String> sarr;
 
-		for (int i = 0; i < stringCount; i++) {
-			jstring string = (jstring)env->GetObjectArrayElement(arr, i);
-			sarr.push_back(jstring_to_string(string, env));
-			env->DeleteLocalRef(string);
+		for (int i = 0; i < string_count; i++) {
+			jstring string = (jstring)p_env->GetObjectArrayElement(arr, i);
+			sarr.push_back(jstring_to_string(string, p_env));
+			p_env->DeleteLocalRef(string);
 		}
 
 		return sarr;
 	}
 
 	if (name == "[Ljava.lang.CharSequence;") {
-		jobjectArray arr = (jobjectArray)obj;
-		int stringCount = env->GetArrayLength(arr);
+		jobjectArray arr = (jobjectArray)p_object;
+		int string_count = p_env->GetArrayLength(arr);
 		Vector<String> sarr;
 
-		for (int i = 0; i < stringCount; i++) {
-			jobject charsequence = env->GetObjectArrayElement(arr, i);
-			sarr.push_back(charsequence_to_string(env, charsequence));
-			env->DeleteLocalRef(charsequence);
+		for (int i = 0; i < string_count; i++) {
+			jobject charsequence = p_env->GetObjectArrayElement(arr, i);
+			sarr.push_back(charsequence_to_string(p_env, charsequence));
+			p_env->DeleteLocalRef(charsequence);
 		}
 
 		return sarr;
 	}
 
 	if (name == "java.lang.Boolean") {
-		jmethodID boolValue = env->GetMethodID(c, "booleanValue", "()Z");
-		bool ret = env->CallBooleanMethod(obj, boolValue);
+		jmethodID boolean_value_method = p_env->GetMethodID(c, "booleanValue", "()Z");
+		bool ret = p_env->CallBooleanMethod(p_object, boolean_value_method);
 		return ret;
 	}
 
 	if (name == "java.lang.Integer" || name == "java.lang.Long") {
-		jclass nclass = jni_find_class(env, "java/lang/Number");
-		jmethodID longValue = env->GetMethodID(nclass, "longValue", "()J");
-		jlong ret = env->CallLongMethod(obj, longValue);
-		env->DeleteLocalRef(nclass);
+		jclass nclass = jni_find_class(p_env, "java/lang/Number");
+		jmethodID long_value_method = p_env->GetMethodID(nclass, "longValue", "()J");
+		jlong ret = p_env->CallLongMethod(p_object, long_value_method);
+		p_env->DeleteLocalRef(nclass);
 		return ret;
 	}
 
 	if (name == "[I") {
-		jintArray arr = (jintArray)obj;
-		int fCount = env->GetArrayLength(arr);
+		jintArray arr = (jintArray)p_object;
+		int element_count = p_env->GetArrayLength(arr);
 		Vector<int> sarr;
-		sarr.resize(fCount);
+		sarr.resize(element_count);
 
 		int *w = sarr.ptrw();
-		env->GetIntArrayRegion(arr, 0, fCount, w);
+		p_env->GetIntArrayRegion(arr, 0, element_count, w);
 		return sarr;
 	}
 
 	if (name == "[J") {
-		jlongArray arr = (jlongArray)obj;
-		int fCount = env->GetArrayLength(arr);
+		jlongArray arr = (jlongArray)p_object;
+		int element_count = p_env->GetArrayLength(arr);
 		Vector<int64_t> sarr;
-		sarr.resize(fCount);
+		sarr.resize(element_count);
 
 		int64_t *w = sarr.ptrw();
-		env->GetLongArrayRegion(arr, 0, fCount, w);
+		p_env->GetLongArrayRegion(arr, 0, element_count, w);
 		return sarr;
 	}
 
 	if (name == "[B") {
-		jbyteArray arr = (jbyteArray)obj;
-		int fCount = env->GetArrayLength(arr);
+		jbyteArray arr = (jbyteArray)p_object;
+		int element_count = p_env->GetArrayLength(arr);
 		Vector<uint8_t> sarr;
-		sarr.resize(fCount);
+		sarr.resize(element_count);
 
 		uint8_t *w = sarr.ptrw();
-		env->GetByteArrayRegion(arr, 0, fCount, reinterpret_cast<signed char *>(w));
+		p_env->GetByteArrayRegion(arr, 0, element_count, reinterpret_cast<signed char *>(w));
 		return sarr;
 	}
 
 	if (name == "java.lang.Float" || name == "java.lang.Double") {
-		jclass nclass = jni_find_class(env, "java/lang/Number");
-		jmethodID doubleValue = env->GetMethodID(nclass, "doubleValue", "()D");
-		double ret = env->CallDoubleMethod(obj, doubleValue);
-		env->DeleteLocalRef(nclass);
+		jclass nclass = jni_find_class(p_env, "java/lang/Number");
+		jmethodID double_value_method = p_env->GetMethodID(nclass, "doubleValue", "()D");
+		double ret = p_env->CallDoubleMethod(p_object, double_value_method);
+		p_env->DeleteLocalRef(nclass);
 		return ret;
 	}
 
 	if (name == "[D") {
-		jdoubleArray arr = (jdoubleArray)obj;
-		int fCount = env->GetArrayLength(arr);
+		jdoubleArray arr = (jdoubleArray)p_object;
+		int element_count = p_env->GetArrayLength(arr);
 		PackedFloat64Array packed_array;
-		packed_array.resize(fCount);
+		packed_array.resize(element_count);
 
 		double *w = packed_array.ptrw();
 
-		for (int i = 0; i < fCount; i++) {
+		for (int i = 0; i < element_count; i++) {
 			double n;
-			env->GetDoubleArrayRegion(arr, i, 1, &n);
+			p_env->GetDoubleArrayRegion(arr, i, 1, &n);
 			w[i] = n;
 		}
 		return packed_array;
 	}
 
 	if (name == "[F") {
-		jfloatArray arr = (jfloatArray)obj;
-		int fCount = env->GetArrayLength(arr);
+		jfloatArray arr = (jfloatArray)p_object;
+		int element_count = p_env->GetArrayLength(arr);
 		PackedFloat32Array packed_array;
-		packed_array.resize(fCount);
+		packed_array.resize(element_count);
 
 		float *w = packed_array.ptrw();
 
-		for (int i = 0; i < fCount; i++) {
+		for (int i = 0; i < element_count; i++) {
 			float n;
-			env->GetFloatArrayRegion(arr, i, 1, &n);
+			p_env->GetFloatArrayRegion(arr, i, 1, &n);
 			w[i] = n;
 		}
 		return packed_array;
 	}
 
 	if (name == "[Ljava.lang.Object;") {
-		jobjectArray arr = (jobjectArray)obj;
-		int objCount = env->GetArrayLength(arr);
+		jobjectArray arr = (jobjectArray)p_object;
+		int object_count = p_env->GetArrayLength(arr);
 		Array varr;
 
-		for (int i = 0; i < objCount; i++) {
-			jobject jobj = env->GetObjectArrayElement(arr, i);
-			Variant v = _jobject_to_variant(env, jobj, p_depth + 1);
+		for (int i = 0; i < object_count; i++) {
+			jobject jobj = p_env->GetObjectArrayElement(arr, i);
+			Variant v = _jobject_to_variant(p_env, jobj, p_depth + 1);
 			varr.push_back(v);
-			env->DeleteLocalRef(jobj);
+			p_env->DeleteLocalRef(jobj);
 		}
 
 		return varr;
@@ -432,52 +432,52 @@ Variant _jobject_to_variant(JNIEnv *env, jobject obj, int p_depth) {
 		Dictionary ret;
 		jclass oclass = c;
 
-		jmethodID entrySet = env->GetMethodID(oclass, "entrySet", "()Ljava/util/Set;");
-		jobject entrySetObj = env->CallObjectMethod(obj, entrySet);
+		jmethodID entry_set_method = p_env->GetMethodID(oclass, "entrySet", "()Ljava/util/Set;");
+		jobject entry_set_object = p_env->CallObjectMethod(p_object, entry_set_method);
 
-		jclass setClass = env->GetObjectClass(entrySetObj);
-		jmethodID iterator = env->GetMethodID(setClass, "iterator", "()Ljava/util/Iterator;");
-		jobject iteratorObj = env->CallObjectMethod(entrySetObj, iterator);
+		jclass set_class = p_env->GetObjectClass(entry_set_object);
+		jmethodID iterator = p_env->GetMethodID(set_class, "iterator", "()Ljava/util/Iterator;");
+		jobject iterator_object = p_env->CallObjectMethod(entry_set_object, iterator);
 
-		jclass iteratorClass = env->GetObjectClass(iteratorObj);
-		jmethodID hasNext = env->GetMethodID(iteratorClass, "hasNext", "()Z");
-		jmethodID next = env->GetMethodID(iteratorClass, "next", "()Ljava/lang/Object;");
+		jclass iterator_class = p_env->GetObjectClass(iterator_object);
+		jmethodID has_next_method = p_env->GetMethodID(iterator_class, "hasNext", "()Z");
+		jmethodID next = p_env->GetMethodID(iterator_class, "next", "()Ljava/lang/Object;");
 
-		jclass entryClass = jni_find_class(env, "java/util/Map$Entry");
-		jmethodID getKey = env->GetMethodID(entryClass, "getKey", "()Ljava/lang/Object;");
-		jmethodID getValue = env->GetMethodID(entryClass, "getValue", "()Ljava/lang/Object;");
+		jclass entry_class = jni_find_class(p_env, "java/util/Map$Entry");
+		jmethodID get_key_method = p_env->GetMethodID(entry_class, "getKey", "()Ljava/lang/Object;");
+		jmethodID get_value_method = p_env->GetMethodID(entry_class, "getValue", "()Ljava/lang/Object;");
 
-		while (env->CallBooleanMethod(iteratorObj, hasNext)) {
-			jobject entry = env->CallObjectMethod(iteratorObj, next);
+		while (p_env->CallBooleanMethod(iterator_object, has_next_method)) {
+			jobject entry = p_env->CallObjectMethod(iterator_object, next);
 
-			jobject jkey = env->CallObjectMethod(entry, getKey);
-			jobject jvalue = env->CallObjectMethod(entry, getValue);
+			jobject jkey = p_env->CallObjectMethod(entry, get_key_method);
+			jobject jvalue = p_env->CallObjectMethod(entry, get_value_method);
 
-			Variant key = _jobject_to_variant(env, jkey, p_depth + 1);
-			Variant value = _jobject_to_variant(env, jvalue, p_depth + 1);
+			Variant key = _jobject_to_variant(p_env, jkey, p_depth + 1);
+			Variant value = _jobject_to_variant(p_env, jvalue, p_depth + 1);
 			ret[key] = value;
 
-			env->DeleteLocalRef(entry);
-			env->DeleteLocalRef(jkey);
-			env->DeleteLocalRef(jvalue);
+			p_env->DeleteLocalRef(entry);
+			p_env->DeleteLocalRef(jkey);
+			p_env->DeleteLocalRef(jvalue);
 		}
 
-		env->DeleteLocalRef(entrySetObj);
-		env->DeleteLocalRef(iteratorObj);
-		env->DeleteLocalRef(setClass);
-		env->DeleteLocalRef(iteratorClass);
-		env->DeleteLocalRef(entryClass);
+		p_env->DeleteLocalRef(entry_set_object);
+		p_env->DeleteLocalRef(iterator_object);
+		p_env->DeleteLocalRef(set_class);
+		p_env->DeleteLocalRef(iterator_class);
+		p_env->DeleteLocalRef(entry_class);
 
 		return ret;
 	}
 
 	if (name == "org.godotengine.godot.variant.Callable") {
-		return jcallable_to_callable(env, obj);
+		return jcallable_to_callable(p_env, p_object);
 	}
 
-	Ref<JavaObject> generic_object(memnew(JavaObject(JavaClassWrapper::get_singleton()->wrap(name), obj)));
+	Ref<JavaObject> generic_object(memnew(JavaObject(JavaClassWrapper::get_singleton()->wrap(name), p_object)));
 
-	env->DeleteLocalRef(c);
+	p_env->DeleteLocalRef(c);
 
 	return generic_object;
 }
@@ -507,14 +507,14 @@ Variant::Type get_jni_type(const String &p_type) {
 		{ nullptr, Variant::NIL }
 	};
 
-	int idx = 0;
+	int index = 0;
 
-	while (_type_to_vtype[idx].name) {
-		if (p_type == _type_to_vtype[idx].name) {
-			return _type_to_vtype[idx].type;
+	while (_type_to_vtype[index].name) {
+		if (p_type == _type_to_vtype[index].name) {
+			return _type_to_vtype[index].type;
 		}
 
-		idx++;
+		index++;
 	}
 
 	return Variant::OBJECT;

@@ -57,7 +57,7 @@ jmethodID TTS_Android::_stop_speaking = nullptr;
 
 HashMap<int64_t, Char16String> TTS_Android::ids;
 
-void TTS_Android::_thread_function(void *self) {
+void TTS_Android::_thread_function(void *p_self) {
 	JNIEnv *env = get_jni_env();
 	ERR_FAIL_NULL(env);
 
@@ -217,8 +217,8 @@ Array TTS_Android::get_voices() {
 
 		jsize len = env->GetArrayLength(*arr);
 		for (int i = 0; i < len; i++) {
-			jstring jStr = (jstring)env->GetObjectArrayElement(*arr, i);
-			String str = jstring_to_string(jStr, env);
+			jstring java_string = (jstring)env->GetObjectArrayElement(*arr, i);
+			String str = jstring_to_string(java_string, env);
 			Vector<String> tokens = str.split(";", true, 2);
 			if (tokens.size() == 2) {
 				Dictionary voice_d;
@@ -227,7 +227,7 @@ Array TTS_Android::get_voices() {
 				voice_d["language"] = tokens[0];
 				list.push_back(voice_d);
 			}
-			env->DeleteLocalRef(jStr);
+			env->DeleteLocalRef(java_string);
 		}
 	}
 	return list;

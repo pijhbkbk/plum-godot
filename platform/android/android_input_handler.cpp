@@ -51,18 +51,18 @@ void AndroidInputHandler::process_joy_event(AndroidInputHandler::JoypadEvent p_e
 	}
 }
 
-void AndroidInputHandler::_set_key_modifier_state(Ref<InputEventWithModifiers> ev, Key p_keycode) {
+void AndroidInputHandler::_set_key_modifier_state(Ref<InputEventWithModifiers> p_event, Key p_keycode) {
 	if (p_keycode != Key::SHIFT) {
-		ev->set_shift_pressed(shift_mem);
+		p_event->set_shift_pressed(shift_mem);
 	}
 	if (p_keycode != Key::ALT) {
-		ev->set_alt_pressed(alt_mem);
+		p_event->set_alt_pressed(alt_mem);
 	}
 	if (p_keycode != Key::META) {
-		ev->set_meta_pressed(meta_mem);
+		p_event->set_meta_pressed(meta_mem);
 	}
 	if (p_keycode != Key::CTRL) {
-		ev->set_ctrl_pressed(control_mem);
+		p_event->set_ctrl_pressed(control_mem);
 	}
 }
 
@@ -274,7 +274,7 @@ void AndroidInputHandler::_cancel_mouse_event_info(bool p_source_mouse_relative,
 	mouse_event_info.valid = false;
 }
 
-void AndroidInputHandler::_parse_mouse_event_info(BitField<MouseButtonMask> event_buttons_mask, bool p_pressed, bool p_canceled, bool p_double_click, bool p_source_mouse_relative, bool p_emulated) {
+void AndroidInputHandler::_parse_mouse_event_info(BitField<MouseButtonMask> p_event_buttons_mask, bool p_pressed, bool p_canceled, bool p_double_click, bool p_source_mouse_relative, bool p_emulated) {
 	if (!mouse_event_info.valid) {
 		return;
 	}
@@ -292,12 +292,12 @@ void AndroidInputHandler::_parse_mouse_event_info(BitField<MouseButtonMask> even
 	}
 	ev->set_pressed(p_pressed);
 	ev->set_canceled(p_canceled);
-	BitField<MouseButtonMask> changed_button_mask = buttons_state.get_different(event_buttons_mask);
+	BitField<MouseButtonMask> changed_button_mask = buttons_state.get_different(p_event_buttons_mask);
 
-	buttons_state = event_buttons_mask;
+	buttons_state = p_event_buttons_mask;
 
 	ev->set_button_index(_button_index_from_mask(changed_button_mask));
-	ev->set_button_mask(event_buttons_mask);
+	ev->set_button_mask(p_event_buttons_mask);
 	ev->set_double_click(p_double_click);
 	if (p_emulated) {
 		ev->set_device(InputEvent::DEVICE_ID_EMULATION);
@@ -416,16 +416,16 @@ void AndroidInputHandler::process_mouse_event(int p_event_action, int p_event_an
 	}
 }
 
-void AndroidInputHandler::_wheel_button_click(BitField<MouseButtonMask> event_buttons_mask, const Ref<InputEventMouseButton> &ev, MouseButton wheel_button, float factor) {
-	Ref<InputEventMouseButton> evd = ev->duplicate();
+void AndroidInputHandler::_wheel_button_click(BitField<MouseButtonMask> p_event_buttons_mask, const Ref<InputEventMouseButton> &p_event, MouseButton p_wheel_button, float p_factor) {
+	Ref<InputEventMouseButton> evd = p_event->duplicate();
 	_set_key_modifier_state(evd, Key::NONE);
-	evd->set_button_index(wheel_button);
-	evd->set_button_mask(event_buttons_mask.get_different(mouse_button_to_mask(wheel_button)));
-	evd->set_factor(factor);
+	evd->set_button_index(p_wheel_button);
+	evd->set_button_mask(p_event_buttons_mask.get_different(mouse_button_to_mask(p_wheel_button)));
+	evd->set_factor(p_factor);
 	Input::get_singleton()->parse_input_event(evd);
 	Ref<InputEventMouseButton> evdd = evd->duplicate();
 	evdd->set_pressed(false);
-	evdd->set_button_mask(event_buttons_mask);
+	evdd->set_button_mask(p_event_buttons_mask);
 	Input::get_singleton()->parse_input_event(evdd);
 }
 
@@ -447,8 +447,8 @@ void AndroidInputHandler::process_pan(Point2 p_pos, Vector2 p_delta) {
 	Input::get_singleton()->parse_input_event(pan_event);
 }
 
-MouseButton AndroidInputHandler::_button_index_from_mask(BitField<MouseButtonMask> button_mask) {
-	switch (button_mask) {
+MouseButton AndroidInputHandler::_button_index_from_mask(BitField<MouseButtonMask> p_button_mask) {
+	switch (p_button_mask) {
 		case MouseButtonMask::LEFT:
 			return MouseButton::LEFT;
 		case MouseButtonMask::RIGHT:
@@ -464,21 +464,21 @@ MouseButton AndroidInputHandler::_button_index_from_mask(BitField<MouseButtonMas
 	}
 }
 
-BitField<MouseButtonMask> AndroidInputHandler::_android_button_mask_to_godot_button_mask(int android_button_mask) {
+BitField<MouseButtonMask> AndroidInputHandler::_android_button_mask_to_godot_button_mask(int p_android_button_mask) {
 	BitField<MouseButtonMask> godot_button_mask = MouseButtonMask::NONE;
-	if (android_button_mask & AMOTION_EVENT_BUTTON_PRIMARY) {
+	if (p_android_button_mask & AMOTION_EVENT_BUTTON_PRIMARY) {
 		godot_button_mask.set_flag(MouseButtonMask::LEFT);
 	}
-	if (android_button_mask & AMOTION_EVENT_BUTTON_SECONDARY) {
+	if (p_android_button_mask & AMOTION_EVENT_BUTTON_SECONDARY) {
 		godot_button_mask.set_flag(MouseButtonMask::RIGHT);
 	}
-	if (android_button_mask & AMOTION_EVENT_BUTTON_TERTIARY) {
+	if (p_android_button_mask & AMOTION_EVENT_BUTTON_TERTIARY) {
 		godot_button_mask.set_flag(MouseButtonMask::MIDDLE);
 	}
-	if (android_button_mask & AMOTION_EVENT_BUTTON_BACK) {
+	if (p_android_button_mask & AMOTION_EVENT_BUTTON_BACK) {
 		godot_button_mask.set_flag(MouseButtonMask::MB_XBUTTON1);
 	}
-	if (android_button_mask & AMOTION_EVENT_BUTTON_FORWARD) {
+	if (p_android_button_mask & AMOTION_EVENT_BUTTON_FORWARD) {
 		godot_button_mask.set_flag(MouseButtonMask::MB_XBUTTON2);
 	}
 

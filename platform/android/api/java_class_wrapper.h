@@ -87,8 +87,8 @@ class JavaClass : public RefCounted {
 		Variant constant_value;
 	};
 
-	_FORCE_INLINE_ static void _convert_to_variant_type(int p_sig, Variant::Type &r_type, float &likelihood) {
-		likelihood = 1.0;
+	_FORCE_INLINE_ static void _convert_to_variant_type(int p_sig, Variant::Type &r_type, float &r_likelihood) {
+		r_likelihood = 1.0;
 		r_type = Variant::NIL;
 
 		switch (p_sig) {
@@ -102,37 +102,37 @@ class JavaClass : public RefCounted {
 			case ARG_TYPE_BYTE | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_BYTE:
 				r_type = Variant::INT;
-				likelihood = 0.1;
+				r_likelihood = 0.1;
 				break;
 			case ARG_TYPE_CHAR | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_CHAR:
 				r_type = Variant::INT;
-				likelihood = 0.2;
+				r_likelihood = 0.2;
 				break;
 			case ARG_TYPE_SHORT | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_SHORT:
 				r_type = Variant::INT;
-				likelihood = 0.3;
+				r_likelihood = 0.3;
 				break;
 			case ARG_TYPE_INT | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_INT:
 				r_type = Variant::INT;
-				likelihood = 1.0;
+				r_likelihood = 1.0;
 				break;
 			case ARG_TYPE_LONG | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_LONG:
 				r_type = Variant::INT;
-				likelihood = 0.5;
+				r_likelihood = 0.5;
 				break;
 			case ARG_TYPE_FLOAT | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_FLOAT:
 				r_type = Variant::FLOAT;
-				likelihood = 1.0;
+				r_likelihood = 1.0;
 				break;
 			case ARG_TYPE_DOUBLE | ARG_NUMBER_CLASS_BIT:
 			case ARG_TYPE_DOUBLE:
 				r_type = Variant::FLOAT;
-				likelihood = 0.5;
+				r_likelihood = 0.5;
 				break;
 			case ARG_TYPE_STRING:
 			case ARG_TYPE_CHARSEQUENCE:
@@ -152,31 +152,31 @@ class JavaClass : public RefCounted {
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_BYTE:
 				r_type = Variant::PACKED_BYTE_ARRAY;
-				likelihood = 1.0;
+				r_likelihood = 1.0;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_CHAR:
 				r_type = Variant::PACKED_BYTE_ARRAY;
-				likelihood = 0.5;
+				r_likelihood = 0.5;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_SHORT:
 				r_type = Variant::PACKED_INT32_ARRAY;
-				likelihood = 0.3;
+				r_likelihood = 0.3;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_INT:
 				r_type = Variant::PACKED_INT32_ARRAY;
-				likelihood = 1.0;
+				r_likelihood = 1.0;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_LONG:
 				r_type = Variant::PACKED_INT32_ARRAY;
-				likelihood = 0.5;
+				r_likelihood = 0.5;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_FLOAT:
 				r_type = Variant::PACKED_FLOAT32_ARRAY;
-				likelihood = 1.0;
+				r_likelihood = 1.0;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_DOUBLE:
 				r_type = Variant::PACKED_FLOAT32_ARRAY;
-				likelihood = 0.5;
+				r_likelihood = 0.5;
 				break;
 			case ARG_ARRAY_BIT | ARG_TYPE_STRING:
 			case ARG_ARRAY_BIT | ARG_TYPE_CHARSEQUENCE:
@@ -189,12 +189,12 @@ class JavaClass : public RefCounted {
 		}
 	}
 
-	_FORCE_INLINE_ static bool _convert_object_to_variant(JNIEnv *env, jobject obj, Variant &var, uint32_t p_sig);
+	_FORCE_INLINE_ static bool _convert_object_to_variant(JNIEnv *p_env, jobject obj, Variant &r_value, uint32_t p_sig);
 	_FORCE_INLINE_ static bool _convert_variant_to_jvalue(JNIEnv *p_env, const Variant &p_variant, uint32_t p_sig, const StringName &p_strsig, jvalue &r_ret);
 	_FORCE_INLINE_ static bool _get_field_value(JNIEnv *p_env, jobject p_instance, jclass p_clazz, const JavaClass::FieldInfo &p_field_info, Variant &r_ret);
 	_FORCE_INLINE_ static bool _set_field_value(JNIEnv *p_env, jobject p_instance, jclass p_clazz, const JavaClass::FieldInfo &p_field_info, const Variant &p_property);
 
-	bool _call_method(JavaObject *p_instance, const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error, Variant &ret);
+	bool _call_method(JavaObject *p_instance, const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error, Variant &r_result);
 
 	bool _get_field(jobject p_instance, const StringName &p_name, Variant &r_ret) const;
 	bool _set_field(jobject p_instance, const StringName &p_name, const Variant &p_property);
@@ -302,7 +302,7 @@ class JavaClassWrapper : public Object {
 	jmethodID ARP_create_proxy_from_godot_object_id;
 
 	bool _is_proxy_class(JNIEnv *env, jclass p_class);
-	bool _get_type_sig(JNIEnv *env, jobject obj, uint32_t &sig, String &strsig);
+	bool _get_type_sig(JNIEnv *p_env, jobject p_object, uint32_t &r_signature, String &r_signature_text);
 	bool _wrap_class_components(JNIEnv *p_env, const Ref<JavaClass> &p_java_class, jclass p_class, bool p_allow_non_public_methods_access);
 #endif
 

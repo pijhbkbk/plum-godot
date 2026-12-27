@@ -347,9 +347,9 @@ int DirAccessJAndroid::dir_open(String p_path) {
 
 		String path = get_absolute_path(p_path);
 		jstring js = env->NewStringUTF(path.utf8().get_data());
-		int dirId = env->CallIntMethod(dir_access_handler, _dir_open, get_access_type(), js);
+		int directory_id = env->CallIntMethod(dir_access_handler, _dir_open, get_access_type(), js);
 		env->DeleteLocalRef(js);
-		return dirId;
+		return directory_id;
 	} else {
 		return 0;
 	}

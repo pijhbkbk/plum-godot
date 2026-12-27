@@ -50,7 +50,7 @@ private:
 	jmethodID _set_pointer_icon = nullptr;
 
 public:
-	GodotJavaViewWrapper(jobject godot_view);
+	GodotJavaViewWrapper(jobject p_godot_view);
 
 	bool can_update_pointer_icon() const;
 	bool can_capture_pointer() const;
@@ -58,8 +58,8 @@ public:
 	void request_pointer_capture();
 	void release_pointer_capture();
 
-	void configure_pointer_icon(int pointer_type, const String &image_path, const Vector2 &p_hotspot);
-	void set_pointer_icon(int pointer_type);
+	void configure_pointer_icon(int p_pointer_type, const String &p_image_path, const Vector2 &p_hotspot);
+	void set_pointer_icon(int p_pointer_type);
 
 	~GodotJavaViewWrapper();
 };

@@ -37,11 +37,11 @@
 
 #include <jni.h>
 
-jobject _variant_to_jobject(JNIEnv *env, Variant::Type p_type, const Variant *p_arg, int p_depth = 0);
+jobject _variant_to_jobject(JNIEnv *p_env, Variant::Type p_type, const Variant *p_arg, int p_depth = 0);
 
-String _get_class_name(JNIEnv *env, jclass cls, bool *array);
+String _get_class_name(JNIEnv *p_env, jclass p_java_class, bool *r_is_array);
 
-Variant _jobject_to_variant(JNIEnv *env, jobject obj, int p_depth = 0);
+Variant _jobject_to_variant(JNIEnv *p_env, jobject p_object, int p_depth = 0);
 
 Variant::Type get_jni_type(const String &p_type);
 
@@ -75,16 +75,16 @@ String charsequence_to_string(JNIEnv *p_env, jobject p_charsequence);
  * @param env JNI environment instance. If null obtained by get_jni_env().
  * @return Godot string instance.
  */
-static inline String jstring_to_string(jstring source, JNIEnv *env = nullptr) {
+static inline String jstring_to_string(jstring p_source, JNIEnv *p_env = nullptr) {
 	String result;
-	if (source) {
-		if (!env) {
-			env = get_jni_env();
+	if (p_source) {
+		if (!p_env) {
+			p_env = get_jni_env();
 		}
-		const char *const source_utf8 = env->GetStringUTFChars(source, nullptr);
+		const char *const source_utf8 = p_env->GetStringUTFChars(p_source, nullptr);
 		if (source_utf8) {
 			result.append_utf8(source_utf8);
-			env->ReleaseStringUTFChars(source, source_utf8);
+			p_env->ReleaseStringUTFChars(p_source, source_utf8);
 		}
 	}
 	return result;
