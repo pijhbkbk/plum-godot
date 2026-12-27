@@ -459,10 +459,10 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 		} break;
 
 		case VARIANT_DICTIONARY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 			Dictionary d; //last bit means shared
-			len &= 0x7FFFFFFF;
-			for (uint32_t i = 0; i < len; i++) {
+			length &= 0x7FFFFFFF;
+			for (uint32_t i = 0; i < length; i++) {
 				Variant key;
 				Error err = parse_variant(key);
 				ERR_FAIL_COND_V_MSG(err, ERR_FILE_CORRUPT, "Error when trying to parse Variant.");
@@ -474,11 +474,11 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 			r_v = d;
 		} break;
 		case VARIANT_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 			Array a; //last bit means shared
-			len &= 0x7FFFFFFF;
-			a.resize(len);
-			for (uint32_t i = 0; i < len; i++) {
+			length &= 0x7FFFFFFF;
+			a.resize(length);
+			for (uint32_t i = 0; i < length; i++) {
 				Variant val;
 				Error err = parse_variant(val);
 				ERR_FAIL_COND_V_MSG(err, ERR_FILE_CORRUPT, "Error when trying to parse Variant.");
@@ -488,63 +488,63 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 
 		} break;
 		case VARIANT_PACKED_BYTE_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<uint8_t> array;
-			array.resize(len);
+			array.resize(length);
 			uint8_t *w = array.ptrw();
-			f->get_buffer(w, len);
-			_advance_padding(len);
+			f->get_buffer(w, length);
+			_advance_padding(length);
 
 			r_v = array;
 
 		} break;
 		case VARIANT_PACKED_INT32_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<int32_t> array;
-			array.resize(len);
+			array.resize(length);
 			int32_t *w = array.ptrw();
-			f->get_buffer((uint8_t *)w, len * sizeof(int32_t));
+			f->get_buffer((uint8_t *)w, length * sizeof(int32_t));
 
 			r_v = array;
 		} break;
 		case VARIANT_PACKED_INT64_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<int64_t> array;
-			array.resize(len);
+			array.resize(length);
 			int64_t *w = array.ptrw();
-			f->get_buffer((uint8_t *)w, len * sizeof(int64_t));
+			f->get_buffer((uint8_t *)w, length * sizeof(int64_t));
 
 			r_v = array;
 		} break;
 		case VARIANT_PACKED_FLOAT32_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<float> array;
-			array.resize(len);
+			array.resize(length);
 			float *w = array.ptrw();
-			f->get_buffer((uint8_t *)w, len * sizeof(float));
+			f->get_buffer((uint8_t *)w, length * sizeof(float));
 
 			r_v = array;
 		} break;
 		case VARIANT_PACKED_FLOAT64_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<double> array;
-			array.resize(len);
+			array.resize(length);
 			double *w = array.ptrw();
-			f->get_buffer((uint8_t *)w, len * sizeof(double));
+			f->get_buffer((uint8_t *)w, length * sizeof(double));
 
 			r_v = array;
 		} break;
 		case VARIANT_PACKED_STRING_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 			Vector<String> array;
-			array.resize(len);
+			array.resize(length);
 			String *w = array.ptrw();
-			for (uint32_t i = 0; i < len; i++) {
+			for (uint32_t i = 0; i < length; i++) {
 				w[i] = get_unicode_string();
 			}
 
@@ -552,51 +552,51 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 
 		} break;
 		case VARIANT_PACKED_VECTOR2_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<Vector2> array;
-			array.resize(len);
+			array.resize(length);
 			Vector2 *w = array.ptrw();
 			static_assert(sizeof(Vector2) == 2 * sizeof(real_t));
-			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, len * 2);
+			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, length * 2);
 			ERR_FAIL_COND_V(err != OK, err);
 
 			r_v = array;
 
 		} break;
 		case VARIANT_PACKED_VECTOR3_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<Vector3> array;
-			array.resize(len);
+			array.resize(length);
 			Vector3 *w = array.ptrw();
 			static_assert(sizeof(Vector3) == 3 * sizeof(real_t));
-			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, len * 3);
+			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, length * 3);
 			ERR_FAIL_COND_V(err != OK, err);
 
 			r_v = array;
 
 		} break;
 		case VARIANT_PACKED_COLOR_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<Color> array;
-			array.resize(len);
+			array.resize(length);
 			Color *w = array.ptrw();
 			// Colors always use `float` even with double-precision support enabled
 			static_assert(sizeof(Color) == 4 * sizeof(float));
-			f->get_buffer((uint8_t *)w, len * sizeof(float) * 4);
+			f->get_buffer((uint8_t *)w, length * sizeof(float) * 4);
 
 			r_v = array;
 		} break;
 		case VARIANT_PACKED_VECTOR4_ARRAY: {
-			uint32_t len = f->get_32();
+			uint32_t length = f->get_32();
 
 			Vector<Vector4> array;
-			array.resize(len);
+			array.resize(length);
 			Vector4 *w = array.ptrw();
 			static_assert(sizeof(Vector4) == 4 * sizeof(real_t));
-			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, len * 4);
+			const Error err = read_reals(reinterpret_cast<real_t *>(w), f, length * 4);
 			ERR_FAIL_COND_V(err != OK, err);
 
 			r_v = array;
@@ -1845,20 +1845,20 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_BYTE_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_BYTE_ARRAY);
 			Vector<uint8_t> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const uint8_t *r = arr.ptr();
-			r_file->store_buffer(r, len);
-			_pad_buffer(r_file, len);
+			r_file->store_buffer(r, length);
+			_pad_buffer(r_file, length);
 
 		} break;
 		case Variant::PACKED_INT32_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_INT32_ARRAY);
 			Vector<int32_t> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const int32_t *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_32(uint32_t(r[i]));
 			}
 
@@ -1866,10 +1866,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_INT64_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_INT64_ARRAY);
 			Vector<int64_t> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const int64_t *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_64(uint64_t(r[i]));
 			}
 
@@ -1877,10 +1877,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_FLOAT32_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_FLOAT32_ARRAY);
 			Vector<float> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const float *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_float(r[i]);
 			}
 
@@ -1888,10 +1888,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_FLOAT64_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_FLOAT64_ARRAY);
 			Vector<double> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const double *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_double(r[i]);
 			}
 
@@ -1899,10 +1899,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_STRING_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_STRING_ARRAY);
 			Vector<String> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const String *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				save_unicode_string(r_file, r[i]);
 			}
 		} break;
@@ -1910,10 +1910,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_VECTOR2_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_VECTOR2_ARRAY);
 			Vector<Vector2> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const Vector2 *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_real(r[i].x);
 				r_file->store_real(r[i].y);
 			}
@@ -1922,10 +1922,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_VECTOR3_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_VECTOR3_ARRAY);
 			Vector<Vector3> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const Vector3 *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_real(r[i].x);
 				r_file->store_real(r[i].y);
 				r_file->store_real(r[i].z);
@@ -1935,10 +1935,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_COLOR_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_COLOR_ARRAY);
 			Vector<Color> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const Color *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_float(r[i].r);
 				r_file->store_float(r[i].g);
 				r_file->store_float(r[i].b);
@@ -1949,10 +1949,10 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 		case Variant::PACKED_VECTOR4_ARRAY: {
 			r_file->store_32(VARIANT_PACKED_VECTOR4_ARRAY);
 			Vector<Vector4> arr = p_property;
-			int len = arr.size();
-			r_file->store_32(uint32_t(len));
+			int length = arr.size();
+			r_file->store_32(uint32_t(length));
 			const Vector4 *r = arr.ptr();
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				r_file->store_real(r[i].x);
 				r_file->store_real(r[i].y);
 				r_file->store_real(r[i].z);

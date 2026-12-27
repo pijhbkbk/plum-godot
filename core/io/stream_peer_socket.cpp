@@ -36,9 +36,9 @@
 
 Error StreamPeerSocket::poll() {
 	if (status == STATUS_CONNECTED) {
-		Error err;
-		err = _sock->poll(NetSocket::POLL_TYPE_IN, 0);
-		if (err == OK) {
+		Error error;
+		error = _sock->poll(NetSocket::POLL_TYPE_IN, 0);
+		if (error == OK) {
 			// FIN received
 			if (_sock->get_available_bytes() == 0) {
 				disconnect_from_host();
@@ -46,24 +46,24 @@ Error StreamPeerSocket::poll() {
 			}
 		}
 		// Also poll write
-		err = _sock->poll(NetSocket::POLL_TYPE_IN_OUT, 0);
-		if (err != OK && err != ERR_BUSY) {
+		error = _sock->poll(NetSocket::POLL_TYPE_IN_OUT, 0);
+		if (error != OK && error != ERR_BUSY) {
 			// Got an error
 			disconnect_from_host();
 			status = STATUS_ERROR;
-			return err;
+			return error;
 		}
 		return OK;
 	} else if (status != STATUS_CONNECTING) {
 		return OK;
 	}
 
-	Error err = _sock->connect_to_host(peer_address);
+	Error error = _sock->connect_to_host(peer_address);
 
-	if (err == OK) {
+	if (error == OK) {
 		status = STATUS_CONNECTED;
 		return OK;
-	} else if (err == ERR_BUSY) {
+	} else if (error == ERR_BUSY) {
 		// Check for connect timeout
 		if (OS::get_singleton()->get_ticks_msec() > timeout) {
 			disconnect_from_host();

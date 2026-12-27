@@ -140,12 +140,12 @@ int PackedDataContainer::_size(uint32_t p_ofs) const {
 	uint32_t type = decode_uint32(r);
 
 	if (type == TYPE_ARRAY) {
-		uint32_t len = decode_uint32(r + 4);
-		return len;
+		uint32_t length = decode_uint32(r + 4);
+		return length;
 
 	} else if (type == TYPE_DICT) {
-		uint32_t len = decode_uint32(r + 4);
-		return len;
+		uint32_t length = decode_uint32(r + 4);
+		return length;
 	}
 
 	return -1;
@@ -164,8 +164,8 @@ Variant PackedDataContainer::_key_at_ofs(uint32_t p_ofs, const Variant &p_key, b
 	if (type == TYPE_ARRAY) {
 		if (p_key.is_num()) {
 			int index = p_key;
-			int len = decode_uint32(r + 4);
-			if (index < 0 || index >= len) {
+			int length = decode_uint32(r + 4);
+			if (index < 0 || index >= length) {
 				r_err = true;
 				return Variant();
 			}
@@ -179,10 +179,10 @@ Variant PackedDataContainer::_key_at_ofs(uint32_t p_ofs, const Variant &p_key, b
 
 	} else if (type == TYPE_DICT) {
 		uint32_t hash = p_key.hash();
-		uint32_t len = decode_uint32(r + 4);
+		uint32_t length = decode_uint32(r + 4);
 
 		bool found = false;
-		for (uint32_t i = 0; i < len; i++) {
+		for (uint32_t i = 0; i < length; i++) {
 			uint32_t khash = decode_uint32(r + 8 + i * 12 + 0);
 			if (khash == hash) {
 				Variant key = _get_at_ofs(decode_uint32(r + 8 + i * 12 + 4), rd, r_err);
@@ -248,10 +248,10 @@ uint32_t PackedDataContainer::_pack(const Variant &p_data, Vector<uint8_t> &r_tm
 		case Variant::STRING_NAME:
 		case Variant::NODE_PATH: {
 			uint32_t pos = r_tmpdata.size();
-			int len;
-			encode_variant(p_data, nullptr, len, false);
-			r_tmpdata.resize(r_tmpdata.size() + len);
-			encode_variant(p_data, &r_tmpdata.write[pos], len, false);
+			int length;
+			encode_variant(p_data, nullptr, length, false);
+			r_tmpdata.resize(r_tmpdata.size() + length);
+			encode_variant(p_data, &r_tmpdata.write[pos], length, false);
 			return pos;
 
 		} break;
@@ -264,10 +264,10 @@ uint32_t PackedDataContainer::_pack(const Variant &p_data, Vector<uint8_t> &r_tm
 			Dictionary d = p_data;
 			//size is known, use sort
 			uint32_t pos = r_tmpdata.size();
-			int len = d.size();
-			r_tmpdata.resize(r_tmpdata.size() + len * 12 + 8);
+			int length = d.size();
+			r_tmpdata.resize(r_tmpdata.size() + length * 12 + 8);
 			encode_uint32(TYPE_DICT, &r_tmpdata.write[pos + 0]);
-			encode_uint32(len, &r_tmpdata.write[pos + 4]);
+			encode_uint32(length, &r_tmpdata.write[pos + 4]);
 
 			List<DictKey> sortk;
 
@@ -283,10 +283,10 @@ uint32_t PackedDataContainer::_pack(const Variant &p_data, Vector<uint8_t> &r_tm
 			int index = 0;
 			for (const DictKey &E : sortk) {
 				encode_uint32(E.hash, &r_tmpdata.write[pos + 8 + index * 12 + 0]);
-				uint32_t ofs = _pack(E.key, r_tmpdata, r_string_cache);
-				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + index * 12 + 4]);
-				ofs = _pack(d[E.key], r_tmpdata, r_string_cache);
-				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + index * 12 + 8]);
+				uint32_t offset = _pack(E.key, r_tmpdata, r_string_cache);
+				encode_uint32(offset, &r_tmpdata.write[pos + 8 + index * 12 + 4]);
+				offset = _pack(d[E.key], r_tmpdata, r_string_cache);
+				encode_uint32(offset, &r_tmpdata.write[pos + 8 + index * 12 + 8]);
 				index++;
 			}
 
@@ -297,14 +297,14 @@ uint32_t PackedDataContainer::_pack(const Variant &p_data, Vector<uint8_t> &r_tm
 			Array a = p_data;
 			//size is known, use sort
 			uint32_t pos = r_tmpdata.size();
-			int len = a.size();
-			r_tmpdata.resize(r_tmpdata.size() + len * 4 + 8);
+			int length = a.size();
+			r_tmpdata.resize(r_tmpdata.size() + length * 4 + 8);
 			encode_uint32(TYPE_ARRAY, &r_tmpdata.write[pos + 0]);
-			encode_uint32(len, &r_tmpdata.write[pos + 4]);
+			encode_uint32(length, &r_tmpdata.write[pos + 4]);
 
-			for (int i = 0; i < len; i++) {
-				uint32_t ofs = _pack(a[i], r_tmpdata, r_string_cache);
-				encode_uint32(ofs, &r_tmpdata.write[pos + 8 + i * 4]);
+			for (int i = 0; i < length; i++) {
+				uint32_t offset = _pack(a[i], r_tmpdata, r_string_cache);
+				encode_uint32(offset, &r_tmpdata.write[pos + 8 + i * 4]);
 			}
 
 			return pos;

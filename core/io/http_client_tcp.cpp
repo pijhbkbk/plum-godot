@@ -288,16 +288,16 @@ Error HTTPClientTCP::poll() {
 					IP::get_singleton()->erase_resolve_item(resolving);
 					resolving = IP::RESOLVER_INVALID_ID;
 
-					Error err = ERR_BUG; // Should be at least one entry.
+					Error error = ERR_BUG; // Should be at least one entry.
 					while (ip_candidates.size() > 0) {
-						err = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
-						if (err == OK) {
+						error = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
+						if (error == OK) {
 							break;
 						}
 					}
-					if (err) {
+					if (error) {
 						status = STATUS_CANT_CONNECT;
-						return err;
+						return error;
 					}
 
 					status = STATUS_CONNECTING;
@@ -320,18 +320,18 @@ Error HTTPClientTCP::poll() {
 				} break;
 				case StreamPeerTCP::STATUS_CONNECTED: {
 					if (tls_options.is_valid() && proxy_client.is_valid()) {
-						Error err = proxy_client->poll();
-						if (err == ERR_UNCONFIGURED) {
+						Error error = proxy_client->poll();
+						if (error == ERR_UNCONFIGURED) {
 							proxy_client->set_connection(tcp_connection);
 							const Vector<String> headers;
-							err = proxy_client->request(METHOD_CONNECT, vformat("%s:%d", conn_host, conn_port), headers, nullptr, 0);
-							if (err != OK) {
+							error = proxy_client->request(METHOD_CONNECT, vformat("%s:%d", conn_host, conn_port), headers, nullptr, 0);
+							if (error != OK) {
 								status = STATUS_CANT_CONNECT;
-								return err;
+								return error;
 							}
-						} else if (err != OK) {
+						} else if (error != OK) {
 							status = STATUS_CANT_CONNECT;
-							return err;
+							return error;
 						}
 						switch (proxy_client->get_status()) {
 							case STATUS_REQUESTING: {
@@ -365,8 +365,8 @@ Error HTTPClientTCP::poll() {
 						if (!handshaking) {
 							// Connect the StreamPeerTLS and start handshaking.
 							tls_conn = Ref<StreamPeerTLS>(StreamPeerTLS::create());
-							Error err = tls_conn->connect_to_stream(tcp_connection, conn_host, tls_options);
-							if (err != OK) {
+							Error error = tls_conn->connect_to_stream(tcp_connection, conn_host, tls_options);
+							if (error != OK) {
 								close();
 								status = STATUS_TLS_HANDSHAKE_ERROR;
 								return ERR_CANT_CONNECT;
@@ -406,17 +406,17 @@ Error HTTPClientTCP::poll() {
 				} break;
 				case StreamPeerTCP::STATUS_ERROR:
 				case StreamPeerTCP::STATUS_NONE: {
-					Error err = ERR_CANT_CONNECT;
+					Error error = ERR_CANT_CONNECT;
 					while (ip_candidates.size() > 0) {
 						tcp_connection->disconnect_from_host();
-						err = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
-						if (err == OK) {
+						error = tcp_connection->connect_to_host(ip_candidates.pop_front().to<IPAddress>(), server_port);
+						if (error == OK) {
 							return OK;
 						}
 					}
 					close();
 					status = STATUS_CANT_CONNECT;
-					return err;
+					return error;
 				} break;
 			}
 		} break;
@@ -443,14 +443,14 @@ Error HTTPClientTCP::poll() {
 				int pos = request_buffer->get_position();
 				const Vector<uint8_t> data = request_buffer->get_data_array();
 				int wrote = 0;
-				Error err;
+				Error error;
 				if (blocking) {
-					err = connection->put_data(data.ptr() + pos, avail);
+					error = connection->put_data(data.ptr() + pos, avail);
 					wrote += avail;
 				} else {
-					err = connection->put_partial_data(data.ptr() + pos, avail, wrote);
+					error = connection->put_partial_data(data.ptr() + pos, avail, wrote);
 				}
-				if (err != OK) {
+				if (error != OK) {
 					close();
 					status = STATUS_CONNECTION_ERROR;
 					return ERR_CONNECTION_ERROR;
@@ -465,8 +465,8 @@ Error HTTPClientTCP::poll() {
 			while (true) {
 				uint8_t byte;
 				int rec = 0;
-				Error err = _get_http_data(&byte, 1, rec);
-				if (err != OK) {
+				Error error = _get_http_data(&byte, 1, rec);
+				if (error != OK) {
 					close();
 					status = STATUS_CONNECTION_ERROR;
 					return ERR_CONNECTION_ERROR;

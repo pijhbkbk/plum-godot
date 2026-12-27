@@ -1053,53 +1053,53 @@ static void _scale_bilinear(const uint8_t *__restrict p_src, uint8_t *__restrict
 					if constexpr (TYPE == IMAGE_SCALING_FLOAT) { //half float
 						float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 						float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-						const T *src = ((const T *)p_src);
-						T *dst = ((T *)p_dst);
+						const T *source = ((const T *)p_src);
+						T *destination = ((T *)p_dst);
 
-						float p00 = Math::half_to_float(src[y_ofs_up + src_xofs_left + l]);
-						float p10 = Math::half_to_float(src[y_ofs_up + src_xofs_right + l]);
-						float p01 = Math::half_to_float(src[y_ofs_down + src_xofs_left + l]);
-						float p11 = Math::half_to_float(src[y_ofs_down + src_xofs_right + l]);
+						float p00 = Math::half_to_float(source[y_ofs_up + src_xofs_left + l]);
+						float p10 = Math::half_to_float(source[y_ofs_up + src_xofs_right + l]);
+						float p01 = Math::half_to_float(source[y_ofs_down + src_xofs_left + l]);
+						float p11 = Math::half_to_float(source[y_ofs_down + src_xofs_right + l]);
 
 						float interp_up = p00 + (p10 - p00) * xofs_frac;
 						float interp_down = p01 + (p11 - p01) * xofs_frac;
 						float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-						dst[i * p_dst_width * CC + j * CC + l] = Math::make_half_float(interp);
+						destination[i * p_dst_width * CC + j * CC + l] = Math::make_half_float(interp);
 					} else { //uint16
 						float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 						float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-						const T *src = ((const T *)p_src);
-						T *dst = ((T *)p_dst);
+						const T *source = ((const T *)p_src);
+						T *destination = ((T *)p_dst);
 
-						float p00 = src[y_ofs_up + src_xofs_left + l];
-						float p10 = src[y_ofs_up + src_xofs_right + l];
-						float p01 = src[y_ofs_down + src_xofs_left + l];
-						float p11 = src[y_ofs_down + src_xofs_right + l];
+						float p00 = source[y_ofs_up + src_xofs_left + l];
+						float p10 = source[y_ofs_up + src_xofs_right + l];
+						float p01 = source[y_ofs_down + src_xofs_left + l];
+						float p11 = source[y_ofs_down + src_xofs_right + l];
 
 						float interp_up = p00 + (p10 - p00) * xofs_frac;
 						float interp_down = p01 + (p11 - p01) * xofs_frac;
 						float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-						dst[i * p_dst_width * CC + j * CC + l] = uint16_t(interp);
+						destination[i * p_dst_width * CC + j * CC + l] = uint16_t(interp);
 					}
 				} else if constexpr (sizeof(T) == 4) { //float
 
 					float xofs_frac = float(src_xofs_frac) / (1 << FRAC_BITS);
 					float yofs_frac = float(src_yofs_frac) / (1 << FRAC_BITS);
-					const T *src = ((const T *)p_src);
-					T *dst = ((T *)p_dst);
+					const T *source = ((const T *)p_src);
+					T *destination = ((T *)p_dst);
 
-					float p00 = src[y_ofs_up + src_xofs_left + l];
-					float p10 = src[y_ofs_up + src_xofs_right + l];
-					float p01 = src[y_ofs_down + src_xofs_left + l];
-					float p11 = src[y_ofs_down + src_xofs_right + l];
+					float p00 = source[y_ofs_up + src_xofs_left + l];
+					float p10 = source[y_ofs_up + src_xofs_right + l];
+					float p01 = source[y_ofs_down + src_xofs_left + l];
+					float p11 = source[y_ofs_down + src_xofs_right + l];
 
 					float interp_up = p00 + (p10 - p00) * xofs_frac;
 					float interp_down = p01 + (p11 - p01) * xofs_frac;
 					float interp = interp_up + ((interp_down - interp_up) * yofs_frac);
 
-					dst[i * p_dst_width * CC + j * CC + l] = interp;
+					destination[i * p_dst_width * CC + j * CC + l] = interp;
 				}
 			}
 		}
@@ -2333,17 +2333,17 @@ Error Image::generate_mipmap_roughness(RoughnessChannel p_roughness_channel, con
 			line_sum[1] += normal[1];
 			line_sum[2] += normal[2];
 
-			uint32_t ofs = (y * normal_w + x) * 3;
+			uint32_t offset = (y * normal_w + x) * 3;
 
-			normal_sat[ofs + 0] = line_sum[0];
-			normal_sat[ofs + 1] = line_sum[1];
-			normal_sat[ofs + 2] = line_sum[2];
+			normal_sat[offset + 0] = line_sum[0];
+			normal_sat[offset + 1] = line_sum[1];
+			normal_sat[offset + 2] = line_sum[2];
 
 			if (y > 0) {
 				uint32_t prev_ofs = ((y - 1) * normal_w + x) * 3;
-				normal_sat[ofs + 0] += normal_sat[prev_ofs + 0];
-				normal_sat[ofs + 1] += normal_sat[prev_ofs + 1];
-				normal_sat[ofs + 2] += normal_sat[prev_ofs + 2];
+				normal_sat[offset + 0] += normal_sat[prev_ofs + 0];
+				normal_sat[offset + 1] += normal_sat[prev_ofs + 1];
+				normal_sat[offset + 2] += normal_sat[prev_ofs + 2];
 			}
 		}
 	}
@@ -2355,10 +2355,10 @@ Error Image::generate_mipmap_roughness(RoughnessChannel p_roughness_channel, con
 	uint8_t *base_ptr = data.ptrw();
 
 	for (int i = 1; i <= mmcount; i++) {
-		int64_t ofs;
+		int64_t offset;
 		int w, h;
-		_get_mipmap_offset_and_size(i, ofs, w, h);
-		uint8_t *ptr = &base_ptr[ofs];
+		_get_mipmap_offset_and_size(i, offset, w, h);
+		uint8_t *ptr = &base_ptr[offset];
 
 		for (int x = 0; x < w; x++) {
 			for (int y = 0; y < h; y++) {
@@ -3265,14 +3265,14 @@ void Image::blit_rect(const Ref<Image> &p_src, const Rect2i &p_src_rect, const P
 	// If the rect width is equivalent for both src and dst and the x offset is 0, we can blit in a single memcpy.
 	// Else, we do a per-line copy.
 	if ((dest_rect.size.x == p_src->width) && (p_src->width == width) && (dest_rect.position.x == 0) && (src_rect.position.x == 0)) {
-		const uint8_t *src = &src_data_ptr[(src_rect.position.y * p_src->width) * pixel_size];
-		uint8_t *dst = &dst_data_ptr[(dest_rect.position.y * width) * pixel_size];
-		memcpy(dst, src, width * dest_rect.size.y * pixel_size);
+		const uint8_t *source = &src_data_ptr[(src_rect.position.y * p_src->width) * pixel_size];
+		uint8_t *destination = &dst_data_ptr[(dest_rect.position.y * width) * pixel_size];
+		memcpy(destination, source, width * dest_rect.size.y * pixel_size);
 	} else {
 		for (int i = 0; i < dest_rect.size.y; i++) {
-			const uint8_t *src = &src_data_ptr[((src_rect.position.y + i) * p_src->width + src_rect.position.x) * pixel_size];
-			uint8_t *dst = &dst_data_ptr[((dest_rect.position.y + i) * width + dest_rect.position.x) * pixel_size];
-			memcpy(dst, src, pixel_size * dest_rect.size.x);
+			const uint8_t *source = &src_data_ptr[((src_rect.position.y + i) * p_src->width + src_rect.position.x) * pixel_size];
+			uint8_t *destination = &dst_data_ptr[((dest_rect.position.y + i) * width + dest_rect.position.x) * pixel_size];
+			memcpy(destination, source, pixel_size * dest_rect.size.x);
 		}
 	}
 }
@@ -4364,20 +4364,20 @@ void Image::srgb_to_linear() {
 		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&Image::_srgb2lin_hft3, this, Math::division_round_up((int)(data.size() / 6), width), -1, true, String("SRGB2LIN3"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
 	} else if (format == FORMAT_RGBA8) {
-		int len = data.size() / 4;
+		int length = data.size() / 4;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i << 2) + 0] = srgb2lin[data_ptr[(i << 2) + 0]];
 			data_ptr[(i << 2) + 1] = srgb2lin[data_ptr[(i << 2) + 1]];
 			data_ptr[(i << 2) + 2] = srgb2lin[data_ptr[(i << 2) + 2]];
 		}
 
 	} else if (format == FORMAT_RGB8) {
-		int len = data.size() / 3;
+		int length = data.size() / 3;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i * 3) + 0] = srgb2lin[data_ptr[(i * 3) + 0]];
 			data_ptr[(i * 3) + 1] = srgb2lin[data_ptr[(i * 3) + 1]];
 			data_ptr[(i * 3) + 2] = srgb2lin[data_ptr[(i * 3) + 2]];
@@ -4444,20 +4444,20 @@ void Image::linear_to_srgb() {
 		WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_native_group_task(&Image::_lin2srgb_hft3, this, Math::division_round_up((int)(data.size() / 6), width), -1, true, String("LIN2SRGB3"));
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
 	} else if (format == FORMAT_RGBA8) {
-		int len = data.size() / 4;
+		int length = data.size() / 4;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i << 2) + 0] = lin2srgb[data_ptr[(i << 2) + 0]];
 			data_ptr[(i << 2) + 1] = lin2srgb[data_ptr[(i << 2) + 1]];
 			data_ptr[(i << 2) + 2] = lin2srgb[data_ptr[(i << 2) + 2]];
 		}
 
 	} else if (format == FORMAT_RGB8) {
-		int len = data.size() / 3;
+		int length = data.size() / 3;
 		uint8_t *data_ptr = data.ptrw();
 
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			data_ptr[(i * 3) + 0] = lin2srgb[data_ptr[(i * 3) + 0]];
 			data_ptr[(i * 3) + 1] = lin2srgb[data_ptr[(i * 3) + 1]];
 			data_ptr[(i * 3) + 2] = lin2srgb[data_ptr[(i * 3) + 2]];
