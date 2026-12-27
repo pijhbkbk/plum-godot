@@ -511,18 +511,18 @@ void PostImportPluginSkeletonRestFixer::internal_process(InternalImportCategory 
 					profile_skeleton->set_unique_name_in_owner(true);
 				}
 				// Build profile skeleton bones.
-				int len = profile->get_bone_size();
-				for (int i = 0; i < len; i++) {
+				int length = profile->get_bone_size();
+				for (int i = 0; i < length; i++) {
 					profile_skeleton->add_bone(profile->get_bone_name(i));
 					profile_skeleton->set_bone_rest(i, profile->get_reference_pose(i));
 				}
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					int target_parent = profile_skeleton->find_bone(profile->get_bone_parent(i));
 					if (target_parent >= 0) {
 						profile_skeleton->set_bone_parent(i, target_parent);
 					}
 				}
-				for (int i = 0; i < len; i++) {
+				for (int i = 0; i < length; i++) {
 					Vector3 origin;
 					int found = orig_skeleton->find_bone(profile->get_bone_name(i));
 					String parent_name = profile->get_bone_parent(i);

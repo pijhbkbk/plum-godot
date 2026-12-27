@@ -201,10 +201,10 @@ Vector<float> Collada::AnimationTrack::get_value_at_time(float p_time) const {
 
 			if (keys[i].data.size() == 16) {
 				//interpolate a matrix
-				Transform3D src = _read_transform_from_array(keys[i - 1].data);
-				Transform3D dst = _read_transform_from_array(keys[i].data);
+				Transform3D source = _read_transform_from_array(keys[i - 1].data);
+				Transform3D destination = _read_transform_from_array(keys[i].data);
 
-				Transform3D interp = c < 0.001 ? src : src.interpolate_with(dst, c);
+				Transform3D interp = c < 0.001 ? source : source.interpolate_with(destination, c);
 
 				Vector<float> ret;
 				ret.resize(16);

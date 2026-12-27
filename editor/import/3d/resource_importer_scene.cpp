@@ -493,7 +493,7 @@ struct ScalableNodeCollection {
 	HashSet<Ref<Animation>> animations;
 };
 
-void _rescale_importer_mesh(Vector3 p_scale, Ref<ImporterMesh> p_mesh, bool is_shadow = false) {
+void _rescale_importer_mesh(Vector3 p_scale, Ref<ImporterMesh> p_mesh, bool p_is_shadow = false) {
 	// MESH and SKIN data divide, to compensate for object position multiplying.
 
 	const int surf_count = p_mesh->get_surface_count();
@@ -571,7 +571,7 @@ void _rescale_importer_mesh(Vector3 p_scale, Ref<ImporterMesh> p_mesh, bool is_s
 		p_mesh->add_surface(prim, arr, bsarr, lods, mat, name, fmt_compress_flags);
 	}
 
-	if (!is_shadow && p_mesh->get_shadow_mesh() != p_mesh && p_mesh->get_shadow_mesh().is_valid()) {
+	if (!p_is_shadow && p_mesh->get_shadow_mesh() != p_mesh && p_mesh->get_shadow_mesh().is_valid()) {
 		_rescale_importer_mesh(p_scale, p_mesh->get_shadow_mesh(), true);
 	}
 }
@@ -897,25 +897,25 @@ Node *ResourceImporterScene::_pre_fix_node(Node *p_node, Node *p_root, HashMap<R
 			p_node = sb;
 			CollisionShape3D *colshape = memnew(CollisionShape3D);
 			if (empty_draw_type == "CUBE") {
-				Ref<BoxShape3D> boxShape;
-				boxShape.instantiate();
-				boxShape->set_size(Vector3(2, 2, 2));
-				colshape->set_shape(boxShape);
+				Ref<BoxShape3D> box_shape;
+				box_shape.instantiate();
+				box_shape->set_size(Vector3(2, 2, 2));
+				colshape->set_shape(box_shape);
 			} else if (empty_draw_type == "SINGLE_ARROW") {
-				Ref<SeparationRayShape3D> rayShape;
-				rayShape.instantiate();
-				rayShape->set_length(1);
-				colshape->set_shape(rayShape);
+				Ref<SeparationRayShape3D> ray_shape;
+				ray_shape.instantiate();
+				ray_shape->set_length(1);
+				colshape->set_shape(ray_shape);
 				Object::cast_to<Node3D>(sb)->rotate_x(Math::PI / 2);
 			} else if (empty_draw_type == "IMAGE") {
 				Ref<WorldBoundaryShape3D> world_boundary_shape;
 				world_boundary_shape.instantiate();
 				colshape->set_shape(world_boundary_shape);
 			} else {
-				Ref<SphereShape3D> sphereShape;
-				sphereShape.instantiate();
-				sphereShape->set_radius(1);
-				colshape->set_shape(sphereShape);
+				Ref<SphereShape3D> sphere_shape;
+				sphere_shape.instantiate();
+				sphere_shape->set_radius(1);
+				colshape->set_shape(sphere_shape);
 			}
 			sb->add_child(colshape, true);
 			colshape->set_owner(sb->get_owner());
@@ -2005,8 +2005,8 @@ Ref<Animation> ResourceImporterScene::_save_animation_to_file(Ref<Animation> ani
 	return anim;
 }
 
-void ResourceImporterScene::_create_slices(AnimationPlayer *ap, Ref<Animation> anim, const Array &p_slices, bool p_bake_all) {
-	Ref<AnimationLibrary> al = ap->get_animation_library(ap->find_animation_library(anim));
+void ResourceImporterScene::_create_slices(AnimationPlayer *p_ap, Ref<Animation> p_anim, const Array &p_slices, bool p_bake_all) {
+	Ref<AnimationLibrary> al = p_ap->get_animation_library(p_ap->find_animation_library(p_anim));
 
 	for (int i = 0; i < p_slices.size(); i += 7) {
 		String name = p_slices[i];
@@ -2022,122 +2022,122 @@ void ResourceImporterScene::_create_slices(AnimationPlayer *ap, Ref<Animation> a
 
 		Ref<Animation> new_anim = memnew(Animation);
 
-		for (int j = 0; j < anim->get_track_count(); j++) {
-			int kc = anim->track_get_key_count(j);
+		for (int j = 0; j < p_anim->get_track_count(); j++) {
+			int kc = p_anim->track_get_key_count(j);
 			int dtrack = -1;
 			for (int k = 0; k < kc; k++) {
-				float kt = anim->track_get_key_time(j, k);
+				float kt = p_anim->track_get_key_time(j, k);
 				if (kt >= from && kt < to) {
 					//found a key within range, so create track
 					if (dtrack == -1) {
-						new_anim->add_track(anim->track_get_type(j));
+						new_anim->add_track(p_anim->track_get_type(j));
 						dtrack = new_anim->get_track_count() - 1;
-						new_anim->track_set_path(dtrack, anim->track_get_path(j));
+						new_anim->track_set_path(dtrack, p_anim->track_get_path(j));
 						new_anim->track_set_imported(dtrack, true);
 
 						if (kt > (from + 0.01) && k > 0) {
-							if (anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
+							if (p_anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
 								Vector3 p;
-								anim->try_position_track_interpolate(j, from, &p);
+								p_anim->try_position_track_interpolate(j, from, &p);
 								new_anim->position_track_insert_key(dtrack, 0, p);
-							} else if (anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
+							} else if (p_anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
 								Quaternion r;
-								anim->try_rotation_track_interpolate(j, from, &r);
+								p_anim->try_rotation_track_interpolate(j, from, &r);
 								new_anim->rotation_track_insert_key(dtrack, 0, r);
-							} else if (anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
+							} else if (p_anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
 								Vector3 s;
-								anim->try_scale_track_interpolate(j, from, &s);
+								p_anim->try_scale_track_interpolate(j, from, &s);
 								new_anim->scale_track_insert_key(dtrack, 0, s);
-							} else if (anim->track_get_type(j) == Animation::TYPE_VALUE) {
-								Variant var = anim->value_track_interpolate(j, from);
+							} else if (p_anim->track_get_type(j) == Animation::TYPE_VALUE) {
+								Variant var = p_anim->value_track_interpolate(j, from);
 								new_anim->track_insert_key(dtrack, 0, var);
-							} else if (anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
+							} else if (p_anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
 								float interp;
-								anim->try_blend_shape_track_interpolate(j, from, &interp);
+								p_anim->try_blend_shape_track_interpolate(j, from, &interp);
 								new_anim->blend_shape_track_insert_key(dtrack, 0, interp);
 							}
 						}
 					}
 
-					if (anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
+					if (p_anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
 						Vector3 p;
-						anim->position_track_get_key(j, k, &p);
+						p_anim->position_track_get_key(j, k, &p);
 						new_anim->position_track_insert_key(dtrack, kt - from, p);
-					} else if (anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
 						Quaternion r;
-						anim->rotation_track_get_key(j, k, &r);
+						p_anim->rotation_track_get_key(j, k, &r);
 						new_anim->rotation_track_insert_key(dtrack, kt - from, r);
-					} else if (anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
 						Vector3 s;
-						anim->scale_track_get_key(j, k, &s);
+						p_anim->scale_track_get_key(j, k, &s);
 						new_anim->scale_track_insert_key(dtrack, kt - from, s);
-					} else if (anim->track_get_type(j) == Animation::TYPE_VALUE) {
-						Variant var = anim->track_get_key_value(j, k);
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_VALUE) {
+						Variant var = p_anim->track_get_key_value(j, k);
 						new_anim->track_insert_key(dtrack, kt - from, var);
-					} else if (anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
 						float interp;
-						anim->blend_shape_track_get_key(j, k, &interp);
+						p_anim->blend_shape_track_get_key(j, k, &interp);
 						new_anim->blend_shape_track_insert_key(dtrack, kt - from, interp);
 					}
 				}
 
 				if (dtrack != -1 && kt >= to) {
-					if (anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
+					if (p_anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
 						Vector3 p;
-						anim->try_position_track_interpolate(j, to, &p);
+						p_anim->try_position_track_interpolate(j, to, &p);
 						new_anim->position_track_insert_key(dtrack, to - from, p);
-					} else if (anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
 						Quaternion r;
-						anim->try_rotation_track_interpolate(j, to, &r);
+						p_anim->try_rotation_track_interpolate(j, to, &r);
 						new_anim->rotation_track_insert_key(dtrack, to - from, r);
-					} else if (anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
 						Vector3 s;
-						anim->try_scale_track_interpolate(j, to, &s);
+						p_anim->try_scale_track_interpolate(j, to, &s);
 						new_anim->scale_track_insert_key(dtrack, to - from, s);
-					} else if (anim->track_get_type(j) == Animation::TYPE_VALUE) {
-						Variant var = anim->value_track_interpolate(j, to);
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_VALUE) {
+						Variant var = p_anim->value_track_interpolate(j, to);
 						new_anim->track_insert_key(dtrack, to - from, var);
-					} else if (anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
+					} else if (p_anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
 						float interp;
-						anim->try_blend_shape_track_interpolate(j, to, &interp);
+						p_anim->try_blend_shape_track_interpolate(j, to, &interp);
 						new_anim->blend_shape_track_insert_key(dtrack, to - from, interp);
 					}
 				}
 			}
 
 			if (dtrack == -1 && p_bake_all) {
-				new_anim->add_track(anim->track_get_type(j));
+				new_anim->add_track(p_anim->track_get_type(j));
 				dtrack = new_anim->get_track_count() - 1;
-				new_anim->track_set_path(dtrack, anim->track_get_path(j));
+				new_anim->track_set_path(dtrack, p_anim->track_get_path(j));
 				new_anim->track_set_imported(dtrack, true);
-				if (anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
+				if (p_anim->track_get_type(j) == Animation::TYPE_POSITION_3D) {
 					Vector3 p;
-					anim->try_position_track_interpolate(j, from, &p);
+					p_anim->try_position_track_interpolate(j, from, &p);
 					new_anim->position_track_insert_key(dtrack, 0, p);
-					anim->try_position_track_interpolate(j, to, &p);
+					p_anim->try_position_track_interpolate(j, to, &p);
 					new_anim->position_track_insert_key(dtrack, to - from, p);
-				} else if (anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
+				} else if (p_anim->track_get_type(j) == Animation::TYPE_ROTATION_3D) {
 					Quaternion r;
-					anim->try_rotation_track_interpolate(j, from, &r);
+					p_anim->try_rotation_track_interpolate(j, from, &r);
 					new_anim->rotation_track_insert_key(dtrack, 0, r);
-					anim->try_rotation_track_interpolate(j, to, &r);
+					p_anim->try_rotation_track_interpolate(j, to, &r);
 					new_anim->rotation_track_insert_key(dtrack, to - from, r);
-				} else if (anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
+				} else if (p_anim->track_get_type(j) == Animation::TYPE_SCALE_3D) {
 					Vector3 s;
-					anim->try_scale_track_interpolate(j, from, &s);
+					p_anim->try_scale_track_interpolate(j, from, &s);
 					new_anim->scale_track_insert_key(dtrack, 0, s);
-					anim->try_scale_track_interpolate(j, to, &s);
+					p_anim->try_scale_track_interpolate(j, to, &s);
 					new_anim->scale_track_insert_key(dtrack, to - from, s);
-				} else if (anim->track_get_type(j) == Animation::TYPE_VALUE) {
-					Variant var = anim->value_track_interpolate(j, from);
+				} else if (p_anim->track_get_type(j) == Animation::TYPE_VALUE) {
+					Variant var = p_anim->value_track_interpolate(j, from);
 					new_anim->track_insert_key(dtrack, 0, var);
-					Variant to_var = anim->value_track_interpolate(j, to);
+					Variant to_var = p_anim->value_track_interpolate(j, to);
 					new_anim->track_insert_key(dtrack, to - from, to_var);
-				} else if (anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
+				} else if (p_anim->track_get_type(j) == Animation::TYPE_BLEND_SHAPE) {
 					float interp;
-					anim->try_blend_shape_track_interpolate(j, from, &interp);
+					p_anim->try_blend_shape_track_interpolate(j, from, &interp);
 					new_anim->blend_shape_track_insert_key(dtrack, 0, interp);
-					anim->try_blend_shape_track_interpolate(j, to, &interp);
+					p_anim->try_blend_shape_track_interpolate(j, to, &interp);
 					new_anim->blend_shape_track_insert_key(dtrack, to - from, interp);
 				}
 			}
@@ -2146,7 +2146,7 @@ void ResourceImporterScene::_create_slices(AnimationPlayer *ap, Ref<Animation> a
 		new_anim->set_name(name);
 		new_anim->set_loop_mode(loop_mode);
 		new_anim->set_length(to - from);
-		new_anim->set_step(anim->get_step());
+		new_anim->set_step(p_anim->get_step());
 
 		al->add_animation(name, new_anim);
 
@@ -2156,23 +2156,23 @@ void ResourceImporterScene::_create_slices(AnimationPlayer *ap, Ref<Animation> a
 		}
 	}
 
-	al->remove_animation(ap->find_animation(anim)); // Remove original animation (no longer needed).
+	al->remove_animation(p_ap->find_animation(p_anim)); // Remove original animation (no longer needed).
 }
 
-void ResourceImporterScene::_optimize_animations(AnimationPlayer *anim, float p_max_vel_error, float p_max_ang_error, int p_prc_error) {
+void ResourceImporterScene::_optimize_animations(AnimationPlayer *p_animation_player, float p_max_vel_error, float p_max_ang_error, int p_prc_error) {
 	LocalVector<StringName> anim_names;
-	anim->get_animation_list(&anim_names);
+	p_animation_player->get_animation_list(&anim_names);
 	for (const StringName &E : anim_names) {
-		Ref<Animation> a = anim->get_animation(E);
+		Ref<Animation> a = p_animation_player->get_animation(E);
 		a->optimize(p_max_vel_error, p_max_ang_error, p_prc_error);
 	}
 }
 
-void ResourceImporterScene::_compress_animations(AnimationPlayer *anim, int p_page_size_kb) {
+void ResourceImporterScene::_compress_animations(AnimationPlayer *p_animation_player, int p_page_size_kb) {
 	LocalVector<StringName> anim_names;
-	anim->get_animation_list(&anim_names);
+	p_animation_player->get_animation_list(&anim_names);
 	for (const StringName &E : anim_names) {
-		Ref<Animation> a = anim->get_animation(E);
+		Ref<Animation> a = p_animation_player->get_animation(E);
 		a->compress(p_page_size_kb * 1024);
 	}
 }
@@ -2921,11 +2921,11 @@ Node *ResourceImporterScene::_generate_meshes(Node *p_node, const Dictionary &p_
 					}
 					mesh = importer_mesh->get_mesh(existing);
 
-					Error err = ResourceSaver::save(mesh, save_res_path); //override
-					if (err != OK) {
+					Error error = ResourceSaver::save(mesh, save_res_path); //override
+					if (error != OK) {
 						WARN_PRINT(vformat("Failed to save mesh %s to '%s'.", mesh->get_name(), save_res_path));
 					}
-					if (err == OK && save_to_file.begins_with("uid://")) {
+					if (error == OK && save_to_file.begins_with("uid://")) {
 						// slow
 						ResourceSaver::set_uid(save_res_path, ResourceUID::get_singleton()->text_to_id(save_to_file));
 					}
@@ -3183,10 +3183,10 @@ Node *ResourceImporterScene::pre_import(const String &p_source_file, const HashM
 	ERR_FAIL_COND_V(importer.is_null(), nullptr);
 	ERR_FAIL_COND_V(p_options.is_empty(), nullptr);
 
-	Error err = OK;
+	Error error = OK;
 
-	Node *scene = importer->import_scene(p_source_file, EditorSceneFormatImporter::IMPORT_ANIMATION | EditorSceneFormatImporter::IMPORT_GENERATE_TANGENT_ARRAYS | EditorSceneFormatImporter::IMPORT_FORCE_DISABLE_MESH_COMPRESSION, p_options, nullptr, &err);
-	if (!scene || err != OK) {
+	Node *scene = importer->import_scene(p_source_file, EditorSceneFormatImporter::IMPORT_ANIMATION | EditorSceneFormatImporter::IMPORT_GENERATE_TANGENT_ARRAYS | EditorSceneFormatImporter::IMPORT_FORCE_DISABLE_MESH_COMPRESSION, p_options, nullptr, &error);
+	if (!scene || error != OK) {
 		return nullptr;
 	}
 

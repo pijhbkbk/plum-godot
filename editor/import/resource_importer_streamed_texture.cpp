@@ -102,7 +102,7 @@ bool ResourceImporterStreamedTexture::get_option_visibility(const String &p_path
 
 Error ResourceImporterStreamedTexture::import(ResourceUID::ID p_source_id, const String &p_source_file, const String &p_save_path, const HashMap<StringName, Variant> &p_options, List<String> *r_platform_variants, List<String> *r_gen_files, Variant *r_metadata) {
 	Ref<Image> image;
-	Error err;
+	Error error;
 	image.instantiate();
 
 	uint32_t save_flags = 0;
@@ -116,7 +116,7 @@ Error ResourceImporterStreamedTexture::import(ResourceUID::ID p_source_id, const
 
 	Image::CompressSource comp_source = srgb_friendly_pack ? Image::COMPRESS_SOURCE_SRGB : Image::COMPRESS_SOURCE_GENERIC;
 
-	err = ImageLoader::load_image(p_source_file, image);
+	error = ImageLoader::load_image(p_source_file, image);
 
 	// Roughness.
 	const int roughness = p_options["roughness/mode"];
@@ -160,7 +160,7 @@ Error ResourceImporterStreamedTexture::import(ResourceUID::ID p_source_id, const
 		image->generate_mipmap_roughness(roughness_channel, normal_image);
 	}
 
-	if (err != OK || image.is_null() || image->is_empty()) {
+	if (error != OK || image.is_null() || image->is_empty()) {
 		return ERR_CANT_OPEN;
 	}
 

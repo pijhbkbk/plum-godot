@@ -526,8 +526,8 @@ static Error _parse_obj(const String &p_path, List<Ref<ImporterMesh>> &r_meshes,
 				if (lib_path.is_relative_path()) {
 					lib_path = p_path.get_base_dir().path_join(current_material_library);
 				}
-				Error err = _parse_material_library(lib_path, lib, r_missing_deps);
-				if (err == OK) {
+				Error error = _parse_material_library(lib_path, lib, r_missing_deps);
+				if (error == OK) {
 					material_map[current_material_library] = lib;
 				}
 			}
@@ -586,11 +586,11 @@ Node *EditorOBJImporter::import_scene(const String &p_path, uint32_t p_flags, co
 	// LOD, shadow mesh and lightmap UV2 generation are handled by ResourceImporterScene in this case,
 	// so disable it within the OBJ mesh import.
 	Vector<Vector<uint8_t>> mesh_lightmap_caches;
-	Error err = _parse_obj(p_path, meshes, false, p_flags & IMPORT_GENERATE_TANGENT_ARRAYS, false, false, false, 0.2, PackedByteArray(), Vector3(1, 1, 1), Vector3(0, 0, 0), p_flags & IMPORT_FORCE_DISABLE_MESH_COMPRESSION, mesh_lightmap_caches, r_missing_deps);
+	Error error = _parse_obj(p_path, meshes, false, p_flags & IMPORT_GENERATE_TANGENT_ARRAYS, false, false, false, 0.2, PackedByteArray(), Vector3(1, 1, 1), Vector3(0, 0, 0), p_flags & IMPORT_FORCE_DISABLE_MESH_COMPRESSION, mesh_lightmap_caches, r_missing_deps);
 
-	if (err != OK) {
+	if (error != OK) {
 		if (r_err) {
-			*r_err = err;
+			*r_err = error;
 		}
 		return nullptr;
 	}

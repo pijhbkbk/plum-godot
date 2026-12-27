@@ -147,11 +147,11 @@ void PostImportPluginSkeletonRenamer::internal_process(InternalImportCategory p_
 		}
 		Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(p_node);
 		BoneMap *bone_map = Object::cast_to<BoneMap>(map);
-		int len = skeleton->get_bone_count();
+		int length = skeleton->get_bone_count();
 
 		// First, prepare main rename map.
 		HashMap<String, String> main_rename_map;
-		for (int i = 0; i < len; i++) {
+		for (int i = 0; i < length; i++) {
 			String bone_name = skeleton->get_bone_name(i);
 			String target_name = bone_map->find_profile_bone_name(bone_name);
 			if (target_name.is_empty()) {
@@ -164,7 +164,7 @@ void PostImportPluginSkeletonRenamer::internal_process(InternalImportCategory p_
 		HashMap<String, String> pre_rename_map; // HashMap<skeleton bone name, target(profile) bone name>
 		{
 			Vector<String> solved_name_stack;
-			for (int i = 0; i < len; i++) {
+			for (int i = 0; i < length; i++) {
 				String bone_name = skeleton->get_bone_name(i);
 				String target_name = bone_map->find_profile_bone_name(bone_name);
 				if (target_name.is_empty() || bone_name == target_name || skeleton->find_bone(target_name) == -1) {

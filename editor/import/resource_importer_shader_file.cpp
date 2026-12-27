@@ -73,18 +73,18 @@ bool ResourceImporterShaderFile::get_option_visibility(const String &p_path, con
 }
 
 #ifdef RD_ENABLED
-static String _include_function(const String &p_path, void *userpointer) {
-	Error err;
+static String _include_function(const String &p_path, void *p_userpointer) {
+	Error error;
 
-	String *base_path = (String *)userpointer;
+	String *base_path = (String *)p_userpointer;
 
 	String include = p_path;
 	if (include.is_relative_path()) {
 		include = base_path->path_join(include);
 	}
 
-	Ref<FileAccess> file_inc = FileAccess::open(include, FileAccess::READ, &err);
-	if (err != OK) {
+	Ref<FileAccess> file_inc = FileAccess::open(include, FileAccess::READ, &error);
+	if (error != OK) {
 		return String();
 	}
 	return file_inc->get_as_utf8_string();

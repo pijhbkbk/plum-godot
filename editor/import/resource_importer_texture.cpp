@@ -306,17 +306,17 @@ void ResourceImporterTexture::get_import_options(const String &p_path, List<Impo
 	}
 }
 
-void ResourceImporterTexture::save_to_ctex_format(Ref<FileAccess> f, const Ref<Image> &p_image, CompressMode p_compress_mode, Image::UsedChannels p_channels, Image::CompressMode p_compress_format, Image::CompressProfile p_compress_profile, float p_lossy_quality, const Image::BasisUniversalPackerParams &p_basisu_params, Image::BPTCFormat p_bptc_format) {
+void ResourceImporterTexture::save_to_ctex_format(Ref<FileAccess> p_file, const Ref<Image> &p_image, CompressMode p_compress_mode, Image::UsedChannels p_channels, Image::CompressMode p_compress_format, Image::CompressProfile p_compress_profile, float p_lossy_quality, const Image::BasisUniversalPackerParams &p_basisu_params, Image::BPTCFormat p_bptc_format) {
 	switch (p_compress_mode) {
 		case COMPRESS_LOSSLESS: {
 			bool lossless_force_png = GLOBAL_GET("rendering/textures/lossless_compression/force_png") || !Image::_webp_mem_loader_func; // WebP module disabled or png is forced.
 			bool use_webp = !lossless_force_png && p_image->get_width() <= 16383 && p_image->get_height() <= 16383; // WebP has a size limit.
 
-			f->store_32(use_webp ? CompressedTexture2D::DATA_FORMAT_WEBP : CompressedTexture2D::DATA_FORMAT_PNG);
-			f->store_16(p_image->get_width());
-			f->store_16(p_image->get_height());
-			f->store_32(p_image->get_mipmap_count());
-			f->store_32(p_image->get_format());
+			p_file->store_32(use_webp ? CompressedTexture2D::DATA_FORMAT_WEBP : CompressedTexture2D::DATA_FORMAT_PNG);
+			p_file->store_16(p_image->get_width());
+			p_file->store_16(p_image->get_height());
+			p_file->store_32(p_image->get_mipmap_count());
+			p_file->store_32(p_image->get_format());
 
 			for (int i = 0; i < p_image->get_mipmap_count() + 1; i++) {
 				Vector<uint8_t> data;
@@ -328,24 +328,24 @@ void ResourceImporterTexture::save_to_ctex_format(Ref<FileAccess> f, const Ref<I
 
 				const uint64_t data_size = data.size();
 
-				f->store_32(data_size);
-				f->store_buffer(data.ptr(), data_size);
+				p_file->store_32(data_size);
+				p_file->store_buffer(data.ptr(), data_size);
 			}
 
 		} break;
 		case COMPRESS_LOSSY: {
-			f->store_32(CompressedTexture2D::DATA_FORMAT_WEBP);
-			f->store_16(p_image->get_width());
-			f->store_16(p_image->get_height());
-			f->store_32(p_image->get_mipmap_count());
-			f->store_32(p_image->get_format());
+			p_file->store_32(CompressedTexture2D::DATA_FORMAT_WEBP);
+			p_file->store_16(p_image->get_width());
+			p_file->store_16(p_image->get_height());
+			p_file->store_32(p_image->get_mipmap_count());
+			p_file->store_32(p_image->get_format());
 
 			for (int i = 0; i < p_image->get_mipmap_count() + 1; i++) {
 				Vector<uint8_t> data = Image::webp_lossy_packer(i ? p_image->get_image_from_mipmap(i) : p_image, p_lossy_quality);
 				const uint64_t data_size = data.size();
 
-				f->store_32(data_size);
-				f->store_buffer(data.ptr(), data_size);
+				p_file->store_32(data_size);
+				p_file->store_buffer(data.ptr(), data_size);
 			}
 
 		} break;
@@ -353,35 +353,35 @@ void ResourceImporterTexture::save_to_ctex_format(Ref<FileAccess> f, const Ref<I
 			Ref<Image> image = p_image->duplicate();
 			image->_compress_from_channels(p_compress_format, p_channels, p_compress_profile, p_bptc_format);
 
-			f->store_32(CompressedTexture2D::DATA_FORMAT_IMAGE);
-			f->store_16(image->get_width());
-			f->store_16(image->get_height());
-			f->store_32(image->get_mipmap_count());
-			f->store_32(image->get_format());
-			f->store_buffer(image->get_data());
+			p_file->store_32(CompressedTexture2D::DATA_FORMAT_IMAGE);
+			p_file->store_16(image->get_width());
+			p_file->store_16(image->get_height());
+			p_file->store_32(image->get_mipmap_count());
+			p_file->store_32(image->get_format());
+			p_file->store_buffer(image->get_data());
 
 		} break;
 		case COMPRESS_VRAM_UNCOMPRESSED: {
-			f->store_32(CompressedTexture2D::DATA_FORMAT_IMAGE);
-			f->store_16(p_image->get_width());
-			f->store_16(p_image->get_height());
-			f->store_32(p_image->get_mipmap_count());
-			f->store_32(p_image->get_format());
-			f->store_buffer(p_image->get_data());
+			p_file->store_32(CompressedTexture2D::DATA_FORMAT_IMAGE);
+			p_file->store_16(p_image->get_width());
+			p_file->store_16(p_image->get_height());
+			p_file->store_32(p_image->get_mipmap_count());
+			p_file->store_32(p_image->get_format());
+			p_file->store_buffer(p_image->get_data());
 
 		} break;
 		case COMPRESS_BASIS_UNIVERSAL: {
-			f->store_32(CompressedTexture2D::DATA_FORMAT_BASIS_UNIVERSAL);
-			f->store_16(p_image->get_width());
-			f->store_16(p_image->get_height());
-			f->store_32(p_image->get_mipmap_count());
-			f->store_32(p_image->get_format());
+			p_file->store_32(CompressedTexture2D::DATA_FORMAT_BASIS_UNIVERSAL);
+			p_file->store_16(p_image->get_width());
+			p_file->store_16(p_image->get_height());
+			p_file->store_32(p_image->get_mipmap_count());
+			p_file->store_32(p_image->get_format());
 
 			Vector<uint8_t> data = Image::basis_universal_packer(p_image, p_channels, p_basisu_params);
 			const uint64_t data_size = data.size();
 
-			f->store_32(data_size);
-			f->store_buffer(data.ptr(), data_size);
+			p_file->store_32(data_size);
+			p_file->store_buffer(data.ptr(), data_size);
 		} break;
 	}
 }
@@ -634,42 +634,42 @@ void ResourceImporterTexture::_remap_channels(Ref<Image> &r_image, ChannelRemap 
 	// Remap the channels.
 	for (int x = 0; x < r_image->get_width(); x++) {
 		for (int y = 0; y < r_image->get_height(); y++) {
-			Color src = r_image->get_pixel(x, y);
-			Color dst;
+			Color source = r_image->get_pixel(x, y);
+			Color destination;
 
 			for (int i = 0; i < 4; i++) {
 				switch (p_options[i]) {
 					case REMAP_R:
-						dst[i] = src.r;
+						destination[i] = source.r;
 						break;
 					case REMAP_G:
-						dst[i] = src.g;
+						destination[i] = source.g;
 						break;
 					case REMAP_B:
-						dst[i] = src.b;
+						destination[i] = source.b;
 						break;
 					case REMAP_A:
-						dst[i] = src.a;
+						destination[i] = source.a;
 						break;
 
 					case REMAP_INV_R:
-						dst[i] = 1.0f - src.r;
+						destination[i] = 1.0f - source.r;
 						break;
 					case REMAP_INV_G:
-						dst[i] = 1.0f - src.g;
+						destination[i] = 1.0f - source.g;
 						break;
 					case REMAP_INV_B:
-						dst[i] = 1.0f - src.b;
+						destination[i] = 1.0f - source.b;
 						break;
 					case REMAP_INV_A:
-						dst[i] = 1.0f - src.a;
+						destination[i] = 1.0f - source.a;
 						break;
 
 					case REMAP_0:
-						dst[i] = 0.0f;
+						destination[i] = 0.0f;
 						break;
 					case REMAP_1:
-						dst[i] = 1.0f;
+						destination[i] = 1.0f;
 						break;
 
 					default:
@@ -677,7 +677,7 @@ void ResourceImporterTexture::_remap_channels(Ref<Image> &r_image, ChannelRemap 
 				}
 			}
 
-			r_image->set_pixel(x, y, dst);
+			r_image->set_pixel(x, y, destination);
 		}
 	}
 }
@@ -830,9 +830,9 @@ Error ResourceImporterTexture::import(ResourceUID::ID p_source_id, const String 
 		}
 
 		editor_image.instantiate();
-		Error err = ImageLoader::load_image(p_source_file, editor_image, nullptr, editor_loader_flags, editor_scale);
+		Error error = ImageLoader::load_image(p_source_file, editor_image, nullptr, editor_loader_flags, editor_scale);
 
-		if (err != OK) {
+		if (error != OK) {
 			WARN_PRINT(vformat("Failed to import an image resource for editor use from '%s'.", p_source_file));
 		} else {
 			if (convert_editor_colors) {
