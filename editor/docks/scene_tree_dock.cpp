@@ -3844,31 +3844,31 @@ static bool _is_node_visible(Node *p_node) {
 	return true;
 }
 
-void SceneTreeDock::_normalize_drop(Node *&to_node, int &to_pos, int p_type) {
+void SceneTreeDock::_normalize_drop(Node *&r_node, int &r_position, int p_type) {
 	// Drop as last child, by default.
-	to_pos = -1;
+	r_position = -1;
 
 	if (p_type == -1) {
 		// Drop as sibling, above.
-		if (to_node == EditorNode::get_singleton()->get_edited_scene()) {
-			to_node = nullptr;
+		if (r_node == EditorNode::get_singleton()->get_edited_scene()) {
+			r_node = nullptr;
 			ERR_FAIL_MSG("Cannot perform drop above the root node!");
 		}
 
-		to_pos = to_node->get_index(false);
-		to_node = to_node->get_parent();
+		r_position = r_node->get_index(false);
+		r_node = r_node->get_parent();
 	} else if (p_type == 1) {
 		// Drop as child of root node if out of bounds.
-		if (to_node == EditorNode::get_singleton()->get_edited_scene()) {
-			to_pos = -1;
+		if (r_node == EditorNode::get_singleton()->get_edited_scene()) {
+			r_position = -1;
 			return;
 		}
 
 		// Drop as sibling, below, by using indent space or when children are collapsed.
 		Node *lower_sibling = nullptr;
 
-		for (int i = to_node->get_index(false) + 1; i < to_node->get_parent()->get_child_count(false); i++) {
-			Node *c = to_node->get_parent()->get_child(i, false);
+		for (int i = r_node->get_index(false) + 1; i < r_node->get_parent()->get_child_count(false); i++) {
+			Node *c = r_node->get_parent()->get_child(i, false);
 			if (_is_node_visible(c)) {
 				lower_sibling = c;
 				break;
@@ -3876,16 +3876,16 @@ void SceneTreeDock::_normalize_drop(Node *&to_node, int &to_pos, int p_type) {
 		}
 
 		if (lower_sibling) {
-			to_pos = lower_sibling->get_index(false);
+			r_position = lower_sibling->get_index(false);
 		}
 
-		to_node = to_node->get_parent();
+		r_node = r_node->get_parent();
 	} else if (p_type == 2) {
 		// Drop as first visible child, among others.
-		to_pos = 0;
-		int sibling_count = to_node->get_child_count();
-		while (to_pos < sibling_count && !_is_node_visible(to_node->get_child(to_pos, false))) {
-			to_pos++;
+		r_position = 0;
+		int sibling_count = r_node->get_child_count();
+		while (r_position < sibling_count && !_is_node_visible(r_node->get_child(r_position, false))) {
+			r_position++;
 		}
 	}
 }
