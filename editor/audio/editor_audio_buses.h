@@ -263,16 +263,16 @@ private:
 			render_db_value = p_rndr_val;
 		}
 
-		_FORCE_INLINE_ AudioNotch(const AudioNotch &p_n) {
-			relative_position = p_n.relative_position;
-			db_value = p_n.db_value;
-			render_db_value = p_n.render_db_value;
+		_FORCE_INLINE_ AudioNotch(const AudioNotch &p_other) {
+			relative_position = p_other.relative_position;
+			db_value = p_other.db_value;
+			render_db_value = p_other.render_db_value;
 		}
 
-		_FORCE_INLINE_ void operator=(const EditorAudioMeterNotches::AudioNotch &p_n) {
-			relative_position = p_n.relative_position;
-			db_value = p_n.db_value;
-			render_db_value = p_n.render_db_value;
+		_FORCE_INLINE_ void operator=(const EditorAudioMeterNotches::AudioNotch &p_other) {
+			relative_position = p_other.relative_position;
+			db_value = p_other.db_value;
+			render_db_value = p_other.render_db_value;
 		}
 
 		_FORCE_INLINE_ AudioNotch() {}
