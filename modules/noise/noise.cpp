@@ -44,13 +44,13 @@ Vector<Ref<Image>> Noise::_get_seamless_image(int p_width, int p_height, int p_d
 	int src_height = p_height + skirt_height;
 	int src_depth = p_depth + skirt_depth;
 
-	Vector<Ref<Image>> src = _get_image(src_width, src_height, src_depth, p_invert, p_in_3d_space, p_normalize);
-	bool grayscale = (src[0]->get_format() == Image::FORMAT_L8);
+	Vector<Ref<Image>> source = _get_image(src_width, src_height, src_depth, p_invert, p_in_3d_space, p_normalize);
+	bool grayscale = (source[0]->get_format() == Image::FORMAT_L8);
 
 	if (grayscale) {
-		return _generate_seamless_image<uint8_t>(src, p_width, p_height, p_depth, p_invert, p_blend_skirt);
+		return _generate_seamless_image<uint8_t>(source, p_width, p_height, p_depth, p_invert, p_blend_skirt);
 	} else {
-		return _generate_seamless_image<uint32_t>(src, p_width, p_height, p_depth, p_invert, p_blend_skirt);
+		return _generate_seamless_image<uint32_t>(source, p_width, p_height, p_depth, p_invert, p_blend_skirt);
 	}
 }
 

@@ -70,11 +70,11 @@ public:
 		add_child(_3d_space_switch);
 	}
 
-	void set_noise(Ref<Noise> noise) {
-		if (_noise == noise) {
+	void set_noise(Ref<Noise> p_noise) {
+		if (_noise == p_noise) {
 			return;
 		}
-		_noise = noise;
+		_noise = p_noise;
 		if (_noise.is_valid()) {
 			if (_noise->has_meta("_preview_in_3d_space_")) {
 				_3d_space_switch->set_pressed(true);

@@ -55,16 +55,16 @@ class Noise : public Resource {
 		};
 
 		// Multi-dimensional array indexer (e.g. img[x][y]) that supports multiple modulos.
-		T &operator()(int x, int y, ALT_MODULO mode = DEFAULT) {
-			switch (mode) {
+		T &operator()(int p_x, int p_y, ALT_MODULO p_mode = DEFAULT) {
+			switch (p_mode) {
 				case ALT_XY:
-					return img[(x + offset_x) % alt_width + ((y + offset_y) % alt_height) * width];
+					return img[(p_x + offset_x) % alt_width + ((p_y + offset_y) % alt_height) * width];
 				case ALT_X:
-					return img[(x + offset_x) % alt_width + ((y + offset_y) % height) * width];
+					return img[(p_x + offset_x) % alt_width + ((p_y + offset_y) % height) * width];
 				case ALT_Y:
-					return img[(x + offset_x) % width + ((y + offset_y) % alt_height) * width];
+					return img[(p_x + offset_x) % width + ((p_y + offset_y) % alt_height) * width];
 				default:
-					return img[(x + offset_x) % width + ((y + offset_y) % height) * width];
+					return img[(p_x + offset_x) % width + ((p_y + offset_y) % height) * width];
 			}
 		}
 	};
