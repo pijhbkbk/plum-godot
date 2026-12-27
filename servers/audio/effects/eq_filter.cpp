@@ -36,23 +36,23 @@
 #define POW2(v) ((v) * (v))
 
 /* Helper */
-static int solve_quadratic(double a, double b, double c, double *r1, double *r2) {
+static int solve_quadratic(double p_a, double p_b, double p_c, double *r1, double *r2) {
 	//solves quadractic and returns number of roots
 
-	double base = 2 * a;
+	double base = 2 * p_a;
 	if (base == 0.0f) {
 		return 0;
 	}
 
-	double squared = b * b - 4 * a * c;
+	double squared = p_b * p_b - 4 * p_a * p_c;
 	if (squared < 0.0) {
 		return 0;
 	}
 
 	squared = Math::sqrt(squared);
 
-	*r1 = (-b + squared) / base;
-	*r2 = (-b - squared) / base;
+	*r1 = (-p_b + squared) / base;
+	*r2 = (-p_b - squared) / base;
 
 	if (*r1 == *r2) {
 		return 1;
@@ -80,8 +80,8 @@ void EQ::recalculate_band_coefficients() {
 			octave_size = BAND_LOG(frq) - BAND_LOG(band[i - 1].freq);
 		} else {
 			double next = BAND_LOG(band[i + 1].freq) - BAND_LOG(frq);
-			double prev = BAND_LOG(frq) - BAND_LOG(band[i - 1].freq);
-			octave_size = (next + prev) / 2.0;
+			double previous = BAND_LOG(frq) - BAND_LOG(band[i - 1].freq);
+			octave_size = (next + previous) / 2.0;
 		}
 
 		double frq_l = Math::round(frq / Math::pow(2.0, octave_size / 2.0));

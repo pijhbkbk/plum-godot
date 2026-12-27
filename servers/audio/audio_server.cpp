@@ -1058,7 +1058,7 @@ void AudioServer::start_playback_stream(Ref<AudioStreamPlayback> p_playback, con
 	playback_node->stream_playback->start(p_start_time);
 
 	AudioStreamPlaybackBusDetails *new_bus_details = new AudioStreamPlaybackBusDetails();
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<StringName, Vector<AudioFrame>> pair : p_bus_volumes) {
 		if (pair.value.size() < channel_count || pair.value.size() != AuSC::MAX_CHANNELS_PER_BUS) {
 			delete playback_node;
@@ -1066,12 +1066,12 @@ void AudioServer::start_playback_stream(Ref<AudioStreamPlayback> p_playback, con
 			ERR_FAIL();
 		}
 
-		new_bus_details->bus_active[idx] = true;
-		new_bus_details->bus[idx] = pair.key;
+		new_bus_details->bus_active[index] = true;
+		new_bus_details->bus[index] = pair.key;
 		for (int channel_idx = 0; channel_idx < AuSC::MAX_CHANNELS_PER_BUS; channel_idx++) {
-			new_bus_details->volume[idx][channel_idx] = pair.value[channel_idx];
+			new_bus_details->volume[index][channel_idx] = pair.value[channel_idx];
 		}
-		idx++;
+		index++;
 	}
 	playback_node->bus_details.store(new_bus_details);
 	playback_node->prev_bus_details = new AudioStreamPlaybackBusDetails();
@@ -1152,9 +1152,9 @@ void AudioServer::set_playback_bus_volumes_linear(Ref<AudioStreamPlayback> p_pla
 	}
 	AudioStreamPlaybackBusDetails *old_bus_details, *new_bus_details = new AudioStreamPlaybackBusDetails();
 
-	int idx = 0;
+	int index = 0;
 	for (KeyValue<StringName, Vector<AudioFrame>> pair : p_bus_volumes) {
-		if (idx >= AuSC::MAX_BUSES_PER_PLAYBACK) {
+		if (index >= AuSC::MAX_BUSES_PER_PLAYBACK) {
 			break;
 		}
 		if (pair.value.size() < channel_count || pair.value.size() != AuSC::MAX_CHANNELS_PER_BUS) {
@@ -1162,12 +1162,12 @@ void AudioServer::set_playback_bus_volumes_linear(Ref<AudioStreamPlayback> p_pla
 			ERR_FAIL();
 		}
 
-		new_bus_details->bus_active[idx] = true;
-		new_bus_details->bus[idx] = pair.key;
+		new_bus_details->bus_active[index] = true;
+		new_bus_details->bus[index] = pair.key;
 		for (int channel_idx = 0; channel_idx < AuSC::MAX_CHANNELS_PER_BUS; channel_idx++) {
-			new_bus_details->volume[idx][channel_idx] = pair.value[channel_idx];
+			new_bus_details->volume[index][channel_idx] = pair.value[channel_idx];
 		}
-		idx++;
+		index++;
 	}
 
 	do {
@@ -1742,19 +1742,19 @@ PackedVector2Array AudioServer::get_input_frames(int p_frames) {
 	AudioDriver *ad = AudioDriver::get_singleton();
 	ad->lock();
 	int input_position = ad->get_input_position();
-	Vector<int32_t> buf = ad->get_input_buffer();
+	Vector<int32_t> buffer = ad->get_input_buffer();
 	if (input_position < input_buffer_ofs) {
-		input_position += buf.size();
+		input_position += buffer.size();
 	}
 	if ((input_buffer_ofs + p_frames * 2 <= input_position) && (p_frames >= 0)) {
 		ret.resize(p_frames);
 		for (int i = 0; i < p_frames; i++) {
-			float l = (buf[input_buffer_ofs++] >> 16) / 32768.f;
-			if (input_buffer_ofs >= buf.size()) {
+			float l = (buffer[input_buffer_ofs++] >> 16) / 32768.f;
+			if (input_buffer_ofs >= buffer.size()) {
 				input_buffer_ofs = 0;
 			}
-			float r = (buf[input_buffer_ofs++] >> 16) / 32768.f;
-			if (input_buffer_ofs >= buf.size()) {
+			float r = (buffer[input_buffer_ofs++] >> 16) / 32768.f;
+			if (input_buffer_ofs >= buffer.size()) {
 				input_buffer_ofs = 0;
 			}
 			ret.write[i] = Vector2(l, r);

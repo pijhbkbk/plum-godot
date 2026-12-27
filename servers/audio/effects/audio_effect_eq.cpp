@@ -43,21 +43,21 @@ void AudioEffectEQInstance::process(const AudioFrame *p_src_frames, AudioFrame *
 	}
 
 	for (int i = 0; i < p_frame_count; i++) {
-		AudioFrame src = p_src_frames[i];
-		AudioFrame dst = AudioFrame(0, 0);
+		AudioFrame source = p_src_frames[i];
+		AudioFrame destination = AudioFrame(0, 0);
 
 		for (int j = 0; j < band_count; j++) {
-			float l = src.left;
-			float r = src.right;
+			float l = source.left;
+			float r = source.right;
 
 			proc_l[j].process_one(l);
 			proc_r[j].process_one(r);
 
-			dst.left += l * bgain[j];
-			dst.right += r * bgain[j];
+			destination.left += l * bgain[j];
+			destination.right += r * bgain[j];
 		}
 
-		p_dst_frames[i] = dst;
+		p_dst_frames[i] = destination;
 	}
 }
 

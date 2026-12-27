@@ -49,17 +49,17 @@ void AudioEffectCompressorInstance::process(const AudioFrame *p_src_frames, Audi
 	float mix = base->mix;
 	float gr_meter_decay = std::exp(1 / (1 * sample_rate));
 
-	const AudioFrame *src = p_src_frames;
+	const AudioFrame *source = p_src_frames;
 
 	if (base->sidechain != StringName() && current_channel != -1) {
 		int bus = AudioServer::get_singleton()->thread_find_bus_index(base->sidechain);
 		if (bus >= 0) {
-			src = AudioServer::get_singleton()->thread_get_channel_mix_buffer(bus, current_channel);
+			source = AudioServer::get_singleton()->thread_get_channel_mix_buffer(bus, current_channel);
 		}
 	}
 
 	for (int i = 0; i < p_frame_count; i++) {
-		AudioFrame s = src[i];
+		AudioFrame s = source[i];
 		//convert to positive
 		s.left = Math::abs(s.left);
 		s.right = Math::abs(s.right);

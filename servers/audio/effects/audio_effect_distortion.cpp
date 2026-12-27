@@ -35,8 +35,8 @@
 #include "servers/audio/audio_server.h"
 
 void AudioEffectDistortionInstance::process(const AudioFrame *p_src_frames, AudioFrame *p_dst_frames, int p_frame_count) {
-	const float *src = (const float *)p_src_frames;
-	float *dst = (float *)p_dst_frames;
+	const float *source = (const float *)p_src_frames;
+	float *destination = (float *)p_dst_frames;
 
 	//float lpf_c=std::exp(-Math::TAU*keep_hf_hz.get()/(mix_rate*(float)OVERSAMPLE));
 	float lpf_c = std::exp(-Math::TAU * base->keep_hf_hz / (AudioServer::get_singleton()->get_mix_rate()));
@@ -52,10 +52,10 @@ void AudioEffectDistortionInstance::process(const AudioFrame *p_src_frames, Audi
 	float lofi_mult = std::pow(2.0, 2.0 + (1.0 - drive_f) * 14); //goes from 16 to 2 bits
 
 	for (int i = 0; i < p_frame_count * 2; i++) {
-		float out = undenormalize(src[i] * lpf_ic + lpf_c * h[i & 1]);
+		float out = undenormalize(source[i] * lpf_ic + lpf_c * h[i & 1]);
 		h[i & 1] = out;
 		float a = out;
-		float ha = src[i] - out; //high freqs
+		float ha = source[i] - out; //high freqs
 		a *= pregain_f;
 
 		switch (base->mode) {
@@ -91,7 +91,7 @@ void AudioEffectDistortionInstance::process(const AudioFrame *p_src_frames, Audi
 			} break;
 		}
 
-		dst[i] = a * postgain_f + ha;
+		destination[i] = a * postgain_f + ha;
 	}
 }
 

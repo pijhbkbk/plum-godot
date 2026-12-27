@@ -34,7 +34,7 @@
 #include "core/object/class_db.h"
 #include "servers/audio/audio_server.h"
 
-static void smbFft(float *fftBuffer, long fftFrameSize, long sign)
+static void smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
 /*
 	FFT routine, (C)1996 S.M.Bernsee. Sign = -1 is FFT, 1 is iFFT (inverse)
 	Fills fftBuffer[0...2*fftFrameSize-1] with the Fourier transform of the
@@ -49,11 +49,11 @@ static void smbFft(float *fftBuffer, long fftFrameSize, long sign)
 {
 	float wr, wi, arg, *p1, *p2, temp;
 	float tr, ti, ur, ui, *p1r, *p1i, *p2r, *p2i;
-	long i, bitm, j, le, le2, k, logN;
-	logN = (long)(Math::log((double)fftFrameSize) / Math::log(2.) + .5);
+	long i, bitm, j, le, le2, k, log_n;
+	log_n = (long)(Math::log((double)p_fft_frame_size) / Math::log(2.) + .5);
 
-	for (i = 2; i < 2 * fftFrameSize - 2; i += 2) {
-		for (bitm = 2, j = 0; bitm < 2 * fftFrameSize; bitm <<= 1) {
+	for (i = 2; i < 2 * p_fft_frame_size - 2; i += 2) {
+		for (bitm = 2, j = 0; bitm < 2 * p_fft_frame_size; bitm <<= 1) {
 			if (i & bitm) {
 				j++;
 			}
@@ -70,20 +70,20 @@ static void smbFft(float *fftBuffer, long fftFrameSize, long sign)
 			*p2 = temp;
 		}
 	}
-	for (k = 0, le = 2; k < logN; k++) {
+	for (k = 0, le = 2; k < log_n; k++) {
 		le <<= 1;
 		le2 = le >> 1;
 		ur = 1.0;
 		ui = 0.0;
 		arg = Math::PI / (le2 >> 1);
 		wr = std::cos(arg);
-		wi = sign * std::sin(arg);
+		wi = p_sign * std::sin(arg);
 		for (j = 0; j < le2; j += 2) {
 			p1r = fftBuffer + j;
 			p1i = p1r + 1;
 			p2r = p1r + le2;
 			p2i = p2r + 1;
-			for (i = j; i < 2 * fftFrameSize; i += le) {
+			for (i = j; i < 2 * p_fft_frame_size; i += le) {
 				tr = *p2r * ur - *p2i * ui;
 				ti = *p2r * ui + *p2i * ur;
 				*p2r = *p1r - tr;

@@ -44,11 +44,11 @@ void AudioEffectRecordInstance::process(const AudioFrame *p_src_frames, AudioFra
 	}
 
 	//Add incoming audio frames to the IO ring buffer
-	const AudioFrame *src = p_src_frames;
+	const AudioFrame *source = p_src_frames;
 	AudioFrame *rb_buf = ring_buffer.ptrw();
 	for (int i = 0; i < p_frame_count; i++) {
 		p_dst_frames[i] = p_src_frames[i];
-		rb_buf[ring_buffer_pos & ring_buffer_mask] = src[i];
+		rb_buf[ring_buffer_pos & ring_buffer_mask] = source[i];
 		ring_buffer_pos++;
 	}
 }
@@ -61,8 +61,8 @@ void AudioEffectRecordInstance::_update_buffer() {
 	}
 }
 
-void AudioEffectRecordInstance::_update(void *userdata) {
-	AudioEffectRecordInstance *ins = static_cast<AudioEffectRecordInstance *>(userdata);
+void AudioEffectRecordInstance::_update(void *p_user_data) {
+	AudioEffectRecordInstance *ins = static_cast<AudioEffectRecordInstance *>(p_user_data);
 	ins->_update_buffer();
 }
 
@@ -95,8 +95,8 @@ void AudioEffectRecordInstance::_io_store_buffer() {
 	}
 }
 
-void AudioEffectRecordInstance::_thread_callback(void *_instance) {
-	AudioEffectRecordInstance *aeri = reinterpret_cast<AudioEffectRecordInstance *>(_instance);
+void AudioEffectRecordInstance::_thread_callback(void *p_instance) {
+	AudioEffectRecordInstance *aeri = reinterpret_cast<AudioEffectRecordInstance *>(p_instance);
 
 	aeri->_io_thread_process();
 }

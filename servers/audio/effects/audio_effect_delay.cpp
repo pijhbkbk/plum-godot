@@ -77,15 +77,15 @@ void AudioEffectDelayInstance::_process_chunk(const AudioFrame *p_src_frames, Au
 	float lpf_c = std::exp(-Math::TAU * base->feedback_lowpass / mix_rate); // 0 .. 10khz
 	float lpf_ic = 1.0 - lpf_c;
 
-	const AudioFrame *src = p_src_frames;
-	AudioFrame *dst = p_dst_frames;
+	const AudioFrame *source = p_src_frames;
+	AudioFrame *destination = p_dst_frames;
 	AudioFrame *rb_buf = ring_buffer.ptrw();
 	AudioFrame *fb_buf = feedback_buffer.ptrw();
 
 	for (int i = 0; i < p_frame_count; i++) {
-		rb_buf[ring_buffer_pos & ring_buffer_mask] = src[i];
+		rb_buf[ring_buffer_pos & ring_buffer_mask] = source[i];
 
-		AudioFrame main_val = src[i] * main_level_f;
+		AudioFrame main_val = source[i] * main_level_f;
 		AudioFrame tap_1_val = rb_buf[(ring_buffer_pos - tap_1_delay_frames) & ring_buffer_mask] * tap1_vol;
 		AudioFrame tap_2_val = rb_buf[(ring_buffer_pos - tap_2_delay_frames) & ring_buffer_mask] * tap2_vol;
 
@@ -100,7 +100,7 @@ void AudioEffectDelayInstance::_process_chunk(const AudioFrame *p_src_frames, Au
 		h = fb_in;
 		fb_buf[feedback_buffer_pos] = fb_in;
 
-		dst[i] = out;
+		destination[i] = out;
 
 		ring_buffer_pos++;
 

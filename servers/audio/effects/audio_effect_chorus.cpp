@@ -258,16 +258,16 @@ float AudioEffectChorus::get_voice_pan(int p_voice) const {
 	return voice[p_voice].pan;
 }
 
-void AudioEffectChorus::set_wet(float amount) {
-	wet = amount;
+void AudioEffectChorus::set_wet(float p_amount) {
+	wet = p_amount;
 }
 
 float AudioEffectChorus::get_wet() const {
 	return wet;
 }
 
-void AudioEffectChorus::set_dry(float amount) {
-	dry = amount;
+void AudioEffectChorus::set_dry(float p_amount) {
+	dry = p_amount;
 }
 
 float AudioEffectChorus::get_dry() const {
