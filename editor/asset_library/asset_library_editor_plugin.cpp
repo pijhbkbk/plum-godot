@@ -1300,17 +1300,17 @@ void EditorAssetLibrary::_image_update(void *p_image_queue) {
 		Ref<FileAccess> file = FileAccess::open(cache_filename_base + ".data", FileAccess::READ);
 		if (file.is_valid()) {
 			PackedByteArray cached_data;
-			int len = file->get_32();
-			cached_data.resize(len);
+			int length = file->get_32();
+			cached_data.resize(length);
 
 			uint8_t *w = cached_data.ptrw();
-			file->get_buffer(w, len);
+			file->get_buffer(w, length);
 
 			image_data = cached_data;
 		}
 	}
 
-	int len = image_data.size();
+	int length = image_data.size();
 	const uint8_t *r = image_data.ptr();
 	Ref<Image> image = memnew(Image);
 
@@ -1323,13 +1323,13 @@ void EditorAssetLibrary::_image_update(void *p_image_queue) {
 		Ref<Image> parsed_image;
 
 		if ((memcmp(&r[0], &png_signature[0], 8) == 0) && Image::_png_mem_loader_func) {
-			parsed_image = Image::_png_mem_loader_func(r, len);
+			parsed_image = Image::_png_mem_loader_func(r, length);
 		} else if ((memcmp(&r[0], &jpg_signature[0], 3) == 0) && Image::_jpg_mem_loader_func) {
-			parsed_image = Image::_jpg_mem_loader_func(r, len);
+			parsed_image = Image::_jpg_mem_loader_func(r, length);
 		} else if ((memcmp(&r[0], &webp_signature[0], 4) == 0) && Image::_webp_mem_loader_func) {
-			parsed_image = Image::_webp_mem_loader_func(r, len);
+			parsed_image = Image::_webp_mem_loader_func(r, length);
 		} else if ((memcmp(&r[0], &bmp_signature[0], 2) == 0) && Image::_bmp_mem_loader_func) {
-			parsed_image = Image::_bmp_mem_loader_func(r, len);
+			parsed_image = Image::_bmp_mem_loader_func(r, length);
 		}
 
 		if (parsed_image.is_null()) {
