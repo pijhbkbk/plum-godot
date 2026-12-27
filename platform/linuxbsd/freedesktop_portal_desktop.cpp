@@ -81,26 +81,26 @@ bool FreeDesktopPortalDesktop::try_parse_variant(DBusMessage *p_reply_message, R
 		}
 		DBusMessageIter struct_iter;
 		dbus_message_iter_recurse(&iter[2], &struct_iter);
-		int idx = 0;
+		int index = 0;
 		while (dbus_message_iter_get_arg_type(&struct_iter) == DBUS_TYPE_DOUBLE) {
 			double value = 0.0;
 			dbus_message_iter_get_basic(&struct_iter, &value);
 			if (value < 0.0 || value > 1.0) {
 				return false;
 			}
-			if (idx == 0) {
+			if (index == 0) {
 				static_cast<Color *>(r_value)->r = value;
-			} else if (idx == 1) {
+			} else if (index == 1) {
 				static_cast<Color *>(r_value)->g = value;
-			} else if (idx == 2) {
+			} else if (index == 2) {
 				static_cast<Color *>(r_value)->b = value;
 			}
-			idx++;
+			index++;
 			if (!dbus_message_iter_next(&struct_iter)) {
 				break;
 			}
 		}
-		if (idx != 3) {
+		if (index != 3) {
 			return false;
 		}
 	} else if (p_type == VAR_TYPE_UINT32) {
@@ -393,18 +393,18 @@ bool FreeDesktopPortalDesktop::color_picker_parse_response(DBusMessageIter *p_it
 					if (dbus_message_iter_get_arg_type(&var_iter) == DBUS_TYPE_STRUCT) {
 						DBusMessageIter struct_iter;
 						dbus_message_iter_recurse(&var_iter, &struct_iter);
-						int idx = 0;
+						int index = 0;
 						while (dbus_message_iter_get_arg_type(&struct_iter) == DBUS_TYPE_DOUBLE) {
 							double value = 0.0;
 							dbus_message_iter_get_basic(&struct_iter, &value);
-							if (idx == 0) {
+							if (index == 0) {
 								r_color.r = value;
-							} else if (idx == 1) {
+							} else if (index == 1) {
 								r_color.g = value;
-							} else if (idx == 2) {
+							} else if (index == 2) {
 								r_color.b = value;
 							}
-							idx++;
+							index++;
 							if (!dbus_message_iter_next(&struct_iter)) {
 								break;
 							}
@@ -728,11 +728,11 @@ Error FreeDesktopPortalDesktop::file_dialog_show(DisplayServerEnums::WindowID p_
 	}
 
 	// Open connection and add signal handler.
-	FileDialogData fd;
-	fd.callback = p_callback;
-	fd.prev_focus = p_window_id;
-	fd.filter_names = filter_names;
-	fd.opt_in_cb = p_options_in_cb;
+	FileDialogData file_dialog;
+	file_dialog.callback = p_callback;
+	file_dialog.prev_focus = p_window_id;
+	file_dialog.filter_names = filter_names;
+	file_dialog.opt_in_cb = p_options_in_cb;
 
 	String token;
 	RETURN_IF_ERROR(make_request_token(token));
@@ -761,7 +761,7 @@ Error FreeDesktopPortalDesktop::file_dialog_show(DisplayServerEnums::WindowID p_
 		append_dbus_dict_bool(&arr_iter, "directory", p_mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_DIR);
 		append_dbus_dict_filters(&arr_iter, filter_names, filter_exts, filter_mimes);
 
-		append_dbus_dict_options(&arr_iter, p_options, fd.option_ids);
+		append_dbus_dict_options(&arr_iter, p_options, file_dialog.option_ids);
 		append_dbus_dict_string(&arr_iter, "current_folder", p_current_directory, true);
 		if (p_mode == DisplayServerEnums::FILE_DIALOG_MODE_SAVE_FILE) {
 			append_dbus_dict_string(&arr_iter, "current_name", p_filename);
@@ -770,12 +770,12 @@ Error FreeDesktopPortalDesktop::file_dialog_show(DisplayServerEnums::WindowID p_
 		dbus_message_iter_close_container(&iter, &arr_iter);
 	}
 
-	if (!send_request(message, token, fd.path, fd.filter)) {
+	if (!send_request(message, token, file_dialog.path, file_dialog.filter)) {
 		return FAILED;
 	}
 
 	MutexLock lock(file_dialog_mutex);
-	file_dialogs.push_back(fd);
+	file_dialogs.push_back(file_dialog);
 
 	return OK;
 }
@@ -864,20 +864,20 @@ void FreeDesktopPortalDesktop::process_callbacks() {
 			if (cb.opt_in_cb) {
 				Variant ret;
 				Callable::CallError ce;
-				const Variant *args[4] = { &cb.status, &cb.files, &cb.index, &cb.options };
+				const Variant *arguments[4] = { &cb.status, &cb.files, &cb.index, &cb.options };
 
-				cb.callback.callp(args, 4, ret, ce);
+				cb.callback.callp(arguments, 4, ret, ce);
 				if (ce.error != Callable::CallError::CALL_OK) {
-					ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, args, 4, ce)));
+					ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, arguments, 4, ce)));
 				}
 			} else {
 				Variant ret;
 				Callable::CallError ce;
-				const Variant *args[3] = { &cb.status, &cb.files, &cb.index };
+				const Variant *arguments[3] = { &cb.status, &cb.files, &cb.index };
 
-				cb.callback.callp(args, 3, ret, ce);
+				cb.callback.callp(arguments, 3, ret, ce);
 				if (ce.error != Callable::CallError::CALL_OK) {
-					ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, args, 3, ce)));
+					ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, arguments, 3, ce)));
 				}
 			}
 		}
@@ -890,11 +890,11 @@ void FreeDesktopPortalDesktop::process_callbacks() {
 
 			Variant ret;
 			Callable::CallError ce;
-			const Variant *args[2] = { &cb.status, &cb.color };
+			const Variant *arguments[2] = { &cb.status, &cb.color };
 
-			cb.callback.callp(args, 2, ret, ce);
+			cb.callback.callp(arguments, 2, ret, ce);
 			if (ce.error != Callable::CallError::CALL_OK) {
-				ERR_PRINT(vformat("Failed to execute color picker callback: %s.", Variant::get_callable_error_text(cb.callback, args, 2, ce)));
+				ERR_PRINT(vformat("Failed to execute color picker callback: %s.", Variant::get_callable_error_text(cb.callback, arguments, 2, ce)));
 			}
 		}
 	}
@@ -906,12 +906,12 @@ void FreeDesktopPortalDesktop::_thread_monitor(void *p_ud) {
 	while (!portal->monitor_thread_abort.is_set()) {
 		if (portal->monitor_connection) {
 			while (true) {
-				DBusMessage *msg = dbus_connection_pop_message(portal->monitor_connection);
-				if (!msg) {
+				DBusMessage *message = dbus_connection_pop_message(portal->monitor_connection);
+				if (!message) {
 					break;
-				} else if (dbus_message_is_signal(msg, "org.freedesktop.portal.Settings", "SettingChanged")) {
+				} else if (dbus_message_is_signal(message, "org.freedesktop.portal.Settings", "SettingChanged")) {
 					DBusMessageIter iter;
-					if (dbus_message_iter_init(msg, &iter)) {
+					if (dbus_message_iter_init(message, &iter)) {
 						const char *value;
 						dbus_message_iter_get_basic(&iter, &value);
 						String name_space = String::utf8(value);
@@ -923,39 +923,39 @@ void FreeDesktopPortalDesktop::_thread_monitor(void *p_ud) {
 							callable_mp(portal, &FreeDesktopPortalDesktop::_system_theme_changed_callback).call_deferred();
 						}
 					}
-				} else if (dbus_message_is_signal(msg, "org.freedesktop.portal.Request", "Response")) {
-					String path = String::utf8(dbus_message_get_path(msg));
+				} else if (dbus_message_is_signal(message, "org.freedesktop.portal.Request", "Response")) {
+					String path = String::utf8(dbus_message_get_path(message));
 					{
 						MutexLock lock(portal->file_dialog_mutex);
 						for (int i = 0; i < portal->file_dialogs.size(); i++) {
-							FreeDesktopPortalDesktop::FileDialogData &fd = portal->file_dialogs.write[i];
-							if (fd.path == path) {
+							FreeDesktopPortalDesktop::FileDialogData &file_dialog = portal->file_dialogs.write[i];
+							if (file_dialog.path == path) {
 								DBusMessageIter iter;
-								if (dbus_message_iter_init(msg, &iter)) {
+								if (dbus_message_iter_init(message, &iter)) {
 									bool cancel = false;
 									Vector<String> uris;
 									Dictionary options;
 									int index = 0;
-									file_chooser_parse_response(&iter, fd.filter_names, fd.option_ids, cancel, uris, index, options);
+									file_chooser_parse_response(&iter, file_dialog.filter_names, file_dialog.option_ids, cancel, uris, index, options);
 
-									if (fd.callback.is_valid()) {
+									if (file_dialog.callback.is_valid()) {
 										FileDialogCallback cb;
-										cb.callback = fd.callback;
+										cb.callback = file_dialog.callback;
 										cb.status = !cancel;
 										cb.files = uris;
 										cb.index = index;
 										cb.options = options;
-										cb.opt_in_cb = fd.opt_in_cb;
+										cb.opt_in_cb = file_dialog.opt_in_cb;
 										portal->pending_file_cbs.push_back(cb);
 									}
-									if (fd.prev_focus != DisplayServerEnums::INVALID_WINDOW_ID) {
-										callable_mp(DisplayServer::get_singleton(), &DisplayServer::window_move_to_foreground).call_deferred(fd.prev_focus);
+									if (file_dialog.prev_focus != DisplayServerEnums::INVALID_WINDOW_ID) {
+										callable_mp(DisplayServer::get_singleton(), &DisplayServer::window_move_to_foreground).call_deferred(file_dialog.prev_focus);
 									}
 								}
 
 								DBusError err;
 								dbus_error_init(&err);
-								dbus_bus_remove_match(portal->monitor_connection, fd.filter.utf8().get_data(), &err);
+								dbus_bus_remove_match(portal->monitor_connection, file_dialog.filter.utf8().get_data(), &err);
 								dbus_error_free(&err);
 
 								portal->file_dialogs.remove_at(i);
@@ -969,7 +969,7 @@ void FreeDesktopPortalDesktop::_thread_monitor(void *p_ud) {
 							FreeDesktopPortalDesktop::ColorPickerData &cd = portal->color_pickers.write[i];
 							if (cd.path == path) {
 								DBusMessageIter iter;
-								if (dbus_message_iter_init(msg, &iter)) {
+								if (dbus_message_iter_init(message, &iter)) {
 									bool cancel = false;
 									Color c;
 									color_picker_parse_response(&iter, cancel, c);
@@ -997,7 +997,7 @@ void FreeDesktopPortalDesktop::_thread_monitor(void *p_ud) {
 						MutexLock lock(portal->inhibit_mutex);
 						if (portal->inhibit_path == path) {
 							DBusMessageIter iter;
-							if (dbus_message_iter_init(msg, &iter) && dbus_message_iter_get_arg_type(&iter) == DBUS_TYPE_UINT32) {
+							if (dbus_message_iter_init(message, &iter) && dbus_message_iter_get_arg_type(&iter) == DBUS_TYPE_UINT32) {
 								dbus_uint32_t resp_code;
 								dbus_message_iter_get_basic(&iter, &resp_code);
 								if (resp_code != 0) {
@@ -1008,7 +1008,7 @@ void FreeDesktopPortalDesktop::_thread_monitor(void *p_ud) {
 						}
 					}
 				}
-				dbus_message_unref(msg);
+				dbus_message_unref(message);
 			}
 			dbus_connection_read_write(portal->monitor_connection, 0);
 		}

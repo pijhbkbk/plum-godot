@@ -127,45 +127,45 @@ void OS_LinuxBSD::alert(const String &p_alert, const String &p_title) {
 		}
 	}
 
-	List<String> args;
+	List<String> arguments;
 
 	if (program.ends_with("zenity")) {
-		args.push_back("--warning");
-		args.push_back("--width");
-		args.push_back("500");
-		args.push_back("--title");
-		args.push_back(p_title);
-		args.push_back("--text");
-		args.push_back(p_alert);
+		arguments.push_back("--warning");
+		arguments.push_back("--width");
+		arguments.push_back("500");
+		arguments.push_back("--title");
+		arguments.push_back(p_title);
+		arguments.push_back("--text");
+		arguments.push_back(p_alert);
 	}
 
 	if (program.ends_with("kdialog")) {
 		// `--sorry` uses the same icon as `--warning` in Zenity.
 		// As of KDialog 22.12.1, its `--warning` options are only available for yes/no questions.
-		args.push_back("--sorry");
-		args.push_back(p_alert);
-		args.push_back("--title");
-		args.push_back(p_title);
+		arguments.push_back("--sorry");
+		arguments.push_back(p_alert);
+		arguments.push_back("--title");
+		arguments.push_back(p_title);
 	}
 
 	if (program.ends_with("Xdialog")) {
-		args.push_back("--title");
-		args.push_back(p_title);
-		args.push_back("--msgbox");
-		args.push_back(p_alert);
-		args.push_back("0");
-		args.push_back("0");
+		arguments.push_back("--title");
+		arguments.push_back(p_title);
+		arguments.push_back("--msgbox");
+		arguments.push_back(p_alert);
+		arguments.push_back("0");
+		arguments.push_back("0");
 	}
 
 	if (program.ends_with("xmessage")) {
-		args.push_back("-center");
-		args.push_back("-title");
-		args.push_back(p_title);
-		args.push_back(p_alert);
+		arguments.push_back("-center");
+		arguments.push_back("-title");
+		arguments.push_back(p_title);
+		arguments.push_back(p_alert);
 	}
 
 	if (program.length()) {
-		execute(program, args);
+		execute(program, arguments);
 	} else {
 		print_line(p_alert);
 	}
@@ -302,12 +302,12 @@ String OS_LinuxBSD::get_name() const {
 #endif
 }
 
-String OS_LinuxBSD::get_systemd_os_release_info_value(const String &key) const {
+String OS_LinuxBSD::get_systemd_os_release_info_value(const String &p_key) const {
 	Ref<FileAccess> f = FileAccess::open("/etc/os-release", FileAccess::READ);
 	if (f.is_valid()) {
 		while (!f->eof_reached()) {
 			const String line = f->get_line();
-			if (line.contains(key)) {
+			if (line.contains(p_key)) {
 				String value = line.get_slicec('=', 1).strip_edges();
 				value = value.trim_prefix("\"");
 				return value.trim_suffix("\"");
@@ -356,8 +356,8 @@ Vector<String> OS_LinuxBSD::get_video_adapter_driver_info() const {
 	String vendor_device_id_mappings;
 	List<String> lspci_args;
 	lspci_args.push_back("-n");
-	Error err = const_cast<OS_LinuxBSD *>(this)->execute("lspci", lspci_args, &vendor_device_id_mappings);
-	if (err != OK || vendor_device_id_mappings.is_empty()) {
+	Error error = const_cast<OS_LinuxBSD *>(this)->execute("lspci", lspci_args, &vendor_device_id_mappings);
+	if (error != OK || vendor_device_id_mappings.is_empty()) {
 		return Vector<String>();
 	}
 
@@ -436,8 +436,8 @@ Vector<String> OS_LinuxBSD::get_video_adapter_driver_info() const {
 	String modinfo;
 	List<String> modinfo_args;
 	modinfo_args.push_back(driver_name);
-	err = const_cast<OS_LinuxBSD *>(this)->execute("modinfo", modinfo_args, &modinfo);
-	if (err != OK || modinfo.is_empty()) {
+	error = const_cast<OS_LinuxBSD *>(this)->execute("modinfo", modinfo_args, &modinfo);
+	if (error != OK || modinfo.is_empty()) {
 		info.push_back(""); // So that this method always either returns an empty array, or an array of length 2.
 		return info;
 	}
@@ -458,18 +458,18 @@ Vector<String> OS_LinuxBSD::get_video_adapter_driver_info() const {
 	return info;
 }
 
-Vector<String> OS_LinuxBSD::lspci_device_filter(Vector<String> vendor_device_id_mapping, String class_suffix, String check_column, String whitelist) const {
+Vector<String> OS_LinuxBSD::lspci_device_filter(Vector<String> p_vendor_device_id_mappings, String p_class_suffix, String p_check_column, String p_required_substring) const {
 	// NOTE: whitelist can be changed to `Vector<String>`, if the need arises.
 	const String sep = ":";
 	Vector<String> devices;
-	for (const String &mapping : vendor_device_id_mapping) {
+	for (const String &mapping : p_vendor_device_id_mappings) {
 		String device;
 		List<String> d_args;
 		d_args.push_back("-d");
-		d_args.push_back(mapping + sep + class_suffix);
+		d_args.push_back(mapping + sep + p_class_suffix);
 		d_args.push_back("-vmm");
-		Error err = const_cast<OS_LinuxBSD *>(this)->execute("lspci", d_args, &device); // e.g. `lspci -d 10de:13c2:0300 -vmm`
-		if (err != OK) {
+		Error error = const_cast<OS_LinuxBSD *>(this)->execute("lspci", d_args, &device); // e.g. `lspci -d 10de:13c2:0300 -vmm`
+		if (error != OK) {
 			return Vector<String>();
 		} else if (device.is_empty()) {
 			continue;
@@ -481,11 +481,11 @@ Vector<String> OS_LinuxBSD::lspci_device_filter(Vector<String> vendor_device_id_
 			if (columns.size() < 2) {
 				continue;
 			}
-			if (columns[0].strip_edges() == check_column) {
+			if (columns[0].strip_edges() == p_check_column) {
 				// for `column[0] == "Device"` this may contain `GM204 [GeForce GTX 970]`
 				bool is_valid = true;
-				if (!whitelist.is_empty()) {
-					is_valid = columns[1].strip_edges().contains(whitelist);
+				if (!p_required_substring.is_empty()) {
+					is_valid = columns[1].strip_edges().contains(p_required_substring);
 				}
 				if (is_valid) {
 					devices.push_back(mapping);
@@ -497,17 +497,17 @@ Vector<String> OS_LinuxBSD::lspci_device_filter(Vector<String> vendor_device_id_
 	return devices;
 }
 
-Vector<String> OS_LinuxBSD::lspci_get_device_value(Vector<String> vendor_device_id_mapping, String check_column, String blacklist) const {
+Vector<String> OS_LinuxBSD::lspci_get_device_value(Vector<String> p_vendor_device_id_mappings, String p_check_column, String p_excluded_substring) const {
 	// NOTE: blacklist can be changed to `Vector<String>`, if the need arises.
 	Vector<String> values;
-	for (const String &mapping : vendor_device_id_mapping) {
+	for (const String &mapping : p_vendor_device_id_mappings) {
 		String device;
 		List<String> d_args;
 		d_args.push_back("-d");
 		d_args.push_back(mapping);
 		d_args.push_back("-k");
-		Error err = const_cast<OS_LinuxBSD *>(this)->execute("lspci", d_args, &device); // e.g. `lspci -d 10de:13c2 -k`
-		if (err != OK) {
+		Error error = const_cast<OS_LinuxBSD *>(this)->execute("lspci", d_args, &device); // e.g. `lspci -d 10de:13c2 -k`
+		if (error != OK) {
 			return Vector<String>();
 		} else if (device.is_empty()) {
 			continue;
@@ -519,12 +519,12 @@ Vector<String> OS_LinuxBSD::lspci_get_device_value(Vector<String> vendor_device_
 			if (columns.size() < 2) {
 				continue;
 			}
-			if (columns[0].strip_edges() == check_column) {
+			if (columns[0].strip_edges() == p_check_column) {
 				// for `column[0] == "Kernel driver in use"` this may contain `nvidia`
 				bool is_valid = true;
 				const String value = columns[1].strip_edges();
-				if (!blacklist.is_empty()) {
-					is_valid = !value.contains(blacklist);
+				if (!p_excluded_substring.is_empty()) {
+					is_valid = !value.contains(p_excluded_substring);
 				}
 				if (is_valid) {
 					values.push_back(value);
@@ -537,37 +537,37 @@ Vector<String> OS_LinuxBSD::lspci_get_device_value(Vector<String> vendor_device_
 }
 
 Error OS_LinuxBSD::shell_open(const String &p_uri) {
-	List<String> args;
-	args.push_back(p_uri);
+	List<String> arguments;
+	arguments.push_back(p_uri);
 
 	// Use create_process() instead of execute() to avoid blocking the main thread.
 	// This prevents the UI from freezing when opening file managers or other applications.
-	Error ok = create_process("xdg-open", args);
+	Error ok = create_process("xdg-open", arguments);
 	if (ok == OK) {
 		return OK;
 	}
 	// GNOME
-	args.push_front("open"); // The command is `gio open`, so we need to add it to args
-	ok = create_process("gio", args);
+	arguments.push_front("open"); // The command is `gio open`, so we need to add it to args
+	ok = create_process("gio", arguments);
 	if (ok == OK) {
 		return OK;
 	}
-	args.pop_front();
-	ok = create_process("gvfs-open", args);
+	arguments.pop_front();
+	ok = create_process("gvfs-open", arguments);
 	if (ok == OK) {
 		return OK;
 	}
 	// KDE
-	ok = create_process("kde-open5", args);
+	ok = create_process("kde-open5", arguments);
 	if (ok == OK) {
 		return OK;
 	}
-	ok = create_process("kde-open", args);
+	ok = create_process("kde-open", arguments);
 	if (ok == OK) {
 		return OK;
 	}
 	// XFCE
-	ok = create_process("exo-open", args);
+	ok = create_process("exo-open", arguments);
 	if (ok == OK) {
 		return OK;
 	}
@@ -969,8 +969,8 @@ String OS_LinuxBSD::get_system_dir(SystemDir p_dir, bool p_shared_storage) const
 	String pipe;
 	List<String> arg;
 	arg.push_back(xdgparam);
-	Error err = const_cast<OS_LinuxBSD *>(this)->execute("xdg-user-dir", arg, &pipe);
-	if (err != OK) {
+	Error error = const_cast<OS_LinuxBSD *>(this)->execute("xdg-user-dir", arg, &pipe);
+	if (error != OK) {
 		return ".";
 	}
 	return pipe.strip_edges();
@@ -1250,7 +1250,7 @@ bool OS_LinuxBSD::_test_create_rendering_device(const String &p_display_driver) 
 
 	bool ok = false;
 #if defined(RD_ENABLED)
-	Error err;
+	Error error;
 	RenderingContextDriver *rcd = nullptr;
 
 #if defined(VULKAN_ENABLED)
@@ -1266,13 +1266,13 @@ bool OS_LinuxBSD::_test_create_rendering_device(const String &p_display_driver) 
 #endif
 #endif
 	if (rcd != nullptr) {
-		err = rcd->initialize();
-		if (err == OK) {
+		error = rcd->initialize();
+		if (error == OK) {
 			RenderingDevice *rd = memnew(RenderingDevice);
-			err = rd->initialize(rcd);
+			error = rd->initialize(rcd);
 			memdelete(rd);
 			rd = nullptr;
-			if (err == OK) {
+			if (error == OK) {
 				ok = true;
 			}
 		}

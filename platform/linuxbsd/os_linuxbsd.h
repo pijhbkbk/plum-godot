@@ -77,10 +77,10 @@ class OS_LinuxBSD : public OS_Unix {
 
 	MainLoop *main_loop = nullptr;
 
-	String get_systemd_os_release_info_value(const String &key) const;
+	String get_systemd_os_release_info_value(const String &p_key) const;
 
-	Vector<String> lspci_device_filter(Vector<String> vendor_device_id_mapping, String class_suffix, String check_column, String whitelist) const;
-	Vector<String> lspci_get_device_value(Vector<String> vendor_device_id_mapping, String check_column, String blacklist) const;
+	Vector<String> lspci_device_filter(Vector<String> p_vendor_device_id_mappings, String p_class_suffix, String p_check_column, String p_required_substring) const;
+	Vector<String> lspci_get_device_value(Vector<String> p_vendor_device_id_mappings, String p_check_column, String p_excluded_substring) const;
 
 	String system_dir_desktop_cache;
 

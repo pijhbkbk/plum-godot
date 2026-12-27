@@ -54,24 +54,24 @@
 #include <cstdlib>
 
 inline String find_addr2line_executable() {
-	List<String> args;
-	args.push_back("--version");
+	List<String> arguments;
+	arguments.push_back("--version");
 	String output;
 	OS *os = OS::get_singleton();
 	int ret = 0;
-	Error err = OK;
+	Error error = OK;
 	// First, check for addr2line in the home directory's cargo bin.
 	if (os->has_environment("HOME")) {
 		// Faster implementation from gimli-rs/addr2line.
 		const String cargo_addr2line = os->get_environment("HOME").path_join(String("/.cargo/bin/addr2line"));
-		err = os->execute(cargo_addr2line, args, &output, &ret);
-		if (err == OK && ret == 0) {
+		error = os->execute(cargo_addr2line, arguments, &output, &ret);
+		if (error == OK && ret == 0) {
 			return cargo_addr2line;
 		}
 	}
 	// Otherwise, check for llvm-addr2line.
-	err = os->execute(String("llvm-addr2line"), args, &output, &ret);
-	if (err == OK && ret == 0) {
+	error = os->execute(String("llvm-addr2line"), arguments, &output, &ret);
+	if (error == OK && ret == 0) {
 		return String("llvm-addr2line");
 	}
 	// Fallback guess if none of the above returned a definitive result.
@@ -211,7 +211,7 @@ static String find_debugsymbols(const String &p_exec_path) {
 	return p_exec_path;
 }
 
-static void handle_crash(int sig) {
+static void handle_crash(int p_signal_number) {
 	signal(SIGSEGV, SIG_DFL);
 	signal(SIGFPE, SIG_DFL);
 	signal(SIGILL, SIG_DFL);
@@ -240,7 +240,7 @@ static void handle_crash(int sig) {
 
 	// Dump the backtrace to stderr with a message to the user
 	print_error("\n================================================================");
-	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, sig));
+	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, p_signal_number));
 
 	// Print the engine version just before, so that people are reminded to include the version in backtrace reports.
 	if (String(GODOT_VERSION_HASH).is_empty()) {
@@ -273,21 +273,21 @@ static void handle_crash(int sig) {
 		int ret;
 		const String exe_name = find_addr2line_executable();
 
-		List<String> args;
+		List<String> arguments;
 		for (size_t i = 0; i < size; i++) {
 			char str[1024];
 			snprintf(str, 1024, "%p", (void *)((uintptr_t)bt_buffer[i] - relocation));
-			args.push_back(str);
+			arguments.push_back(str);
 		}
-		args.push_back("-e");
-		args.push_back(exec_path);
-		args.push_back("-f");
-		args.push_back("-p");
-		args.push_back("-C");
+		arguments.push_back("-e");
+		arguments.push_back(exec_path);
+		arguments.push_back("-f");
+		arguments.push_back("-p");
+		arguments.push_back("-C");
 
 		// Try to get the file/line number using addr2line
 		String addr2line_output;
-		Error err = OS::get_singleton()->execute(exe_name, args, &addr2line_output, &ret);
+		Error err = OS::get_singleton()->execute(exe_name, arguments, &addr2line_output, &ret);
 		if (err == OK) {
 			Vector<String> addr2line_results = addr2line_output.substr(0, addr2line_output.length() - 1).split("\n", false);
 

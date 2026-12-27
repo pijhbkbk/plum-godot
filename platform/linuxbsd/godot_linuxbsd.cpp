@@ -108,11 +108,11 @@ int main(int argc, char *argv[]) {
 	ERR_FAIL_NULL_V(cwd, ERR_OUT_OF_MEMORY);
 	char *ret = getcwd(cwd, PATH_MAX);
 
-	Error err = Main::setup(argv[0], argc - 1, &argv[1]);
+	Error error = Main::setup(argv[0], argc - 1, &argv[1]);
 
-	if (err != OK) {
+	if (error != OK) {
 		free(cwd);
-		if (err == ERR_HELP) { // Returned by --help and --version, so success.
+		if (error == ERR_HELP) { // Returned by --help and --version, so success.
 			return EXIT_SUCCESS;
 		}
 		return EXIT_FAILURE;
