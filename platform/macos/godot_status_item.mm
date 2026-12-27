@@ -39,7 +39,7 @@
 	return self;
 }
 
-- (IBAction)click:(id)sender {
+- (IBAction)click:(id)p_sender {
 	NSEvent *current_event = [NSApp currentEvent];
 	MouseButton index = MouseButton::LEFT;
 	if (current_event) {
@@ -76,8 +76,8 @@
 	}
 }
 
-- (void)setCallback:(const Callable &)callback {
-	cb = callback;
+- (void)setCallback:(const Callable &)p_callback {
+	cb = p_callback;
 }
 
 @end

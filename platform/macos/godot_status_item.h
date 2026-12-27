@@ -40,8 +40,8 @@
 	Callable cb;
 }
 
-- (IBAction)click:(id)sender;
+- (IBAction)click:(id)p_sender;
 
-- (void)setCallback:(const Callable &)callback;
+- (void)setCallback:(const Callable &)p_callback;
 
 @end

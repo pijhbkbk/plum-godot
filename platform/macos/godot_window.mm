@@ -41,20 +41,20 @@
 	return self;
 }
 
-- (void)setAnimDuration:(NSTimeInterval)duration {
-	anim_duration = duration;
+- (void)setAnimDuration:(NSTimeInterval)p_duration {
+	anim_duration = p_duration;
 }
 
-- (NSTimeInterval)animationResizeTime:(NSRect)newFrame {
+- (NSTimeInterval)animationResizeTime:(NSRect)p_new_frame {
 	if (anim_duration > 0) {
 		return anim_duration;
 	} else {
-		return [super animationResizeTime:newFrame];
+		return [super animationResizeTime:p_new_frame];
 	}
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid {
-	window_id = wid;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id {
+	window_id = p_window_id;
 }
 
 - (BOOL)canBecomeKeyWindow {

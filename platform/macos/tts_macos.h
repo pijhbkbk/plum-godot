@@ -58,6 +58,6 @@ struct TTSUtterance;
 - (void)stopSpeaking;
 - (bool)isSpeaking;
 - (bool)isPaused;
-- (void)speak:(const String &)text voice:(const String &)voice volume:(int)volume pitch:(float)pitch rate:(float)rate utterance_id:(int64_t)utterance_id interrupt:(bool)interrupt;
+- (void)speak:(const String &)p_text voice:(const String &)p_voice volume:(int)p_volume pitch:(float)p_pitch rate:(float)p_rate utterance_id:(int64_t)p_utterance_id interrupt:(bool)p_interrupt;
 - (Array)getVoices;
 @end

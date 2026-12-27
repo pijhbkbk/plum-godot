@@ -40,6 +40,6 @@ constexpr int32_t GDCoreCursorWindowMove = 39;
 
 @property(readonly, nonatomic) int32_t _coreCursorType;
 
-- (id)initWithType:(int32_t)type;
+- (id)initWithType:(int32_t)p_type;
 
 @end

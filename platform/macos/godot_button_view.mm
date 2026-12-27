@@ -32,8 +32,8 @@
 
 @implementation GodotButtonView
 
-- (id)initWithFrame:(NSRect)frame {
-	self = [super initWithFrame:frame];
+- (id)initWithFrame:(NSRect)p_frame {
+	self = [super initWithFrame:p_frame];
 
 	tracking_area = nil;
 	offset = NSMakePoint(8, 8);
@@ -47,9 +47,9 @@
 	return self;
 }
 
-- (void)initButtons:(CGFloat)button_spacing offset:(NSPoint)button_offset rtl:(bool)is_rtl {
-	spacing = button_spacing;
-	rtl = is_rtl;
+- (void)initButtons:(CGFloat)p_button_spacing offset:(NSPoint)p_button_offset rtl:(bool)p_is_rtl {
+	spacing = p_button_spacing;
+	rtl = p_is_rtl;
 
 	close_button = [NSWindow standardWindowButton:NSWindowCloseButton forStyleMask:NSWindowStyleMaskTitled];
 	[close_button setFrameOrigin:NSMakePoint(rtl ? spacing * 2 : 0, 0)];
@@ -63,8 +63,8 @@
 	[zoom_button setFrameOrigin:NSMakePoint(rtl ? 0 : spacing * 2, 0)];
 	[self addSubview:zoom_button];
 
-	offset.y = button_offset.y - zoom_button.frame.size.height / 2;
-	offset.x = button_offset.x - zoom_button.frame.size.width / 2;
+	offset.y = p_button_offset.y - zoom_button.frame.size.height / 2;
+	offset.x = p_button_offset.x - zoom_button.frame.size.width / 2;
 
 	if (rtl) {
 		[self setFrameSize:NSMakeSize(close_button.frame.origin.x + close_button.frame.size.width, close_button.frame.size.height)];
@@ -74,10 +74,10 @@
 	[self displayButtons];
 }
 
-- (void)setOffset:(NSPoint)button_offset {
+- (void)setOffset:(NSPoint)p_button_offset {
 	if (zoom_button) {
-		offset.y = button_offset.y - zoom_button.frame.size.height / 2;
-		offset.x = button_offset.x - zoom_button.frame.size.width / 2;
+		offset.y = p_button_offset.y - zoom_button.frame.size.height / 2;
+		offset.x = p_button_offset.x - zoom_button.frame.size.width / 2;
 
 		[self viewDidMoveToWindow];
 	}
@@ -101,7 +101,7 @@
 	}
 }
 
-- (BOOL)_mouseInGroup:(NSButton *)button {
+- (BOOL)_mouseInGroup:(NSButton *)p_button {
 	return mouse_in_group;
 }
 
@@ -116,15 +116,15 @@
 	[self addTrackingArea:tracking_area];
 }
 
-- (void)mouseEntered:(NSEvent *)event {
-	[super mouseEntered:event];
+- (void)mouseEntered:(NSEvent *)p_event {
+	[super mouseEntered:p_event];
 
 	mouse_in_group = true;
 	[self displayButtons];
 }
 
-- (void)mouseExited:(NSEvent *)event {
-	[super mouseExited:event];
+- (void)mouseExited:(NSEvent *)p_event {
+	[super mouseExited:p_event];
 
 	mouse_in_group = false;
 	[self displayButtons];

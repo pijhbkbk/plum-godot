@@ -37,7 +37,7 @@
 
 @interface NSWindow (_MouseConfinement)
 - (NSRect)mouseConfinementRect;
-- (void)setMouseConfinementRect:(NSRect)mouseConfinementRect;
+- (void)setMouseConfinementRect:(NSRect)p_mouse_confinement_rect;
 @end
 
 @interface GodotWindow : NSWindow {
@@ -45,7 +45,7 @@
 	NSTimeInterval anim_duration;
 }
 
-- (void)setWindowID:(DisplayServerEnums::WindowID)wid;
-- (void)setAnimDuration:(NSTimeInterval)duration;
+- (void)setWindowID:(DisplayServerEnums::WindowID)p_window_id;
+- (void)setAnimDuration:(NSTimeInterval)p_duration;
 
 @end

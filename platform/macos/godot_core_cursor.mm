@@ -33,9 +33,9 @@
 @implementation GodotCoreCursor
 @synthesize _coreCursorType = _type;
 
-- (id)initWithType:(int32_t)type {
+- (id)initWithType:(int32_t)p_type {
 	if ((self = [super init])) {
-		_type = type;
+		_type = p_type;
 	}
 	return self;
 }

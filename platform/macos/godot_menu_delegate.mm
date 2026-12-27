@@ -37,33 +37,33 @@
 
 @implementation GodotMenuDelegate
 
-- (void)doNothing:(id)sender {
+- (void)doNothing:(id)p_sender {
 }
 
-- (void)menuWillOpen:(NSMenu *)menu {
+- (void)menuWillOpen:(NSMenu *)p_menu {
 	if (NativeMenu::get_singleton()) {
 		NativeMenuMacOS *nmenu = (NativeMenuMacOS *)NativeMenu::get_singleton();
-		nmenu->_menu_open(menu);
+		nmenu->_menu_open(p_menu);
 	}
 }
 
-- (void)menuNeedsUpdate:(NSMenu *)menu {
+- (void)menuNeedsUpdate:(NSMenu *)p_menu {
 	if (NativeMenu::get_singleton()) {
 		NativeMenuMacOS *nmenu = (NativeMenuMacOS *)NativeMenu::get_singleton();
-		nmenu->_menu_need_update(menu);
+		nmenu->_menu_need_update(p_menu);
 	}
 }
 
-- (void)menuDidClose:(NSMenu *)menu {
+- (void)menuDidClose:(NSMenu *)p_menu {
 	if (NativeMenu::get_singleton()) {
 		NativeMenuMacOS *nmenu = (NativeMenuMacOS *)NativeMenu::get_singleton();
-		nmenu->_menu_close(menu);
+		nmenu->_menu_close(p_menu);
 	}
 }
 
-- (void)menu:(NSMenu *)menu willHighlightItem:(NSMenuItem *)item {
-	if (item) {
-		GodotMenuItem *value = [item representedObject];
+- (void)menu:(NSMenu *)p_menu willHighlightItem:(NSMenuItem *)p_item {
+	if (p_item) {
+		GodotMenuItem *value = [p_item representedObject];
 		if (value && value->hover_callback.is_valid()) {
 			// If custom callback is set, use it.
 			Variant ret;
@@ -78,11 +78,11 @@
 	}
 }
 
-- (BOOL)menuHasKeyEquivalent:(NSMenu *)menu forEvent:(NSEvent *)event target:(id *)target action:(SEL *)action {
-	NSString *ev_key = [[event charactersIgnoringModifiers] lowercaseString];
-	NSUInteger ev_modifiers = [event modifierFlags] & NSEventModifierFlagDeviceIndependentFlagsMask;
-	for (int i = 0; i < [menu numberOfItems]; i++) {
-		const NSMenuItem *menu_item = [menu itemAtIndex:i];
+- (BOOL)menuHasKeyEquivalent:(NSMenu *)p_menu forEvent:(NSEvent *)p_event target:(id *)p_target action:(SEL *)p_action {
+	NSString *ev_key = [[p_event charactersIgnoringModifiers] lowercaseString];
+	NSUInteger ev_modifiers = [p_event modifierFlags] & NSEventModifierFlagDeviceIndependentFlagsMask;
+	for (int i = 0; i < [p_menu numberOfItems]; i++) {
+		const NSMenuItem *menu_item = [p_menu itemAtIndex:i];
 		if ([menu_item isEnabled] && [[menu_item keyEquivalent] compare:ev_key] == NSOrderedSame) {
 			NSUInteger item_modifiers = [menu_item keyEquivalentModifierMask];
 
@@ -103,16 +103,16 @@
 						// Otherwise redirect event to the engine.
 						if (DisplayServer::get_singleton()) {
 							if ([[NSApplication sharedApplication] keyWindow].sheet) {
-								[[[[NSApplication sharedApplication] keyWindow] sheetParent] sendEvent:event];
+								[[[[NSApplication sharedApplication] keyWindow] sheetParent] sendEvent:p_event];
 							} else {
-								[[[NSApplication sharedApplication] keyWindow] sendEvent:event];
+								[[[NSApplication sharedApplication] keyWindow] sendEvent:p_event];
 							}
 						}
 					}
 
 					// Suppress default menu action.
-					*target = self;
-					*action = @selector(doNothing:);
+					*p_target = self;
+					*p_action = @selector(doNothing:);
 				}
 				return YES;
 			}
