@@ -72,7 +72,7 @@ private:
 	bool _can_drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from) const;
 	void _load_texture_files(const Vector<String> &p_paths);
 
-	void _update_sources_list(int force_selected_id = -1);
+	void _update_sources_list(int p_force_selected_id = -1);
 
 	// Sources management.
 	Button *sources_delete_button = nullptr;

@@ -79,7 +79,7 @@ private:
 	Semaphore pattern_preview_done;
 	void _preview_frame_started();
 	void _pattern_preview_done();
-	static void _thread_func(void *ud);
+	static void _thread_func(void *p_user_data);
 	void _thread();
 
 public:

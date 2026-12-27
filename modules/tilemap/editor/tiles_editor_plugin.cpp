@@ -63,8 +63,8 @@ void TilesEditorUtils::_pattern_preview_done() {
 	pattern_preview_done.post();
 }
 
-void TilesEditorUtils::_thread_func(void *ud) {
-	TilesEditorUtils *te = static_cast<TilesEditorUtils *>(ud);
+void TilesEditorUtils::_thread_func(void *p_user_data) {
+	TilesEditorUtils *te = static_cast<TilesEditorUtils *>(p_user_data);
 	set_current_thread_safe_for_nodes(true);
 	te->_thread();
 }

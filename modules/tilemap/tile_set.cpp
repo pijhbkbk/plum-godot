@@ -80,16 +80,16 @@ Vector<int> TileMapPattern::_get_tile_data() const {
 
 	// Save in highest format
 
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<Vector2i, TileMapCell> &E : pattern) {
-		uint8_t *ptr = (uint8_t *)&w[idx];
+		uint8_t *ptr = (uint8_t *)&w[index];
 		encode_uint16((int16_t)(E.key.x), &ptr[0]);
 		encode_uint16((int16_t)(E.key.y), &ptr[2]);
 		encode_uint16(E.value.source_id, &ptr[4]);
 		encode_uint16(E.value.coord_x, &ptr[6]);
 		encode_uint16(E.value.coord_y, &ptr[8]);
 		encode_uint16(E.value.alternative_tile, &ptr[10]);
-		idx += 3;
+		index += 3;
 	}
 
 	return data;
@@ -5700,22 +5700,22 @@ void TileSetAtlasSource::_update_padded_texture() {
 	if (src_canvas_texture.is_valid()) {
 		// Use all textures.
 		// Diffuse
-		Ref<Texture2D> src = src_canvas_texture->get_diffuse_texture();
+		Ref<Texture2D> source = src_canvas_texture->get_diffuse_texture();
 		Ref<ImageTexture> image_texture;
-		if (src.is_valid()) {
-			padded_texture->set_diffuse_texture(_create_padded_image_texture(src));
+		if (source.is_valid()) {
+			padded_texture->set_diffuse_texture(_create_padded_image_texture(source));
 		}
 
 		// Normal
-		src = src_canvas_texture->get_normal_texture();
-		if (src.is_valid()) {
-			padded_texture->set_normal_texture(_create_padded_image_texture(src));
+		source = src_canvas_texture->get_normal_texture();
+		if (source.is_valid()) {
+			padded_texture->set_normal_texture(_create_padded_image_texture(source));
 		}
 
 		// Specular
-		src = src_canvas_texture->get_specular_texture();
-		if (src.is_valid()) {
-			padded_texture->set_specular_texture(_create_padded_image_texture(src));
+		source = src_canvas_texture->get_specular_texture();
+		if (source.is_valid()) {
+			padded_texture->set_specular_texture(_create_padded_image_texture(source));
 		}
 
 		// Other properties.
@@ -5974,8 +5974,8 @@ void TileData::notify_tile_data_properties_should_change() {
 			Variant new_val;
 			Callable::CallError error;
 			if (Variant::can_convert(custom_data[i].get_type(), tile_set->get_custom_data_layer_type(i))) {
-				const Variant *args[] = { &custom_data[i] };
-				Variant::construct(tile_set->get_custom_data_layer_type(i), new_val, args, 1, error);
+				const Variant *arguments[] = { &custom_data[i] };
+				Variant::construct(tile_set->get_custom_data_layer_type(i), new_val, arguments, 1, error);
 			} else {
 				Variant::construct(tile_set->get_custom_data_layer_type(i), new_val, nullptr, 0, error);
 			}
