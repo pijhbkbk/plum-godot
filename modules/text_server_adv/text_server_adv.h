@@ -796,14 +796,14 @@ class TextServerAdvanced : public TextServerExtension {
 	bool _font_is_color(const RID &p_font) const;
 
 	struct GlyphCompare { // For line breaking reordering.
-		_FORCE_INLINE_ bool operator()(const Glyph &p_other, const Glyph &p_r) const {
-			if (p_other.start == p_r.start) {
-				if (p_other.count == p_r.count) {
-					return (p_other.flags & TextServer::GRAPHEME_IS_VIRTUAL) < (p_r.flags & TextServer::GRAPHEME_IS_VIRTUAL);
+		_FORCE_INLINE_ bool operator()(const Glyph &p_other, const Glyph &p_right) const {
+			if (p_other.start == p_right.start) {
+				if (p_other.count == p_right.count) {
+					return (p_other.flags & TextServer::GRAPHEME_IS_VIRTUAL) < (p_right.flags & TextServer::GRAPHEME_IS_VIRTUAL);
 				}
-				return p_other.count > p_r.count; // Sort first glyph with count & flags, order of the rest are irrelevant.
+				return p_other.count > p_right.count; // Sort first glyph with count & flags, order of the rest are irrelevant.
 			} else {
-				return p_other.start < p_r.start;
+				return p_other.start < p_right.start;
 			}
 		}
 	};
