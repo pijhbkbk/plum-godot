@@ -295,20 +295,20 @@ OS::DateTime OS_Unix::get_datetime(bool p_utc) const {
 	} else {
 		localtime_r(&t, &lt);
 	}
-	DateTime ret;
-	ret.year = 1900 + lt.tm_year;
+	DateTime datetime;
+	datetime.year = 1900 + lt.tm_year;
 	// Index starting at 1 to match OS_Unix::get_date
 	//   and Windows SYSTEMTIME and tm_mon follows the typical structure
 	//   of 0-11, noted here: http://www.cplusplus.com/reference/ctime/tm/
-	ret.month = (Month)(lt.tm_mon + 1);
-	ret.day = lt.tm_mday;
-	ret.weekday = (Weekday)lt.tm_wday;
-	ret.hour = lt.tm_hour;
-	ret.minute = lt.tm_min;
-	ret.second = lt.tm_sec;
-	ret.dst = lt.tm_isdst;
+	datetime.month = (Month)(lt.tm_mon + 1);
+	datetime.day = lt.tm_mday;
+	datetime.weekday = (Weekday)lt.tm_wday;
+	datetime.hour = lt.tm_hour;
+	datetime.minute = lt.tm_min;
+	datetime.second = lt.tm_sec;
+	datetime.dst = lt.tm_isdst;
 
-	return ret;
+	return datetime;
 }
 
 OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
@@ -318,8 +318,8 @@ OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
 	char name[16];
 	strftime(name, 16, "%Z", &lt);
 	name[15] = 0;
-	TimeZoneInfo ret;
-	ret.name = name;
+	TimeZoneInfo time_zone_info;
+	time_zone_info.name = name;
 
 	char bias_buf[16];
 	strftime(bias_buf, 16, "%z", &lt);
@@ -331,12 +331,12 @@ OS::TimeZoneInfo OS_Unix::get_time_zone_info() const {
 	int hour = (int)bias / 100;
 	int minutes = bias % 100;
 	if (bias < 0) {
-		ret.bias = hour * 60 - minutes;
+		time_zone_info.bias = hour * 60 - minutes;
 	} else {
-		ret.bias = hour * 60 + minutes;
+		time_zone_info.bias = hour * 60 + minutes;
 	}
 
-	return ret;
+	return time_zone_info;
 }
 
 void OS_Unix::delay_usec(uint32_t p_usec) const {
