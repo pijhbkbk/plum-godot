@@ -1079,8 +1079,8 @@ Vector3 GodotConvexPolygonShape3D::get_moment_of_inertia(real_t p_mass) const {
 }
 
 void GodotConvexPolygonShape3D::_setup(const Vector<Vector3> &p_vertices) {
-	Error err = ConvexHullComputer::convex_hull(p_vertices, mesh);
-	if (err != OK) {
+	Error error = ConvexHullComputer::convex_hull(p_vertices, mesh);
+	if (error != OK) {
 		ERR_PRINT("Failed to build convex hull");
 	}
 	extreme_vertices.resize(0);
@@ -1494,20 +1494,20 @@ struct _Volume_BVH_Element {
 };
 
 struct _Volume_BVH_CompareX {
-	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &a, const _Volume_BVH_Element &b) const {
-		return a.center.x < b.center.x;
+	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &p_left, const _Volume_BVH_Element &p_right) const {
+		return p_left.center.x < p_right.center.x;
 	}
 };
 
 struct _Volume_BVH_CompareY {
-	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &a, const _Volume_BVH_Element &b) const {
-		return a.center.y < b.center.y;
+	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &p_left, const _Volume_BVH_Element &p_right) const {
+		return p_left.center.y < p_right.center.y;
 	}
 };
 
 struct _Volume_BVH_CompareZ {
-	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &a, const _Volume_BVH_Element &b) const {
-		return a.center.z < b.center.z;
+	_FORCE_INLINE_ bool operator()(const _Volume_BVH_Element &p_left, const _Volume_BVH_Element &p_right) const {
+		return p_left.center.z < p_right.center.z;
 	}
 };
 
@@ -1569,14 +1569,14 @@ _Volume_BVH *_volume_build_bvh(_Volume_BVH_Element *p_elements, int p_size, int 
 }
 
 void GodotConcavePolygonShape3D::_fill_bvh(_Volume_BVH *p_bvh_tree, BVH *p_bvh_array, int &p_idx) {
-	int idx = p_idx;
+	int index = p_idx;
 
-	p_bvh_array[idx].aabb = p_bvh_tree->aabb;
-	p_bvh_array[idx].face_index = p_bvh_tree->face_index;
+	p_bvh_array[index].aabb = p_bvh_tree->aabb;
+	p_bvh_array[index].face_index = p_bvh_tree->face_index;
 	//printf("%p - %i: %i(%p)  -- %p:%p\n",%p_bvh_array[idx],p_idx,p_bvh_array[i]->face_index,&p_bvh_tree->face_index,p_bvh_tree->left,p_bvh_tree->right);
 
 	if (p_bvh_tree->left) {
-		p_bvh_array[idx].left = ++p_idx;
+		p_bvh_array[index].left = ++p_idx;
 		_fill_bvh(p_bvh_tree->left, p_bvh_array, p_idx);
 
 	} else {
@@ -1584,7 +1584,7 @@ void GodotConcavePolygonShape3D::_fill_bvh(_Volume_BVH *p_bvh_tree, BVH *p_bvh_a
 	}
 
 	if (p_bvh_tree->right) {
-		p_bvh_array[idx].right = ++p_idx;
+		p_bvh_array[index].right = ++p_idx;
 		_fill_bvh(p_bvh_tree->right, p_bvh_array, p_idx);
 
 	} else {
@@ -1646,8 +1646,8 @@ void GodotConcavePolygonShape3D::_setup(const Vector<Vector3> &p_faces, bool p_b
 
 	BVH *bvh_arrayw2 = bvh.ptrw();
 
-	int idx = 0;
-	_fill_bvh(bvh_tree, bvh_arrayw2, idx);
+	int index = 0;
+	_fill_bvh(bvh_tree, bvh_arrayw2, index);
 
 	backface_collision = p_backface_collision;
 
@@ -1790,7 +1790,7 @@ _FORCE_INLINE_ bool _heightmap_chunk_cull_segment(_HeightmapSegmentCullParams &p
 }
 
 template <typename ProcessFunction>
-bool GodotHeightMapShape3D::_intersect_grid_segment(ProcessFunction &p_process, const Vector3 &p_begin, const Vector3 &p_end, int p_width, int p_depth, const Vector3 &offset, Vector3 &r_point, Vector3 &r_normal) const {
+bool GodotHeightMapShape3D::_intersect_grid_segment(ProcessFunction &p_process, const Vector3 &p_begin, const Vector3 &p_end, int p_width, int p_depth, const Vector3 &p_offset, Vector3 &r_point, Vector3 &r_normal) const {
 	Vector3 delta = (p_end - p_begin);
 	real_t length = delta.length();
 
@@ -1798,7 +1798,7 @@ bool GodotHeightMapShape3D::_intersect_grid_segment(ProcessFunction &p_process, 
 		return false;
 	}
 
-	Vector3 local_begin = p_begin + offset;
+	Vector3 local_begin = p_begin + p_offset;
 
 	GodotFaceShape3D face;
 	face.backface_collision = false;

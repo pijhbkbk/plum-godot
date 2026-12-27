@@ -82,8 +82,8 @@ private:
 	SelfList<GodotArea3D>::List area_moved_list;
 	SelfList<GodotSoftBody3D>::List active_soft_body_list;
 
-	static void *_broadphase_pair(GodotCollisionObject3D *A, int p_subindex_A, GodotCollisionObject3D *B, int p_subindex_B, void *p_self);
-	static void _broadphase_unpair(GodotCollisionObject3D *A, int p_subindex_A, GodotCollisionObject3D *B, int p_subindex_B, void *p_data, void *p_self);
+	static void *_broadphase_pair(GodotCollisionObject3D *p_a, int p_subindex_a, GodotCollisionObject3D *p_b, int p_subindex_b, void *p_self);
+	static void _broadphase_unpair(GodotCollisionObject3D *p_a, int p_subindex_a, GodotCollisionObject3D *p_b, int p_subindex_b, void *p_data, void *p_self);
 
 	HashSet<GodotCollisionObject3D *> objects;
 

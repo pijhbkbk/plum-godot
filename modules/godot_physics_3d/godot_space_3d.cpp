@@ -436,10 +436,10 @@ struct _RestCallbackData {
 	_RestResultData *other_results = nullptr;
 };
 
-static void _rest_cbk_result(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+static void _rest_cbk_result(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 	_RestCallbackData *rd = static_cast<_RestCallbackData *>(p_userdata);
 
-	Vector3 contact_rel = p_point_B - p_point_A;
+	Vector3 contact_rel = p_point_b - p_point_a;
 	real_t len = contact_rel.length();
 	if (len < rd->min_allowed_depth) {
 		return;
@@ -470,8 +470,8 @@ static void _rest_cbk_result(const Vector3 &p_point_A, int p_index_A, const Vect
 			} else {
 				// Keep this result as separate result.
 				result.len = len;
-				result.contact = p_point_B;
-				result.normal = normal;
+				result.contact = p_point_b;
+				result.normal = p_normal;
 				result.object = rd->object;
 				result.shape = rd->shape;
 				result.local_shape = rd->local_shape;
@@ -489,8 +489,8 @@ static void _rest_cbk_result(const Vector3 &p_point_A, int p_index_A, const Vect
 	}
 
 	rd->best_result.len = len;
-	rd->best_result.contact = p_point_B;
-	rd->best_result.normal = normal;
+	rd->best_result.contact = p_point_b;
+	rd->best_result.normal = p_normal;
 	rd->best_result.object = rd->object;
 	rd->best_result.shape = rd->shape;
 	rd->best_result.local_shape = rd->local_shape;
@@ -1059,7 +1059,7 @@ void *GodotSpace3D::_broadphase_pair(GodotCollisionObject3D *A, int p_subindex_A
 	return nullptr;
 }
 
-void GodotSpace3D::_broadphase_unpair(GodotCollisionObject3D *A, int p_subindex_A, GodotCollisionObject3D *B, int p_subindex_B, void *p_data, void *p_self) {
+void GodotSpace3D::_broadphase_unpair(GodotCollisionObject3D *p_a, int p_subindex_a, GodotCollisionObject3D *p_b, int p_subindex_b, void *p_data, void *p_self) {
 	if (!p_data) {
 		return;
 	}

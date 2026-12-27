@@ -37,18 +37,18 @@
 #define collision_solver sat_calculate_penetration
 //#define collision_solver gjk_epa_calculate_penetration
 
-bool GodotCollisionSolver3D::solve_static_world_boundary(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin) {
-	const GodotWorldBoundaryShape3D *world_boundary = static_cast<const GodotWorldBoundaryShape3D *>(p_shape_A);
-	if (p_shape_B->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
+bool GodotCollisionSolver3D::solve_static_world_boundary(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin) {
+	const GodotWorldBoundaryShape3D *world_boundary = static_cast<const GodotWorldBoundaryShape3D *>(p_shape_a);
+	if (p_shape_b->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
 		return false;
 	}
-	Plane p = p_transform_A.xform(world_boundary->get_plane());
+	Plane p = p_transform_a.xform(world_boundary->get_plane());
 
 	static const int max_supports = 16;
 	Vector3 supports[max_supports];
 	int support_count;
 	GodotShape3D::FeatureType support_type = GodotShape3D::FeatureType::FEATURE_POINT;
-	p_shape_B->get_supports(p_transform_B.basis.xform_inv(-p.normal).normalized(), max_supports, supports, support_count, support_type);
+	p_shape_b->get_supports(p_transform_b.basis.xform_inv(-p.normal).normalized(), max_supports, supports, support_count, support_type);
 
 	if (support_type == GodotShape3D::FEATURE_CIRCLE) {
 		ERR_FAIL_COND_V(support_count != 3, false);
@@ -70,7 +70,7 @@ bool GodotCollisionSolver3D::solve_static_world_boundary(const GodotShape3D *p_s
 
 	for (int i = 0; i < support_count; i++) {
 		supports[i] += p_margin * supports[i].normalized();
-		supports[i] = p_transform_B.xform(supports[i]);
+		supports[i] = p_transform_b.xform(supports[i]);
 		if (p.distance_to(supports[i]) >= 0) {
 			continue;
 		}
@@ -92,21 +92,21 @@ bool GodotCollisionSolver3D::solve_static_world_boundary(const GodotShape3D *p_s
 	return found;
 }
 
-bool GodotCollisionSolver3D::solve_separation_ray(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin) {
-	const GodotSeparationRayShape3D *ray = static_cast<const GodotSeparationRayShape3D *>(p_shape_A);
+bool GodotCollisionSolver3D::solve_separation_ray(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin) {
+	const GodotSeparationRayShape3D *ray = static_cast<const GodotSeparationRayShape3D *>(p_shape_a);
 
-	Vector3 from = p_transform_A.origin;
-	Vector3 to = from + p_transform_A.basis.get_column(2) * (ray->get_length() + p_margin);
+	Vector3 from = p_transform_a.origin;
+	Vector3 to = from + p_transform_a.basis.get_column(2) * (ray->get_length() + p_margin);
 	Vector3 support_A = to;
 
-	Transform3D ai = p_transform_B.affine_inverse();
+	Transform3D ai = p_transform_b.affine_inverse();
 
 	from = ai.xform(from);
 	to = ai.xform(to);
 
 	Vector3 p, n;
 	int fi = -1;
-	if (!p_shape_B->intersect_segment(from, to, p, n, fi, true)) {
+	if (!p_shape_b->intersect_segment(from, to, p, n, fi, true)) {
 		return false;
 	}
 
@@ -120,7 +120,7 @@ bool GodotCollisionSolver3D::solve_separation_ray(const GodotShape3D *p_shape_A,
 		return false;
 	}
 
-	Vector3 support_B = p_transform_B.xform(p);
+	Vector3 support_B = p_transform_b.xform(p);
 	if (ray->get_slide_on_slope()) {
 		Vector3 global_n = ai.basis.xform_inv(n).normalized();
 		support_B = support_A + (support_B - support_A).length() * global_n;
@@ -145,7 +145,7 @@ struct _SoftBodyContactCollisionInfo {
 	int contact_count = 0;
 };
 
-void GodotCollisionSolver3D::soft_body_contact_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+void GodotCollisionSolver3D::soft_body_contact_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 	_SoftBodyContactCollisionInfo &cinfo = *(static_cast<_SoftBodyContactCollisionInfo *>(p_userdata));
 
 	++cinfo.contact_count;
@@ -155,9 +155,9 @@ void GodotCollisionSolver3D::soft_body_contact_callback(const Vector3 &p_point_A
 	}
 
 	if (cinfo.swap_result) {
-		cinfo.result_callback(p_point_B, cinfo.node_index, p_point_A, p_index_A, -normal, cinfo.userdata);
+		cinfo.result_callback(p_point_b, cinfo.node_index, p_point_a, p_index_a, -p_normal, cinfo.userdata);
 	} else {
-		cinfo.result_callback(p_point_A, p_index_A, p_point_B, cinfo.node_index, normal, cinfo.userdata);
+		cinfo.result_callback(p_point_a, p_index_a, p_point_b, cinfo.node_index, p_normal, cinfo.userdata);
 	}
 }
 
@@ -225,8 +225,8 @@ bool GodotCollisionSolver3D::soft_body_concave_callback(void *p_userdata, GodotS
 	return (collided && !query_cinfo.contact_info.result_callback);
 }
 
-bool GodotCollisionSolver3D::solve_soft_body(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result) {
-	const GodotSoftBodyShape3D *soft_body_shape_B = static_cast<const GodotSoftBodyShape3D *>(p_shape_B);
+bool GodotCollisionSolver3D::solve_soft_body(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result) {
+	const GodotSoftBodyShape3D *soft_body_shape_B = static_cast<const GodotSoftBodyShape3D *>(p_shape_b);
 
 	GodotSoftBody3D *soft_body = soft_body_shape_B->get_soft_body();
 	const Transform3D &world_to_local = soft_body->get_inv_transform();
@@ -241,14 +241,14 @@ bool GodotCollisionSolver3D::solve_soft_body(const GodotShape3D *p_shape_A, cons
 	query_cinfo.contact_info.userdata = p_userdata;
 	query_cinfo.contact_info.swap_result = p_swap_result;
 	query_cinfo.soft_body = soft_body;
-	query_cinfo.node_transform = p_transform_B * world_to_local;
-	query_cinfo.shape_A = p_shape_A;
-	query_cinfo.transform_A = p_transform_A;
+	query_cinfo.node_transform = p_transform_b * world_to_local;
+	query_cinfo.shape_A = p_shape_a;
+	query_cinfo.transform_A = p_transform_a;
 	query_cinfo.shape_B = &sphere_shape;
 
-	if (p_shape_A->is_concave()) {
+	if (p_shape_a->is_concave()) {
 		// In case of concave shape, query convex shapes first.
-		const GodotConcaveShape3D *concave_shape_A = static_cast<const GodotConcaveShape3D *>(p_shape_A);
+		const GodotConcaveShape3D *concave_shape_A = static_cast<const GodotConcaveShape3D *>(p_shape_a);
 
 		AABB soft_body_aabb = soft_body->get_bounds();
 		soft_body_aabb.grow_by(collision_margin);
@@ -256,7 +256,7 @@ bool GodotCollisionSolver3D::solve_soft_body(const GodotShape3D *p_shape_A, cons
 		// Calculate AABB for internal concave shape query (in local space).
 		AABB local_aabb;
 		for (int i = 0; i < 3; i++) {
-			Vector3 axis(p_transform_A.basis.get_column(i));
+			Vector3 axis(p_transform_a.basis.get_column(i));
 			real_t axis_scale = 1.0 / axis.length();
 
 			real_t smin = soft_body_aabb.position[i];
@@ -271,7 +271,7 @@ bool GodotCollisionSolver3D::solve_soft_body(const GodotShape3D *p_shape_A, cons
 
 		concave_shape_A->cull(local_aabb, soft_body_concave_callback, &query_cinfo, true);
 	} else {
-		AABB shape_aabb = p_transform_A.xform(p_shape_A->get_aabb());
+		AABB shape_aabb = p_transform_a.xform(p_shape_a->get_aabb());
 		shape_aabb.grow_by(collision_margin);
 
 		soft_body->query_aabb(shape_aabb, soft_body_query_callback, &query_cinfo);
@@ -313,38 +313,38 @@ bool GodotCollisionSolver3D::concave_callback(void *p_userdata, GodotShape3D *p_
 	return !cinfo.result_callback;
 }
 
-bool GodotCollisionSolver3D::solve_concave(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin_A, real_t p_margin_B) {
-	const GodotConcaveShape3D *concave_B = static_cast<const GodotConcaveShape3D *>(p_shape_B);
+bool GodotCollisionSolver3D::solve_concave(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, CallbackResult p_result_callback, void *p_userdata, bool p_swap_result, real_t p_margin_a, real_t p_margin_b) {
+	const GodotConcaveShape3D *concave_B = static_cast<const GodotConcaveShape3D *>(p_shape_b);
 
 	_ConcaveCollisionInfo cinfo;
-	cinfo.transform_A = &p_transform_A;
-	cinfo.shape_A = p_shape_A;
-	cinfo.transform_B = &p_transform_B;
+	cinfo.transform_A = &p_transform_a;
+	cinfo.shape_A = p_shape_a;
+	cinfo.transform_B = &p_transform_b;
 	cinfo.result_callback = p_result_callback;
 	cinfo.userdata = p_userdata;
 	cinfo.swap_result = p_swap_result;
 	cinfo.collided = false;
 	cinfo.collisions = 0;
-	cinfo.margin_A = p_margin_A;
-	cinfo.margin_B = p_margin_B;
+	cinfo.margin_A = p_margin_a;
+	cinfo.margin_B = p_margin_b;
 
 	cinfo.aabb_tests = 0;
 
-	Transform3D rel_transform = p_transform_A;
-	rel_transform.origin -= p_transform_B.origin;
+	Transform3D rel_transform = p_transform_a;
+	rel_transform.origin -= p_transform_b.origin;
 
 	//quickly compute a local AABB
 
 	AABB local_aabb;
 	for (int i = 0; i < 3; i++) {
-		Vector3 axis(p_transform_B.basis.get_column(i));
+		Vector3 axis(p_transform_b.basis.get_column(i));
 		real_t axis_scale = 1.0 / axis.length();
 		axis *= axis_scale;
 
 		real_t smin = 0.0, smax = 0.0;
-		p_shape_A->project_range(axis, rel_transform, smin, smax);
-		smin -= p_margin_A;
-		smax += p_margin_A;
+		p_shape_a->project_range(axis, rel_transform, smin, smax);
+		smin -= p_margin_a;
+		smax += p_margin_a;
 		smin *= axis_scale;
 		smax *= axis_scale;
 
@@ -357,11 +357,11 @@ bool GodotCollisionSolver3D::solve_concave(const GodotShape3D *p_shape_A, const 
 	return cinfo.collided;
 }
 
-bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, CallbackResult p_result_callback, void *p_userdata, Vector3 *r_sep_axis, real_t p_margin_A, real_t p_margin_B) {
-	PS3DE::ShapeType type_A = p_shape_A->get_type();
-	PS3DE::ShapeType type_B = p_shape_B->get_type();
-	bool concave_A = p_shape_A->is_concave();
-	bool concave_B = p_shape_B->is_concave();
+bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, CallbackResult p_result_callback, void *p_userdata, Vector3 *r_sep_axis, real_t p_margin_a, real_t p_margin_b) {
+	PS3DE::ShapeType type_A = p_shape_a->get_type();
+	PS3DE::ShapeType type_B = p_shape_b->get_type();
+	bool concave_A = p_shape_a->is_concave();
+	bool concave_B = p_shape_b->is_concave();
 
 	bool swap = false;
 
@@ -386,9 +386,9 @@ bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_A, const T
 		}
 
 		if (swap) {
-			return solve_static_world_boundary(p_shape_B, p_transform_B, p_shape_A, p_transform_A, p_result_callback, p_userdata, true, p_margin_A);
+			return solve_static_world_boundary(p_shape_b, p_transform_b, p_shape_a, p_transform_a, p_result_callback, p_userdata, true, p_margin_a);
 		} else {
-			return solve_static_world_boundary(p_shape_A, p_transform_A, p_shape_B, p_transform_B, p_result_callback, p_userdata, false, p_margin_B);
+			return solve_static_world_boundary(p_shape_a, p_transform_a, p_shape_b, p_transform_b, p_result_callback, p_userdata, false, p_margin_b);
 		}
 
 	} else if (type_A == PS3DE::SHAPE_SEPARATION_RAY) {
@@ -398,9 +398,9 @@ bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_A, const T
 		}
 
 		if (swap) {
-			return solve_separation_ray(p_shape_B, p_transform_B, p_shape_A, p_transform_A, p_result_callback, p_userdata, true, p_margin_B);
+			return solve_separation_ray(p_shape_b, p_transform_b, p_shape_a, p_transform_a, p_result_callback, p_userdata, true, p_margin_b);
 		} else {
-			return solve_separation_ray(p_shape_A, p_transform_A, p_shape_B, p_transform_B, p_result_callback, p_userdata, false, p_margin_A);
+			return solve_separation_ray(p_shape_a, p_transform_a, p_shape_b, p_transform_b, p_result_callback, p_userdata, false, p_margin_a);
 		}
 
 	} else if (type_B == PS3DE::SHAPE_SOFT_BODY) {
@@ -410,9 +410,9 @@ bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_A, const T
 		}
 
 		if (swap) {
-			return solve_soft_body(p_shape_B, p_transform_B, p_shape_A, p_transform_A, p_result_callback, p_userdata, true);
+			return solve_soft_body(p_shape_b, p_transform_b, p_shape_a, p_transform_a, p_result_callback, p_userdata, true);
 		} else {
-			return solve_soft_body(p_shape_A, p_transform_A, p_shape_B, p_transform_B, p_result_callback, p_userdata, false);
+			return solve_soft_body(p_shape_a, p_transform_a, p_shape_b, p_transform_b, p_result_callback, p_userdata, false);
 		}
 
 	} else if (concave_B) {
@@ -422,13 +422,13 @@ bool GodotCollisionSolver3D::solve_static(const GodotShape3D *p_shape_A, const T
 		}
 
 		if (!swap) {
-			return solve_concave(p_shape_A, p_transform_A, p_shape_B, p_transform_B, p_result_callback, p_userdata, false, p_margin_A, p_margin_B);
+			return solve_concave(p_shape_a, p_transform_a, p_shape_b, p_transform_b, p_result_callback, p_userdata, false, p_margin_a, p_margin_b);
 		} else {
-			return solve_concave(p_shape_B, p_transform_B, p_shape_A, p_transform_A, p_result_callback, p_userdata, true, p_margin_A, p_margin_B);
+			return solve_concave(p_shape_b, p_transform_b, p_shape_a, p_transform_a, p_result_callback, p_userdata, true, p_margin_a, p_margin_b);
 		}
 
 	} else {
-		return collision_solver(p_shape_A, p_transform_A, p_shape_B, p_transform_B, p_result_callback, p_userdata, false, r_sep_axis, p_margin_A, p_margin_B);
+		return collision_solver(p_shape_a, p_transform_a, p_shape_b, p_transform_b, p_result_callback, p_userdata, false, r_sep_axis, p_margin_a, p_margin_b);
 	}
 }
 
@@ -454,25 +454,25 @@ bool GodotCollisionSolver3D::concave_distance_callback(void *p_userdata, GodotSh
 	return false;
 }
 
-bool GodotCollisionSolver3D::solve_distance_world_boundary(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, Vector3 &r_point_A, Vector3 &r_point_B) {
-	const GodotWorldBoundaryShape3D *world_boundary = static_cast<const GodotWorldBoundaryShape3D *>(p_shape_A);
-	if (p_shape_B->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
+bool GodotCollisionSolver3D::solve_distance_world_boundary(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, Vector3 &r_point_a, Vector3 &r_point_b) {
+	const GodotWorldBoundaryShape3D *world_boundary = static_cast<const GodotWorldBoundaryShape3D *>(p_shape_a);
+	if (p_shape_b->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
 		return false;
 	}
-	Plane p = p_transform_A.xform(world_boundary->get_plane());
+	Plane p = p_transform_a.xform(world_boundary->get_plane());
 
 	static const int max_supports = 16;
 	Vector3 supports[max_supports];
 	int support_count;
 	GodotShape3D::FeatureType support_type;
-	Vector3 support_direction = p_transform_B.basis.xform_inv(-p.normal).normalized();
+	Vector3 support_direction = p_transform_b.basis.xform_inv(-p.normal).normalized();
 
-	p_shape_B->get_supports(support_direction, max_supports, supports, support_count, support_type);
+	p_shape_b->get_supports(support_direction, max_supports, supports, support_count, support_type);
 
 	if (support_count == 0) { // This is a poor man's way to detect shapes that don't implement get_supports, such as GodotMotionShape3D.
-		Vector3 support_B = p_transform_B.xform(p_shape_B->get_support(support_direction));
-		r_point_A = p.project(support_B);
-		r_point_B = support_B;
+		Vector3 support_B = p_transform_b.xform(p_shape_b->get_support(support_direction));
+		r_point_a = p.project(support_B);
+		r_point_b = support_B;
 		bool collided = p.distance_to(support_B) <= 0;
 		return collided;
 	}
@@ -498,7 +498,7 @@ bool GodotCollisionSolver3D::solve_distance_world_boundary(const GodotShape3D *p
 	real_t closest_d = 0;
 
 	for (int i = 0; i < support_count; i++) {
-		supports[i] = p_transform_B.xform(supports[i]);
+		supports[i] = p_transform_b.xform(supports[i]);
 		real_t d = p.distance_to(supports[i]);
 		if (i == 0 || d < closest_d) {
 			closest = supports[i];
@@ -509,31 +509,31 @@ bool GodotCollisionSolver3D::solve_distance_world_boundary(const GodotShape3D *p
 		}
 	}
 
-	r_point_A = p.project(closest);
-	r_point_B = closest;
+	r_point_a = p.project(closest);
+	r_point_b = closest;
 
 	return collided;
 }
 
-bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, Vector3 &r_point_A, Vector3 &r_point_B, const AABB &p_concave_hint, Vector3 *r_sep_axis) {
-	if (p_shape_B->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
+bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, Vector3 &r_point_a, Vector3 &r_point_b, const AABB &p_concave_hint, Vector3 *r_sep_axis) {
+	if (p_shape_b->get_type() == PS3DE::SHAPE_WORLD_BOUNDARY) {
 		Vector3 a, b;
-		bool col = solve_distance_world_boundary(p_shape_B, p_transform_B, p_shape_A, p_transform_A, a, b);
-		r_point_A = b;
-		r_point_B = a;
+		bool col = solve_distance_world_boundary(p_shape_b, p_transform_b, p_shape_a, p_transform_a, a, b);
+		r_point_a = b;
+		r_point_b = a;
 		return !col;
 
-	} else if (p_shape_B->is_concave()) {
-		if (p_shape_A->is_concave()) {
+	} else if (p_shape_b->is_concave()) {
+		if (p_shape_a->is_concave()) {
 			return false;
 		}
 
-		const GodotConcaveShape3D *concave_B = static_cast<const GodotConcaveShape3D *>(p_shape_B);
+		const GodotConcaveShape3D *concave_B = static_cast<const GodotConcaveShape3D *>(p_shape_b);
 
 		_ConcaveCollisionInfo cinfo;
-		cinfo.transform_A = &p_transform_A;
-		cinfo.shape_A = p_shape_A;
-		cinfo.transform_B = &p_transform_B;
+		cinfo.transform_A = &p_transform_a;
+		cinfo.shape_A = p_shape_a;
+		cinfo.transform_B = &p_transform_b;
 		cinfo.result_callback = nullptr;
 		cinfo.userdata = nullptr;
 		cinfo.swap_result = false;
@@ -542,8 +542,8 @@ bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_A, const
 		cinfo.aabb_tests = 0;
 		cinfo.tested = false;
 
-		Transform3D rel_transform = p_transform_A;
-		rel_transform.origin -= p_transform_B.origin;
+		Transform3D rel_transform = p_transform_a;
+		rel_transform.origin -= p_transform_b.origin;
 
 		//quickly compute a local AABB
 
@@ -551,12 +551,12 @@ bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_A, const
 		AABB cc_hint_aabb;
 		if (use_cc_hint) {
 			cc_hint_aabb = p_concave_hint;
-			cc_hint_aabb.position -= p_transform_B.origin;
+			cc_hint_aabb.position -= p_transform_b.origin;
 		}
 
 		AABB local_aabb;
 		for (int i = 0; i < 3; i++) {
-			Vector3 axis(p_transform_B.basis.get_column(i));
+			Vector3 axis(p_transform_b.basis.get_column(i));
 			real_t axis_scale = ((real_t)1.0) / axis.length();
 			axis *= axis_scale;
 
@@ -565,7 +565,7 @@ bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_A, const
 			if (use_cc_hint) {
 				cc_hint_aabb.project_range_in_plane(Plane(axis), smin, smax);
 			} else {
-				p_shape_A->project_range(axis, rel_transform, smin, smax);
+				p_shape_a->project_range(axis, rel_transform, smin, smax);
 			}
 
 			smin *= axis_scale;
@@ -577,12 +577,12 @@ bool GodotCollisionSolver3D::solve_distance(const GodotShape3D *p_shape_A, const
 
 		concave_B->cull(local_aabb, concave_distance_callback, &cinfo, false);
 		if (!cinfo.collided) {
-			r_point_A = cinfo.close_A;
-			r_point_B = cinfo.close_B;
+			r_point_a = cinfo.close_A;
+			r_point_b = cinfo.close_B;
 		}
 
 		return !cinfo.collided;
 	} else {
-		return gjk_epa_calculate_distance(p_shape_A, p_transform_A, p_shape_B, p_transform_B, r_point_A, r_point_B); //should pass sepaxis..
+		return gjk_epa_calculate_distance(p_shape_a, p_transform_a, p_shape_b, p_transform_b, r_point_a, r_point_b); //should pass sepaxis..
 	}
 }

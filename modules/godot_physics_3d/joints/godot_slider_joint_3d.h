@@ -148,7 +148,7 @@ protected:
 
 public:
 	// constructors
-	GodotSliderJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &frameInA, const Transform3D &frameInB);
+	GodotSliderJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_in_a, const Transform3D &p_frame_in_b);
 	//SliderJointSW();
 	// overrides
 
@@ -162,13 +162,13 @@ public:
 	Transform3D &getFrameOffsetA() { return m_frameInA; }
 	Transform3D &getFrameOffsetB() { return m_frameInB; }
 	real_t getLowerLinLimit() { return m_lowerLinLimit; }
-	void setLowerLinLimit(real_t lowerLimit) { m_lowerLinLimit = lowerLimit; }
+	void setLowerLinLimit(real_t p_lower_limit) { m_lowerLinLimit = p_lower_limit; }
 	real_t getUpperLinLimit() { return m_upperLinLimit; }
-	void setUpperLinLimit(real_t upperLimit) { m_upperLinLimit = upperLimit; }
+	void setUpperLinLimit(real_t p_upper_limit) { m_upperLinLimit = p_upper_limit; }
 	real_t getLowerAngLimit() { return m_lowerAngLimit; }
-	void setLowerAngLimit(real_t lowerLimit) { m_lowerAngLimit = lowerLimit; }
+	void setLowerAngLimit(real_t p_lower_limit) { m_lowerAngLimit = p_lower_limit; }
 	real_t getUpperAngLimit() { return m_upperAngLimit; }
-	void setUpperAngLimit(real_t upperLimit) { m_upperAngLimit = upperLimit; }
+	void setUpperAngLimit(real_t p_upper_limit) { m_upperAngLimit = p_upper_limit; }
 
 	real_t getSoftnessDirLin() { return m_softnessDirLin; }
 	real_t getRestitutionDirLin() { return m_restitutionDirLin; }
@@ -188,35 +188,35 @@ public:
 	real_t getSoftnessOrthoAng() { return m_softnessOrthoAng; }
 	real_t getRestitutionOrthoAng() { return m_restitutionOrthoAng; }
 	real_t getDampingOrthoAng() { return m_dampingOrthoAng; }
-	void setSoftnessDirLin(real_t softnessDirLin) { m_softnessDirLin = softnessDirLin; }
-	void setRestitutionDirLin(real_t restitutionDirLin) { m_restitutionDirLin = restitutionDirLin; }
-	void setDampingDirLin(real_t dampingDirLin) { m_dampingDirLin = dampingDirLin; }
-	void setSoftnessDirAng(real_t softnessDirAng) { m_softnessDirAng = softnessDirAng; }
-	void setRestitutionDirAng(real_t restitutionDirAng) { m_restitutionDirAng = restitutionDirAng; }
-	void setDampingDirAng(real_t dampingDirAng) { m_dampingDirAng = dampingDirAng; }
-	void setSoftnessLimLin(real_t softnessLimLin) { m_softnessLimLin = softnessLimLin; }
-	void setRestitutionLimLin(real_t restitutionLimLin) { m_restitutionLimLin = restitutionLimLin; }
-	void setDampingLimLin(real_t dampingLimLin) { m_dampingLimLin = dampingLimLin; }
-	void setSoftnessLimAng(real_t softnessLimAng) { m_softnessLimAng = softnessLimAng; }
-	void setRestitutionLimAng(real_t restitutionLimAng) { m_restitutionLimAng = restitutionLimAng; }
-	void setDampingLimAng(real_t dampingLimAng) { m_dampingLimAng = dampingLimAng; }
-	void setSoftnessOrthoLin(real_t softnessOrthoLin) { m_softnessOrthoLin = softnessOrthoLin; }
-	void setRestitutionOrthoLin(real_t restitutionOrthoLin) { m_restitutionOrthoLin = restitutionOrthoLin; }
-	void setDampingOrthoLin(real_t dampingOrthoLin) { m_dampingOrthoLin = dampingOrthoLin; }
-	void setSoftnessOrthoAng(real_t softnessOrthoAng) { m_softnessOrthoAng = softnessOrthoAng; }
-	void setRestitutionOrthoAng(real_t restitutionOrthoAng) { m_restitutionOrthoAng = restitutionOrthoAng; }
-	void setDampingOrthoAng(real_t dampingOrthoAng) { m_dampingOrthoAng = dampingOrthoAng; }
-	void setPoweredLinMotor(bool onOff) { m_poweredLinMotor = onOff; }
+	void setSoftnessDirLin(real_t p_softness_dir_lin) { m_softnessDirLin = p_softness_dir_lin; }
+	void setRestitutionDirLin(real_t p_restitution_dir_lin) { m_restitutionDirLin = p_restitution_dir_lin; }
+	void setDampingDirLin(real_t p_damping_dir_lin) { m_dampingDirLin = p_damping_dir_lin; }
+	void setSoftnessDirAng(real_t p_softness_dir_ang) { m_softnessDirAng = p_softness_dir_ang; }
+	void setRestitutionDirAng(real_t p_restitution_dir_ang) { m_restitutionDirAng = p_restitution_dir_ang; }
+	void setDampingDirAng(real_t p_damping_dir_ang) { m_dampingDirAng = p_damping_dir_ang; }
+	void setSoftnessLimLin(real_t p_softness_lim_lin) { m_softnessLimLin = p_softness_lim_lin; }
+	void setRestitutionLimLin(real_t p_restitution_lim_lin) { m_restitutionLimLin = p_restitution_lim_lin; }
+	void setDampingLimLin(real_t p_damping_lim_lin) { m_dampingLimLin = p_damping_lim_lin; }
+	void setSoftnessLimAng(real_t p_softness_lim_ang) { m_softnessLimAng = p_softness_lim_ang; }
+	void setRestitutionLimAng(real_t p_restitution_lim_ang) { m_restitutionLimAng = p_restitution_lim_ang; }
+	void setDampingLimAng(real_t p_damping_lim_ang) { m_dampingLimAng = p_damping_lim_ang; }
+	void setSoftnessOrthoLin(real_t p_softness_ortho_lin) { m_softnessOrthoLin = p_softness_ortho_lin; }
+	void setRestitutionOrthoLin(real_t p_restitution_ortho_lin) { m_restitutionOrthoLin = p_restitution_ortho_lin; }
+	void setDampingOrthoLin(real_t p_damping_ortho_lin) { m_dampingOrthoLin = p_damping_ortho_lin; }
+	void setSoftnessOrthoAng(real_t p_softness_ortho_ang) { m_softnessOrthoAng = p_softness_ortho_ang; }
+	void setRestitutionOrthoAng(real_t p_restitution_ortho_ang) { m_restitutionOrthoAng = p_restitution_ortho_ang; }
+	void setDampingOrthoAng(real_t p_damping_ortho_ang) { m_dampingOrthoAng = p_damping_ortho_ang; }
+	void setPoweredLinMotor(bool p_on_off) { m_poweredLinMotor = p_on_off; }
 	bool getPoweredLinMotor() { return m_poweredLinMotor; }
-	void setTargetLinMotorVelocity(real_t targetLinMotorVelocity) { m_targetLinMotorVelocity = targetLinMotorVelocity; }
+	void setTargetLinMotorVelocity(real_t p_target_lin_motor_velocity) { m_targetLinMotorVelocity = p_target_lin_motor_velocity; }
 	real_t getTargetLinMotorVelocity() { return m_targetLinMotorVelocity; }
-	void setMaxLinMotorForce(real_t maxLinMotorForce) { m_maxLinMotorForce = maxLinMotorForce; }
+	void setMaxLinMotorForce(real_t p_max_lin_motor_force) { m_maxLinMotorForce = p_max_lin_motor_force; }
 	real_t getMaxLinMotorForce() { return m_maxLinMotorForce; }
-	void setPoweredAngMotor(bool onOff) { m_poweredAngMotor = onOff; }
+	void setPoweredAngMotor(bool p_on_off) { m_poweredAngMotor = p_on_off; }
 	bool getPoweredAngMotor() { return m_poweredAngMotor; }
-	void setTargetAngMotorVelocity(real_t targetAngMotorVelocity) { m_targetAngMotorVelocity = targetAngMotorVelocity; }
+	void setTargetAngMotorVelocity(real_t p_target_ang_motor_velocity) { m_targetAngMotorVelocity = p_target_ang_motor_velocity; }
 	real_t getTargetAngMotorVelocity() { return m_targetAngMotorVelocity; }
-	void setMaxAngMotorForce(real_t maxAngMotorForce) { m_maxAngMotorForce = maxAngMotorForce; }
+	void setMaxAngMotorForce(real_t p_max_ang_motor_force) { m_maxAngMotorForce = p_max_ang_motor_force; }
 	real_t getMaxAngMotorForce() { return m_maxAngMotorForce; }
 	real_t getLinearPos() { return m_linPos; }
 

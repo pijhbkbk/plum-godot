@@ -108,6 +108,6 @@ public:
 	void set_flag(PS3DE::HingeJointFlag p_flag, bool p_value);
 	bool get_flag(PS3DE::HingeJointFlag p_flag) const;
 
-	GodotHingeJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &frameA, const Transform3D &frameB);
-	GodotHingeJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Vector3 &pivotInA, const Vector3 &pivotInB, const Vector3 &axisInA, const Vector3 &axisInB);
+	GodotHingeJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_a, const Transform3D &p_frame_b);
+	GodotHingeJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Vector3 &p_pivot_in_a, const Vector3 &p_pivot_in_b, const Vector3 &p_axis_in_a, const Vector3 &p_axis_in_b);
 };

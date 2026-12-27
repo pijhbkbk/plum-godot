@@ -314,14 +314,14 @@ public:
 	_FORCE_INLINE_ real_t get_friction() const { return friction; }
 	_FORCE_INLINE_ real_t get_bounce() const { return bounce; }
 
-	void set_axis_lock(PS3DE::BodyAxis p_axis, bool lock);
+	void set_axis_lock(PS3DE::BodyAxis p_axis, bool p_lock);
 	bool is_axis_locked(PS3DE::BodyAxis p_axis) const;
 
 	void integrate_forces(real_t p_step);
 	void integrate_velocities(real_t p_step);
 
-	_FORCE_INLINE_ Vector3 get_velocity_in_local_point(const Vector3 &rel_pos) const {
-		return linear_velocity + angular_velocity.cross(rel_pos - center_of_mass);
+	_FORCE_INLINE_ Vector3 get_velocity_in_local_point(const Vector3 &p_rel_pos) const {
+		return linear_velocity + angular_velocity.cross(p_rel_pos - center_of_mass);
 	}
 
 	_FORCE_INLINE_ real_t compute_impulse_denominator(const Vector3 &p_pos, const Vector3 &p_normal) const {
@@ -359,10 +359,10 @@ void GodotBody3D::add_contact(const Vector3 &p_local_pos, const Vector3 &p_local
 
 	Contact *c = contacts.ptrw();
 
-	int idx = -1;
+	int index = -1;
 
 	if (contact_count < c_max) {
-		idx = contact_count++;
+		index = contact_count++;
 	} else {
 		real_t least_depth = 1e20;
 		int least_deep = -1;
@@ -374,22 +374,22 @@ void GodotBody3D::add_contact(const Vector3 &p_local_pos, const Vector3 &p_local
 		}
 
 		if (least_deep >= 0 && least_depth < p_depth) {
-			idx = least_deep;
+			index = least_deep;
 		}
-		if (idx == -1) {
+		if (index == -1) {
 			return; //none least deepe than this
 		}
 	}
 
-	c[idx].local_pos = p_local_pos;
-	c[idx].local_normal = p_local_normal;
-	c[idx].local_velocity_at_pos = p_local_velocity_at_pos;
-	c[idx].depth = p_depth;
-	c[idx].local_shape = p_local_shape;
-	c[idx].collider_pos = p_collider_pos;
-	c[idx].collider_shape = p_collider_shape;
-	c[idx].collider_instance_id = p_collider_instance_id;
-	c[idx].collider = p_collider;
-	c[idx].collider_velocity_at_pos = p_collider_velocity_at_pos;
-	c[idx].impulse = p_impulse;
+	c[index].local_pos = p_local_pos;
+	c[index].local_normal = p_local_normal;
+	c[index].local_velocity_at_pos = p_local_velocity_at_pos;
+	c[index].depth = p_depth;
+	c[index].local_shape = p_local_shape;
+	c[index].collider_pos = p_collider_pos;
+	c[index].collider_shape = p_collider_shape;
+	c[index].collider_instance_id = p_collider_instance_id;
+	c[index].collider = p_collider;
+	c[index].collider_velocity_at_pos = p_collider_velocity_at_pos;
+	c[index].impulse = p_impulse;
 }

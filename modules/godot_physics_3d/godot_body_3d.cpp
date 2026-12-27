@@ -297,7 +297,7 @@ Variant GodotBody3D::get_param(PS3DE::BodyParameter p_param) const {
 }
 
 void GodotBody3D::set_mode(PS3DE::BodyMode p_mode) {
-	PS3DE::BodyMode prev = mode;
+	PS3DE::BodyMode previous = mode;
 	mode = p_mode;
 
 	switch (p_mode) {
@@ -310,7 +310,7 @@ void GodotBody3D::set_mode(PS3DE::BodyMode p_mode) {
 			set_active(p_mode == PS3DE::BODY_MODE_KINEMATIC && contacts.size());
 			linear_velocity = Vector3();
 			angular_velocity = Vector3();
-			if (mode == PS3DE::BODY_MODE_KINEMATIC && prev != mode) {
+			if (mode == PS3DE::BODY_MODE_KINEMATIC && previous != mode) {
 				first_time_kinematic = true;
 			}
 			_update_transform_dependent();
@@ -462,8 +462,8 @@ void GodotBody3D::set_space(GodotSpace3D *p_space) {
 	}
 }
 
-void GodotBody3D::set_axis_lock(PS3DE::BodyAxis p_axis, bool lock) {
-	if (lock) {
+void GodotBody3D::set_axis_lock(PS3DE::BodyAxis p_axis, bool p_lock) {
+	if (p_lock) {
 		locked_axis |= p_axis;
 	} else {
 		locked_axis &= ~p_axis;

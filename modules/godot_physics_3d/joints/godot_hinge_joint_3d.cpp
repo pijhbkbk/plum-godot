@@ -49,13 +49,13 @@ subject to the following restrictions:
 
 #include "godot_hinge_joint_3d.h"
 
-GodotHingeJoint3D::GodotHingeJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &frameA, const Transform3D &frameB) :
+GodotHingeJoint3D::GodotHingeJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_a, const Transform3D &p_frame_b) :
 		GodotJoint3D(_arr, 2) {
-	A = rbA;
-	B = rbB;
+	A = p_body_a;
+	B = p_body_b;
 
-	m_rbAFrame = frameA;
-	m_rbBFrame = frameB;
+	m_rbAFrame = p_frame_a;
+	m_rbBFrame = p_frame_b;
 	// flip axis
 	m_rbBFrame.basis[0][2] *= real_t(-1.);
 	m_rbBFrame.basis[1][2] *= real_t(-1.);
@@ -65,42 +65,42 @@ GodotHingeJoint3D::GodotHingeJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const T
 	B->add_constraint(this, 1);
 }
 
-GodotHingeJoint3D::GodotHingeJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Vector3 &pivotInA, const Vector3 &pivotInB,
-		const Vector3 &axisInA, const Vector3 &axisInB) :
+GodotHingeJoint3D::GodotHingeJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Vector3 &p_pivot_in_a, const Vector3 &p_pivot_in_b,
+		const Vector3 &p_axis_in_a, const Vector3 &p_axis_in_b) :
 		GodotJoint3D(_arr, 2) {
-	A = rbA;
-	B = rbB;
+	A = p_body_a;
+	B = p_body_b;
 
-	m_rbAFrame.origin = pivotInA;
+	m_rbAFrame.origin = p_pivot_in_a;
 
 	// since no frame is given, assume this to be zero angle and just pick rb transform axis
-	Vector3 rbAxisA1 = rbA->get_transform().basis.get_column(0);
+	Vector3 rb_axis_a1 = p_body_a->get_transform().basis.get_column(0);
 
-	Vector3 rbAxisA2;
-	real_t projection = axisInA.dot(rbAxisA1);
+	Vector3 rb_axis_a2;
+	real_t projection = p_axis_in_a.dot(rb_axis_a1);
 	if (projection >= 1.0f - CMP_EPSILON) {
-		rbAxisA1 = -rbA->get_transform().basis.get_column(2);
-		rbAxisA2 = rbA->get_transform().basis.get_column(1);
+		rb_axis_a1 = -p_body_a->get_transform().basis.get_column(2);
+		rb_axis_a2 = p_body_a->get_transform().basis.get_column(1);
 	} else if (projection <= -1.0f + CMP_EPSILON) {
-		rbAxisA1 = rbA->get_transform().basis.get_column(2);
-		rbAxisA2 = rbA->get_transform().basis.get_column(1);
+		rb_axis_a1 = p_body_a->get_transform().basis.get_column(2);
+		rb_axis_a2 = p_body_a->get_transform().basis.get_column(1);
 	} else {
-		rbAxisA2 = axisInA.cross(rbAxisA1);
-		rbAxisA1 = rbAxisA2.cross(axisInA);
+		rb_axis_a2 = p_axis_in_a.cross(rb_axis_a1);
+		rb_axis_a1 = rb_axis_a2.cross(p_axis_in_a);
 	}
 
-	m_rbAFrame.basis = Basis(rbAxisA1.x, rbAxisA2.x, axisInA.x,
-			rbAxisA1.y, rbAxisA2.y, axisInA.y,
-			rbAxisA1.z, rbAxisA2.z, axisInA.z);
+	m_rbAFrame.basis = Basis(rb_axis_a1.x, rb_axis_a2.x, p_axis_in_a.x,
+			rb_axis_a1.y, rb_axis_a2.y, p_axis_in_a.y,
+			rb_axis_a1.z, rb_axis_a2.z, p_axis_in_a.z);
 
-	Quaternion rotationArc = Quaternion(axisInA, axisInB);
-	Vector3 rbAxisB1 = rotationArc.xform(rbAxisA1);
-	Vector3 rbAxisB2 = axisInB.cross(rbAxisB1);
+	Quaternion rotation_arc = Quaternion(p_axis_in_a, p_axis_in_b);
+	Vector3 rb_axis_b1 = rotation_arc.xform(rb_axis_a1);
+	Vector3 rb_axis_b2 = p_axis_in_b.cross(rb_axis_b1);
 
-	m_rbBFrame.origin = pivotInB;
-	m_rbBFrame.basis = Basis(rbAxisB1.x, rbAxisB2.x, -axisInB.x,
-			rbAxisB1.y, rbAxisB2.y, -axisInB.y,
-			rbAxisB1.z, rbAxisB2.z, -axisInB.z);
+	m_rbBFrame.origin = p_pivot_in_b;
+	m_rbBFrame.basis = Basis(rb_axis_b1.x, rb_axis_b2.x, -p_axis_in_b.x,
+			rb_axis_b1.y, rb_axis_b2.y, -p_axis_in_b.y,
+			rb_axis_b1.z, rb_axis_b2.z, -p_axis_in_b.z);
 
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
@@ -119,13 +119,13 @@ bool GodotHingeJoint3D::setup(real_t p_step) {
 	if (!m_angularOnly) {
 		Vector3 pivotAInW = A->get_transform().xform(m_rbAFrame.origin);
 		Vector3 pivotBInW = B->get_transform().xform(m_rbBFrame.origin);
-		Vector3 relPos = pivotBInW - pivotAInW;
+		Vector3 relative_position = pivotBInW - pivotAInW;
 
 		Vector3 normal[3];
-		if (Math::is_zero_approx(relPos.length_squared())) {
+		if (Math::is_zero_approx(relative_position.length_squared())) {
 			normal[0] = Vector3(real_t(1.0), 0, 0);
 		} else {
-			normal[0] = relPos.normalized();
+			normal[0] = relative_position.normalized();
 		}
 
 		plane_space(normal[0], normal[1], normal[2]);
@@ -150,13 +150,13 @@ bool GodotHingeJoint3D::setup(real_t p_step) {
 	//these two jointAxis require equal angular velocities for both bodies
 
 	//this is unused for now, it's a todo
-	Vector3 jointAxis0local;
-	Vector3 jointAxis1local;
+	Vector3 joint_axis0local;
+	Vector3 joint_axis1local;
 
-	plane_space(m_rbAFrame.basis.get_column(2), jointAxis0local, jointAxis1local);
+	plane_space(m_rbAFrame.basis.get_column(2), joint_axis0local, joint_axis1local);
 
-	Vector3 jointAxis0 = A->get_transform().basis.xform(jointAxis0local);
-	Vector3 jointAxis1 = A->get_transform().basis.xform(jointAxis1local);
+	Vector3 jointAxis0 = A->get_transform().basis.xform(joint_axis0local);
+	Vector3 jointAxis1 = A->get_transform().basis.xform(joint_axis1local);
 	Vector3 hingeAxisWorld = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
 
 	memnew_placement(
@@ -187,7 +187,7 @@ bool GodotHingeJoint3D::setup(real_t p_step) {
 					B->get_inv_inertia()));
 
 	// Compute limit information
-	real_t hingeAngle = get_hinge_angle();
+	real_t hinge_angle = get_hinge_angle();
 
 	//set bias, sign, clear accumulator
 	m_correction = real_t(0.);
@@ -196,34 +196,34 @@ bool GodotHingeJoint3D::setup(real_t p_step) {
 	m_accLimitImpulse = real_t(0.);
 
 	if (m_useLimit && m_lowerLimit <= m_upperLimit) {
-		if (hingeAngle <= m_lowerLimit) {
-			m_correction = (m_lowerLimit - hingeAngle);
+		if (hinge_angle <= m_lowerLimit) {
+			m_correction = (m_lowerLimit - hinge_angle);
 			m_limitSign = 1.0f;
 			m_solveLimit = true;
-		} else if (hingeAngle >= m_upperLimit) {
-			m_correction = m_upperLimit - hingeAngle;
+		} else if (hinge_angle >= m_upperLimit) {
+			m_correction = m_upperLimit - hinge_angle;
 			m_limitSign = -1.0f;
 			m_solveLimit = true;
 		}
 	}
 
 	//Compute K = J*W*J' for hinge axis
-	Vector3 axisA = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
-	m_kHinge = 1.0f / (A->compute_angular_impulse_denominator(axisA) + B->compute_angular_impulse_denominator(axisA));
+	Vector3 axis_a = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
+	m_kHinge = 1.0f / (A->compute_angular_impulse_denominator(axis_a) + B->compute_angular_impulse_denominator(axis_a));
 
 	return true;
 }
 
 void GodotHingeJoint3D::solve(real_t p_step) {
-	Vector3 pivotAInW = A->get_transform().xform(m_rbAFrame.origin);
-	Vector3 pivotBInW = B->get_transform().xform(m_rbBFrame.origin);
+	Vector3 pivot_a_world = A->get_transform().xform(m_rbAFrame.origin);
+	Vector3 pivot_b_world = B->get_transform().xform(m_rbBFrame.origin);
 
 	//real_t tau = real_t(0.3);
 
 	//linear part
 	if (!m_angularOnly) {
-		Vector3 rel_pos1 = pivotAInW - A->get_transform().origin;
-		Vector3 rel_pos2 = pivotBInW - B->get_transform().origin;
+		Vector3 rel_pos1 = pivot_a_world - A->get_transform().origin;
+		Vector3 rel_pos2 = pivot_b_world - B->get_transform().origin;
 
 		Vector3 vel1 = A->get_velocity_in_local_point(rel_pos1);
 		Vector3 vel2 = B->get_velocity_in_local_point(rel_pos2);
@@ -231,20 +231,20 @@ void GodotHingeJoint3D::solve(real_t p_step) {
 
 		for (int i = 0; i < 3; i++) {
 			const Vector3 &normal = m_jac[i].m_linearJointAxis;
-			real_t jacDiagABInv = real_t(1.) / m_jac[i].getDiagonal();
+			real_t inverse_jacobian_diagonal = real_t(1.) / m_jac[i].getDiagonal();
 
 			real_t rel_vel;
 			rel_vel = normal.dot(vel);
 			//positional error (zeroth order error)
-			real_t depth = -(pivotAInW - pivotBInW).dot(normal); //this is the error projected on the normal
-			real_t impulse = depth * tau / p_step * jacDiagABInv - rel_vel * jacDiagABInv;
+			real_t depth = -(pivot_a_world - pivot_b_world).dot(normal); //this is the error projected on the normal
+			real_t impulse = depth * tau / p_step * inverse_jacobian_diagonal - rel_vel * inverse_jacobian_diagonal;
 			m_appliedImpulse += impulse;
 			Vector3 impulse_vector = normal * impulse;
 			if (dynamic_A) {
-				A->apply_impulse(impulse_vector, pivotAInW - A->get_transform().origin);
+				A->apply_impulse(impulse_vector, pivot_a_world - A->get_transform().origin);
 			}
 			if (dynamic_B) {
-				B->apply_impulse(-impulse_vector, pivotBInW - B->get_transform().origin);
+				B->apply_impulse(-impulse_vector, pivot_b_world - B->get_transform().origin);
 			}
 		}
 	}
@@ -253,59 +253,59 @@ void GodotHingeJoint3D::solve(real_t p_step) {
 		///solve angular part
 
 		// get axes in world space
-		Vector3 axisA = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
-		Vector3 axisB = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(2));
+		Vector3 axis_a = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(2));
+		Vector3 axis_b = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(2));
 
-		const Vector3 &angVelA = A->get_angular_velocity();
-		const Vector3 &angVelB = B->get_angular_velocity();
+		const Vector3 &ang_vel_a = A->get_angular_velocity();
+		const Vector3 &ang_vel_b = B->get_angular_velocity();
 
-		Vector3 angVelAroundHingeAxisA = axisA * axisA.dot(angVelA);
-		Vector3 angVelAroundHingeAxisB = axisB * axisB.dot(angVelB);
+		Vector3 ang_vel_around_hinge_axis_a = axis_a * axis_a.dot(ang_vel_a);
+		Vector3 ang_vel_around_hinge_axis_b = axis_b * axis_b.dot(ang_vel_b);
 
-		Vector3 angAorthog = angVelA - angVelAroundHingeAxisA;
-		Vector3 angBorthog = angVelB - angVelAroundHingeAxisB;
-		Vector3 velrelOrthog = angAorthog - angBorthog;
+		Vector3 ang_aorthog = ang_vel_a - ang_vel_around_hinge_axis_a;
+		Vector3 ang_borthog = ang_vel_b - ang_vel_around_hinge_axis_b;
+		Vector3 velrel_orthog = ang_aorthog - ang_borthog;
 		{
 			//solve orthogonal angular velocity correction
 			real_t relaxation = real_t(1.);
-			real_t len = velrelOrthog.length();
+			real_t len = velrel_orthog.length();
 			if (len > real_t(0.00001)) {
-				Vector3 normal = velrelOrthog.normalized();
+				Vector3 normal = velrel_orthog.normalized();
 				real_t denom = A->compute_angular_impulse_denominator(normal) +
 						B->compute_angular_impulse_denominator(normal);
 				// scale for mass and relaxation
-				velrelOrthog *= (real_t(1.) / denom) * m_relaxationFactor;
+				velrel_orthog *= (real_t(1.) / denom) * m_relaxationFactor;
 			}
 
 			//solve angular positional correction
-			Vector3 angularError = -axisA.cross(axisB) * (real_t(1.) / p_step);
-			real_t len2 = angularError.length();
+			Vector3 angular_error = -axis_a.cross(axis_b) * (real_t(1.) / p_step);
+			real_t len2 = angular_error.length();
 			if (len2 > real_t(0.00001)) {
-				Vector3 normal2 = angularError.normalized();
+				Vector3 normal2 = angular_error.normalized();
 				real_t denom2 = A->compute_angular_impulse_denominator(normal2) +
 						B->compute_angular_impulse_denominator(normal2);
-				angularError *= (real_t(1.) / denom2) * relaxation;
+				angular_error *= (real_t(1.) / denom2) * relaxation;
 			}
 
 			if (dynamic_A) {
-				A->apply_torque_impulse(-velrelOrthog + angularError);
+				A->apply_torque_impulse(-velrel_orthog + angular_error);
 			}
 			if (dynamic_B) {
-				B->apply_torque_impulse(velrelOrthog - angularError);
+				B->apply_torque_impulse(velrel_orthog - angular_error);
 			}
 
 			// solve limit
 			if (m_solveLimit) {
-				real_t amplitude = ((angVelB - angVelA).dot(axisA) * m_relaxationFactor + m_correction * (real_t(1.) / p_step) * m_biasFactor) * m_limitSign;
+				real_t amplitude = ((ang_vel_b - ang_vel_a).dot(axis_a) * m_relaxationFactor + m_correction * (real_t(1.) / p_step) * m_biasFactor) * m_limitSign;
 
-				real_t impulseMag = amplitude * m_kHinge;
+				real_t impulse_magnitude = amplitude * m_kHinge;
 
 				// Clamp the accumulated impulse
 				real_t temp = m_accLimitImpulse;
-				m_accLimitImpulse = MAX(m_accLimitImpulse + impulseMag, real_t(0));
-				impulseMag = m_accLimitImpulse - temp;
+				m_accLimitImpulse = MAX(m_accLimitImpulse + impulse_magnitude, real_t(0));
+				impulse_magnitude = m_accLimitImpulse - temp;
 
-				Vector3 impulse = axisA * impulseMag * m_limitSign;
+				Vector3 impulse = axis_a * impulse_magnitude * m_limitSign;
 				if (dynamic_A) {
 					A->apply_torque_impulse(impulse);
 				}
@@ -318,25 +318,25 @@ void GodotHingeJoint3D::solve(real_t p_step) {
 		//apply motor
 		if (m_enableAngularMotor) {
 			//todo: add limits too
-			Vector3 angularLimit(0, 0, 0);
+			Vector3 angular_limit(0, 0, 0);
 
-			Vector3 velrel = angVelAroundHingeAxisA - angVelAroundHingeAxisB;
-			real_t projRelVel = velrel.dot(axisA);
+			Vector3 velrel = ang_vel_around_hinge_axis_a - ang_vel_around_hinge_axis_b;
+			real_t projected_relative_velocity = velrel.dot(axis_a);
 
-			real_t desiredMotorVel = m_motorTargetVelocity;
-			real_t motor_relvel = desiredMotorVel - projRelVel;
+			real_t desired_motor_velocity = m_motorTargetVelocity;
+			real_t motor_relvel = desired_motor_velocity - projected_relative_velocity;
 
-			real_t unclippedMotorImpulse = m_kHinge * motor_relvel;
+			real_t unclipped_motor_impulse = m_kHinge * motor_relvel;
 			//todo: should clip against accumulated impulse
-			real_t clippedMotorImpulse = unclippedMotorImpulse > m_maxMotorImpulse ? m_maxMotorImpulse : unclippedMotorImpulse;
-			clippedMotorImpulse = clippedMotorImpulse < -m_maxMotorImpulse ? -m_maxMotorImpulse : clippedMotorImpulse;
-			Vector3 motorImp = clippedMotorImpulse * axisA;
+			real_t clipped_motor_impulse = unclipped_motor_impulse > m_maxMotorImpulse ? m_maxMotorImpulse : unclipped_motor_impulse;
+			clipped_motor_impulse = clipped_motor_impulse < -m_maxMotorImpulse ? -m_maxMotorImpulse : clipped_motor_impulse;
+			Vector3 motor_impulse = clipped_motor_impulse * axis_a;
 
 			if (dynamic_A) {
-				A->apply_torque_impulse(motorImp + angularLimit);
+				A->apply_torque_impulse(motor_impulse + angular_limit);
 			}
 			if (dynamic_B) {
-				B->apply_torque_impulse(-motorImp - angularLimit);
+				B->apply_torque_impulse(-motor_impulse - angular_limit);
 			}
 		}
 	}
@@ -351,11 +351,11 @@ void	HingeJointSW::updateRHS(real_t	timeStep)
 */
 
 real_t GodotHingeJoint3D::get_hinge_angle() {
-	const Vector3 refAxis0 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(0));
-	const Vector3 refAxis1 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(1));
-	const Vector3 swingAxis = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(1));
+	const Vector3 ref_axis0 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(0));
+	const Vector3 ref_axis1 = A->get_transform().basis.xform(m_rbAFrame.basis.get_column(1));
+	const Vector3 swing_axis = B->get_transform().basis.xform(m_rbBFrame.basis.get_column(1));
 
-	return atan2fast(swingAxis.dot(refAxis0), swingAxis.dot(refAxis1));
+	return atan2fast(swing_axis.dot(ref_axis0), swing_axis.dot(ref_axis1));
 }
 
 void GodotHingeJoint3D::set_param(PS3DE::HingeJointParam p_param, real_t p_value) {

@@ -57,12 +57,12 @@ April 04, 2008
 
 //-----------------------------------------------------------------------------
 
-GodotSliderJoint3D::GodotSliderJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &frameInA, const Transform3D &frameInB) :
+GodotSliderJoint3D::GodotSliderJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_in_a, const Transform3D &p_frame_in_b) :
 		GodotJoint3D(_arr, 2),
-		m_frameInA(frameInA),
-		m_frameInB(frameInB) {
-	A = rbA;
-	B = rbB;
+		m_frameInA(p_frame_in_a),
+		m_frameInB(p_frame_in_b) {
+	A = p_body_a;
+	B = p_body_b;
 
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
@@ -122,8 +122,8 @@ bool GodotSliderJoint3D::setup(real_t p_step) {
 						B->get_inv_inertia()));
 	}
 	testAngLimits();
-	Vector3 axisA = m_calculatedTransformA.basis.get_column(0);
-	m_kAngle = real_t(1.0) / (A->compute_angular_impulse_denominator(axisA) + B->compute_angular_impulse_denominator(axisA));
+	Vector3 axis_a = m_calculatedTransformA.basis.get_column(0);
+	m_kAngle = real_t(1.0) / (A->compute_angular_impulse_denominator(axis_a) + B->compute_angular_impulse_denominator(axis_a));
 	// clear accumulator for motors
 	m_accumulatedLinMotorImpulse = real_t(0.0);
 	m_accumulatedAngMotorImpulse = real_t(0.0);
@@ -136,9 +136,9 @@ bool GodotSliderJoint3D::setup(real_t p_step) {
 void GodotSliderJoint3D::solve(real_t p_step) {
 	int i;
 	// linear
-	Vector3 velA = A->get_velocity_in_local_point(m_relPosA);
-	Vector3 velB = B->get_velocity_in_local_point(m_relPosB);
-	Vector3 vel = velA - velB;
+	Vector3 velocity_a = A->get_velocity_in_local_point(m_relPosA);
+	Vector3 velocity_b = B->get_velocity_in_local_point(m_relPosB);
+	Vector3 vel = velocity_a - velocity_b;
 	for (i = 0; i < 3; i++) {
 		const Vector3 &normal = m_jacLin[i].m_linearJointAxis;
 		real_t rel_vel = normal.dot(vel);
@@ -149,8 +149,8 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 		real_t restitution = (i) ? m_restitutionOrthoLin : (m_solveLinLim ? m_restitutionLimLin : m_restitutionDirLin);
 		real_t damping = (i) ? m_dampingOrthoLin : (m_solveLinLim ? m_dampingLimLin : m_dampingDirLin);
 		// Calculate and apply impulse.
-		real_t normalImpulse = softness * (restitution * depth / p_step - damping * rel_vel) * m_jacLinDiagABInv[i];
-		Vector3 impulse_vector = normal * normalImpulse;
+		real_t normal_impulse = softness * (restitution * depth / p_step - damping * rel_vel) * m_jacLinDiagABInv[i];
+		Vector3 impulse_vector = normal * normal_impulse;
 		if (dynamic_A) {
 			A->apply_impulse(impulse_vector, m_relPosA);
 		}
@@ -161,21 +161,21 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 			if (m_accumulatedLinMotorImpulse < m_maxLinMotorForce) {
 				real_t desiredMotorVel = m_targetLinMotorVelocity;
 				real_t motor_relvel = desiredMotorVel + rel_vel;
-				normalImpulse = -motor_relvel * m_jacLinDiagABInv[i];
+				normal_impulse = -motor_relvel * m_jacLinDiagABInv[i];
 				// clamp accumulated impulse
-				real_t new_acc = m_accumulatedLinMotorImpulse + Math::abs(normalImpulse);
+				real_t new_acc = m_accumulatedLinMotorImpulse + Math::abs(normal_impulse);
 				if (new_acc > m_maxLinMotorForce) {
 					new_acc = m_maxLinMotorForce;
 				}
 				real_t del = new_acc - m_accumulatedLinMotorImpulse;
-				if (normalImpulse < real_t(0.0)) {
-					normalImpulse = -del;
+				if (normal_impulse < real_t(0.0)) {
+					normal_impulse = -del;
 				} else {
-					normalImpulse = del;
+					normal_impulse = del;
 				}
 				m_accumulatedLinMotorImpulse = new_acc;
 				// apply clamped impulse
-				impulse_vector = normal * normalImpulse;
+				impulse_vector = normal * normal_impulse;
 				if (dynamic_A) {
 					A->apply_impulse(impulse_vector, m_relPosA);
 				}
@@ -187,50 +187,50 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	}
 	// angular
 	// get axes in world space
-	Vector3 axisA = m_calculatedTransformA.basis.get_column(0);
-	Vector3 axisB = m_calculatedTransformB.basis.get_column(0);
+	Vector3 axis_a = m_calculatedTransformA.basis.get_column(0);
+	Vector3 axis_b = m_calculatedTransformB.basis.get_column(0);
 
-	const Vector3 &angVelA = A->get_angular_velocity();
-	const Vector3 &angVelB = B->get_angular_velocity();
+	const Vector3 &ang_vel_a = A->get_angular_velocity();
+	const Vector3 &ang_vel_b = B->get_angular_velocity();
 
-	Vector3 angVelAroundAxisA = axisA * axisA.dot(angVelA);
-	Vector3 angVelAroundAxisB = axisB * axisB.dot(angVelB);
+	Vector3 ang_vel_around_axis_a = axis_a * axis_a.dot(ang_vel_a);
+	Vector3 ang_vel_around_axis_b = axis_b * axis_b.dot(ang_vel_b);
 
-	Vector3 angAorthog = angVelA - angVelAroundAxisA;
-	Vector3 angBorthog = angVelB - angVelAroundAxisB;
-	Vector3 velrelOrthog = angAorthog - angBorthog;
+	Vector3 ang_aorthog = ang_vel_a - ang_vel_around_axis_a;
+	Vector3 ang_borthog = ang_vel_b - ang_vel_around_axis_b;
+	Vector3 velrel_orthog = ang_aorthog - ang_borthog;
 	//solve orthogonal angular velocity correction
-	real_t len = velrelOrthog.length();
+	real_t len = velrel_orthog.length();
 	if (len > real_t(0.00001)) {
-		Vector3 normal = velrelOrthog.normalized();
+		Vector3 normal = velrel_orthog.normalized();
 		real_t denom = A->compute_angular_impulse_denominator(normal) + B->compute_angular_impulse_denominator(normal);
-		velrelOrthog *= (real_t(1.) / denom) * m_dampingOrthoAng * m_softnessOrthoAng;
+		velrel_orthog *= (real_t(1.) / denom) * m_dampingOrthoAng * m_softnessOrthoAng;
 	}
 	//solve angular positional correction
-	Vector3 angularError = axisA.cross(axisB) * (real_t(1.) / p_step);
-	real_t len2 = angularError.length();
+	Vector3 angular_error = axis_a.cross(axis_b) * (real_t(1.) / p_step);
+	real_t len2 = angular_error.length();
 	if (len2 > real_t(0.00001)) {
-		Vector3 normal2 = angularError.normalized();
+		Vector3 normal2 = angular_error.normalized();
 		real_t denom2 = A->compute_angular_impulse_denominator(normal2) + B->compute_angular_impulse_denominator(normal2);
-		angularError *= (real_t(1.) / denom2) * m_restitutionOrthoAng * m_softnessOrthoAng;
+		angular_error *= (real_t(1.) / denom2) * m_restitutionOrthoAng * m_softnessOrthoAng;
 	}
 	// apply impulse
 	if (dynamic_A) {
-		A->apply_torque_impulse(-velrelOrthog + angularError);
+		A->apply_torque_impulse(-velrel_orthog + angular_error);
 	}
 	if (dynamic_B) {
-		B->apply_torque_impulse(velrelOrthog - angularError);
+		B->apply_torque_impulse(velrel_orthog - angular_error);
 	}
-	real_t impulseMag;
+	real_t impulse_magnitude;
 	//solve angular limits
 	if (m_solveAngLim) {
-		impulseMag = (angVelB - angVelA).dot(axisA) * m_dampingLimAng + m_angDepth * m_restitutionLimAng / p_step;
-		impulseMag *= m_kAngle * m_softnessLimAng;
+		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * m_dampingLimAng + m_angDepth * m_restitutionLimAng / p_step;
+		impulse_magnitude *= m_kAngle * m_softnessLimAng;
 	} else {
-		impulseMag = (angVelB - angVelA).dot(axisA) * m_dampingDirAng + m_angDepth * m_restitutionDirAng / p_step;
-		impulseMag *= m_kAngle * m_softnessDirAng;
+		impulse_magnitude = (ang_vel_b - ang_vel_a).dot(axis_a) * m_dampingDirAng + m_angDepth * m_restitutionDirAng / p_step;
+		impulse_magnitude *= m_kAngle * m_softnessDirAng;
 	}
-	Vector3 impulse = axisA * impulseMag;
+	Vector3 impulse = axis_a * impulse_magnitude;
 	if (dynamic_A) {
 		A->apply_torque_impulse(impulse);
 	}
@@ -240,32 +240,32 @@ void GodotSliderJoint3D::solve(real_t p_step) {
 	//apply angular motor
 	if (m_poweredAngMotor) {
 		if (m_accumulatedAngMotorImpulse < m_maxAngMotorForce) {
-			Vector3 velrel = angVelAroundAxisA - angVelAroundAxisB;
-			real_t projRelVel = velrel.dot(axisA);
+			Vector3 velrel = ang_vel_around_axis_a - ang_vel_around_axis_b;
+			real_t projected_relative_velocity = velrel.dot(axis_a);
 
 			real_t desiredMotorVel = m_targetAngMotorVelocity;
-			real_t motor_relvel = desiredMotorVel - projRelVel;
+			real_t motor_relvel = desiredMotorVel - projected_relative_velocity;
 
-			real_t angImpulse = m_kAngle * motor_relvel;
+			real_t ang_impulse = m_kAngle * motor_relvel;
 			// clamp accumulated impulse
-			real_t new_acc = m_accumulatedAngMotorImpulse + Math::abs(angImpulse);
+			real_t new_acc = m_accumulatedAngMotorImpulse + Math::abs(ang_impulse);
 			if (new_acc > m_maxAngMotorForce) {
 				new_acc = m_maxAngMotorForce;
 			}
 			real_t del = new_acc - m_accumulatedAngMotorImpulse;
-			if (angImpulse < real_t(0.0)) {
-				angImpulse = -del;
+			if (ang_impulse < real_t(0.0)) {
+				ang_impulse = -del;
 			} else {
-				angImpulse = del;
+				ang_impulse = del;
 			}
 			m_accumulatedAngMotorImpulse = new_acc;
 			// apply clamped impulse
-			Vector3 motorImp = angImpulse * axisA;
+			Vector3 motor_impulse = ang_impulse * axis_a;
 			if (dynamic_A) {
-				A->apply_torque_impulse(motorImp);
+				A->apply_torque_impulse(motor_impulse);
 			}
 			if (dynamic_B) {
-				B->apply_torque_impulse(-motorImp);
+				B->apply_torque_impulse(-motor_impulse);
 			}
 		}
 	}
@@ -281,12 +281,12 @@ void GodotSliderJoint3D::calculateTransforms() {
 	m_sliderAxis = m_calculatedTransformA.basis.get_column(0); // along X
 	m_delta = m_realPivotBInW - m_realPivotAInW;
 	m_projPivotInW = m_realPivotAInW + m_sliderAxis.dot(m_delta) * m_sliderAxis;
-	Vector3 normalWorld;
+	Vector3 normal_world;
 	int i;
 	//linear part
 	for (i = 0; i < 3; i++) {
-		normalWorld = m_calculatedTransformA.basis.get_column(i);
-		m_depth[i] = m_delta.dot(normalWorld);
+		normal_world = m_calculatedTransformA.basis.get_column(i);
+		m_depth[i] = m_delta.dot(normal_world);
 	}
 }
 
@@ -316,10 +316,10 @@ void GodotSliderJoint3D::testAngLimits() {
 	m_angDepth = real_t(0.);
 	m_solveAngLim = false;
 	if (m_lowerAngLimit <= m_upperAngLimit) {
-		const Vector3 axisA0 = m_calculatedTransformA.basis.get_column(1);
-		const Vector3 axisA1 = m_calculatedTransformA.basis.get_column(2);
-		const Vector3 axisB0 = m_calculatedTransformB.basis.get_column(1);
-		real_t rot = atan2fast(axisB0.dot(axisA1), axisB0.dot(axisA0));
+		const Vector3 axis_a0 = m_calculatedTransformA.basis.get_column(1);
+		const Vector3 axis_a1 = m_calculatedTransformA.basis.get_column(2);
+		const Vector3 axis_b0 = m_calculatedTransformB.basis.get_column(1);
+		real_t rot = atan2fast(axis_b0.dot(axis_a1), axis_b0.dot(axis_a0));
 		if (rot < m_lowerAngLimit) {
 			m_angDepth = rot - m_lowerAngLimit;
 			m_solveAngLim = true;
@@ -333,18 +333,18 @@ void GodotSliderJoint3D::testAngLimits() {
 //-----------------------------------------------------------------------------
 
 Vector3 GodotSliderJoint3D::getAncorInA() {
-	Vector3 ancorInA;
-	ancorInA = m_realPivotAInW + (m_lowerLinLimit + m_upperLinLimit) * real_t(0.5) * m_sliderAxis;
-	ancorInA = A->get_transform().inverse().xform(ancorInA);
-	return ancorInA;
+	Vector3 ancor_in_a;
+	ancor_in_a = m_realPivotAInW + (m_lowerLinLimit + m_upperLinLimit) * real_t(0.5) * m_sliderAxis;
+	ancor_in_a = A->get_transform().inverse().xform(ancor_in_a);
+	return ancor_in_a;
 }
 
 //-----------------------------------------------------------------------------
 
 Vector3 GodotSliderJoint3D::getAncorInB() {
-	Vector3 ancorInB;
-	ancorInB = m_frameInB.origin;
-	return ancorInB;
+	Vector3 ancor_in_b;
+	ancor_in_b = m_frameInB.origin;
+	return ancor_in_b;
 }
 
 void GodotSliderJoint3D::set_param(PS3DE::SliderJointParam p_param, real_t p_value) {

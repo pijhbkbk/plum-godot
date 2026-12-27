@@ -96,19 +96,19 @@ class GodotBodyPair3D : public GodotBodyContact3D {
 	Contact contacts[MAX_CONTACTS];
 	int contact_count = 0;
 
-	static void _contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata);
+	static void _contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata);
 
-	void contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal);
+	void contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal);
 
 	void validate_contacts();
-	bool _test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, const Transform3D &p_xform_A, GodotBody3D *p_B, int p_shape_B, const Transform3D &p_xform_B);
+	bool _test_ccd(real_t p_step, GodotBody3D *p_body_a, int p_shape_a, const Transform3D &p_xform_a, GodotBody3D *p_body_b, int p_shape_b, const Transform3D &p_xform_b);
 
 public:
 	virtual bool setup(real_t p_step) override;
 	virtual bool pre_solve(real_t p_step) override;
 	virtual void solve(real_t p_step) override;
 
-	GodotBodyPair3D(GodotBody3D *p_A, int p_shape_A, GodotBody3D *p_B, int p_shape_B);
+	GodotBodyPair3D(GodotBody3D *p_body_a, int p_shape_a, GodotBody3D *p_body_b, int p_shape_b);
 	~GodotBodyPair3D();
 };
 
@@ -125,9 +125,9 @@ class GodotBodySoftBodyPair3D : public GodotBodyContact3D {
 
 	LocalVector<Contact> contacts;
 
-	static void _contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata);
+	static void _contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata);
 
-	void contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal);
+	void contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal);
 
 	void validate_contacts();
 
@@ -139,6 +139,6 @@ public:
 	virtual GodotSoftBody3D *get_soft_body_ptr(int p_index) const override { return soft_body; }
 	virtual int get_soft_body_count() const override { return 1; }
 
-	GodotBodySoftBodyPair3D(GodotBody3D *p_A, int p_shape_A, GodotSoftBody3D *p_B);
+	GodotBodySoftBodyPair3D(GodotBody3D *p_body_a, int p_shape_a, GodotSoftBody3D *p_body_b);
 	~GodotBodySoftBodyPair3D();
 };

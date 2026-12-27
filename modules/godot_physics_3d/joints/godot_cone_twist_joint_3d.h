@@ -106,20 +106,20 @@ public:
 	virtual bool setup(real_t p_step) override;
 	virtual void solve(real_t p_step) override;
 
-	GodotConeTwistJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &rbAFrame, const Transform3D &rbBFrame);
+	GodotConeTwistJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_rb_a_frame, const Transform3D &p_rb_b_frame);
 
-	void setAngularOnly(bool angularOnly) {
-		m_angularOnly = angularOnly;
+	void setAngularOnly(bool p_angular_only) {
+		m_angularOnly = p_angular_only;
 	}
 
-	void setLimit(real_t _swingSpan1, real_t _swingSpan2, real_t _twistSpan, real_t _softness = 0.8f, real_t _biasFactor = 0.3f, real_t _relaxationFactor = 1.0f) {
-		m_swingSpan1 = _swingSpan1;
-		m_swingSpan2 = _swingSpan2;
-		m_twistSpan = _twistSpan;
+	void setLimit(real_t p_swing_span1, real_t p_swing_span2, real_t p_twist_span, real_t p_softness = 0.8f, real_t p_bias_factor = 0.3f, real_t p_relaxation_factor = 1.0f) {
+		m_swingSpan1 = p_swing_span1;
+		m_swingSpan2 = p_swing_span2;
+		m_twistSpan = p_twist_span;
 
-		m_limitSoftness = _softness;
-		m_biasFactor = _biasFactor;
-		m_relaxationFactor = _relaxationFactor;
+		m_limitSoftness = p_softness;
+		m_biasFactor = p_bias_factor;
+		m_relaxationFactor = p_relaxation_factor;
 	}
 
 	inline int getSolveTwistLimit() {

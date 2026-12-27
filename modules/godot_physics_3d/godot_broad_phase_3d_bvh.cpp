@@ -86,22 +86,22 @@ int GodotBroadPhase3DBVH::cull_aabb(const AABB &p_aabb, GodotCollisionObject3D *
 	return bvh.cull_aabb(p_aabb, p_results, p_max_results, nullptr, 0xFFFFFFFF, p_result_indices);
 }
 
-void *GodotBroadPhase3DBVH::_pair_callback(void *self, uint32_t p_A, GodotCollisionObject3D *p_object_A, int subindex_A, uint32_t p_B, GodotCollisionObject3D *p_object_B, int subindex_B) {
+void *GodotBroadPhase3DBVH::_pair_callback(void *self, uint32_t p_a, GodotCollisionObject3D *p_object_a, int p_subindex_a, uint32_t p_b, GodotCollisionObject3D *p_object_b, int p_subindex_b) {
 	GodotBroadPhase3DBVH *bpo = static_cast<GodotBroadPhase3DBVH *>(self);
 	if (!bpo->pair_callback) {
 		return nullptr;
 	}
 
-	return bpo->pair_callback(p_object_A, subindex_A, p_object_B, subindex_B, bpo->pair_userdata);
+	return bpo->pair_callback(p_object_a, p_subindex_a, p_object_b, p_subindex_b, bpo->pair_userdata);
 }
 
-void GodotBroadPhase3DBVH::_unpair_callback(void *self, uint32_t p_A, GodotCollisionObject3D *p_object_A, int subindex_A, uint32_t p_B, GodotCollisionObject3D *p_object_B, int subindex_B, void *pairdata) {
+void GodotBroadPhase3DBVH::_unpair_callback(void *self, uint32_t p_a, GodotCollisionObject3D *p_object_a, int p_subindex_a, uint32_t p_b, GodotCollisionObject3D *p_object_b, int p_subindex_b, void *p_pairdata) {
 	GodotBroadPhase3DBVH *bpo = static_cast<GodotBroadPhase3DBVH *>(self);
 	if (!bpo->unpair_callback) {
 		return;
 	}
 
-	bpo->unpair_callback(p_object_A, subindex_A, p_object_B, subindex_B, pairdata, bpo->unpair_userdata);
+	bpo->unpair_callback(p_object_a, p_subindex_a, p_object_b, p_subindex_b, p_pairdata, bpo->unpair_userdata);
 }
 
 void GodotBroadPhase3DBVH::set_pair_callback(PairCallback p_pair_callback, void *p_userdata) {

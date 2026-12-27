@@ -82,8 +82,8 @@ bool GodotPinJoint3D::setup(real_t p_step) {
 }
 
 void GodotPinJoint3D::solve(real_t p_step) {
-	Vector3 pivotAInW = A->get_transform().xform(m_pivotInA);
-	Vector3 pivotBInW = B->get_transform().xform(m_pivotInB);
+	Vector3 pivot_a_world = A->get_transform().xform(m_pivotInA);
+	Vector3 pivot_b_world = B->get_transform().xform(m_pivotInB);
 
 	Vector3 normal(0, 0, 0);
 
@@ -92,10 +92,10 @@ void GodotPinJoint3D::solve(real_t p_step) {
 
 	for (int i = 0; i < 3; i++) {
 		normal[i] = 1;
-		real_t jacDiagABInv = real_t(1.) / m_jac[i].getDiagonal();
+		real_t inverse_jacobian_diagonal = real_t(1.) / m_jac[i].getDiagonal();
 
-		Vector3 rel_pos1 = pivotAInW - A->get_transform().origin;
-		Vector3 rel_pos2 = pivotBInW - B->get_transform().origin;
+		Vector3 rel_pos1 = pivot_a_world - A->get_transform().origin;
+		Vector3 rel_pos2 = pivot_b_world - B->get_transform().origin;
 		//this jacobian entry could be reused for all iterations
 
 		Vector3 vel1 = A->get_velocity_in_local_point(rel_pos1);
@@ -112,9 +112,9 @@ void GodotPinJoint3D::solve(real_t p_step) {
 	*/
 
 		//positional error (zeroth order error)
-		real_t depth = -(pivotAInW - pivotBInW).dot(normal); //this is the error projected on the normal
+		real_t depth = -(pivot_a_world - pivot_b_world).dot(normal); //this is the error projected on the normal
 
-		real_t impulse = depth * m_tau / p_step * jacDiagABInv - m_damping * rel_vel * jacDiagABInv;
+		real_t impulse = depth * m_tau / p_step * inverse_jacobian_diagonal - m_damping * rel_vel * inverse_jacobian_diagonal;
 
 		real_t impulseClamp = m_impulseClamp;
 		if (impulseClamp > 0) {
@@ -129,10 +129,10 @@ void GodotPinJoint3D::solve(real_t p_step) {
 		m_appliedImpulse += impulse;
 		Vector3 impulse_vector = normal * impulse;
 		if (dynamic_A) {
-			A->apply_impulse(impulse_vector, pivotAInW - A->get_transform().origin);
+			A->apply_impulse(impulse_vector, pivot_a_world - A->get_transform().origin);
 		}
 		if (dynamic_B) {
-			B->apply_impulse(-impulse_vector, pivotBInW - B->get_transform().origin);
+			B->apply_impulse(-impulse_vector, pivot_b_world - B->get_transform().origin);
 		}
 
 		normal[i] = 0;

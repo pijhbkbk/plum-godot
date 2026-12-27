@@ -60,19 +60,19 @@ http://gimpact.sf.net
 
 //////////////////////////// GodotG6DOFRotationalLimitMotor3D ////////////////////////////////////
 
-int GodotG6DOFRotationalLimitMotor3D::testLimitValue(real_t test_value) {
+int GodotG6DOFRotationalLimitMotor3D::testLimitValue(real_t p_test_value) {
 	if (m_loLimit > m_hiLimit) {
 		m_currentLimit = 0; //Free from violation
 		return 0;
 	}
 
-	if (test_value < m_loLimit) {
+	if (p_test_value < m_loLimit) {
 		m_currentLimit = 1; //low limit violation
-		m_currentLimitError = test_value - m_loLimit;
+		m_currentLimitError = p_test_value - m_loLimit;
 		return 1;
-	} else if (test_value > m_hiLimit) {
+	} else if (p_test_value > m_hiLimit) {
 		m_currentLimit = 2; //High limit violation
-		m_currentLimitError = test_value - m_hiLimit;
+		m_currentLimitError = p_test_value - m_hiLimit;
 		return 2;
 	};
 
@@ -81,27 +81,27 @@ int GodotG6DOFRotationalLimitMotor3D::testLimitValue(real_t test_value) {
 }
 
 real_t GodotG6DOFRotationalLimitMotor3D::solveAngularLimits(
-		real_t timeStep, Vector3 &axis, real_t jacDiagABInv,
-		GodotBody3D *body0, GodotBody3D *body1, bool p_body0_dynamic, bool p_body1_dynamic) {
+		real_t p_time_step, Vector3 &axis, real_t p_jac_diag_ab_inv,
+		GodotBody3D *p_body0, GodotBody3D *p_body1, bool p_body0_dynamic, bool p_body1_dynamic) {
 	if (!needApplyTorques()) {
 		return 0.0f;
 	}
 
 	real_t target_velocity = m_targetVelocity;
-	real_t maxMotorForce = m_maxMotorForce;
+	real_t max_motor_force = m_maxMotorForce;
 
 	//current error correction
 	if (m_currentLimit != 0) {
-		target_velocity = -m_ERP * m_currentLimitError / (timeStep);
-		maxMotorForce = m_maxLimitForce;
+		target_velocity = -m_ERP * m_currentLimitError / (p_time_step);
+		max_motor_force = m_maxLimitForce;
 	}
 
-	maxMotorForce *= timeStep;
+	max_motor_force *= p_time_step;
 
 	// current velocity difference
-	Vector3 vel_diff = body0->get_angular_velocity();
-	if (body1) {
-		vel_diff -= body1->get_angular_velocity();
+	Vector3 vel_diff = p_body0->get_angular_velocity();
+	if (p_body1) {
+		vel_diff -= p_body1->get_angular_velocity();
 	}
 
 	real_t rel_vel = axis.dot(vel_diff);
@@ -114,83 +114,83 @@ real_t GodotG6DOFRotationalLimitMotor3D::solveAngularLimits(
 	}
 
 	// correction impulse
-	real_t unclippedMotorImpulse = (1 + m_bounce) * motor_relvel * jacDiagABInv;
+	real_t unclipped_motor_impulse = (1 + m_bounce) * motor_relvel * p_jac_diag_ab_inv;
 
 	// clip correction impulse
-	real_t clippedMotorImpulse;
+	real_t clipped_motor_impulse;
 
 	///@todo: should clip against accumulated impulse
-	if (unclippedMotorImpulse > 0.0f) {
-		clippedMotorImpulse = unclippedMotorImpulse > maxMotorForce ? maxMotorForce : unclippedMotorImpulse;
+	if (unclipped_motor_impulse > 0.0f) {
+		clipped_motor_impulse = unclipped_motor_impulse > max_motor_force ? max_motor_force : unclipped_motor_impulse;
 	} else {
-		clippedMotorImpulse = unclippedMotorImpulse < -maxMotorForce ? -maxMotorForce : unclippedMotorImpulse;
+		clipped_motor_impulse = unclipped_motor_impulse < -max_motor_force ? -max_motor_force : unclipped_motor_impulse;
 	}
 
 	// sort with accumulated impulses
 	real_t lo = real_t(-1e30);
 	real_t hi = real_t(1e30);
 
-	real_t oldaccumImpulse = m_accumulatedImpulse;
-	real_t sum = oldaccumImpulse + clippedMotorImpulse;
+	real_t oldaccum_impulse = m_accumulatedImpulse;
+	real_t sum = oldaccum_impulse + clipped_motor_impulse;
 	m_accumulatedImpulse = sum > hi ? real_t(0.) : (sum < lo ? real_t(0.) : sum);
 
-	clippedMotorImpulse = m_accumulatedImpulse - oldaccumImpulse;
+	clipped_motor_impulse = m_accumulatedImpulse - oldaccum_impulse;
 
-	Vector3 motorImp = clippedMotorImpulse * axis;
+	Vector3 motor_impulse = clipped_motor_impulse * axis;
 
 	if (p_body0_dynamic) {
-		body0->apply_torque_impulse(motorImp);
+		p_body0->apply_torque_impulse(motor_impulse);
 	}
-	if (body1 && p_body1_dynamic) {
-		body1->apply_torque_impulse(-motorImp);
+	if (p_body1 && p_body1_dynamic) {
+		p_body1->apply_torque_impulse(-motor_impulse);
 	}
 
-	return clippedMotorImpulse;
+	return clipped_motor_impulse;
 }
 
 //////////////////////////// GodotG6DOFTranslationalLimitMotor3D ////////////////////////////////////
 
 real_t GodotG6DOFTranslationalLimitMotor3D::solveLinearAxis(
-		real_t timeStep,
-		real_t jacDiagABInv,
-		GodotBody3D *body1, const Vector3 &pointInA,
-		GodotBody3D *body2, const Vector3 &pointInB,
+		real_t p_time_step,
+		real_t p_jac_diag_ab_inv,
+		GodotBody3D *p_body1, const Vector3 &p_point_in_a,
+		GodotBody3D *p_body2, const Vector3 &p_point_in_b,
 		bool p_body1_dynamic, bool p_body2_dynamic,
-		int limit_index,
-		const Vector3 &axis_normal_on_a,
-		const Vector3 &anchorPos) {
+		int p_limit_index,
+		const Vector3 &p_axis_normal_on_a,
+		const Vector3 &p_anchor_pos) {
 	///find relative velocity
 	//    Vector3 rel_pos1 = pointInA - body1->get_transform().origin;
 	//    Vector3 rel_pos2 = pointInB - body2->get_transform().origin;
-	Vector3 rel_pos1 = anchorPos - body1->get_transform().origin;
-	Vector3 rel_pos2 = anchorPos - body2->get_transform().origin;
+	Vector3 rel_pos1 = p_anchor_pos - p_body1->get_transform().origin;
+	Vector3 rel_pos2 = p_anchor_pos - p_body2->get_transform().origin;
 
-	Vector3 vel1 = body1->get_velocity_in_local_point(rel_pos1);
-	Vector3 vel2 = body2->get_velocity_in_local_point(rel_pos2);
+	Vector3 vel1 = p_body1->get_velocity_in_local_point(rel_pos1);
+	Vector3 vel2 = p_body2->get_velocity_in_local_point(rel_pos2);
 	Vector3 vel = vel1 - vel2;
 
-	real_t rel_vel = axis_normal_on_a.dot(vel);
+	real_t rel_vel = p_axis_normal_on_a.dot(vel);
 
 	/// apply displacement correction
 
 	//positional error (zeroth order error)
-	real_t depth = -(pointInA - pointInB).dot(axis_normal_on_a);
+	real_t depth = -(p_point_in_a - p_point_in_b).dot(p_axis_normal_on_a);
 	real_t lo = real_t(-1e30);
 	real_t hi = real_t(1e30);
 
-	real_t minLimit = m_lowerLimit[limit_index];
-	real_t maxLimit = m_upperLimit[limit_index];
+	real_t min_limit = m_lowerLimit[p_limit_index];
+	real_t max_limit = m_upperLimit[p_limit_index];
 
 	//handle the limits
-	if (minLimit < maxLimit) {
+	if (min_limit < max_limit) {
 		{
-			if (depth > maxLimit) {
-				depth -= maxLimit;
+			if (depth > max_limit) {
+				depth -= max_limit;
 				lo = real_t(0.);
 
 			} else {
-				if (depth < minLimit) {
-					depth -= minLimit;
+				if (depth < min_limit) {
+					depth -= min_limit;
 					hi = real_t(0.);
 				} else {
 					return 0.0f;
@@ -199,32 +199,32 @@ real_t GodotG6DOFTranslationalLimitMotor3D::solveLinearAxis(
 		}
 	}
 
-	real_t normalImpulse = m_limitSoftness[limit_index] * (m_restitution[limit_index] * depth / timeStep - m_damping[limit_index] * rel_vel) * jacDiagABInv;
+	real_t normal_impulse = m_limitSoftness[p_limit_index] * (m_restitution[p_limit_index] * depth / p_time_step - m_damping[p_limit_index] * rel_vel) * p_jac_diag_ab_inv;
 
-	real_t oldNormalImpulse = m_accumulatedImpulse[limit_index];
-	real_t sum = oldNormalImpulse + normalImpulse;
-	m_accumulatedImpulse[limit_index] = sum > hi ? real_t(0.) : (sum < lo ? real_t(0.) : sum);
-	normalImpulse = m_accumulatedImpulse[limit_index] - oldNormalImpulse;
+	real_t old_normal_impulse = m_accumulatedImpulse[p_limit_index];
+	real_t sum = old_normal_impulse + normal_impulse;
+	m_accumulatedImpulse[p_limit_index] = sum > hi ? real_t(0.) : (sum < lo ? real_t(0.) : sum);
+	normal_impulse = m_accumulatedImpulse[p_limit_index] - old_normal_impulse;
 
-	Vector3 impulse_vector = axis_normal_on_a * normalImpulse;
+	Vector3 impulse_vector = p_axis_normal_on_a * normal_impulse;
 	if (p_body1_dynamic) {
-		body1->apply_impulse(impulse_vector, rel_pos1);
+		p_body1->apply_impulse(impulse_vector, rel_pos1);
 	}
 	if (p_body2_dynamic) {
-		body2->apply_impulse(-impulse_vector, rel_pos2);
+		p_body2->apply_impulse(-impulse_vector, rel_pos2);
 	}
-	return normalImpulse;
+	return normal_impulse;
 }
 
 //////////////////////////// GodotGeneric6DOFJoint3D ////////////////////////////////////
 
-GodotGeneric6DOFJoint3D::GodotGeneric6DOFJoint3D(GodotBody3D *rbA, GodotBody3D *rbB, const Transform3D &frameInA, const Transform3D &frameInB, bool useLinearReferenceFrameA) :
+GodotGeneric6DOFJoint3D::GodotGeneric6DOFJoint3D(GodotBody3D *p_body_a, GodotBody3D *p_body_b, const Transform3D &p_frame_in_a, const Transform3D &p_frame_in_b, bool p_use_linear_reference_frame_a) :
 		GodotJoint3D(_arr, 2),
-		m_frameInA(frameInA),
-		m_frameInB(frameInB),
-		m_useLinearReferenceFrameA(useLinearReferenceFrameA) {
-	A = rbA;
-	B = rbB;
+		m_frameInA(p_frame_in_a),
+		m_frameInB(p_frame_in_b),
+		m_useLinearReferenceFrameA(p_use_linear_reference_frame_a) {
+	A = p_body_a;
+	B = p_body_b;
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
 }
@@ -305,12 +305,12 @@ void GodotGeneric6DOFJoint3D::buildAngularJacobian(
 					B->get_inv_inertia()));
 }
 
-bool GodotGeneric6DOFJoint3D::testAngularLimitMotor(int axis_index) {
-	real_t angle = m_calculatedAxisAngleDiff[axis_index];
+bool GodotGeneric6DOFJoint3D::testAngularLimitMotor(int p_axis_index) {
+	real_t angle = m_calculatedAxisAngleDiff[p_axis_index];
 
 	//test limits
-	m_angularLimits[axis_index].testLimitValue(angle);
-	return m_angularLimits[axis_index].needApplyTorques();
+	m_angularLimits[p_axis_index].testLimitValue(angle);
+	return m_angularLimits[p_axis_index].needApplyTorques();
 }
 
 bool GodotGeneric6DOFJoint3D::setup(real_t p_timestep) {
@@ -333,26 +333,26 @@ bool GodotGeneric6DOFJoint3D::setup(real_t p_timestep) {
 	//  const Vector3& pivotAInW = m_calculatedTransformA.origin;
 	//  const Vector3& pivotBInW = m_calculatedTransformB.origin;
 	calcAnchorPos();
-	Vector3 pivotAInW = m_AnchorPos;
-	Vector3 pivotBInW = m_AnchorPos;
+	Vector3 pivot_a_world = m_AnchorPos;
+	Vector3 pivot_b_world = m_AnchorPos;
 
 	// not used here
 	//    Vector3 rel_pos1 = pivotAInW - A->get_transform().origin;
 	//    Vector3 rel_pos2 = pivotBInW - B->get_transform().origin;
 
-	Vector3 normalWorld;
+	Vector3 normal_world;
 	//linear part
 	for (i = 0; i < 3; i++) {
 		if (m_linearLimits.enable_limit[i] && m_linearLimits.isLimited(i)) {
 			if (m_useLinearReferenceFrameA) {
-				normalWorld = m_calculatedTransformA.basis.get_column(i);
+				normal_world = m_calculatedTransformA.basis.get_column(i);
 			} else {
-				normalWorld = m_calculatedTransformB.basis.get_column(i);
+				normal_world = m_calculatedTransformB.basis.get_column(i);
 			}
 
 			buildLinearJacobian(
-					m_jacLinear[i], normalWorld,
-					pivotAInW, pivotBInW);
+					m_jacLinear[i], normal_world,
+					pivot_a_world, pivot_b_world);
 		}
 	}
 
@@ -360,9 +360,9 @@ bool GodotGeneric6DOFJoint3D::setup(real_t p_timestep) {
 	for (i = 0; i < 3; i++) {
 		//calculates error angle
 		if (m_angularLimits[i].m_enableLimit && testAngularLimitMotor(i)) {
-			normalWorld = getAxis(i);
+			normal_world = getAxis(i);
 			// Create angular atom
-			buildAngularJacobian(m_jacAng[i], normalWorld);
+			buildAngularJacobian(m_jacAng[i], normal_world);
 		}
 	}
 
@@ -378,14 +378,14 @@ void GodotGeneric6DOFJoint3D::solve(real_t p_timestep) {
 
 	// linear
 
-	Vector3 pointInA = m_calculatedTransformA.origin;
-	Vector3 pointInB = m_calculatedTransformB.origin;
+	Vector3 point_in_a = m_calculatedTransformA.origin;
+	Vector3 point_in_b = m_calculatedTransformB.origin;
 
-	real_t jacDiagABInv;
+	real_t inverse_jacobian_diagonal;
 	Vector3 linear_axis;
 	for (i = 0; i < 3; i++) {
 		if (m_linearLimits.enable_limit[i] && m_linearLimits.isLimited(i)) {
-			jacDiagABInv = real_t(1.) / m_jacLinear[i].getDiagonal();
+			inverse_jacobian_diagonal = real_t(1.) / m_jacLinear[i].getDiagonal();
 
 			if (m_useLinearReferenceFrameA) {
 				linear_axis = m_calculatedTransformA.basis.get_column(i);
@@ -395,9 +395,9 @@ void GodotGeneric6DOFJoint3D::solve(real_t p_timestep) {
 
 			m_linearLimits.solveLinearAxis(
 					m_timeStep,
-					jacDiagABInv,
-					A, pointInA,
-					B, pointInB,
+					inverse_jacobian_diagonal,
+					A, point_in_a,
+					B, point_in_b,
 					dynamic_A, dynamic_B,
 					i, linear_axis, m_AnchorPos);
 		}
@@ -405,39 +405,39 @@ void GodotGeneric6DOFJoint3D::solve(real_t p_timestep) {
 
 	// angular
 	Vector3 angular_axis;
-	real_t angularJacDiagABInv;
+	real_t angular_jac_diag_ab_inv;
 	for (i = 0; i < 3; i++) {
 		if (m_angularLimits[i].m_enableLimit && m_angularLimits[i].needApplyTorques()) {
 			// get axis
 			angular_axis = getAxis(i);
 
-			angularJacDiagABInv = real_t(1.) / m_jacAng[i].getDiagonal();
+			angular_jac_diag_ab_inv = real_t(1.) / m_jacAng[i].getDiagonal();
 
-			m_angularLimits[i].solveAngularLimits(m_timeStep, angular_axis, angularJacDiagABInv, A, B, dynamic_A, dynamic_B);
+			m_angularLimits[i].solveAngularLimits(m_timeStep, angular_axis, angular_jac_diag_ab_inv, A, B, dynamic_A, dynamic_B);
 		}
 	}
 }
 
-void GodotGeneric6DOFJoint3D::updateRHS(real_t timeStep) {
-	(void)timeStep;
+void GodotGeneric6DOFJoint3D::updateRHS(real_t p_time_step) {
+	(void)p_time_step;
 }
 
-Vector3 GodotGeneric6DOFJoint3D::getAxis(int axis_index) const {
-	return m_calculatedAxis[axis_index];
+Vector3 GodotGeneric6DOFJoint3D::getAxis(int p_axis_index) const {
+	return m_calculatedAxis[p_axis_index];
 }
 
-real_t GodotGeneric6DOFJoint3D::getAngle(int axis_index) const {
-	return m_calculatedAxisAngleDiff[axis_index];
+real_t GodotGeneric6DOFJoint3D::getAngle(int p_axis_index) const {
+	return m_calculatedAxisAngleDiff[p_axis_index];
 }
 
 void GodotGeneric6DOFJoint3D::calcAnchorPos() {
-	real_t imA = A->get_inv_mass();
-	real_t imB = B->get_inv_mass();
+	real_t inverse_mass_a = A->get_inv_mass();
+	real_t inverse_mass_b = B->get_inv_mass();
 	real_t weight;
-	if (imB == real_t(0.0)) {
+	if (inverse_mass_b == real_t(0.0)) {
 		weight = real_t(1.0);
 	} else {
-		weight = imA / (imA + imB);
+		weight = inverse_mass_a / (inverse_mass_a + inverse_mass_b);
 	}
 	const Vector3 &pA = m_calculatedTransformA.origin;
 	const Vector3 &pB = m_calculatedTransformB.origin;

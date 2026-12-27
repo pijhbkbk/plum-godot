@@ -115,16 +115,16 @@ struct	MinkowskiDiff {
 
 	Vector3 (*get_support)(const GodotShape3D*, const Vector3&, real_t) = nullptr;
 
-	void Initialize(const GodotShape3D* shape0, const Transform3D& wtrs0, const real_t margin0,
-		const GodotShape3D* shape1, const Transform3D& wtrs1, const real_t margin1) {
-		m_shapes[0]		=	shape0;
-		m_shapes[1]		=	shape1;
-		transform_A		=	wtrs0;
-		transform_B		=	wtrs1;
-		margin_A		=	margin0;
-		margin_B		=	margin1;
+	void Initialize(const GodotShape3D* p_shape0, const Transform3D& p_wtrs0, const real_t p_margin0,
+		const GodotShape3D* p_shape1, const Transform3D& p_wtrs1, const real_t p_margin1) {
+		m_shapes[0]		=	p_shape0;
+		m_shapes[1]		=	p_shape1;
+		transform_A		=	p_wtrs0;
+		transform_B		=	p_wtrs1;
+		margin_A		=	p_margin0;
+		margin_B		=	p_margin1;
 
-		if ((margin0 > 0.0) || (margin1 > 0.0)) {
+		if ((p_margin0 > 0.0) || (p_margin1 > 0.0)) {
 			get_support = get_support_with_margin;
 		} else {
 			get_support = get_support_without_margin;
@@ -146,23 +146,23 @@ struct	MinkowskiDiff {
 	}
 
 	// i wonder how this could be sped up... if it can
-	_FORCE_INLINE_ Vector3 Support0(const Vector3& d) const {
-		return transform_A.xform(get_support(m_shapes[0], transform_A.basis.xform_inv(d), margin_A));
+	_FORCE_INLINE_ Vector3 Support0(const Vector3& p_d) const {
+		return transform_A.xform(get_support(m_shapes[0], transform_A.basis.xform_inv(p_d), margin_A));
 	}
 
-	_FORCE_INLINE_ Vector3 Support1(const Vector3& d) const {
-		return transform_B.xform(get_support(m_shapes[1], transform_B.basis.xform_inv(d), margin_B));
+	_FORCE_INLINE_ Vector3 Support1(const Vector3& p_d) const {
+		return transform_B.xform(get_support(m_shapes[1], transform_B.basis.xform_inv(p_d), margin_B));
 	}
 
-	_FORCE_INLINE_ Vector3 Support (const Vector3& d) const {
-		return (Support0(d) - Support1(-d));
+	_FORCE_INLINE_ Vector3 Support (const Vector3& p_d) const {
+		return (Support0(p_d) - Support1(-p_d));
 	}
 
-	_FORCE_INLINE_ Vector3 Support(const Vector3& d, U index) const {
-		if (index) {
-			return Support1(d);
+	_FORCE_INLINE_ Vector3 Support(const Vector3& p_d, U p_index) const {
+		if (p_index) {
+			return Support1(p_d);
 		} else {
-			return Support0(d);
+			return Support0(p_d);
 		}
 	}
 };
@@ -212,7 +212,7 @@ struct	GJK
 			m_current	=	0;
 			m_distance	=	0;
 		}
-		eStatus::_			Evaluate(const tShape& shapearg,const Vector3& guess)
+		eStatus::_			Evaluate(const tShape& p_shapearg,const Vector3& p_guess)
 		{
 			U			iterations=0;
 			real_t	sqdist=0;
@@ -227,11 +227,11 @@ struct	GJK
 			m_nfree				=	4;
 			m_current			=	0;
 			m_status			=	eStatus::Valid;
-			m_shape				=	shapearg;
+			m_shape				=	p_shapearg;
 			m_distance			=	0;
 			/* Initialize simplex		*/
 			m_simplices[0].rank	=	0;
-			m_ray				=	guess;
+			m_ray				=	p_guess;
 			const real_t	sqrl=	m_ray.length_squared();
 			appendvertice(m_simplices[0],sqrl>0?-m_ray:Vector3(1,0,0));
 			m_simplices[0].p[0]	=	1;
@@ -407,50 +407,50 @@ struct	GJK
 			return(false);
 		}
 		/* Internals	*/
-		void				getsupport(const Vector3& d,sSV& sv) const
+		void				getsupport(const Vector3& p_d,sSV& sv) const
 		{
-			sv.d	=	d/d.length();
+			sv.d	=	p_d/p_d.length();
 			sv.w	=	m_shape.Support(sv.d);
 		}
 		void				removevertice(sSimplex& simplex)
 		{
 			m_free[m_nfree++]=simplex.c[--simplex.rank];
 		}
-		void				appendvertice(sSimplex& simplex,const Vector3& v)
+		void				appendvertice(sSimplex& simplex,const Vector3& p_v)
 		{
 			simplex.p[simplex.rank]=0;
 			simplex.c[simplex.rank]=m_free[--m_nfree];
-			getsupport(v,*simplex.c[simplex.rank++]);
+			getsupport(p_v,*simplex.c[simplex.rank++]);
 		}
-		static real_t		det(const Vector3& a,const Vector3& b,const Vector3& c)
+		static real_t		det(const Vector3& p_a,const Vector3& p_b,const Vector3& p_c)
 		{
-			return(	a.y*b.z*c.x+a.z*b.x*c.y-
-				a.x*b.z*c.y-a.y*b.x*c.z+
-				a.x*b.y*c.z-a.z*b.y*c.x);
+			return(	p_a.y*p_b.z*p_c.x+p_a.z*p_b.x*p_c.y-
+				p_a.x*p_b.z*p_c.y-p_a.y*p_b.x*p_c.z+
+				p_a.x*p_b.y*p_c.z-p_a.z*p_b.y*p_c.x);
 		}
-		static real_t		projectorigin(	const Vector3& a,
-			const Vector3& b,
+		static real_t		projectorigin(	const Vector3& p_a,
+			const Vector3& p_b,
 			real_t* w,U& m)
 		{
-			const Vector3	d=b-a;
+			const Vector3	d=p_b-p_a;
 			const real_t	l=d.length_squared();
 			if(l>GJK_SIMPLEX2_EPS)
 			{
-				const real_t	t(l>0?-vec3_dot(a,d)/l:0);
-				if(t>=1)		{ w[0]=0;w[1]=1;m=2;return(b.length_squared()); }
-				else if(t<=0)	{ w[0]=1;w[1]=0;m=1;return(a.length_squared()); }
-				else			{ w[0]=1-(w[1]=t);m=3;return((a+d*t).length_squared()); }
+				const real_t	t(l>0?-vec3_dot(p_a,d)/l:0);
+				if(t>=1)		{ w[0]=0;w[1]=1;m=2;return(p_b.length_squared()); }
+				else if(t<=0)	{ w[0]=1;w[1]=0;m=1;return(p_a.length_squared()); }
+				else			{ w[0]=1-(w[1]=t);m=3;return((p_a+d*t).length_squared()); }
 			}
 			return(-1);
 		}
-		static real_t		projectorigin(	const Vector3& a,
-			const Vector3& b,
-			const Vector3& c,
+		static real_t		projectorigin(	const Vector3& p_a,
+			const Vector3& p_b,
+			const Vector3& p_c,
 			real_t* w,U& m)
 		{
 			static const U		imd3[]={1,2,0};
-			const Vector3*	vt[]={&a,&b,&c};
-			const Vector3		dl[]={a-b,b-c,c-a};
+			const Vector3*	vt[]={&p_a,&p_b,&p_c};
+			const Vector3		dl[]={p_a-p_b,p_b-p_c,p_c-p_a};
 			const Vector3		n=vec3_cross(dl[0],dl[1]);
 			const real_t		l=n.length_squared();
 			if(l>GJK_SIMPLEX3_EPS)
@@ -476,30 +476,30 @@ struct	GJK
 				}
 				if(mindist<0)
 				{
-					const real_t	d=vec3_dot(a,n);
+					const real_t	d=vec3_dot(p_a,n);
 					const real_t	s=Math::sqrt(l);
 					const Vector3	p=n*(d/l);
 					mindist	=	p.length_squared();
 					m		=	7;
-					w[0]	=	(vec3_cross(dl[1],b-p)).length()/s;
-					w[1]	=	(vec3_cross(dl[2],c-p)).length()/s;
+					w[0]	=	(vec3_cross(dl[1],p_b-p)).length()/s;
+					w[1]	=	(vec3_cross(dl[2],p_c-p)).length()/s;
 					w[2]	=	1-(w[0]+w[1]);
 				}
 				return(mindist);
 			}
 			return(-1);
 		}
-		static real_t		projectorigin(	const Vector3& a,
-			const Vector3& b,
-			const Vector3& c,
-			const Vector3& d,
+		static real_t		projectorigin(	const Vector3& p_a,
+			const Vector3& p_b,
+			const Vector3& p_c,
+			const Vector3& p_d,
 			real_t* w,U& m)
 		{
 			static const U		imd3[]={1,2,0};
-			const Vector3*	vt[]={&a,&b,&c,&d};
-			const Vector3		dl[]={a-d,b-d,c-d};
+			const Vector3*	vt[]={&p_a,&p_b,&p_c,&p_d};
+			const Vector3		dl[]={p_a-p_d,p_b-p_d,p_c-p_d};
 			const real_t		vl=det(dl[0],dl[1],dl[2]);
-			const bool			ng=(vl*vec3_dot(a,vec3_cross(b-c,a-b)))<=0;
+			const bool			ng=(vl*vec3_dot(p_a,vec3_cross(p_b-p_c,p_a-p_b)))<=0;
 			if(ng&&(Math::abs(vl)>GJK_SIMPLEX4_EPS))
 			{
 				real_t	mindist=-1;
@@ -508,10 +508,10 @@ struct	GJK
 				for(U i=0;i<3;++i)
 				{
 					const U			j=imd3[i];
-					const real_t	s=vl*vec3_dot(d,vec3_cross(dl[i],dl[j]));
+					const real_t	s=vl*vec3_dot(p_d,vec3_cross(dl[i],dl[j]));
 					if(s>0)
 					{
-						const real_t	subd=projectorigin(*vt[i],*vt[j],d,subw,subm);
+						const real_t	subd=projectorigin(*vt[i],*vt[j],p_d,subw,subm);
 						if((mindist<0)||(subd<mindist))
 						{
 							mindist		=	subd;
@@ -529,9 +529,9 @@ struct	GJK
 				{
 					mindist	=	0;
 					m		=	15;
-					w[0]	=	det(c,b,d)/vl;
-					w[1]	=	det(a,c,d)/vl;
-					w[2]	=	det(b,a,d)/vl;
+					w[0]	=	det(p_c,p_b,p_d)/vl;
+					w[1]	=	det(p_a,p_c,p_d)/vl;
+					w[2]	=	det(p_b,p_a,p_d)/vl;
 					w[3]	=	1-(w[0]+w[1]+w[2]);
 				}
 				return(mindist);
@@ -596,27 +596,27 @@ struct	GJK
 			}
 
 
-			static inline void		bind(sFace* fa,U ea,sFace* fb,U eb)
+			static inline void		bind(sFace* p_fa,U p_ea,sFace* p_fb,U p_eb)
 			{
-				fa->e[ea]=(U1)eb;fa->f[ea]=fb;
-				fb->e[eb]=(U1)ea;fb->f[eb]=fa;
+				p_fa->e[p_ea]=(U1)p_eb;p_fa->f[p_ea]=p_fb;
+				p_fb->e[p_eb]=(U1)p_ea;p_fb->f[p_eb]=p_fa;
 			}
-			static inline void		append(sList& list,sFace* face)
+			static inline void		append(sList& list,sFace* p_face)
 			{
-				face->l[0]	=	nullptr;
-				face->l[1]	=	list.root;
-				if(list.root) { list.root->l[0]=face;
+				p_face->l[0]	=	nullptr;
+				p_face->l[1]	=	list.root;
+				if(list.root) { list.root->l[0]=p_face;
 }
-				list.root	=	face;
+				list.root	=	p_face;
 				++list.count;
 			}
-			static inline void		remove(sList& list,sFace* face)
+			static inline void		remove(sList& list,sFace* p_face)
 			{
-				if(face->l[1]) { face->l[1]->l[0]=face->l[0];
+				if(p_face->l[1]) { p_face->l[1]->l[0]=p_face->l[0];
 }
-				if(face->l[0]) { face->l[0]->l[1]=face->l[1];
+				if(p_face->l[0]) { p_face->l[0]->l[1]=p_face->l[1];
 }
-				if(face==list.root) { list.root=face->l[1];
+				if(p_face==list.root) { list.root=p_face->l[1];
 }
 				--list.count;
 			}
@@ -633,7 +633,7 @@ struct	GJK
 					append(m_stock,&m_fc_store[EPA_MAX_FACES-i-1]);
 				}
 			}
-			eStatus::_			Evaluate(GJK& gjk,const Vector3& guess)
+			eStatus::_			Evaluate(GJK& gjk,const Vector3& p_guess)
 			{
 				GJK::sSimplex&	simplex=*gjk.m_simplex;
 				if((simplex.rank>1)&&gjk.EncloseOrigin())
@@ -724,7 +724,7 @@ struct	GJK
 				}
 				/* Fallback		*/
 				m_status = eStatus::FallBack;
-				m_normal = -guess;
+				m_normal = -p_guess;
 				const real_t nl = m_normal.length();
 				if (nl > 0) {
 					m_normal = m_normal/nl;
@@ -738,28 +738,28 @@ struct	GJK
 				return(m_status);
 			}
 
-			bool getedgedist(sFace* face, sSV* a, sSV* b, real_t& dist)
+			bool getedgedist(sFace* p_face, sSV* p_a, sSV* p_b, real_t& dist)
 			{
-				const Vector3 ba = b->w - a->w;
-				const Vector3 n_ab = vec3_cross(ba, face->n);   // Outward facing edge normal direction, on triangle plane
-				const real_t a_dot_nab = vec3_dot(a->w, n_ab);  // Only care about the sign to determine inside/outside, so not normalization required
+				const Vector3 ba = p_b->w - p_a->w;
+				const Vector3 n_ab = vec3_cross(ba, p_face->n);   // Outward facing edge normal direction, on triangle plane
+				const real_t a_dot_nab = vec3_dot(p_a->w, n_ab);  // Only care about the sign to determine inside/outside, so not normalization required
 
 				if (a_dot_nab < 0) {
 					// Outside of edge a->b
 					const real_t ba_l2 = ba.length_squared();
-					const real_t a_dot_ba = vec3_dot(a->w, ba);
-					const real_t b_dot_ba = vec3_dot(b->w, ba);
+					const real_t a_dot_ba = vec3_dot(p_a->w, ba);
+					const real_t b_dot_ba = vec3_dot(p_b->w, ba);
 
 					if (a_dot_ba > 0) {
 						// Pick distance vertex a
-						dist = a->w.length();
+						dist = p_a->w.length();
 					} else if (b_dot_ba < 0) {
 						// Pick distance vertex b
-						dist = b->w.length();
+						dist = p_b->w.length();
 					} else {
 						// Pick distance to edge a->b
-						const real_t a_dot_b = vec3_dot(a->w, b->w);
-						dist = Math::sqrt(MAX((a->w.length_squared() * b->w.length_squared() - a_dot_b * a_dot_b) / ba_l2, 0.0));
+						const real_t a_dot_b = vec3_dot(p_a->w, p_b->w);
+						dist = Math::sqrt(MAX((p_a->w.length_squared() * p_b->w.length_squared() - a_dot_b * a_dot_b) / ba_l2, 0.0));
 					}
 
 					return true;
@@ -768,29 +768,29 @@ struct	GJK
 				return false;
 			}
 
-			sFace*				newface(sSV* a,sSV* b,sSV* c,bool forced)
+			sFace*				newface(sSV* p_a,sSV* p_b,sSV* p_c,bool p_forced)
 			{
 				if (m_stock.root) {
 					sFace*	face=m_stock.root;
 					remove(m_stock,face);
 					append(m_hull,face);
 					face->pass	=	0;
-					face->c[0]	=	a;
-					face->c[1]	=	b;
-					face->c[2]	=	c;
-					face->n		=	vec3_cross(b->w-a->w,c->w-a->w);
+					face->c[0]	=	p_a;
+					face->c[1]	=	p_b;
+					face->c[2]	=	p_c;
+					face->n		=	vec3_cross(p_b->w-p_a->w,p_c->w-p_a->w);
 					const real_t	l=face->n.length();
 					const bool		v=l>EPA_ACCURACY;
 					if (v) {
-						if (!(getedgedist(face, a, b, face->d) ||
-							  getedgedist(face, b, c, face->d) ||
-							  getedgedist(face, c, a, face->d))) {
+						if (!(getedgedist(face, p_a, p_b, face->d) ||
+							  getedgedist(face, p_b, p_c, face->d) ||
+							  getedgedist(face, p_c, p_a, face->d))) {
 							// Origin projects to the interior of the triangle
 							// Use distance to triangle plane
-							face->d = vec3_dot(a->w, face->n) / l;
+							face->d = vec3_dot(p_a->w, face->n) / l;
 						}
 						face->n		/=	l;
-						if (forced||(face->d>=-EPA_PLANE_EPS)) {
+						if (p_forced||(face->d>=-EPA_PLANE_EPS)) {
 							return(face);
 						} else {
 							m_status=eStatus::NonConvex;
@@ -823,19 +823,19 @@ struct	GJK
 				}
 				return(minf);
 			}
-			bool				expand(U pass,sSV* w,sFace* f,U e,sHorizon& horizon)
+			bool				expand(U p_pass,sSV* p_w,sFace* p_f,U p_e,sHorizon& horizon)
 			{
 				static const U	i1m3[]={1,2,0};
 				static const U	i2m3[]={2,0,1};
-				if(f->pass!=pass)
+				if(p_f->pass!=p_pass)
 				{
-					const U	e1=i1m3[e];
-					if((vec3_dot(f->n,w->w)-f->d)<-EPA_PLANE_EPS)
+					const U	e1=i1m3[p_e];
+					if((vec3_dot(p_f->n,p_w->w)-p_f->d)<-EPA_PLANE_EPS)
 					{
-						sFace*	nf=newface(f->c[e1],f->c[e],w,false);
+						sFace*	nf=newface(p_f->c[e1],p_f->c[p_e],p_w,false);
 						if(nf)
 						{
-							bind(nf,0,f,e);
+							bind(nf,0,p_f,p_e);
 							if(horizon.cf) { bind(horizon.cf,1,nf,2); } else { horizon.ff=nf;
 }
 							horizon.cf=nf;
@@ -845,13 +845,13 @@ struct	GJK
 					}
 					else
 					{
-						const U	e2=i2m3[e];
-						f->pass		=	(U1)pass;
-						if(	expand(pass,w,f->f[e1],f->e[e1],horizon)&&
-							expand(pass,w,f->f[e2],f->e[e2],horizon))
+						const U	e2=i2m3[p_e];
+						p_f->pass		=	(U1)p_pass;
+						if(	expand(p_pass,p_w,p_f->f[e1],p_f->e[e1],horizon)&&
+							expand(p_pass,p_w,p_f->f[e2],p_f->e[e2],horizon))
 						{
-							remove(m_hull,f);
-							append(m_stock,f);
+							remove(m_hull,p_f);
+							append(m_stock,p_f);
 							return(true);
 						}
 					}
@@ -862,8 +862,8 @@ struct	GJK
 	};
 
 	//
-	static void	Initialize(	const GodotShape3D* shape0, const Transform3D& wtrs0, real_t margin0,
-		const GodotShape3D* shape1, const Transform3D& wtrs1, real_t margin1,
+	static void	Initialize(	const GodotShape3D* p_shape0, const Transform3D& p_wtrs0, real_t p_margin0,
+		const GodotShape3D* p_shape1, const Transform3D& p_wtrs1, real_t p_margin1,
 		sResults& results,
 		tShape& shape)
 	{
@@ -872,7 +872,7 @@ struct	GJK
 		results.witnesses[1]	=	Vector3(0,0,0);
 		results.status			=	sResults::Separated;
 		/* Shape		*/
-		shape.Initialize(shape0, wtrs0, margin0, shape1, wtrs1, margin1);
+		shape.Initialize(p_shape0, p_wtrs0, p_margin0, p_shape1, p_wtrs1, p_margin1);
 	}
 
 
@@ -884,19 +884,19 @@ struct	GJK
 //
 
 //
-bool Distance(	const GodotShape3D*	shape0,
-									  const Transform3D&		wtrs0,
-									  real_t				margin0,
-									  const GodotShape3D*		shape1,
-									  const Transform3D&		wtrs1,
-									  real_t				margin1,
-									  const Vector3&		guess,
+bool Distance(	const GodotShape3D*	p_shape0,
+									  const Transform3D&		p_wtrs0,
+									  real_t				p_margin0,
+									  const GodotShape3D*		p_shape1,
+									  const Transform3D&		p_wtrs1,
+									  real_t				p_margin1,
+									  const Vector3&		p_guess,
 									  sResults&				results)
 {
 	tShape			shape;
-	Initialize(shape0, wtrs0, margin0, shape1, wtrs1, margin1, results, shape);
+	Initialize(p_shape0, p_wtrs0, p_margin0, p_shape1, p_wtrs1, p_margin1, results, shape);
 	GJK				gjk;
-	GJK::eStatus::_	gjk_status=gjk.Evaluate(shape,guess);
+	GJK::eStatus::_	gjk_status=gjk.Evaluate(shape,p_guess);
 	if(gjk_status==GJK::eStatus::Valid)
 	{
 		Vector3	w0=Vector3(0,0,0);
@@ -925,26 +925,26 @@ bool Distance(	const GodotShape3D*	shape0,
 
 
 //
-bool Penetration(	const GodotShape3D*	shape0,
-									 const Transform3D&		wtrs0,
-									 real_t					margin0,
-									 const GodotShape3D*		shape1,
-									 const Transform3D&		wtrs1,
-									 real_t					margin1,
-									 const Vector3&			guess,
+bool Penetration(	const GodotShape3D*	p_shape0,
+									 const Transform3D&		p_wtrs0,
+									 real_t					p_margin0,
+									 const GodotShape3D*		p_shape1,
+									 const Transform3D&		p_wtrs1,
+									 real_t					p_margin1,
+									 const Vector3&			p_guess,
 									 sResults&				results
 									)
 {
 	tShape			shape;
-	Initialize(shape0, wtrs0, margin0, shape1, wtrs1, margin1, results, shape);
+	Initialize(p_shape0, p_wtrs0, p_margin0, p_shape1, p_wtrs1, p_margin1, results, shape);
 	GJK				gjk;
-	GJK::eStatus::_	gjk_status=gjk.Evaluate(shape,-guess);
+	GJK::eStatus::_	gjk_status=gjk.Evaluate(shape,-p_guess);
 	switch(gjk_status)
 	{
 	case	GJK::eStatus::Inside:
 		{
 			EPA				epa;
-			EPA::eStatus::_	epa_status=epa.Evaluate(gjk,-guess);
+			EPA::eStatus::_	epa_status=epa.Evaluate(gjk,-p_guess);
 			if(epa_status!=EPA::eStatus::Failed)
 			{
 				Vector3	w0=Vector3(0,0,0);
@@ -993,22 +993,22 @@ bool Penetration(	const GodotShape3D*	shape0,
 
 /* clang-format on */
 
-bool gjk_epa_calculate_distance(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, Vector3 &r_result_A, Vector3 &r_result_B) {
+bool gjk_epa_calculate_distance(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, Vector3 &r_result_a, Vector3 &r_result_b) {
 	GjkEpa2::sResults res;
 
-	if (GjkEpa2::Distance(p_shape_A, p_transform_A, 0.0, p_shape_B, p_transform_B, 0.0, p_transform_B.origin - p_transform_A.origin, res)) {
-		r_result_A = res.witnesses[0];
-		r_result_B = res.witnesses[1];
+	if (GjkEpa2::Distance(p_shape_a, p_transform_a, 0.0, p_shape_b, p_transform_b, 0.0, p_transform_b.origin - p_transform_a.origin, res)) {
+		r_result_a = res.witnesses[0];
+		r_result_b = res.witnesses[1];
 		return true;
 	}
 
 	return false;
 }
 
-bool gjk_epa_calculate_penetration(const GodotShape3D *p_shape_A, const Transform3D &p_transform_A, const GodotShape3D *p_shape_B, const Transform3D &p_transform_B, GodotCollisionSolver3D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, real_t p_margin_A, real_t p_margin_B) {
+bool gjk_epa_calculate_penetration(const GodotShape3D *p_shape_a, const Transform3D &p_transform_a, const GodotShape3D *p_shape_b, const Transform3D &p_transform_b, GodotCollisionSolver3D::CallbackResult p_result_callback, void *p_userdata, bool p_swap, real_t p_margin_a, real_t p_margin_b) {
 	GjkEpa2::sResults res;
 
-	if (GjkEpa2::Penetration(p_shape_A, p_transform_A, p_margin_A, p_shape_B, p_transform_B, p_margin_B, p_transform_B.origin - p_transform_A.origin, res)) {
+	if (GjkEpa2::Penetration(p_shape_a, p_transform_a, p_margin_a, p_shape_b, p_transform_b, p_margin_b, p_transform_b.origin - p_transform_a.origin, res)) {
 		if (p_result_callback) {
 			if (p_swap) {
 				Vector3 normal = (res.witnesses[1] - res.witnesses[0]).normalized();

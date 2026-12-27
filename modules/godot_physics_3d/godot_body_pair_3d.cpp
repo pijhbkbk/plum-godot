@@ -38,25 +38,25 @@
 #define MIN_VELOCITY 0.0001
 #define MAX_BIAS_ROTATION (Math::PI / 8)
 
-void GodotBodyPair3D::_contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+void GodotBodyPair3D::_contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 	GodotBodyPair3D *pair = static_cast<GodotBodyPair3D *>(p_userdata);
-	pair->contact_added_callback(p_point_A, p_index_A, p_point_B, p_index_B, normal);
+	pair->contact_added_callback(p_point_a, p_index_a, p_point_b, p_index_b, p_normal);
 }
 
-void GodotBodyPair3D::contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal) {
-	Vector3 local_A = A->get_inv_transform().basis.xform(p_point_A);
-	Vector3 local_B = B->get_inv_transform().basis.xform(p_point_B - offset_B);
+void GodotBodyPair3D::contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal) {
+	Vector3 local_A = A->get_inv_transform().basis.xform(p_point_a);
+	Vector3 local_B = B->get_inv_transform().basis.xform(p_point_b - offset_B);
 
 	int new_index = contact_count;
 
 	ERR_FAIL_COND(new_index >= (MAX_CONTACTS + 1));
 
 	Contact contact;
-	contact.index_A = p_index_A;
-	contact.index_B = p_index_B;
+	contact.index_A = p_index_a;
+	contact.index_B = p_index_b;
 	contact.local_A = local_A;
 	contact.local_B = local_B;
-	contact.normal = (p_point_A - p_point_B).normalized();
+	contact.normal = (p_point_a - p_point_b).normalized();
 	contact.used = true;
 
 	// Attempt to determine if the contact will be reused.
@@ -168,10 +168,10 @@ void GodotBodyPair3D::validate_contacts() {
 // Process: Only proceed if body A's motion is high relative to its size.
 // Cast forward along motion vector to see if A is going to enter/pass B's collider next frame, only proceed if it does.
 // Adjust the velocity of A down so that it will just slightly intersect the collider instead of blowing right past it.
-bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, const Transform3D &p_xform_A, GodotBody3D *p_B, int p_shape_B, const Transform3D &p_xform_B) {
-	GodotShape3D *shape_A_ptr = p_A->get_shape(p_shape_A);
+bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_body_a, int p_shape_a, const Transform3D &p_xform_a, GodotBody3D *p_body_b, int p_shape_b, const Transform3D &p_xform_b) {
+	GodotShape3D *shape_A_ptr = p_body_a->get_shape(p_shape_a);
 
-	Vector3 motion = p_A->get_linear_velocity() * p_step;
+	Vector3 motion = p_body_a->get_linear_velocity() * p_step;
 	real_t mlen = motion.length();
 	if (mlen < CMP_EPSILON) {
 		return false;
@@ -180,7 +180,7 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, 
 	Vector3 mnormal = motion / mlen;
 
 	real_t min = 0.0, max = 0.0;
-	shape_A_ptr->project_range(mnormal, p_xform_A, min, max);
+	shape_A_ptr->project_range(mnormal, p_xform_a, min, max);
 
 	// Did it move enough in this direction to even attempt raycast?
 	// Let's say it should move more than 1/3 the size of the object in that axis.
@@ -192,7 +192,7 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, 
 	// A is moving fast enough that tunneling might occur. See if it's really about to collide.
 
 	// Roughly predict body B's position in the next frame (ignoring collisions).
-	Transform3D predicted_xform_B = p_xform_B.translated(p_B->get_linear_velocity() * p_step);
+	Transform3D predicted_xform_B = p_xform_b.translated(p_body_b->get_linear_velocity() * p_step);
 
 	// Support points are the farthest forward points on A in the direction of the motion vector.
 	// i.e. the candidate points of which one should hit B first if any collision does occur.
@@ -201,14 +201,14 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, 
 	int support_count_A;
 	GodotShape3D::FeatureType support_type_A;
 	// Convert mnormal into body A's local xform because get_supports requires (and returns) local coordinates.
-	shape_A_ptr->get_supports(p_xform_A.basis.xform_inv(mnormal).normalized(), max_supports, supports_A, support_count_A, support_type_A);
+	shape_A_ptr->get_supports(p_xform_a.basis.xform_inv(mnormal).normalized(), max_supports, supports_A, support_count_A, support_type_A);
 
 	// Cast a segment from each support point of A in the motion direction.
 	Vector3 segment_hit_local;
 	real_t segment_hit_length = FLT_MAX;
 	int segment_support_idx = -1;
 	for (int i = 0; i < support_count_A; i++) {
-		supports_A[i] = p_xform_A.xform(supports_A[i]);
+		supports_A[i] = p_xform_a.xform(supports_A[i]);
 
 		Vector3 from = supports_A[i];
 		Vector3 to = from + motion;
@@ -223,7 +223,7 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, 
 
 		Vector3 rpos, rnorm;
 		int fi = -1;
-		if (p_B->get_shape(p_shape_B)->intersect_segment(local_from, local_to, rpos, rnorm, fi, true)) {
+		if (p_body_b->get_shape(p_shape_b)->intersect_segment(local_from, local_to, rpos, rnorm, fi, true)) {
 			real_t hit_length = local_from.distance_to(rpos);
 			if (hit_length < segment_hit_length) {
 				segment_support_idx = i;
@@ -247,17 +247,17 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_A, int p_shape_A, 
 	newlen += (max - min) * 0.01;
 	// FIXME: This doesn't always work well when colliding with a triangle face of a trimesh shape.
 
-	p_A->set_linear_velocity((mnormal * newlen) / p_step);
+	p_body_a->set_linear_velocity((mnormal * newlen) / p_step);
 
 	return true;
 }
 
-real_t combine_bounce(GodotBody3D *A, GodotBody3D *B) {
-	return CLAMP(A->get_bounce() + B->get_bounce(), 0, 1);
+real_t combine_bounce(GodotBody3D *p_a, GodotBody3D *p_b) {
+	return CLAMP(p_a->get_bounce() + p_b->get_bounce(), 0, 1);
 }
 
-real_t combine_friction(GodotBody3D *A, GodotBody3D *B) {
-	return Math::abs(MIN(A->get_friction(), B->get_friction()));
+real_t combine_friction(GodotBody3D *p_a, GodotBody3D *p_b) {
+	return Math::abs(MIN(p_a->get_friction(), p_b->get_friction()));
 }
 
 bool GodotBodyPair3D::setup(real_t p_step) {
@@ -487,10 +487,10 @@ void GodotBodyPair3D::solve(real_t p_step) {
 
 		if (Math::abs(-vbn + c.bias) > MIN_VELOCITY) {
 			real_t jbn = (-vbn + c.bias) * c.mass_normal;
-			real_t jbnOld = c.acc_bias_impulse;
-			c.acc_bias_impulse = MAX(jbnOld + jbn, 0.0f);
+			real_t jbn_old = c.acc_bias_impulse;
+			c.acc_bias_impulse = MAX(jbn_old + jbn, 0.0f);
 
-			Vector3 jb = c.normal * (c.acc_bias_impulse - jbnOld);
+			Vector3 jb = c.normal * (c.acc_bias_impulse - jbn_old);
 
 			if (collide_A) {
 				A->apply_bias_impulse(-jb, c.rA + A->get_center_of_mass(), max_bias_av);
@@ -532,10 +532,10 @@ void GodotBodyPair3D::solve(real_t p_step) {
 
 		if (Math::abs(vn) > MIN_VELOCITY) {
 			real_t jn = -(c.bounce + vn) * c.mass_normal;
-			real_t jnOld = c.acc_normal_impulse;
-			c.acc_normal_impulse = MAX(jnOld + jn, 0.0f);
+			real_t jn_old = c.acc_normal_impulse;
+			c.acc_normal_impulse = MAX(jn_old + jn, 0.0f);
 
-			Vector3 j = c.normal * (c.acc_normal_impulse - jnOld);
+			Vector3 j = c.normal * (c.acc_normal_impulse - jn_old);
 
 			if (collide_A) {
 				A->apply_impulse(-j, c.rA + A->get_center_of_mass());
@@ -552,10 +552,10 @@ void GodotBodyPair3D::solve(real_t p_step) {
 
 		real_t friction = combine_friction(A, B);
 
-		Vector3 lvA = A->get_linear_velocity() + A->get_angular_velocity().cross(c.rA);
-		Vector3 lvB = B->get_linear_velocity() + B->get_angular_velocity().cross(c.rB);
+		Vector3 linear_velocity_a = A->get_linear_velocity() + A->get_angular_velocity().cross(c.rA);
+		Vector3 linear_velocity_b = B->get_linear_velocity() + B->get_angular_velocity().cross(c.rB);
 
-		Vector3 dtv = lvB - lvA;
+		Vector3 dtv = linear_velocity_b - linear_velocity_a;
 		real_t tn = c.normal.dot(dtv);
 
 		// tangential velocity
@@ -572,17 +572,17 @@ void GodotBodyPair3D::solve(real_t p_step) {
 
 			Vector3 jt = t * tv;
 
-			Vector3 jtOld = c.acc_tangent_impulse;
+			Vector3 jt_old = c.acc_tangent_impulse;
 			c.acc_tangent_impulse += jt;
 
 			real_t fi_len = c.acc_tangent_impulse.length();
-			real_t jtMax = c.acc_normal_impulse * friction;
+			real_t jt_max = c.acc_normal_impulse * friction;
 
-			if (fi_len > CMP_EPSILON && fi_len > jtMax) {
-				c.acc_tangent_impulse *= jtMax / fi_len;
+			if (fi_len > CMP_EPSILON && fi_len > jt_max) {
+				c.acc_tangent_impulse *= jt_max / fi_len;
 			}
 
-			jt = c.acc_tangent_impulse - jtOld;
+			jt = c.acc_tangent_impulse - jt_old;
 
 			if (collide_A) {
 				A->apply_impulse(-jt, c.rA + A->get_center_of_mass());
@@ -597,12 +597,12 @@ void GodotBodyPair3D::solve(real_t p_step) {
 	}
 }
 
-GodotBodyPair3D::GodotBodyPair3D(GodotBody3D *p_A, int p_shape_A, GodotBody3D *p_B, int p_shape_B) :
+GodotBodyPair3D::GodotBodyPair3D(GodotBody3D *p_body_a, int p_shape_a, GodotBody3D *p_body_b, int p_shape_b) :
 		GodotBodyContact3D(_arr, 2) {
-	A = p_A;
-	B = p_B;
-	shape_A = p_shape_A;
-	shape_B = p_shape_B;
+	A = p_body_a;
+	B = p_body_b;
+	shape_A = p_shape_a;
+	shape_B = p_shape_b;
 	space = A->get_space();
 	A->add_constraint(this, 0);
 	B->add_constraint(this, 1);
@@ -613,21 +613,21 @@ GodotBodyPair3D::~GodotBodyPair3D() {
 	B->remove_constraint(this);
 }
 
-void GodotBodySoftBodyPair3D::_contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal, void *p_userdata) {
+void GodotBodySoftBodyPair3D::_contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal, void *p_userdata) {
 	GodotBodySoftBodyPair3D *pair = static_cast<GodotBodySoftBodyPair3D *>(p_userdata);
-	pair->contact_added_callback(p_point_A, p_index_A, p_point_B, p_index_B, normal);
+	pair->contact_added_callback(p_point_a, p_index_a, p_point_b, p_index_b, p_normal);
 }
 
-void GodotBodySoftBodyPair3D::contact_added_callback(const Vector3 &p_point_A, int p_index_A, const Vector3 &p_point_B, int p_index_B, const Vector3 &normal) {
-	Vector3 local_A = body->get_inv_transform().xform(p_point_A);
-	Vector3 local_B = p_point_B - soft_body->get_node_position(p_index_B);
+void GodotBodySoftBodyPair3D::contact_added_callback(const Vector3 &p_point_a, int p_index_a, const Vector3 &p_point_b, int p_index_b, const Vector3 &p_normal) {
+	Vector3 local_A = body->get_inv_transform().xform(p_point_a);
+	Vector3 local_B = p_point_b - soft_body->get_node_position(p_index_b);
 
 	Contact contact;
-	contact.index_A = p_index_A;
-	contact.index_B = p_index_B;
+	contact.index_A = p_index_a;
+	contact.index_B = p_index_b;
 	contact.local_A = local_A;
 	contact.local_B = local_B;
-	contact.normal = (normal.dot((p_point_A - p_point_B)) < 0 ? -normal : normal);
+	contact.normal = (p_normal.dot((p_point_a - p_point_b)) < 0 ? -p_normal : p_normal);
 	contact.used = true;
 
 	// Attempt to determine if the contact will be reused.
@@ -636,7 +636,7 @@ void GodotBodySoftBodyPair3D::contact_added_callback(const Vector3 &p_point_A, i
 	uint32_t contact_count = contacts.size();
 	for (uint32_t contact_index = 0; contact_index < contact_count; ++contact_index) {
 		Contact &c = contacts[contact_index];
-		if (c.index_B == p_index_B) {
+		if (c.index_B == p_index_b) {
 			if (c.local_A.distance_squared_to(local_A) < (contact_recycle_radius * contact_recycle_radius) &&
 					c.local_B.distance_squared_to(local_B) < (contact_recycle_radius * contact_recycle_radius)) {
 				contact.acc_normal_impulse = c.acc_normal_impulse;
@@ -868,10 +868,10 @@ void GodotBodySoftBodyPair3D::solve(real_t p_step) {
 
 		if (Math::abs(-vbn + c.bias) > MIN_VELOCITY) {
 			real_t jbn = (-vbn + c.bias) * c.mass_normal;
-			real_t jbnOld = c.acc_bias_impulse;
-			c.acc_bias_impulse = MAX(jbnOld + jbn, 0.0f);
+			real_t jbn_old = c.acc_bias_impulse;
+			c.acc_bias_impulse = MAX(jbn_old + jbn, 0.0f);
 
-			Vector3 jb = c.normal * (c.acc_bias_impulse - jbnOld);
+			Vector3 jb = c.normal * (c.acc_bias_impulse - jbn_old);
 
 			if (body_collides) {
 				body->apply_bias_impulse(-jb, c.rA + body->get_center_of_mass(), max_bias_av);
@@ -911,10 +911,10 @@ void GodotBodySoftBodyPair3D::solve(real_t p_step) {
 
 		if (Math::abs(vn) > MIN_VELOCITY) {
 			real_t jn = -(c.bounce + vn) * c.mass_normal;
-			real_t jnOld = c.acc_normal_impulse;
-			c.acc_normal_impulse = MAX(jnOld + jn, 0.0f);
+			real_t jn_old = c.acc_normal_impulse;
+			c.acc_normal_impulse = MAX(jn_old + jn, 0.0f);
 
-			Vector3 j = c.normal * (c.acc_normal_impulse - jnOld);
+			Vector3 j = c.normal * (c.acc_normal_impulse - jn_old);
 
 			if (body_collides) {
 				body->apply_impulse(-j, c.rA + body->get_center_of_mass());
@@ -930,9 +930,9 @@ void GodotBodySoftBodyPair3D::solve(real_t p_step) {
 		// Friction impulse.
 		real_t friction = body->get_friction();
 
-		Vector3 lvA = body->get_linear_velocity() + body->get_angular_velocity().cross(c.rA);
-		Vector3 lvB = soft_body->get_node_velocity(c.index_B);
-		Vector3 dtv = lvB - lvA;
+		Vector3 linear_velocity_a = body->get_linear_velocity() + body->get_angular_velocity().cross(c.rA);
+		Vector3 linear_velocity_b = soft_body->get_node_velocity(c.index_B);
+		Vector3 dtv = linear_velocity_b - linear_velocity_a;
 
 		real_t tn = c.normal.dot(dtv);
 
@@ -949,17 +949,17 @@ void GodotBodySoftBodyPair3D::solve(real_t p_step) {
 
 			Vector3 jt = t * tv;
 
-			Vector3 jtOld = c.acc_tangent_impulse;
+			Vector3 jt_old = c.acc_tangent_impulse;
 			c.acc_tangent_impulse += jt;
 
 			real_t fi_len = c.acc_tangent_impulse.length();
-			real_t jtMax = c.acc_normal_impulse * friction;
+			real_t jt_max = c.acc_normal_impulse * friction;
 
-			if (fi_len > CMP_EPSILON && fi_len > jtMax) {
-				c.acc_tangent_impulse *= jtMax / fi_len;
+			if (fi_len > CMP_EPSILON && fi_len > jt_max) {
+				c.acc_tangent_impulse *= jt_max / fi_len;
 			}
 
-			jt = c.acc_tangent_impulse - jtOld;
+			jt = c.acc_tangent_impulse - jt_old;
 
 			if (body_collides) {
 				body->apply_impulse(-jt, c.rA + body->get_center_of_mass());
@@ -974,12 +974,12 @@ void GodotBodySoftBodyPair3D::solve(real_t p_step) {
 	}
 }
 
-GodotBodySoftBodyPair3D::GodotBodySoftBodyPair3D(GodotBody3D *p_A, int p_shape_A, GodotSoftBody3D *p_B) :
+GodotBodySoftBodyPair3D::GodotBodySoftBodyPair3D(GodotBody3D *p_body_a, int p_shape_a, GodotSoftBody3D *p_body_b) :
 		GodotBodyContact3D(&body, 1) {
-	body = p_A;
-	soft_body = p_B;
-	body_shape = p_shape_A;
-	space = p_A->get_space();
+	body = p_body_a;
+	soft_body = p_body_b;
+	body_shape = p_shape_a;
+	space = p_body_a->get_space();
 	body->add_constraint(this, 0);
 	soft_body->add_constraint(this);
 }
