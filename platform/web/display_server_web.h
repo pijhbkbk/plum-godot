@@ -118,7 +118,7 @@ private:
 	void _mouse_update_mode();
 
 	// utilities
-	static void dom2godot_mod(Ref<InputEventWithModifiers> ev, int p_mod, Key p_keycode);
+	static void dom2godot_mod(Ref<InputEventWithModifiers> p_event, int p_mod, Key p_keycode);
 	static const char *godot2dom_cursor(DisplayServerEnums::CursorShape p_shape);
 
 	// events

@@ -344,17 +344,17 @@ void AudioDriverWeb::set_sample_playback_bus_volumes_linear(const Ref<AudioSampl
 	PackedFloat32Array values;
 	values.resize(p_bus_volumes.size() * AuSC::MAX_CHANNELS_PER_BUS * 2);
 	float *values_ptrw = values.ptrw();
-	int idx = 0;
+	int bus_slot = 0;
 	for (KeyValue<StringName, Vector<AudioFrame>> pair : p_bus_volumes) {
 		int bus_index = AudioServer::get_singleton()->get_bus_index(pair.key);
-		buses_ptrw[idx] = bus_index;
+		buses_ptrw[bus_slot] = bus_index;
 		ERR_FAIL_COND(pair.value.size() != AuSC::MAX_CHANNELS_PER_BUS);
 		for (int i = 0; i < real_max_channels; i += 2) {
 			const AudioFrame &frame = pair.value[i / 2];
-			values_ptrw[(idx * real_max_channels) + i] = frame.left;
-			values_ptrw[(idx * real_max_channels) + i + 1] = frame.right;
+			values_ptrw[(bus_slot * real_max_channels) + i] = frame.left;
+			values_ptrw[(bus_slot * real_max_channels) + i + 1] = frame.right;
 		}
-		idx++;
+		bus_slot++;
 	}
 	godot_audio_sample_set_volumes_linear(
 			itos(p_playback->get_instance_id()).utf8().get_data(),

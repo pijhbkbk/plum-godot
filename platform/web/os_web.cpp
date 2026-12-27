@@ -107,7 +107,7 @@ void OS_Web::finalize() {
 
 // Miscellaneous
 
-Error OS_Web::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
+Error OS_Web::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool p_read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
 	return create_process(p_path, p_arguments);
 }
 
@@ -116,11 +116,11 @@ Dictionary OS_Web::execute_with_pipe(const String &p_path, const List<String> &p
 }
 
 Error OS_Web::create_process(const String &p_path, const List<String> &p_arguments, ProcessID *r_child_id, bool p_open_console) {
-	Array args;
+	Array arguments;
 	for (const String &E : p_arguments) {
-		args.push_back(E);
+		arguments.push_back(E);
 	}
-	String json_args = Variant(args).to_json_string();
+	String json_args = Variant(arguments).to_json_string();
 	int64_t id = godot_js_os_execute(p_path.utf8().get_data(), json_args.utf8().get_data());
 	ERR_FAIL_COND_V_MSG(id < 0, ERR_UNAVAILABLE, "OS::execute() or create_process() must be implemented in JavaScript via 'EngineConfig.onExecute' if required.");
 	if (r_child_id) {
@@ -280,9 +280,9 @@ Error OS_Web::move_to_trash(const String &p_path) {
 	if (DirAccess::dir_exists_absolute(p_path)) {
 		Ref<DirAccess> da = DirAccess::open(p_path);
 		ERR_FAIL_COND_V(da.is_null(), ERR_BUG);
-		Error err = da->erase_contents_recursive();
-		if (err) {
-			return err;
+		Error error = da->erase_contents_recursive();
+		if (error) {
+			return error;
 		}
 	}
 	return DirAccess::remove_absolute(p_path);

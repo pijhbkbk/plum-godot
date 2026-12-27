@@ -122,8 +122,8 @@ Ref<RemoteDebuggerPeer> RemoteDebuggerPeerMessagePort::create(const String &p_ur
 	ERR_FAIL_COND_V(!p_uri.begins_with("messageport://"), nullptr);
 	Ref<RemoteDebuggerPeerMessagePort> peer;
 	peer.instantiate();
-	Error err = peer->connect_to_host(p_uri);
-	if (err != OK) {
+	Error error = peer->connect_to_host(p_uri);
+	if (error != OK) {
 		return nullptr;
 	}
 	return peer;

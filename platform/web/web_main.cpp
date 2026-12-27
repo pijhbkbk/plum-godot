@@ -143,14 +143,14 @@ extern EMSCRIPTEN_KEEPALIVE int godot_web_main(int argc, char *argv[]) {
 	// We must override main when testing is enabled
 	TEST_MAIN_OVERRIDE
 
-	Error err = Main::setup(argv[0], argc - 1, &argv[1]);
+	Error error = Main::setup(argv[0], argc - 1, &argv[1]);
 
 	// Proper shutdown in case of setup failure.
-	if (err != OK) {
+	if (error != OK) {
 		// Will only exit after sync.
 		emscripten_set_main_loop(exit_callback, -1, false);
 		godot_js_os_finish_async(cleanup_after_sync);
-		if (err == ERR_HELP) { // Returned by --help and --version, so success.
+		if (error == ERR_HELP) { // Returned by --help and --version, so success.
 			return EXIT_SUCCESS;
 		}
 		return EXIT_FAILURE;

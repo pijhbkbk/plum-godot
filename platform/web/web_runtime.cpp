@@ -30,6 +30,6 @@
 
 extern int godot_web_main(int argc, char *argv[]);
 
-int main(int argc, char *argv[]) {
-	return godot_web_main(argc, argv);
+int main(int p_argument_count, char *p_arguments[]) {
+	return godot_web_main(p_argument_count, p_arguments);
 }

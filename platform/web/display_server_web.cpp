@@ -158,18 +158,18 @@ void DisplayServerWeb::_request_quit_callback() {
 
 // Keys
 
-void DisplayServerWeb::dom2godot_mod(Ref<InputEventWithModifiers> ev, int p_mod, Key p_keycode) {
+void DisplayServerWeb::dom2godot_mod(Ref<InputEventWithModifiers> p_event, int p_mod, Key p_keycode) {
 	if (p_keycode != Key::SHIFT) {
-		ev->set_shift_pressed(p_mod & 1);
+		p_event->set_shift_pressed(p_mod & 1);
 	}
 	if (p_keycode != Key::ALT) {
-		ev->set_alt_pressed(p_mod & 2);
+		p_event->set_alt_pressed(p_mod & 2);
 	}
 	if (p_keycode != Key::CTRL) {
-		ev->set_ctrl_pressed(p_mod & 4);
+		p_event->set_ctrl_pressed(p_mod & 4);
 	}
 	if (p_keycode != Key::META) {
-		ev->set_meta_pressed(p_mod & 8);
+		p_event->set_meta_pressed(p_mod & 8);
 	}
 }
 
@@ -985,8 +985,8 @@ void DisplayServerWeb::process_joypads() {
 	int32_t s_standard = 0;
 	float s_btns[16];
 	float s_axes[10];
-	for (int idx = 0; idx < pads; idx++) {
-		int err = godot_js_input_gamepad_sample_get(idx, s_btns, &s_btns_num, s_axes, &s_axes_num, &s_standard);
+	for (int gamepad_index = 0; gamepad_index < pads; gamepad_index++) {
+		int err = godot_js_input_gamepad_sample_get(gamepad_index, s_btns, &s_btns_num, s_axes, &s_axes_num, &s_standard);
 		if (err) {
 			continue;
 		}
@@ -994,15 +994,15 @@ void DisplayServerWeb::process_joypads() {
 			// Buttons 6 and 7 in the standard mapping need to be
 			// axis to be handled as JoyAxis::TRIGGER by Godot.
 			if (s_standard && (b == 6)) {
-				input->joy_axis(idx, JoyAxis::TRIGGER_LEFT, s_btns[b]);
+				input->joy_axis(gamepad_index, JoyAxis::TRIGGER_LEFT, s_btns[b]);
 			} else if (s_standard && (b == 7)) {
-				input->joy_axis(idx, JoyAxis::TRIGGER_RIGHT, s_btns[b]);
+				input->joy_axis(gamepad_index, JoyAxis::TRIGGER_RIGHT, s_btns[b]);
 			} else {
-				input->joy_button(idx, (JoyButton)b, s_btns[b]);
+				input->joy_button(gamepad_index, (JoyButton)b, s_btns[b]);
 			}
 		}
 		for (int a = 0; a < s_axes_num; a++) {
-			input->joy_axis(idx, (JoyAxis)a, s_axes[a]);
+			input->joy_axis(gamepad_index, (JoyAxis)a, s_axes[a]);
 		}
 	}
 }
@@ -1110,9 +1110,9 @@ void DisplayServerWeb::set_icon(const Ref<Image> &p_icon) {
 }
 
 void DisplayServerWeb::_dispatch_input_event(const Ref<InputEvent> &p_event) {
-	Callable cb = get_singleton()->input_event_callback;
-	if (cb.is_valid()) {
-		cb.call(p_event);
+	Callable callback = get_singleton()->input_event_callback;
+	if (callback.is_valid()) {
+		callback.call(p_event);
 	}
 }
 

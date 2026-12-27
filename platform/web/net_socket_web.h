@@ -47,12 +47,12 @@ public:
 		_create = _create_func;
 	}
 
-	virtual Error open(Family p_family, Type p_sock_type, IP::Type &ip_type) override { return ERR_UNAVAILABLE; }
+	virtual Error open(Family p_family, Type p_sock_type, IP::Type &r_ip_type) override { return ERR_UNAVAILABLE; }
 	virtual void close() override {}
 	virtual Error bind(Address p_addr) override { return ERR_UNAVAILABLE; }
 	virtual Error listen(int p_max_pending) override { return ERR_UNAVAILABLE; }
 	virtual Error connect_to_host(Address p_addr) override { return ERR_UNAVAILABLE; }
-	virtual Error poll(PollType p_type, int timeout) const override { return ERR_UNAVAILABLE; }
+	virtual Error poll(PollType p_type, int p_timeout) const override { return ERR_UNAVAILABLE; }
 	virtual Error recv(uint8_t *p_buffer, int p_len, int &r_read) override { return ERR_UNAVAILABLE; }
 	virtual Error recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddress &r_ip, uint16_t &r_port, bool p_peek = false) override { return ERR_UNAVAILABLE; }
 	virtual Error send(const uint8_t *p_buffer, int p_len, int &r_sent) override { return ERR_UNAVAILABLE; }

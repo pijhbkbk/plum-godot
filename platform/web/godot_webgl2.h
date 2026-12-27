@@ -42,9 +42,9 @@
 extern "C" {
 #endif
 
-void godot_webgl2_glFramebufferTextureMultiviewOVR(GLenum target, GLenum attachment, GLuint texture, GLint level, GLint baseViewIndex, GLsizei numViews);
-void godot_webgl2_glFramebufferTextureMultisampleMultiviewOVR(GLenum target, GLenum attachment, GLuint texture, GLint level, GLsizei samples, GLint baseViewIndex, GLsizei numViews);
-void godot_webgl2_glGetBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, GLvoid *data);
+void godot_webgl2_glFramebufferTextureMultiviewOVR(GLenum p_target, GLenum p_attachment, GLuint p_texture, GLint p_level, GLint p_base_view_index, GLsizei p_view_count);
+void godot_webgl2_glFramebufferTextureMultisampleMultiviewOVR(GLenum p_target, GLenum p_attachment, GLuint p_texture, GLint p_level, GLsizei p_samples, GLint p_base_view_index, GLsizei p_view_count);
+void godot_webgl2_glGetBufferSubData(GLenum p_target, GLintptr p_offset_bytes, GLsizeiptr p_size_bytes, GLvoid *r_data);
 
 #define glFramebufferTextureMultiviewOVR godot_webgl2_glFramebufferTextureMultiviewOVR
 #define glFramebufferTextureMultisampleMultiviewOVR godot_webgl2_glFramebufferTextureMultisampleMultiviewOVR

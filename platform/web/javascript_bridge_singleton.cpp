@@ -81,7 +81,7 @@ private:
 	WASM_EXPORT static Variant _js2variant(int p_type, godot_js_wrapper_ex *p_val);
 	WASM_EXPORT static void *_alloc_variants(int p_size);
 	WASM_EXPORT static void callback(void *p_ref, int p_arg_id, int p_argc);
-	static void _callback(const JavaScriptObjectImpl *obj, Variant arg);
+	static void _callback(const JavaScriptObjectImpl *p_object, Variant p_argument);
 
 protected:
 	bool _set(const StringName &p_name, const Variant &p_value) override;
@@ -277,8 +277,8 @@ void JavaScriptObjectImpl::callback(void *p_ref, int p_args_id, int p_argc) {
 	_callback(obj, arg);
 }
 
-void JavaScriptObjectImpl::_callback(const JavaScriptObjectImpl *obj, Variant arg) {
-	obj->_callable.call(arg);
+void JavaScriptObjectImpl::_callback(const JavaScriptObjectImpl *p_object, Variant p_argument) {
+	p_object->_callable.call(p_argument);
 
 	// Set return value
 	godot_js_wrapper_ex exchange;
@@ -320,8 +320,8 @@ Variant JavaScriptBridge::_create_object_bind(const Variant **p_args, int p_argc
 	godot_js_wrapper_ex exchange;
 	const String object = *p_args[0];
 	void *lock = nullptr;
-	const Variant **args = p_argcount > 1 ? &p_args[1] : nullptr;
-	const int type = godot_js_wrapper_create_object(object.utf8().get_data(), (void **)args, p_argcount - 1, &JavaScriptObjectImpl::_variant2js, &exchange, &lock, &JavaScriptObjectImpl::_free_lock);
+	const Variant **arguments = p_argcount > 1 ? &p_args[1] : nullptr;
+	const int type = godot_js_wrapper_create_object(object.utf8().get_data(), (void **)arguments, p_argcount - 1, &JavaScriptObjectImpl::_variant2js, &exchange, &lock, &JavaScriptObjectImpl::_free_lock);
 	r_error.error = Callable::CallError::CALL_OK;
 	if (type < 0) {
 		r_error.error = Callable::CallError::CALL_ERROR_INSTANCE_IS_NULL;
