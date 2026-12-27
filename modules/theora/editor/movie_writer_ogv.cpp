@@ -347,11 +347,11 @@ void MovieWriterOGV::save_page(ogg_page p_page) {
 	memcpy(backup_page.body, p_page.body, p_page.body_len);
 }
 
-void MovieWriterOGV::restore_page(ogg_page *p_page) {
-	p_page->header = backup_page.header;
-	p_page->header_len = backup_page.header_len;
-	p_page->body = backup_page.body;
-	p_page->body_len = backup_page.body_len;
+void MovieWriterOGV::restore_page(ogg_page *r_page) {
+	r_page->header = backup_page.header;
+	r_page->header_len = backup_page.header_len;
+	r_page->body = backup_page.body;
+	r_page->body_len = backup_page.body_len;
 }
 
 // The added complexity here is because we have to ensure pages are written in ascending timestamp order.

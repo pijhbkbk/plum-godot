@@ -58,7 +58,7 @@ class VideoStreamPlaybackTheora : public VideoStreamPlayback {
 
 	int buffer_data();
 	int queue_page(ogg_page *p_page);
-	int read_page(ogg_page *p_page);
+	int read_page(ogg_page *r_page);
 	int feed_pages();
 	double get_page_time(ogg_page *p_page);
 	int64_t seek_streams(double p_time, int64_t &video_granulepos, int64_t &audio_granulepos);

@@ -113,7 +113,7 @@ class MovieWriterOGV : public MovieWriter {
 	void pull_audio(bool p_last = false);
 	void pull_video(bool p_last = false);
 	void save_page(ogg_page p_page);
-	void restore_page(ogg_page *p_page);
+	void restore_page(ogg_page *r_page);
 
 	inline int ilog(unsigned p_v) {
 		int ret;

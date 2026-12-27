@@ -59,11 +59,11 @@ int VideoStreamPlaybackTheora::queue_page(ogg_page *p_page) {
 	return 0;
 }
 
-int VideoStreamPlaybackTheora::read_page(ogg_page *p_page) {
+int VideoStreamPlaybackTheora::read_page(ogg_page *r_page) {
 	int ret = 0;
 
 	while (ret <= 0) {
-		ret = ogg_sync_pageout(&oy, p_page);
+		ret = ogg_sync_pageout(&oy, r_page);
 		if (ret <= 0) {
 			int bytes = buffer_data();
 			if (bytes == 0) {
