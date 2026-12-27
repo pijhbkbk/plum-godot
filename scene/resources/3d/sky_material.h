@@ -63,7 +63,7 @@ private:
 
 protected:
 	static void _bind_methods();
-	void _validate_property(PropertyInfo &property) const;
+	void _validate_property(PropertyInfo &r_property) const;
 
 public:
 	void set_sky_top_color(const Color &p_sky_top);
@@ -186,7 +186,7 @@ private:
 
 protected:
 	static void _bind_methods();
-	void _validate_property(PropertyInfo &property) const;
+	void _validate_property(PropertyInfo &r_property) const;
 
 public:
 	void set_rayleigh_coefficient(float p_rayleigh);

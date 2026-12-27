@@ -101,8 +101,8 @@ void GradientTexture1D::_update() const {
 		Gradient &g = **gradient;
 		// `create()` isn't available for non-uint8_t data, so fill in the data manually.
 		for (int i = 0; i < width; i++) {
-			float ofs = float(i) / (width - 1);
-			image->set_pixel(i, 0, g.get_color_at_offset(ofs));
+			float offset = float(i) / (width - 1);
+			image->set_pixel(i, 0, g.get_color_at_offset(offset));
 		}
 
 		if (texture.is_valid()) {
@@ -120,8 +120,8 @@ void GradientTexture1D::_update() const {
 			Gradient &g = **gradient;
 
 			for (int i = 0; i < width; i++) {
-				float ofs = float(i) / (width - 1);
-				Color color = g.get_color_at_offset(ofs);
+				float offset = float(i) / (width - 1);
+				Color color = g.get_color_at_offset(offset);
 
 				wd8[i * 4 + 0] = uint8_t(color.get_r8());
 				wd8[i * 4 + 1] = uint8_t(color.get_g8());
@@ -247,8 +247,8 @@ void GradientTexture2D::_update() const {
 			// `create()` isn't available for non-uint8_t data, so fill in the data manually.
 			for (int y = 0; y < height; y++) {
 				for (int x = 0; x < width; x++) {
-					float ofs = _get_gradient_offset_at(x, y);
-					image->set_pixel(x, y, g.get_color_at_offset(ofs));
+					float offset = _get_gradient_offset_at(x, y);
+					image->set_pixel(x, y, g.get_color_at_offset(offset));
 				}
 			}
 		} else {
@@ -259,8 +259,8 @@ void GradientTexture2D::_update() const {
 				Gradient &g = **gradient;
 				for (int y = 0; y < height; y++) {
 					for (int x = 0; x < width; x++) {
-						float ofs = _get_gradient_offset_at(x, y);
-						const Color &c = g.get_color_at_offset(ofs);
+						float offset = _get_gradient_offset_at(x, y);
+						const Color &c = g.get_color_at_offset(offset);
 
 						wd8[(x + (y * width)) * 4 + 0] = uint8_t(c.get_r8());
 						wd8[(x + (y * width)) * 4 + 1] = uint8_t(c.get_g8());

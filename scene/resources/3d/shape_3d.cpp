@@ -37,13 +37,13 @@
 #include "servers/physics_3d/physics_server_3d.h"
 #include "servers/physics_3d/physics_server_3d_manager.h"
 
-void Shape3D::add_vertices_to_array(Vector<Vector3> &array, const Transform3D &p_xform) {
+void Shape3D::add_vertices_to_array(Vector<Vector3> &r_vertices, const Transform3D &p_xform) {
 	Vector<Vector3> toadd = get_debug_mesh_lines();
 
 	if (toadd.size()) {
-		int base = array.size();
-		array.resize(base + toadd.size());
-		Vector3 *w = array.ptrw();
+		int base = r_vertices.size();
+		r_vertices.resize(base + toadd.size());
+		Vector3 *w = r_vertices.ptrw();
 		for (int i = 0; i < toadd.size(); i++) {
 			w[i + base] = p_xform.xform(toadd[i]);
 		}

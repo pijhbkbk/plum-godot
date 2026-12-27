@@ -46,9 +46,9 @@ Ref<Resource> ResourceLoaderText::get_resource() {
 	return resource;
 }
 
-Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style) or string (sub-resource index)";
 		return ERR_PARSE_ERROR;
@@ -67,7 +67,7 @@ Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, Varia
 		r_res = p_data->resource_map[unique_id];
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -76,9 +76,9 @@ Error ResourceLoaderText::_parse_sub_resource_dummy(DummyReadData *p_data, Varia
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or String (ext-resource ID)";
 		return ERR_PARSE_ERROR;
@@ -94,7 +94,7 @@ Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, Varia
 		r_res = p_data->rev_external_resources[id];
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -103,9 +103,9 @@ Error ResourceLoaderText::_parse_ext_resource_dummy(DummyReadData *p_data, Varia
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or string";
 		return ERR_PARSE_ERROR;
@@ -115,7 +115,7 @@ Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, R
 	ERR_FAIL_COND_V(!int_resources.has(id), ERR_INVALID_PARAMETER);
 	r_res = int_resources[id];
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;
@@ -124,9 +124,9 @@ Error ResourceLoaderText::_parse_sub_resource(VariantParser::Stream *p_stream, R
 	return OK;
 }
 
-Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &line, String &r_err_str) {
+Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, Ref<Resource> &r_res, int &r_line, String &r_err_str) {
 	VariantParser::Token token;
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_NUMBER && token.type != VariantParser::TK_STRING) {
 		r_err_str = "Expected number (old style sub-resource index) or String (ext-resource ID)";
 		return ERR_PARSE_ERROR;
@@ -173,7 +173,7 @@ Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, R
 #endif
 	}
 
-	VariantParser::get_token(p_stream, token, line, r_err_str);
+	VariantParser::get_token(p_stream, token, r_line, r_err_str);
 	if (token.type != VariantParser::TK_PARENTHESIS_CLOSE) {
 		r_err_str = "Expected ')'";
 		return ERR_PARSE_ERROR;

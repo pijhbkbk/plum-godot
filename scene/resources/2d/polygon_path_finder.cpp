@@ -453,9 +453,9 @@ Dictionary PolygonPathFinder::_get_data() const {
 			c.resize(points[i].connections.size());
 			{
 				int *cw = c.ptrw();
-				int idx = 0;
+				int index = 0;
 				for (const int &E : points[i].connections) {
-					cw[idx++] = E;
+					cw[index++] = E;
 				}
 			}
 			path_connections[i] = c;
@@ -463,10 +463,10 @@ Dictionary PolygonPathFinder::_get_data() const {
 	}
 	{
 		int *iw = ind.ptrw();
-		int idx = 0;
+		int index = 0;
 		for (const Edge &E : edges) {
-			iw[idx++] = E.points[0];
-			iw[idx++] = E.points[1];
+			iw[index++] = E.points[0];
+			iw[index++] = E.points[1];
 		}
 	}
 

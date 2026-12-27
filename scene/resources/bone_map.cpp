@@ -174,12 +174,12 @@ void BoneMap::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("profile_updated"));
 }
 
-void BoneMap::_validate_property(PropertyInfo &property) const {
+void BoneMap::_validate_property(PropertyInfo &r_property) const {
 	if (!Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
-	if (property.name == "bonemap" || property.name == "profile") {
-		property.usage = PROPERTY_USAGE_NO_EDITOR;
+	if (r_property.name == "bonemap" || r_property.name == "profile") {
+		r_property.usage = PROPERTY_USAGE_NO_EDITOR;
 	}
 }
 

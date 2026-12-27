@@ -981,18 +981,18 @@ Vector2 Curve2D::_sample_baked(Interval p_interval, bool p_cubic) const {
 	// Assuming p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Vector2(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const Vector2 *r = baked_point_cache.ptr();
 	int pc = baked_point_cache.size();
 
 	if (p_cubic) {
-		Vector2 pre = idx > 0 ? r[idx - 1] : r[idx];
-		Vector2 post = (idx < (pc - 2)) ? r[idx + 2] : r[idx + 1];
-		return r[idx].cubic_interpolate(r[idx + 1], pre, post, frac);
+		Vector2 pre = index > 0 ? r[index - 1] : r[index];
+		Vector2 post = (index < (pc - 2)) ? r[index + 2] : r[index + 1];
+		return r[index].cubic_interpolate(r[index + 1], pre, post, frac);
 	} else {
-		return r[idx].lerp(r[idx + 1], frac);
+		return r[index].lerp(r[index + 1], frac);
 	}
 }
 
@@ -1000,11 +1000,11 @@ Transform2D Curve2D::_sample_posture(Interval p_interval) const {
 	// Assuming that p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Transform2D(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
-	Vector2 forward_begin = baked_forward_vector_cache[idx];
-	Vector2 forward_end = baked_forward_vector_cache[idx + 1];
+	Vector2 forward_begin = baked_forward_vector_cache[index];
+	Vector2 forward_end = baked_forward_vector_cache[index + 1];
 
 	// Build frames at both ends of the interval, then interpolate.
 	const Vector2 forward = forward_begin.slerp(forward_end, frac).normalized();
@@ -1727,15 +1727,15 @@ void Curve3D::_bake() const {
 		}
 
 		// Calculate the Parallel Transport Frame.
-		for (int idx = 1; idx < point_count; idx++) {
-			Vector3 forward = forward_ptr[idx];
+		for (int index = 1; index < point_count; index++) {
+			Vector3 forward = forward_ptr[index];
 
 			Basis rotate;
 			rotate.rotate_to_align(-frame_prev.get_column(2), forward);
 			frame = rotate * frame_prev;
 			frame.orthonormalize(); // Guard against float error accumulation.
 
-			up_write[idx] = frame.get_column(1);
+			up_write[index] = frame.get_column(1);
 			frame_prev = frame;
 		}
 
@@ -1764,12 +1764,12 @@ void Curve3D::_bake() const {
 				return;
 			} else {
 				const real_t *dists = baked_dist_cache.ptr();
-				for (int idx = 1; idx < point_count; idx++) {
-					const real_t frac = dists[idx] / baked_max_ofs;
+				for (int index = 1; index < point_count; index++) {
+					const real_t frac = dists[index] / baked_max_ofs;
 					const real_t angle = Math::lerp((real_t)0.0, full_angle, frac);
-					Basis twist(forward_ptr[idx] * sign, angle);
+					Basis twist(forward_ptr[index] * sign, angle);
 
-					up_write[idx] = twist.xform(up_write[idx]);
+					up_write[index] = twist.xform(up_write[index]);
 				}
 			}
 		}
@@ -1828,18 +1828,18 @@ Vector3 Curve3D::_sample_baked(Interval p_interval, bool p_cubic) const {
 	// Assuming p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_point_cache.size(), Vector3(), "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const Vector3 *r = baked_point_cache.ptr();
 	int pc = baked_point_cache.size();
 
 	if (p_cubic) {
-		Vector3 pre = idx > 0 ? r[idx - 1] : r[idx];
-		Vector3 post = (idx < (pc - 2)) ? r[idx + 2] : r[idx + 1];
-		return r[idx].cubic_interpolate(r[idx + 1], pre, post, frac);
+		Vector3 pre = index > 0 ? r[index - 1] : r[index];
+		Vector3 post = (index < (pc - 2)) ? r[index + 2] : r[index + 1];
+		return r[index].cubic_interpolate(r[index + 1], pre, post, frac);
 	} else {
-		return r[idx].lerp(r[idx + 1], frac);
+		return r[index].lerp(r[index + 1], frac);
 	}
 }
 
@@ -1847,12 +1847,12 @@ real_t Curve3D::_sample_baked_tilt(Interval p_interval) const {
 	// Assuming that p_interval is valid.
 	ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_tilt_cache.size(), 0.0, "Invalid interval");
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	const real_t *r = baked_tilt_cache.ptr();
 
-	return Math::lerp(r[idx], r[idx + 1], frac);
+	return Math::lerp(r[index], r[index + 1], frac);
 }
 
 // Internal method for getting posture at a baked point. Assuming caller
@@ -1878,12 +1878,12 @@ Basis Curve3D::_sample_posture(Interval p_interval, bool p_apply_tilt) const {
 		ERR_FAIL_INDEX_V_MSG(p_interval.idx, baked_up_vector_cache.size(), Basis(), "Invalid interval");
 	}
 
-	int idx = p_interval.idx;
+	int index = p_interval.idx;
 	real_t frac = p_interval.frac;
 
 	// Get frames at both ends of the interval, then interpolate.
-	const Basis frame_begin = _compose_posture(idx);
-	const Basis frame_end = _compose_posture(idx + 1);
+	const Basis frame_begin = _compose_posture(index);
+	const Basis frame_end = _compose_posture(index + 1);
 	const Basis frame = frame_begin.slerp(frame_end, frac).orthonormalized();
 
 	if (!p_apply_tilt) {

@@ -228,16 +228,16 @@ real_t StyleBoxFlat::get_aa_size() const {
 	return aa_size;
 }
 
-inline void set_inner_corner_radius(const Rect2 p_style_rect, const Rect2 p_inner_rect, const real_t p_corner_radius[4], real_t *inner_corner_radius) {
+inline void set_inner_corner_radius(const Rect2 p_style_rect, const Rect2 p_inner_rect, const real_t p_corner_radius[4], real_t *p_inner_corner_radius) {
 	real_t border_left = p_inner_rect.position.x - p_style_rect.position.x;
 	real_t border_top = p_inner_rect.position.y - p_style_rect.position.y;
 	real_t border_right = p_style_rect.size.width - p_inner_rect.size.width - border_left;
 	real_t border_bottom = p_style_rect.size.height - p_inner_rect.size.height - border_top;
 
-	inner_corner_radius[0] = MAX(p_corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
-	inner_corner_radius[1] = MAX(p_corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
-	inner_corner_radius[2] = MAX(p_corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
-	inner_corner_radius[3] = MAX(p_corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
+	p_inner_corner_radius[0] = MAX(p_corner_radius[0] - MIN(border_top, border_left), 0); // Top left.
+	p_inner_corner_radius[1] = MAX(p_corner_radius[1] - MIN(border_top, border_right), 0); // Top right.
+	p_inner_corner_radius[2] = MAX(p_corner_radius[2] - MIN(border_bottom, border_right), 0); // Bottom right.
+	p_inner_corner_radius[3] = MAX(p_corner_radius[3] - MIN(border_bottom, border_left), 0); // Bottom left.
 }
 
 inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rect, const real_t p_corner_radius[4], Point2 *p_inner_scale) {
@@ -313,9 +313,9 @@ inline void set_corner_scale(const Rect2 &p_style_rect, const Rect2 &p_inner_rec
 	}
 }
 
-inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices, Vector<Color> &colors, const Rect2 &p_style_rect, const real_t p_corner_radius[4],
+inline void draw_rounded_rectangle(Vector<Vector2> &r_vertices, Vector<int> &r_indices, Vector<Color> &r_colors, const Rect2 &p_style_rect, const real_t p_corner_radius[4],
 		const Rect2 &p_ring_rect, const Rect2 &p_inner_rect, const Color &p_inner_color, const Color &p_outer_color, const int p_corner_detail, const Vector2 &p_skew, bool p_is_filled = false) {
-	int vert_offset = verts.size();
+	int vert_offset = r_vertices.size();
 	int adapted_corner_detail = (p_corner_radius[0] > 0) || (p_corner_radius[1] > 0) || (p_corner_radius[2] > 0) || (p_corner_radius[3] > 0) ? p_corner_detail : 1;
 
 	bool draw_border = !p_is_filled;
@@ -354,14 +354,14 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 	const real_t quarter_arc_rad = Math::PI / 2.0;
 	const Point2 style_rect_center = p_style_rect.get_center();
 
-	const int colors_size = colors.size();
-	const int verts_size = verts.size();
+	const int colors_size = r_colors.size();
+	const int verts_size = r_vertices.size();
 	const int new_verts_amount = (adapted_corner_detail + 1) * (draw_border ? 8 : 4);
 
-	colors.resize(colors_size + new_verts_amount);
-	verts.resize(verts_size + new_verts_amount);
-	Color *colors_ptr = colors.ptrw();
-	Vector2 *verts_ptr = verts.ptrw();
+	r_colors.resize(colors_size + new_verts_amount);
+	r_vertices.resize(verts_size + new_verts_amount);
+	Color *colors_ptr = r_colors.ptrw();
+	Vector2 *verts_ptr = r_vertices.ptrw();
 
 	for (int corner_idx = 0; corner_idx < 4; corner_idx++) {
 		for (int detail = 0; detail <= adapted_corner_detail; detail++) {
@@ -394,14 +394,14 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 		}
 	}
 
-	int ring_vert_count = verts.size() - vert_offset;
+	int ring_vert_count = r_vertices.size() - vert_offset;
 
 	// Fill the indices and the colors for the border.
 
 	if (draw_border) {
-		int indices_size = indices.size();
-		indices.resize(indices_size + ring_vert_count * 3);
-		int *indices_ptr = indices.ptrw();
+		int indices_size = r_indices.size();
+		r_indices.resize(indices_size + ring_vert_count * 3);
+		int *indices_ptr = r_indices.ptrw();
 
 		for (int i = 0; i < ring_vert_count; i++) {
 			int idx_ofs = indices_size + i * 3;
@@ -418,9 +418,9 @@ inline void draw_rounded_rectangle(Vector<Vector2> &verts, Vector<int> &indices,
 		int stripes_count = ring_vert_count / 2 - 1;
 		int last_vert_id = ring_vert_count - 1;
 
-		int indices_size = indices.size();
-		indices.resize(indices_size + stripes_count * 6);
-		int *indices_ptr = indices.ptrw();
+		int indices_size = r_indices.size();
+		r_indices.resize(indices_size + stripes_count * 6);
+		int *indices_ptr = r_indices.ptrw();
 
 		for (int i = 0; i < stripes_count; i++) {
 			int idx_ofs = indices_size + i * 6;

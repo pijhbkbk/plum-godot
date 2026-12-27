@@ -430,15 +430,15 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize(varr_len);
 				Vector3 *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
 					switch (i) {
 						case Mesh::ARRAY_VERTEX: {
-							w[idx] = v.vertex;
+							w[index] = v.vertex;
 						} break;
 						case Mesh::ARRAY_NORMAL: {
-							w[idx] = v.normal;
+							w[index] = v.normal;
 						} break;
 					}
 				}
@@ -453,15 +453,15 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize(varr_len);
 				Vector2 *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
 					switch (i) {
 						case Mesh::ARRAY_TEX_UV: {
-							w[idx] = v.uv;
+							w[index] = v.uv;
 						} break;
 						case Mesh::ARRAY_TEX_UV2: {
-							w[idx] = v.uv2;
+							w[index] = v.uv2;
 						} break;
 					}
 				}
@@ -473,13 +473,13 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize(varr_len * 4);
 				float *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
-					w[idx * 4 + 0] = v.tangent.x;
-					w[idx * 4 + 1] = v.tangent.y;
-					w[idx * 4 + 2] = v.tangent.z;
-					w[idx * 4 + 3] = v.tangent.w;
+					w[index * 4 + 0] = v.tangent.x;
+					w[index * 4 + 1] = v.tangent.y;
+					w[index * 4 + 2] = v.tangent.z;
+					w[index * 4 + 3] = v.tangent.w;
 				}
 
 				a[i] = array;
@@ -490,10 +490,10 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize(varr_len);
 				Color *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
-					w[idx] = v.color;
+					w[index] = v.color;
 				}
 
 				a[i] = array;
@@ -509,14 +509,14 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 4);
 						uint8_t *w = array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 4 + 0] = CLAMP(int32_t(c.r * 255.0), 0, 255);
-							w[idx * 4 + 1] = CLAMP(int32_t(c.g * 255.0), 0, 255);
-							w[idx * 4 + 2] = CLAMP(int32_t(c.b * 255.0), 0, 255);
-							w[idx * 4 + 3] = CLAMP(int32_t(c.a * 255.0), 0, 255);
+							w[index * 4 + 0] = CLAMP(int32_t(c.r * 255.0), 0, 255);
+							w[index * 4 + 1] = CLAMP(int32_t(c.g * 255.0), 0, 255);
+							w[index * 4 + 2] = CLAMP(int32_t(c.b * 255.0), 0, 255);
+							w[index * 4 + 3] = CLAMP(int32_t(c.a * 255.0), 0, 255);
 						}
 
 						a[i] = array;
@@ -526,14 +526,14 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 4);
 						uint8_t *w = array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 4 + 0] = uint8_t(int8_t(CLAMP(int32_t(c.r * 127.0), -128, 127)));
-							w[idx * 4 + 1] = uint8_t(int8_t(CLAMP(int32_t(c.g * 127.0), -128, 127)));
-							w[idx * 4 + 2] = uint8_t(int8_t(CLAMP(int32_t(c.b * 127.0), -128, 127)));
-							w[idx * 4 + 3] = uint8_t(int8_t(CLAMP(int32_t(c.a * 127.0), -128, 127)));
+							w[index * 4 + 0] = uint8_t(int8_t(CLAMP(int32_t(c.r * 127.0), -128, 127)));
+							w[index * 4 + 1] = uint8_t(int8_t(CLAMP(int32_t(c.g * 127.0), -128, 127)));
+							w[index * 4 + 2] = uint8_t(int8_t(CLAMP(int32_t(c.b * 127.0), -128, 127)));
+							w[index * 4 + 3] = uint8_t(int8_t(CLAMP(int32_t(c.a * 127.0), -128, 127)));
 						}
 
 						a[i] = array;
@@ -543,12 +543,12 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 4);
 						uint16_t *w = (uint16_t *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 2 + 0] = Math::make_half_float(c.r);
-							w[idx * 2 + 1] = Math::make_half_float(c.g);
+							w[index * 2 + 0] = Math::make_half_float(c.r);
+							w[index * 2 + 1] = Math::make_half_float(c.g);
 						}
 
 						a[i] = array;
@@ -558,14 +558,14 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 8);
 						uint16_t *w = (uint16_t *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 4 + 0] = Math::make_half_float(c.r);
-							w[idx * 4 + 1] = Math::make_half_float(c.g);
-							w[idx * 4 + 2] = Math::make_half_float(c.b);
-							w[idx * 4 + 3] = Math::make_half_float(c.a);
+							w[index * 4 + 0] = Math::make_half_float(c.r);
+							w[index * 4 + 1] = Math::make_half_float(c.g);
+							w[index * 4 + 2] = Math::make_half_float(c.b);
+							w[index * 4 + 3] = Math::make_half_float(c.a);
 						}
 
 						a[i] = array;
@@ -575,11 +575,11 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len);
 						float *w = (float *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx] = c.r;
+							w[index] = c.r;
 						}
 
 						a[i] = array;
@@ -589,12 +589,12 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 2);
 						float *w = (float *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 2 + 0] = c.r;
-							w[idx * 2 + 1] = c.g;
+							w[index * 2 + 0] = c.r;
+							w[index * 2 + 1] = c.g;
 						}
 
 						a[i] = array;
@@ -604,13 +604,13 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 3);
 						float *w = (float *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 3 + 0] = c.r;
-							w[idx * 3 + 1] = c.g;
-							w[idx * 3 + 2] = c.b;
+							w[index * 3 + 0] = c.r;
+							w[index * 3 + 1] = c.g;
+							w[index * 3 + 2] = c.b;
 						}
 
 						a[i] = array;
@@ -620,14 +620,14 @@ Array SurfaceTool::commit_to_arrays() {
 						array.resize(varr_len * 4);
 						float *w = (float *)array.ptrw();
 
-						for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-							const Vertex &v = vertex_array[idx];
+						for (uint32_t index = 0; index < vertex_array.size(); index++) {
+							const Vertex &v = vertex_array[index];
 
 							const Color &c = v.custom[fmt];
-							w[idx * 4 + 0] = c.r;
-							w[idx * 4 + 1] = c.g;
-							w[idx * 4 + 2] = c.b;
-							w[idx * 4 + 3] = c.a;
+							w[index * 4 + 0] = c.r;
+							w[index * 4 + 1] = c.g;
+							w[index * 4 + 2] = c.b;
+							w[index * 4 + 3] = c.a;
 						}
 
 						a[i] = array;
@@ -642,8 +642,8 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize_initialized(varr_len * count);
 				int *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
 					if (v.bones.size() != count) {
 						ERR_PRINT_ONCE(vformat("Invalid bones size %d vs count %d", v.bones.size(), count));
@@ -651,7 +651,7 @@ Array SurfaceTool::commit_to_arrays() {
 					}
 
 					for (int j = 0; j < count; j++) {
-						w[idx * count + j] = v.bones[j];
+						w[index * count + j] = v.bones[j];
 					}
 				}
 
@@ -665,8 +665,8 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize_initialized(varr_len * count);
 				float *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < vertex_array.size(); idx++) {
-					const Vertex &v = vertex_array[idx];
+				for (uint32_t index = 0; index < vertex_array.size(); index++) {
+					const Vertex &v = vertex_array[index];
 
 					if (v.weights.size() != count) {
 						ERR_PRINT_ONCE(vformat("Invalid weight size %d vs count %d", v.weights.size(), count));
@@ -674,7 +674,7 @@ Array SurfaceTool::commit_to_arrays() {
 					}
 
 					for (int j = 0; j < count; j++) {
-						w[idx * count + j] = v.weights[j];
+						w[index * count + j] = v.weights[j];
 					}
 				}
 
@@ -688,8 +688,8 @@ Array SurfaceTool::commit_to_arrays() {
 				array.resize(index_array.size());
 				int *w = array.ptrw();
 
-				for (uint32_t idx = 0; idx < index_array.size(); idx++) {
-					w[idx] = index_array[idx];
+				for (uint32_t index = 0; index < index_array.size(); index++) {
+					w[index] = index_array[index];
 				}
 
 				a[i] = array;
@@ -780,21 +780,21 @@ void SurfaceTool::deindex() {
 	index_array.clear();
 }
 
-void SurfaceTool::_create_list(const Ref<Mesh> &p_existing, int p_surface, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &lformat) {
+void SurfaceTool::_create_list(const Ref<Mesh> &p_existing, int p_surface, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format) {
 	ERR_FAIL_COND_MSG(p_existing.is_null(), "First argument in SurfaceTool::_create_list() must be a valid object of type Mesh");
 
 	Array arr = p_existing->surface_get_arrays(p_surface);
 	ERR_FAIL_COND(arr.size() != RSE::ARRAY_MAX);
-	_create_list_from_arrays(arr, r_vertex, r_index, lformat);
+	_create_list_from_arrays(arr, r_vertex, r_index, r_vertex_format);
 }
 
 const uint32_t SurfaceTool::custom_mask[RSE::ARRAY_CUSTOM_COUNT] = { Mesh::ARRAY_FORMAT_CUSTOM0, Mesh::ARRAY_FORMAT_CUSTOM1, Mesh::ARRAY_FORMAT_CUSTOM2, Mesh::ARRAY_FORMAT_CUSTOM3 };
 const uint32_t SurfaceTool::custom_shift[RSE::ARRAY_CUSTOM_COUNT] = { Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh::ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh::ARRAY_FORMAT_CUSTOM2_SHIFT, Mesh::ARRAY_FORMAT_CUSTOM3_SHIFT };
 
-void SurfaceTool::create_vertex_array_from_arrays(const Array &p_arrays, LocalVector<SurfaceTool::Vertex> &ret, uint64_t *r_format) {
+void SurfaceTool::create_vertex_array_from_arrays(const Array &p_arrays, LocalVector<SurfaceTool::Vertex> &r_vertices, uint64_t *r_format) {
 	ERR_FAIL_INDEX(RSE::ARRAY_WEIGHTS, p_arrays.size());
 
-	ret.clear();
+	r_vertices.clear();
 
 	Vector<Vector3> varr = p_arrays[RSE::ARRAY_VERTEX];
 	Vector<Vector3> narr = p_arrays[RSE::ARRAY_NORMAL];
@@ -912,7 +912,7 @@ void SurfaceTool::create_vertex_array_from_arrays(const Array &p_arrays, LocalVe
 			}
 		}
 
-		ret.push_back(v);
+		r_vertices.push_back(v);
 	}
 
 	if (r_format) {
@@ -920,8 +920,8 @@ void SurfaceTool::create_vertex_array_from_arrays(const Array &p_arrays, LocalVe
 	}
 }
 
-void SurfaceTool::_create_list_from_arrays(Array arr, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &lformat) {
-	create_vertex_array_from_arrays(arr, *r_vertex, &lformat);
+void SurfaceTool::_create_list_from_arrays(Array arr, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format) {
+	create_vertex_array_from_arrays(arr, *r_vertex, &r_vertex_format);
 	ERR_FAIL_COND(r_vertex->size() == 0);
 
 	//indices
@@ -930,7 +930,7 @@ void SurfaceTool::_create_list_from_arrays(Array arr, LocalVector<Vertex> *r_ver
 	Vector<int> index = arr[RSE::ARRAY_INDEX];
 	int is = index.size();
 	if (is) {
-		lformat |= RSE::ARRAY_FORMAT_INDEX;
+		r_vertex_format |= RSE::ARRAY_FORMAT_INDEX;
 		const int *iarr = index.ptr();
 		for (int i = 0; i < is; i++) {
 			r_index->push_back(iarr[i]);

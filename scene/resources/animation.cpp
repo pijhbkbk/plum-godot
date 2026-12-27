@@ -171,13 +171,13 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Vector3> *tw = tt->positions.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Vector3> &tk = tw[i];
-					const real_t *ofs = &r[i * POSITION_TRACK_SIZE];
-					tk.time = ofs[0];
-					tk.transition = ofs[1];
+					const real_t *offset = &r[i * POSITION_TRACK_SIZE];
+					tk.time = offset[0];
+					tk.transition = offset[1];
 
-					tk.value.x = ofs[2];
-					tk.value.y = ofs[3];
-					tk.value.z = ofs[4];
+					tk.value.x = offset[2];
+					tk.value.y = offset[3];
+					tk.value.z = offset[4];
 				}
 			} else if (track_get_type(track) == TYPE_ROTATION_3D) {
 				RotationTrack *rt = static_cast<RotationTrack *>(tracks[track]);
@@ -193,14 +193,14 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Quaternion> *rw = rt->rotations.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Quaternion> &rk = rw[i];
-					const real_t *ofs = &r[i * ROTATION_TRACK_SIZE];
-					rk.time = ofs[0];
-					rk.transition = ofs[1];
+					const real_t *offset = &r[i * ROTATION_TRACK_SIZE];
+					rk.time = offset[0];
+					rk.transition = offset[1];
 
-					rk.value.x = ofs[2];
-					rk.value.y = ofs[3];
-					rk.value.z = ofs[4];
-					rk.value.w = ofs[5];
+					rk.value.x = offset[2];
+					rk.value.y = offset[3];
+					rk.value.z = offset[4];
+					rk.value.w = offset[5];
 				}
 			} else if (track_get_type(track) == TYPE_SCALE_3D) {
 				ScaleTrack *st = static_cast<ScaleTrack *>(tracks[track]);
@@ -216,13 +216,13 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<Vector3> *sw = st->scales.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<Vector3> &sk = sw[i];
-					const real_t *ofs = &r[i * SCALE_TRACK_SIZE];
-					sk.time = ofs[0];
-					sk.transition = ofs[1];
+					const real_t *offset = &r[i * SCALE_TRACK_SIZE];
+					sk.time = offset[0];
+					sk.transition = offset[1];
 
-					sk.value.x = ofs[2];
-					sk.value.y = ofs[3];
-					sk.value.z = ofs[4];
+					sk.value.x = offset[2];
+					sk.value.y = offset[3];
+					sk.value.z = offset[4];
 				}
 			} else if (track_get_type(track) == TYPE_BLEND_SHAPE) {
 				BlendShapeTrack *st = static_cast<BlendShapeTrack *>(tracks[track]);
@@ -238,10 +238,10 @@ bool Animation::_set(const StringName &p_name, const Variant &p_value) {
 				TKey<float> *sw = st->blend_shapes.ptr();
 				for (int i = 0; i < count; i++) {
 					TKey<float> &sk = sw[i];
-					const real_t *ofs = &r[i * BLEND_SHAPE_TRACK_SIZE];
-					sk.time = ofs[0];
-					sk.transition = ofs[1];
-					sk.value = ofs[2];
+					const real_t *offset = &r[i * BLEND_SHAPE_TRACK_SIZE];
+					sk.time = offset[0];
+					sk.transition = offset[1];
+					sk.value = offset[2];
 				}
 
 			} else if (track_get_type(track) == TYPE_VALUE) {
@@ -593,16 +593,16 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Vector3 loc;
 					position_track_get_key(track, i, &loc);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = loc.x;
-					w[idx++] = loc.y;
-					w[idx++] = loc.z;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = loc.x;
+					w[index++] = loc.y;
+					w[index++] = loc.z;
 				}
 
 				r_ret = keys;
@@ -614,17 +614,17 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Quaternion rot;
 					rotation_track_get_key(track, i, &rot);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = rot.x;
-					w[idx++] = rot.y;
-					w[idx++] = rot.z;
-					w[idx++] = rot.w;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = rot.x;
+					w[index++] = rot.y;
+					w[index++] = rot.z;
+					w[index++] = rot.w;
 				}
 
 				r_ret = keys;
@@ -637,16 +637,16 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					Vector3 scale;
 					scale_track_get_key(track, i, &scale);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = scale.x;
-					w[idx++] = scale.y;
-					w[idx++] = scale.z;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = scale.x;
+					w[index++] = scale.y;
+					w[index++] = scale.z;
 				}
 
 				r_ret = keys;
@@ -658,14 +658,14 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *w = keys.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
 					float bs;
 					blend_shape_track_get_key(track, i, &bs);
 
-					w[idx++] = track_get_key_time(track, i);
-					w[idx++] = track_get_key_transition(track, i);
-					w[idx++] = bs;
+					w[index++] = track_get_key_time(track, i);
+					w[index++] = track_get_key_transition(track, i);
+					w[index++] = bs;
 				}
 
 				r_ret = keys;
@@ -688,15 +688,15 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				real_t *wti = key_times.ptrw();
 				real_t *wtr = key_transitions.ptrw();
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<Variant> *vls = vt->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
-					wtr[idx] = vls[i].transition;
-					key_values[idx] = vls[i].value;
-					idx++;
+					wti[index] = vls[i].time;
+					wtr[index] = vls[i].transition;
+					key_values[index] = vls[i].value;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -726,12 +726,12 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				real_t *wti = key_times.ptrw();
 				real_t *wtr = key_transitions.ptrw();
 
-				int idx = 0;
+				int index = 0;
 				for (int i = 0; i < track_get_key_count(track); i++) {
-					wti[idx] = track_get_key_time(track, i);
-					wtr[idx] = track_get_key_transition(track, i);
-					key_values[idx] = track_get_key_value(track, i);
-					idx++;
+					wti[index] = track_get_key_time(track, i);
+					wtr[index] = track_get_key_transition(track, i);
+					key_values[index] = track_get_key_value(track, i);
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -766,21 +766,21 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 				int *whm = handle_modes.ptrw();
 #endif // TOOLS_ENABLED
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<BezierKey> *vls = bt->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
-					wpo[idx * 5 + 0] = vls[i].value.value;
-					wpo[idx * 5 + 1] = vls[i].value.in_handle.x;
-					wpo[idx * 5 + 2] = vls[i].value.in_handle.y;
-					wpo[idx * 5 + 3] = vls[i].value.out_handle.x;
-					wpo[idx * 5 + 4] = vls[i].value.out_handle.y;
+					wti[index] = vls[i].time;
+					wpo[index * 5 + 0] = vls[i].value.value;
+					wpo[index * 5 + 1] = vls[i].value.in_handle.x;
+					wpo[index * 5 + 2] = vls[i].value.in_handle.y;
+					wpo[index * 5 + 3] = vls[i].value.out_handle.x;
+					wpo[index * 5 + 4] = vls[i].value.out_handle.y;
 #ifdef TOOLS_ENABLED
-					whm[idx] = static_cast<int>(vls[i].value.handle_mode);
+					whm[index] = static_cast<int>(vls[i].value.handle_mode);
 #endif // TOOLS_ENABLED
-					idx++;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -806,18 +806,18 @@ bool Animation::_get(const StringName &p_name, Variant &r_ret) const {
 
 				real_t *wti = key_times.ptrw();
 
-				int idx = 0;
+				int index = 0;
 
 				const TKey<AudioKey> *vls = ad->values.ptr();
 
 				for (int i = 0; i < kk; i++) {
-					wti[idx] = vls[i].time;
+					wti[index] = vls[i].time;
 					Dictionary clip;
 					clip["start_offset"] = vls[i].value.start_offset;
 					clip["end_offset"] = vls[i].value.end_offset;
 					clip["stream"] = vls[i].value.stream;
 					clips.push_back(clip);
-					idx++;
+					index++;
 				}
 
 				d["times"] = key_times;
@@ -4707,15 +4707,15 @@ struct AnimationCompressionDataState {
 		return Math::nearest_shift((uint32_t)p_delta);
 	}
 
-	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *max_shifts, uint32_t &max_frame_delta_shift) const {
+	void _compute_max_shifts(uint32_t p_from, uint32_t p_to, uint32_t *max_shifts, uint32_t &r_max_frame_delta_shift) const {
 		for (uint32_t j = 0; j < components; j++) {
 			max_shifts[j] = 0;
 		}
-		max_frame_delta_shift = 0;
+		r_max_frame_delta_shift = 0;
 
 		for (uint32_t i = p_from + 1; i <= p_to; i++) {
 			int32_t frame_delta = temp_packets[i].frame - temp_packets[i - 1].frame;
-			max_frame_delta_shift = MAX(max_frame_delta_shift, Math::nearest_shift((uint32_t)frame_delta));
+			r_max_frame_delta_shift = MAX(r_max_frame_delta_shift, Math::nearest_shift((uint32_t)frame_delta));
 			for (uint32_t j = 0; j < components; j++) {
 				int32_t diff = _compute_delta16_signed(temp_packets[i - 1].data[j], temp_packets[i].data[j]);
 				uint32_t shift = _compute_shift_bits_signed(diff);
@@ -5474,12 +5474,12 @@ bool Animation::_blend_shape_interpolate_compressed(uint32_t p_compressed_track,
 }
 
 template <uint32_t COMPONENTS>
-bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Vector3i &r_current_value, double &r_current_time, Vector3i &r_next_value, double &r_next_time, uint32_t *key_index) const {
+bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Vector3i &r_current_value, double &r_current_time, Vector3i &r_next_value, double &r_next_time, uint32_t *r_key_index) const {
 	ERR_FAIL_COND_V(!compression.enabled, false);
 	ERR_FAIL_UNSIGNED_INDEX_V(p_compressed_track, compression.bounds.size(), false);
 	p_time = CLAMP(p_time, 0, length);
-	if (key_index) {
-		*key_index = 0;
+	if (r_key_index) {
+		*r_key_index = 0;
 	}
 
 	double frame_to_sec = 1.0 / double(compression.fps);
@@ -5513,8 +5513,8 @@ bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Ve
 			break;
 		}
 
-		if (key_index) {
-			(*key_index) += (time_keys[(i - 1) * 2 + 1] >> 12) + 1;
+		if (r_key_index) {
+			(*r_key_index) += (time_keys[(i - 1) * 2 + 1] >> 12) + 1;
 		}
 
 		packet_idx = i;
@@ -5583,8 +5583,8 @@ bool Animation::_fetch_compressed(uint32_t p_compressed_track, double p_time, Ve
 					decode[j] = decode_next[j];
 				}
 
-				if (key_index) {
-					(*key_index)++;
+				if (r_key_index) {
+					(*r_key_index)++;
 				}
 			}
 		}

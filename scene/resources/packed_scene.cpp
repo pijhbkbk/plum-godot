@@ -95,45 +95,45 @@ Variant SceneState::_duplicate_recursive(const Variant &p_variant, HashMap<Node 
 			}
 		} break;
 		case Variant::ARRAY: {
-			const Array &src = p_variant;
+			const Array &source = p_variant;
 			const Array &fallback = p_fallback;
 
 			bool has_fallback = true;
-			Array dst;
-			if (src.is_typed()) {
-				const ContainerType &scr_type = src.get_element_type();
-				dst.set_typed(scr_type);
+			Array destination;
+			if (source.is_typed()) {
+				const ContainerType &scr_type = source.get_element_type();
+				destination.set_typed(scr_type);
 				has_fallback = false;
 				if (fallback.is_typed()) {
 					const ContainerType &fallback_type = fallback.get_element_type();
 					has_fallback = scr_type == fallback_type;
 				}
 			}
-			dst.resize(src.size());
-			for (int i = 0; i < src.size(); i++) {
+			destination.resize(source.size());
+			for (int i = 0; i < source.size(); i++) {
 				Variant ele_fallback;
 				if (has_fallback && fallback.size() > i) {
 					ele_fallback = fallback[i];
 				}
-				dst[i] = _duplicate_recursive(src[i], p_remap_cache, ele_fallback, p_for_scene);
+				destination[i] = _duplicate_recursive(source[i], p_remap_cache, ele_fallback, p_for_scene);
 			}
-			return dst;
+			return destination;
 		} break;
 		case Variant::DICTIONARY: {
-			const Dictionary &src = p_variant;
+			const Dictionary &source = p_variant;
 			const Dictionary &fallback = p_fallback;
 
 			bool has_fallback = true;
-			Dictionary dst;
-			if (src.is_typed()) {
-				dst.set_typed(src.get_key_type(), src.get_value_type());
+			Dictionary destination;
+			if (source.is_typed()) {
+				destination.set_typed(source.get_key_type(), source.get_value_type());
 				has_fallback = false;
 				if (fallback.is_typed()) {
-					has_fallback = src.get_key_type() == fallback.get_key_type() && src.get_value_type() == fallback.get_value_type();
+					has_fallback = source.get_key_type() == fallback.get_key_type() && source.get_value_type() == fallback.get_value_type();
 				}
 			}
 
-			for (const KeyValue<Variant, Variant> &KV : src) {
+			for (const KeyValue<Variant, Variant> &KV : source) {
 				const Variant &k = KV.key;
 				const Variant &v = KV.value;
 				Variant val_fallback;
@@ -142,11 +142,11 @@ Variant SceneState::_duplicate_recursive(const Variant &p_variant, HashMap<Node 
 				if (has_fallback && fallback.has(k)) {
 					val_fallback = fallback[k];
 				}
-				dst.set(
+				destination.set(
 						_duplicate_recursive(k, p_remap_cache, Variant(), p_for_scene),
 						_duplicate_recursive(v, p_remap_cache, val_fallback, p_for_scene));
 			}
-			return dst;
+			return destination;
 		} break;
 		default: {
 		}
@@ -154,11 +154,11 @@ Variant SceneState::_duplicate_recursive(const Variant &p_variant, HashMap<Node 
 	return p_variant;
 }
 
-Ref<Resource> SceneState::get_remap_resource(const Ref<Resource> &p_resource, HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> &remap_cache, const Ref<Resource> &p_fallback, Node *p_for_scene) {
+Ref<Resource> SceneState::get_remap_resource(const Ref<Resource> &p_resource, HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> &r_remap_cache, const Ref<Resource> &p_fallback, Node *p_for_scene) {
 	ERR_FAIL_COND_V(p_resource.is_null(), Ref<Resource>());
 
 	// Find the shared copy of the source resource.
-	HashMap<Ref<Resource>, Ref<Resource>>::Iterator R = remap_cache[p_for_scene].find(p_resource);
+	HashMap<Ref<Resource>, Ref<Resource>>::Iterator R = r_remap_cache[p_for_scene].find(p_resource);
 	if (R) {
 		return R->value;
 	}
@@ -167,7 +167,7 @@ Ref<Resource> SceneState::get_remap_resource(const Ref<Resource> &p_resource, Ha
 
 	if (reuse_fallback) {
 		// The fallback resource can only be mapped at most once when it is valid.
-		for (const KeyValue<Ref<Resource>, Ref<Resource>> &E : remap_cache[p_for_scene]) {
+		for (const KeyValue<Ref<Resource>, Ref<Resource>> &E : r_remap_cache[p_for_scene]) {
 			if (E.value == p_fallback) {
 				reuse_fallback = false;
 				break;
@@ -188,17 +188,17 @@ Ref<Resource> SceneState::get_remap_resource(const Ref<Resource> &p_resource, Ha
 				continue; // Do not change path.
 			}
 
-			Variant value = _duplicate_recursive(p_resource->get(E.name), remap_cache, p_fallback->get(E.name), p_for_scene);
+			Variant value = _duplicate_recursive(p_resource->get(E.name), r_remap_cache, p_fallback->get(E.name), p_for_scene);
 
 			p_fallback->set(E.name, value);
 		}
-		remap_cache[p_for_scene][p_resource] = p_fallback;
+		r_remap_cache[p_for_scene][p_resource] = p_fallback;
 		return p_fallback;
 	}
 
 	// A copy of the source resource is required to overwrite the previous one.
-	Ref<Resource> local_dupe = p_resource->duplicate_for_local_scene(p_for_scene, remap_cache[p_for_scene]);
-	remap_cache[p_for_scene][p_resource] = local_dupe;
+	Ref<Resource> local_dupe = p_resource->duplicate_for_local_scene(p_for_scene, r_remap_cache[p_for_scene]);
+	r_remap_cache[p_for_scene][p_resource] = local_dupe;
 	return local_dupe;
 }
 
@@ -853,23 +853,23 @@ bool SceneState::has_local_resource(const Array &p_array) const {
 	return false;
 }
 
-static int _nm_get_string(const String &p_string, HashMap<StringName, int> &name_map) {
-	if (name_map.has(p_string)) {
-		return name_map[p_string];
+static int _nm_get_string(const String &p_string, HashMap<StringName, int> &r_name_map) {
+	if (r_name_map.has(p_string)) {
+		return r_name_map[p_string];
 	}
 
-	int index = name_map.size();
-	name_map[p_string] = index;
+	int index = r_name_map.size();
+	r_name_map[p_string] = index;
 	return index;
 }
 
-static int _vm_get_variant(const Variant &p_variant, HashMap<Variant, int> &variant_map) {
-	if (variant_map.has(p_variant)) {
-		return variant_map[p_variant];
+static int _vm_get_variant(const Variant &p_variant, HashMap<Variant, int> &r_variant_map) {
+	if (r_variant_map.has(p_variant)) {
+		return r_variant_map[p_variant];
 	}
 
-	int index = variant_map.size();
-	variant_map[p_variant] = index;
+	int index = r_variant_map.size();
+	r_variant_map[p_variant] = index;
 	return index;
 }
 
@@ -1576,12 +1576,12 @@ int SceneState::find_node_by_path(const NodePath &p_node) const {
 	if (!node_path_cache.has(p_node)) {
 		// If not in this scene state, find node path by scene inheritance.
 		if (get_base_scene_state().is_valid()) {
-			int idx = get_base_scene_state()->find_node_by_path(p_node);
-			if (idx != -1) {
-				int rkey = _find_base_scene_node_remap_key(idx);
+			int index = get_base_scene_state()->find_node_by_path(p_node);
+			if (index != -1) {
+				int rkey = _find_base_scene_node_remap_key(index);
 				if (rkey == -1) {
 					rkey = nodes.size() + base_scene_node_remap.size();
-					base_scene_node_remap[rkey] = idx;
+					base_scene_node_remap[rkey] = index;
 				}
 				return rkey;
 			}
@@ -1595,9 +1595,9 @@ int SceneState::find_node_by_path(const NodePath &p_node) const {
 		//for nodes that _do_ exist in current scene, still try to look for
 		//the node in the instantiated scene, as a property may be missing
 		//from the local one
-		int idx = get_base_scene_state()->find_node_by_path(p_node);
-		if (idx != -1) {
-			base_scene_node_remap[nid] = idx;
+		int index = get_base_scene_state()->find_node_by_path(p_node);
+		if (index != -1) {
+			base_scene_node_remap[nid] = index;
 		}
 	}
 

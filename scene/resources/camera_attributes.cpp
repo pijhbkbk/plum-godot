@@ -455,12 +455,12 @@ void CameraAttributesPhysical::_update_auto_exposure() {
 	emit_changed();
 }
 
-void CameraAttributesPhysical::_validate_property(PropertyInfo &property) const {
+void CameraAttributesPhysical::_validate_property(PropertyInfo &r_property) const {
 	if (!Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
-	if (!GLOBAL_GET_CACHED(bool, "rendering/lights_and_shadows/use_physical_light_units") && (property.name == "exposure_aperture" || property.name == "exposure_shutter_speed")) {
-		property.usage = PROPERTY_USAGE_NO_EDITOR | PROPERTY_USAGE_INTERNAL;
+	if (!GLOBAL_GET_CACHED(bool, "rendering/lights_and_shadows/use_physical_light_units") && (r_property.name == "exposure_aperture" || r_property.name == "exposure_shutter_speed")) {
+		r_property.usage = PROPERTY_USAGE_NO_EDITOR | PROPERTY_USAGE_INTERNAL;
 	}
 }
 
