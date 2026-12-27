@@ -33,18 +33,18 @@
 #include "core/io/stream_peer_tcp.h"
 #include "core/object/class_db.h"
 
-int StreamPeerMbedTLS::bio_send(void *ctx, const unsigned char *buf, size_t len) {
-	if (buf == nullptr || len == 0) {
+int StreamPeerMbedTLS::bio_send(void *p_context, const unsigned char *p_buffer, size_t p_length) {
+	if (p_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
-	StreamPeerMbedTLS *sp = static_cast<StreamPeerMbedTLS *>(ctx);
+	StreamPeerMbedTLS *sp = static_cast<StreamPeerMbedTLS *>(p_context);
 
 	ERR_FAIL_NULL_V(sp, 0);
 
 	int sent;
-	Error err = sp->base->put_partial_data((const uint8_t *)buf, len, sent);
-	if (err != OK) {
+	Error error = sp->base->put_partial_data((const uint8_t *)p_buffer, p_length, sent);
+	if (error != OK) {
 		return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
 	}
 	if (sent == 0) {
@@ -53,18 +53,18 @@ int StreamPeerMbedTLS::bio_send(void *ctx, const unsigned char *buf, size_t len)
 	return sent;
 }
 
-int StreamPeerMbedTLS::bio_recv(void *ctx, unsigned char *buf, size_t len) {
-	if (buf == nullptr || len == 0) {
+int StreamPeerMbedTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_t p_length) {
+	if (p_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
-	StreamPeerMbedTLS *sp = static_cast<StreamPeerMbedTLS *>(ctx);
+	StreamPeerMbedTLS *sp = static_cast<StreamPeerMbedTLS *>(p_context);
 
 	ERR_FAIL_NULL_V(sp, 0);
 
 	int got;
-	Error err = sp->base->get_partial_data((uint8_t *)buf, len, got);
-	if (err != OK) {
+	Error error = sp->base->get_partial_data((uint8_t *)p_buffer, p_length, got);
+	if (error != OK) {
 		return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
 	}
 	if (got == 0) {
@@ -142,14 +142,14 @@ Error StreamPeerMbedTLS::accept_stream(Ref<StreamPeer> p_base, Ref<TLSOptions> p
 Error StreamPeerMbedTLS::put_data(const uint8_t *p_data, int p_bytes) {
 	ERR_FAIL_COND_V(status != STATUS_CONNECTED, ERR_UNCONFIGURED);
 
-	Error err;
+	Error error;
 	int sent = 0;
 
 	while (p_bytes > 0) {
-		err = put_partial_data(p_data, p_bytes, sent);
+		error = put_partial_data(p_data, p_bytes, sent);
 
-		if (err != OK) {
-			return err;
+		if (error != OK) {
+			return error;
 		}
 
 		p_data += sent;
@@ -192,14 +192,14 @@ Error StreamPeerMbedTLS::put_partial_data(const uint8_t *p_data, int p_bytes, in
 Error StreamPeerMbedTLS::get_data(uint8_t *p_buffer, int p_bytes) {
 	ERR_FAIL_COND_V(status != STATUS_CONNECTED, ERR_UNCONFIGURED);
 
-	Error err;
+	Error error;
 
 	int got = 0;
 	while (p_bytes > 0) {
-		err = get_partial_data(p_buffer, p_bytes, got);
+		error = get_partial_data(p_buffer, p_bytes, got);
 
-		if (err != OK) {
-			return err;
+		if (error != OK) {
+			return error;
 		}
 
 		p_buffer += got;

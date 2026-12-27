@@ -32,30 +32,30 @@
 
 #include "core/object/class_db.h"
 
-int PacketPeerMbedDTLS::bio_send(void *ctx, const unsigned char *buf, size_t len) {
-	if (buf == nullptr || len == 0) {
+int PacketPeerMbedDTLS::bio_send(void *p_context, const unsigned char *p_buffer, size_t p_length) {
+	if (p_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
-	PacketPeerMbedDTLS *sp = static_cast<PacketPeerMbedDTLS *>(ctx);
+	PacketPeerMbedDTLS *sp = static_cast<PacketPeerMbedDTLS *>(p_context);
 
 	ERR_FAIL_NULL_V(sp, 0);
 
-	Error err = sp->base->put_packet((const uint8_t *)buf, len);
-	if (err == ERR_BUSY) {
+	Error error = sp->base->put_packet((const uint8_t *)p_buffer, p_length);
+	if (error == ERR_BUSY) {
 		return MBEDTLS_ERR_SSL_WANT_WRITE;
-	} else if (err != OK) {
+	} else if (error != OK) {
 		ERR_FAIL_V(MBEDTLS_ERR_SSL_INTERNAL_ERROR);
 	}
-	return len;
+	return p_length;
 }
 
-int PacketPeerMbedDTLS::bio_recv(void *ctx, unsigned char *buf, size_t len) {
-	if (buf == nullptr || len == 0) {
+int PacketPeerMbedDTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_t p_length) {
+	if (p_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
-	PacketPeerMbedDTLS *sp = static_cast<PacketPeerMbedDTLS *>(ctx);
+	PacketPeerMbedDTLS *sp = static_cast<PacketPeerMbedDTLS *>(p_context);
 
 	ERR_FAIL_NULL_V(sp, 0);
 
@@ -68,11 +68,11 @@ int PacketPeerMbedDTLS::bio_recv(void *ctx, unsigned char *buf, size_t len) {
 
 	const uint8_t *buffer;
 	int buffer_size = 0;
-	Error err = sp->base->get_packet(&buffer, buffer_size);
-	if (err != OK) {
+	Error error = sp->base->get_packet(&buffer, buffer_size);
+	if (error != OK) {
 		return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
 	}
-	memcpy(buf, buffer, buffer_size);
+	memcpy(p_buffer, buffer, buffer_size);
 	return buffer_size;
 }
 

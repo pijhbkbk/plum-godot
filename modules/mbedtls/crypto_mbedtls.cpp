@@ -125,8 +125,8 @@ Error CryptoKeyMbedTLS::save(const String &p_path, bool p_public_only) {
 		ERR_FAIL_V_MSG(FAILED, "Error writing key '" + itos(ret) + "'.");
 	}
 
-	size_t len = strlen((char *)w);
-	f->store_buffer(w, len);
+	size_t length = strlen((char *)w);
+	f->store_buffer(w, length);
 	mbedtls_platform_zeroize(w, sizeof(w)); // Zeroize temporary buffer.
 	return OK;
 }
@@ -178,9 +178,9 @@ psa_key_id_t CryptoKeyMbedTLS::reimport(psa_key_usage_t p_usage, psa_algorithm_t
 	// We will need to export and reimport the key.
 	psa_key_id_t slot = PSA_KEY_ID_NULL;
 	int size = PSA_EXPORT_KEY_OUTPUT_SIZE(pk_type, pk_size);
-	uint8_t *buf = (uint8_t *)alloca(size);
+	uint8_t *buffer = (uint8_t *)alloca(size);
 	size_t out_size = 0;
-	int ret = psa_export_key(pk_slot, buf, size, &out_size);
+	int ret = psa_export_key(pk_slot, buffer, size, &out_size);
 	ERR_FAIL_COND_V_MSG(ret, slot, "Failed to export the key: " + itos(ret));
 
 	psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
@@ -188,8 +188,8 @@ psa_key_id_t CryptoKeyMbedTLS::reimport(psa_key_usage_t p_usage, psa_algorithm_t
 	psa_set_key_bits(&attr, pk_size);
 	psa_set_key_usage_flags(&attr, p_usage);
 	psa_set_key_algorithm(&attr, p_alg);
-	ret = psa_import_key(&attr, buf, out_size, &slot);
-	mbedtls_platform_zeroize(buf, size);
+	ret = psa_import_key(&attr, buffer, out_size, &slot);
+	mbedtls_platform_zeroize(buffer, size);
 
 	ERR_FAIL_COND_V_MSG(ret, slot, "Failed to re-import key: " + itos(ret));
 	return slot;
@@ -506,18 +506,18 @@ Ref<X509Certificate> CryptoMbedTLS::generate_self_signed_certificate(Ref<CryptoK
 	mbedtls_x509write_crt_set_validity(&crt, p_not_before.utf8().get_data(), p_not_after.utf8().get_data());
 	mbedtls_x509write_crt_set_basic_constraints(&crt, 1, 0);
 
-	unsigned char buf[4096];
-	memset(buf, 0, 4096);
+	unsigned char buffer[4096];
+	memset(buffer, 0, 4096);
 
-	ret = mbedtls_x509write_crt_pem(&crt, buf, GODOT_MBEDTLS_COMPAT_ARGS(4096));
+	ret = mbedtls_x509write_crt_pem(&crt, buffer, GODOT_MBEDTLS_COMPAT_ARGS(4096));
 	mbedtls_x509write_crt_free(&crt);
 	mbedtls_pk_free(&ctx);
 	ERR_FAIL_COND_V_MSG(ret != 0, nullptr, "Failed to generate certificate: " + itos(ret));
-	buf[4095] = '\0'; // Make sure strlen can't fail.
+	buffer[4095] = '\0'; // Make sure strlen can't fail.
 
 	Ref<X509CertificateMbedTLS> out;
 	out.instantiate();
-	out->load_from_memory(buf, strlen((char *)buf) + 1); // Use strlen to find correct output size.
+	out->load_from_memory(buffer, strlen((char *)buffer) + 1); // Use strlen to find correct output size.
 	return out;
 }
 
@@ -580,10 +580,10 @@ Vector<uint8_t> CryptoMbedTLS::sign(HashingContext::HashType p_hash_type, const 
 		alg = PSA_ALG_ECDSA(hash_type);
 	}
 	ERR_FAIL_COND_V_MSG(alg == PSA_ALG_NONE, Vector<uint8_t>(), "Unknown key type: " + itos(key_type));
-	unsigned char buf[PSA_SIGNATURE_MAX_SIZE];
+	unsigned char buffer[PSA_SIGNATURE_MAX_SIZE];
 	psa_key_id_t pk = key->reimport(PSA_KEY_USAGE_SIGN_HASH, alg);
 	size_t sig_size = 0;
-	int ret = psa_sign_hash(pk, alg, p_hash.ptr(), p_hash.size(), buf, sizeof(buf), &sig_size);
+	int ret = psa_sign_hash(pk, alg, p_hash.ptr(), p_hash.size(), buffer, sizeof(buffer), &sig_size);
 	psa_destroy_key(pk);
 	ERR_FAIL_COND_V_MSG(ret, Vector<uint8_t>(), "Error while signing: " + itos(ret));
 
@@ -594,13 +594,13 @@ Vector<uint8_t> CryptoMbedTLS::sign(HashingContext::HashType p_hash_type, const 
 		size_t key_size = key->get_key_size();
 		size_t out_size = 0;
 		uint8_t der[GODOT_MBEDTLS_ECDSA_DER_MAX_LEN];
-		ret = godot_mbedtls_ecdsa_raw_to_der(key_size, buf, sig_size, der, sizeof(der), &out_size);
+		ret = godot_mbedtls_ecdsa_raw_to_der(key_size, buffer, sig_size, der, sizeof(der), &out_size);
 		ERR_FAIL_COND_V_MSG(ret, Vector<uint8_t>(), "Failed to convert signature to DER format: " + itos(ret));
 		out.resize(out_size);
 		memcpy(out.ptrw(), der, out_size);
 	} else {
 		out.resize(sig_size);
-		memcpy(out.ptrw(), buf, sig_size);
+		memcpy(out.ptrw(), buffer, sig_size);
 	}
 	return out;
 }
@@ -642,15 +642,15 @@ bool CryptoMbedTLS::verify(HashingContext::HashType p_hash_type, const Vector<ui
 Vector<uint8_t> CryptoMbedTLS::encrypt(Ref<CryptoKey> p_key, const Vector<uint8_t> &p_plaintext) {
 	Ref<CryptoKeyMbedTLS> key = static_cast<Ref<CryptoKeyMbedTLS>>(p_key);
 	ERR_FAIL_COND_V_MSG(key.is_null(), Vector<uint8_t>(), "Invalid key provided.");
-	uint8_t buf[PSA_ASYMMETRIC_ENCRYPT_OUTPUT_MAX_SIZE];
+	uint8_t buffer[PSA_ASYMMETRIC_ENCRYPT_OUTPUT_MAX_SIZE];
 	size_t size;
 	psa_key_id_t pk = key->reimport(PSA_KEY_USAGE_ENCRYPT, PSA_ALG_RSA_PKCS1V15_CRYPT);
-	int ret = psa_asymmetric_encrypt(pk, PSA_ALG_RSA_PKCS1V15_CRYPT, p_plaintext.ptr(), p_plaintext.size(), nullptr, 0, buf, sizeof(buf), &size);
+	int ret = psa_asymmetric_encrypt(pk, PSA_ALG_RSA_PKCS1V15_CRYPT, p_plaintext.ptr(), p_plaintext.size(), nullptr, 0, buffer, sizeof(buffer), &size);
 	psa_destroy_key(pk);
 	ERR_FAIL_COND_V_MSG(ret, Vector<uint8_t>(), "Error while encrypting: " + itos(ret));
 	Vector<uint8_t> out;
 	out.resize(size);
-	memcpy(out.ptrw(), buf, size);
+	memcpy(out.ptrw(), buffer, size);
 	return out;
 }
 
@@ -659,13 +659,13 @@ Vector<uint8_t> CryptoMbedTLS::decrypt(Ref<CryptoKey> p_key, const Vector<uint8_
 	ERR_FAIL_COND_V_MSG(key.is_null(), Vector<uint8_t>(), "Invalid key provided.");
 	ERR_FAIL_COND_V_MSG(key->is_public_only(), Vector<uint8_t>(), "Invalid key provided. Cannot decrypt using a public_only key.");
 	psa_key_id_t pk = key->reimport(PSA_KEY_USAGE_DECRYPT, PSA_ALG_RSA_PKCS1V15_CRYPT);
-	uint8_t buf[PSA_ASYMMETRIC_DECRYPT_OUTPUT_MAX_SIZE];
+	uint8_t buffer[PSA_ASYMMETRIC_DECRYPT_OUTPUT_MAX_SIZE];
 	size_t size;
-	int ret = psa_asymmetric_decrypt(pk, PSA_ALG_RSA_PKCS1V15_CRYPT, p_ciphertext.ptr(), p_ciphertext.size(), nullptr, 0, buf, sizeof(buf), &size);
+	int ret = psa_asymmetric_decrypt(pk, PSA_ALG_RSA_PKCS1V15_CRYPT, p_ciphertext.ptr(), p_ciphertext.size(), nullptr, 0, buffer, sizeof(buffer), &size);
 	psa_destroy_key(pk);
 	ERR_FAIL_COND_V_MSG(ret, Vector<uint8_t>(), "Error while decrypting: " + itos(ret));
 	Vector<uint8_t> out;
 	out.resize(size);
-	memcpy(out.ptrw(), buf, size);
+	memcpy(out.ptrw(), buffer, size);
 	return out;
 }

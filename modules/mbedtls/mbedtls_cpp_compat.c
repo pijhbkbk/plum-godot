@@ -30,9 +30,9 @@
 
 #include "mbedtls_cpp_compat.h"
 
-int godot_mbedtls_ecdsa_raw_to_der(size_t bits, const unsigned char *raw, size_t raw_len, unsigned char *der, size_t der_size, size_t *der_len) {
-	return mbedtls_ecdsa_raw_to_der(bits, raw, raw_len, der, der_size, der_len);
+int godot_mbedtls_ecdsa_raw_to_der(size_t p_bits, const unsigned char *p_raw, size_t p_raw_len, unsigned char *p_der, size_t p_der_size, size_t *der_len) {
+	return mbedtls_ecdsa_raw_to_der(p_bits, p_raw, p_raw_len, p_der, p_der_size, der_len);
 }
-int godot_mbedtls_ecdsa_der_to_raw(size_t bits, const unsigned char *der, size_t der_len, unsigned char *raw, size_t raw_size, size_t *raw_len) {
-	return mbedtls_ecdsa_der_to_raw(bits, der, der_len, raw, raw_size, raw_len);
+int godot_mbedtls_ecdsa_der_to_raw(size_t p_bits, const unsigned char *p_der, size_t p_der_len, unsigned char *p_raw, size_t p_raw_size, size_t *raw_len) {
+	return mbedtls_ecdsa_der_to_raw(p_bits, p_der, p_der_len, p_raw, p_raw_size, raw_len);
 }
