@@ -34,7 +34,7 @@
 #include "core/object/class_db.h"
 #include "servers/audio/audio_server.h"
 
-static void smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
+static void smbFft(float *r_fft_buffer, long p_fft_frame_size, long p_sign)
 /*
 	FFT routine, (C)1996 S.M.Bernsee. Sign = -1 is FFT, 1 is iFFT (inverse)
 	Fills fftBuffer[0...2*fftFrameSize-1] with the Fourier transform of the
@@ -60,8 +60,8 @@ static void smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
 			j <<= 1;
 		}
 		if (i < j) {
-			p1 = fftBuffer + i;
-			p2 = fftBuffer + j;
+			p1 = r_fft_buffer + i;
+			p2 = r_fft_buffer + j;
 			temp = *p1;
 			*(p1++) = *p2;
 			*(p2++) = temp;
@@ -79,7 +79,7 @@ static void smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
 		wr = std::cos(arg);
 		wi = p_sign * std::sin(arg);
 		for (j = 0; j < le2; j += 2) {
-			p1r = fftBuffer + j;
+			p1r = r_fft_buffer + j;
 			p1i = p1r + 1;
 			p2r = p1r + le2;
 			p2i = p2r + 1;

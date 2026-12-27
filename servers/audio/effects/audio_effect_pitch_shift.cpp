@@ -75,7 +75,7 @@
 *
 *****************************************************************************/
 
-void SMBPitchShift::PitchShift(float p_pitch_shift, long p_sample_count, long fftFrameSize, long p_oversampling, float p_sample_rate_hz, float *indata, float *outdata,int p_stride) {
+void SMBPitchShift::PitchShift(float p_pitch_shift, long p_sample_count, long fftFrameSize, long p_oversampling, float p_sample_rate_hz, float *p_input_samples, float *r_output_samples,int p_stride) {
 
 
 	/*
@@ -103,8 +103,8 @@ void SMBPitchShift::PitchShift(float p_pitch_shift, long p_sample_count, long ff
 	/* main processing loop */
 	for (i = 0; i < p_sample_count; i++){
 		/* As long as we have not yet collected enough data just read in */
-		gInFIFO[gRover] = indata[i*p_stride];
-		outdata[i*p_stride] = gOutFIFO[gRover-input_fifo_latency];
+		gInFIFO[gRover] = p_input_samples[i*p_stride];
+		r_output_samples[i*p_stride] = gOutFIFO[gRover-input_fifo_latency];
 		gRover++;
 
 		/* now we have enough data for processing */
@@ -231,7 +231,7 @@ void SMBPitchShift::PitchShift(float p_pitch_shift, long p_sample_count, long ff
 
 
 
-void SMBPitchShift::smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
+void SMBPitchShift::smbFft(float *r_fft_buffer, long p_fft_frame_size, long p_sign)
 /*
 	FFT routine, (C)1996 S.M.Bernsee. Sign = -1 is FFT, 1 is iFFT (inverse)
 	Fills fftBuffer[0...2*fftFrameSize-1] with the Fourier transform of the
@@ -255,7 +255,7 @@ void SMBPitchShift::smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
 			j <<= 1;
 		}
 		if (i < j) {
-			p1 = fftBuffer+i; p2 = fftBuffer+j;
+			p1 = r_fft_buffer+i; p2 = r_fft_buffer+j;
 			temp = *p1; *(p1++) = *p2;
 			*(p2++) = temp; temp = *p1;
 			*p1 = *p2; *p2 = temp;
@@ -270,7 +270,7 @@ void SMBPitchShift::smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign)
 		wr = std::cos(arg);
 		wi = p_sign*std::sin(arg);
 		for (j = 0; j < le2; j += 2) {
-			p1r = fftBuffer+j; p1i = p1r+1;
+			p1r = r_fft_buffer+j; p1i = p1r+1;
 			p2r = p1r+le2; p2i = p2r+1;
 			for (i = j; i < 2*p_fft_frame_size; i += le) {
 				tr = *p2r * ur - *p2i * ui;

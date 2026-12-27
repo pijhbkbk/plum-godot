@@ -49,10 +49,10 @@ class SMBPitchShift {
 	float gSynMagn[MAX_FRAME_LENGTH] = {};
 	long gRover = 0;
 
-	void smbFft(float *fftBuffer, long p_fft_frame_size, long p_sign);
+	void smbFft(float *r_fft_buffer, long p_fft_frame_size, long p_sign);
 
 public:
-	void PitchShift(float p_pitch_shift, long p_sample_count, long p_fft_frame_size, long p_oversampling, float p_sample_rate_hz, float *indata, float *outdata, int p_stride);
+	void PitchShift(float p_pitch_shift, long p_sample_count, long p_fft_frame_size, long p_oversampling, float p_sample_rate_hz, float *p_input_samples, float *r_output_samples, int p_stride);
 };
 
 class AudioEffectPitchShift;
