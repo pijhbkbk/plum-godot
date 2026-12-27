@@ -257,74 +257,74 @@ void NavMap3D::remove_link(NavLink3D *p_link) {
 	}
 }
 
-bool NavMap3D::has_agent(NavAgent3D *agent) const {
-	return agents.has(agent);
+bool NavMap3D::has_agent(NavAgent3D *p_agent) const {
+	return agents.has(p_agent);
 }
 
-void NavMap3D::add_agent(NavAgent3D *agent) {
-	if (!has_agent(agent)) {
-		agents.push_back(agent);
+void NavMap3D::add_agent(NavAgent3D *p_agent) {
+	if (!has_agent(p_agent)) {
+		agents.push_back(p_agent);
 		agents_dirty = true;
 	}
 }
 
-void NavMap3D::remove_agent(NavAgent3D *agent) {
-	remove_agent_as_controlled(agent);
-	if (agents.erase_unordered(agent)) {
+void NavMap3D::remove_agent(NavAgent3D *p_agent) {
+	remove_agent_as_controlled(p_agent);
+	if (agents.erase_unordered(p_agent)) {
 		agents_dirty = true;
 	}
 }
 
-bool NavMap3D::has_obstacle(NavObstacle3D *obstacle) const {
-	return obstacles.has(obstacle);
+bool NavMap3D::has_obstacle(NavObstacle3D *p_obstacle) const {
+	return obstacles.has(p_obstacle);
 }
 
-void NavMap3D::add_obstacle(NavObstacle3D *obstacle) {
-	if (obstacle->get_paused()) {
+void NavMap3D::add_obstacle(NavObstacle3D *p_obstacle) {
+	if (p_obstacle->get_paused()) {
 		// No point in adding a paused obstacle, it will add itself when unpaused again.
 		return;
 	}
 
-	if (!has_obstacle(obstacle)) {
-		obstacles.push_back(obstacle);
+	if (!has_obstacle(p_obstacle)) {
+		obstacles.push_back(p_obstacle);
 		obstacles_dirty = true;
 	}
 }
 
-void NavMap3D::remove_obstacle(NavObstacle3D *obstacle) {
-	if (obstacles.erase_unordered(obstacle)) {
+void NavMap3D::remove_obstacle(NavObstacle3D *p_obstacle) {
+	if (obstacles.erase_unordered(p_obstacle)) {
 		obstacles_dirty = true;
 	}
 }
 
-void NavMap3D::set_agent_as_controlled(NavAgent3D *agent) {
-	remove_agent_as_controlled(agent);
+void NavMap3D::set_agent_as_controlled(NavAgent3D *p_agent) {
+	remove_agent_as_controlled(p_agent);
 
-	if (agent->get_paused()) {
+	if (p_agent->get_paused()) {
 		// No point in adding a paused agent, it will add itself when unpaused again.
 		return;
 	}
 
-	if (agent->get_use_3d_avoidance()) {
-		int64_t agent_3d_index = active_3d_avoidance_agents.find(agent);
+	if (p_agent->get_use_3d_avoidance()) {
+		int64_t agent_3d_index = active_3d_avoidance_agents.find(p_agent);
 		if (agent_3d_index < 0) {
-			active_3d_avoidance_agents.push_back(agent);
+			active_3d_avoidance_agents.push_back(p_agent);
 			agents_dirty = true;
 		}
 	} else {
-		int64_t agent_2d_index = active_2d_avoidance_agents.find(agent);
+		int64_t agent_2d_index = active_2d_avoidance_agents.find(p_agent);
 		if (agent_2d_index < 0) {
-			active_2d_avoidance_agents.push_back(agent);
+			active_2d_avoidance_agents.push_back(p_agent);
 			agents_dirty = true;
 		}
 	}
 }
 
-void NavMap3D::remove_agent_as_controlled(NavAgent3D *agent) {
-	if (active_3d_avoidance_agents.erase_unordered(agent)) {
+void NavMap3D::remove_agent_as_controlled(NavAgent3D *p_agent) {
+	if (active_3d_avoidance_agents.erase_unordered(p_agent)) {
 		agents_dirty = true;
 	}
-	if (active_2d_avoidance_agents.erase_unordered(agent)) {
+	if (active_2d_avoidance_agents.erase_unordered(p_agent)) {
 		agents_dirty = true;
 	}
 }
@@ -526,7 +526,7 @@ void NavMap3D::_update_rvo_obstacles_tree_2d() {
 			rvo_2d_vertices.push_back(RVO2D::Vector2(_obstacle_vertex.x + _obstacle_position.x, _obstacle_vertex.z + _obstacle_position.z));
 		}
 
-		const size_t obstacleNo = raw_obstacles.size();
+		const size_t obstacle_no = raw_obstacles.size();
 
 		for (size_t i = 0; i < rvo_2d_vertices.size(); i++) {
 			RVO2D::Obstacle2D *rvo_2d_obstacle = new RVO2D::Obstacle2D();
@@ -542,7 +542,7 @@ void NavMap3D::_update_rvo_obstacles_tree_2d() {
 			}
 
 			if (i == rvo_2d_vertices.size() - 1) {
-				rvo_2d_obstacle->nextObstacle_ = raw_obstacles[obstacleNo];
+				rvo_2d_obstacle->nextObstacle_ = raw_obstacles[obstacle_no];
 				rvo_2d_obstacle->nextObstacle_->prevObstacle_ = rvo_2d_obstacle;
 			}
 
@@ -593,18 +593,18 @@ void NavMap3D::_update_rvo_simulation() {
 	}
 }
 
-void NavMap3D::compute_single_avoidance_step_2d(uint32_t index, NavAgent3D **agent) {
-	(*(agent + index))->get_rvo_agent_2d()->computeNeighbors(&rvo_simulation_2d);
-	(*(agent + index))->get_rvo_agent_2d()->computeNewVelocity(&rvo_simulation_2d);
-	(*(agent + index))->get_rvo_agent_2d()->update(&rvo_simulation_2d);
-	(*(agent + index))->update();
+void NavMap3D::compute_single_avoidance_step_2d(uint32_t p_index, NavAgent3D **agent) {
+	(*(agent + p_index))->get_rvo_agent_2d()->computeNeighbors(&rvo_simulation_2d);
+	(*(agent + p_index))->get_rvo_agent_2d()->computeNewVelocity(&rvo_simulation_2d);
+	(*(agent + p_index))->get_rvo_agent_2d()->update(&rvo_simulation_2d);
+	(*(agent + p_index))->update();
 }
 
-void NavMap3D::compute_single_avoidance_step_3d(uint32_t index, NavAgent3D **agent) {
-	(*(agent + index))->get_rvo_agent_3d()->computeNeighbors(&rvo_simulation_3d);
-	(*(agent + index))->get_rvo_agent_3d()->computeNewVelocity(&rvo_simulation_3d);
-	(*(agent + index))->get_rvo_agent_3d()->update(&rvo_simulation_3d);
-	(*(agent + index))->update();
+void NavMap3D::compute_single_avoidance_step_3d(uint32_t p_index, NavAgent3D **agent) {
+	(*(agent + p_index))->get_rvo_agent_3d()->computeNeighbors(&rvo_simulation_3d);
+	(*(agent + p_index))->get_rvo_agent_3d()->computeNewVelocity(&rvo_simulation_3d);
+	(*(agent + p_index))->get_rvo_agent_3d()->update(&rvo_simulation_3d);
+	(*(agent + p_index))->update();
 }
 
 void NavMap3D::step(double p_delta_time) {

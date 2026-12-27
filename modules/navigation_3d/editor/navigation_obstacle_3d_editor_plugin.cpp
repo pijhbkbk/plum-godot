@@ -140,10 +140,10 @@ int NavigationObstacle3DGizmoPlugin::subgizmos_intersect_ray(const EditorNode3DG
 	const Transform3D gt = Transform3D(Basis().scaled(safe_scale).rotated(Vector3(0.0, 1.0, 0.0), obstacle_node->get_global_rotation().y), obstacle_node->get_global_position());
 	const Vector<Vector3> &vertices = obstacle_node->get_vertices();
 
-	for (int idx = 0; idx < vertices.size(); ++idx) {
-		Vector3 pos = gt.xform(vertices[idx]);
+	for (int index = 0; index < vertices.size(); ++index) {
+		Vector3 pos = gt.xform(vertices[index]);
 		if (p_camera->unproject_position(pos).distance_to(p_point) < 20) {
-			return idx;
+			return index;
 		}
 	}
 
@@ -163,8 +163,8 @@ Vector<int> NavigationObstacle3DGizmoPlugin::subgizmos_intersect_frustum(const E
 	const Transform3D gt = Transform3D(Basis().scaled(safe_scale).rotated(Vector3(0.0, 1.0, 0.0), obstacle_node->get_global_rotation().y), obstacle_node->get_global_position());
 	const Vector<Vector3> &vertices = obstacle_node->get_vertices();
 
-	for (int idx = 0; idx < vertices.size(); ++idx) {
-		Vector3 pos = gt.xform(vertices[idx]);
+	for (int index = 0; index < vertices.size(); ++index) {
+		Vector3 pos = gt.xform(vertices[index]);
 		bool is_contained_in_frustum = true;
 		for (int i = 0; i < p_frustum.size(); ++i) {
 			if (p_frustum[i].distance_to(pos) > 0) {
@@ -174,7 +174,7 @@ Vector<int> NavigationObstacle3DGizmoPlugin::subgizmos_intersect_frustum(const E
 		}
 
 		if (is_contained_in_frustum) {
-			contained_points.push_back(idx);
+			contained_points.push_back(index);
 		}
 	}
 
@@ -220,10 +220,10 @@ void NavigationObstacle3DGizmoPlugin::commit_subgizmos(const EditorNode3DGizmo *
 	Vector<Vector3> restore_vertices = vertices;
 
 	for (int i = 0; i < p_ids.size(); ++i) {
-		const int idx = p_ids[i];
+		const int index = p_ids[i];
 		Vector3 vertex = safe_basis.xform(p_restore[i].origin);
 		vertex.y = 0.0;
-		restore_vertices.write[idx] = vertex;
+		restore_vertices.write[index] = vertex;
 	}
 
 	if (p_cancel) {
