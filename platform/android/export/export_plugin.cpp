@@ -1858,7 +1858,7 @@ void EditorExportPlatformAndroid::_process_launcher_icons(const String &p_file_n
 	memcpy(p_data.ptrw(), buffer.ptr(), p_data.size());
 }
 
-void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image) {
+void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &r_icon, Ref<Image> &r_foreground, Ref<Image> &r_background, Ref<Image> &r_monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image) {
 	String project_icon_path = get_project_setting(p_preset, "application/config/icon");
 
 	Error error = OK;
@@ -1867,12 +1867,12 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	String path = static_cast<String>(p_preset->get(LAUNCHER_ICON_OPTION)).strip_edges();
 	print_verbose("Loading regular icon from " + path);
 	if (!path.is_empty()) {
-		icon = _load_icon_or_splash_image(path, &error);
+		r_icon = _load_icon_or_splash_image(path, &error);
 	}
-	if (path.is_empty() || error != OK || icon.is_null() || icon->is_empty()) {
+	if (path.is_empty() || error != OK || r_icon.is_null() || r_icon->is_empty()) {
 		print_verbose("- falling back to project icon: " + project_icon_path);
 		if (!project_icon_path.is_empty()) {
-			icon = _load_icon_or_splash_image(project_icon_path, &error);
+			r_icon = _load_icon_or_splash_image(project_icon_path, &error);
 		} else {
 			ERR_PRINT("No project icon specified. Please specify one in the Project Settings under Application -> Config -> Icon");
 		}
@@ -1882,25 +1882,25 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_FOREGROUND_OPTION)).strip_edges();
 	print_verbose("Loading adaptive foreground icon from " + path);
 	if (!path.is_empty()) {
-		foreground = _load_icon_or_splash_image(path, &error);
+		r_foreground = _load_icon_or_splash_image(path, &error);
 	}
-	if (path.is_empty() || error != OK || foreground.is_null() || foreground->is_empty()) {
+	if (path.is_empty() || error != OK || r_foreground.is_null() || r_foreground->is_empty()) {
 		print_verbose("- falling back to using the regular icon");
-		foreground = icon;
+		r_foreground = r_icon;
 	}
 
 	// Adaptive background: user selection -> default.
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_BACKGROUND_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading adaptive background icon from " + path);
-		background = _load_icon_or_splash_image(path, &error);
+		r_background = _load_icon_or_splash_image(path, &error);
 	}
 
 	// Adaptive monochrome: user selection -> default.
 	path = static_cast<String>(p_preset->get(LAUNCHER_ADAPTIVE_ICON_MONOCHROME_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading adaptive monochrome icon from " + path);
-		monochrome = _load_icon_or_splash_image(path, &error);
+		r_monochrome = _load_icon_or_splash_image(path, &error);
 	}
 
 	// Splash icon: user selection -> adaptive foreground icon (user selection -> regular icon).
@@ -1915,7 +1915,7 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 		}
 		if (!loaded_ok) {
 			print_verbose("- falling back to using the adaptive foreground icon");
-			r_splash_icon = foreground;
+			r_splash_icon = r_foreground;
 		}
 	}
 
@@ -3074,7 +3074,7 @@ void EditorExportPlatformAndroid::get_command_line_flags(const Ref<EditorExportP
 	}
 }
 
-Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &ep) {
+Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &p_progress) {
 	int export_format = int(p_preset->get("gradle_build/export_format"));
 	if (export_format != EXPORT_FORMAT_APK) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Code Signing"), TTR("Only APK signing is supported"));
@@ -3095,7 +3095,7 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 			user = EDITOR_GET("export/android/debug_keystore_user");
 		}
 
-		if (ep.step(TTR("Signing debug APK..."), 104)) {
+		if (p_progress.step(TTR("Signing debug APK..."), 104)) {
 			return ERR_SKIP;
 		}
 	} else {
@@ -3103,7 +3103,7 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 		password = p_preset->get_or_env("keystore/release_password", ENV_ANDROID_KEYSTORE_RELEASE_PASS);
 		user = p_preset->get_or_env("keystore/release_user", ENV_ANDROID_KEYSTORE_RELEASE_USER);
 
-		if (ep.step(TTR("Signing release APK..."), 104)) {
+		if (p_progress.step(TTR("Signing release APK..."), 104)) {
 			return ERR_SKIP;
 		}
 	}
@@ -3183,7 +3183,7 @@ Error EditorExportPlatformAndroid::sign_apk(const Ref<EditorExportPreset> &p_pre
 	}
 #endif
 
-	if (ep.step(TTR("Verifying APK..."), 105)) {
+	if (p_progress.step(TTR("Verifying APK..."), 105)) {
 		return ERR_SKIP;
 	}
 

@@ -186,7 +186,7 @@ class EditorExportPlatformAndroid : public EditorExportPlatform {
 
 	void _process_launcher_icons(const String &p_file_name, const Ref<Image> &p_source_image, int p_dimension, Vector<uint8_t> &p_data);
 
-	void load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image);
+	void load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &r_icon, Ref<Image> &r_foreground, Ref<Image> &r_background, Ref<Image> &r_monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image);
 
 	void _copy_icons_to_gradle_project(const String &p_export_src_dir,
 			const Ref<Image> &p_main_image,
@@ -262,7 +262,7 @@ public:
 
 	void get_command_line_flags(const Ref<EditorExportPreset> &p_preset, const String &p_path, BitField<EditorExportPlatform::DebugFlags> p_flags, Vector<uint8_t> &r_command_line_flags);
 
-	Error sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &ep);
+	Error sign_apk(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_export_path, EditorProgress &p_progress);
 
 	void _clear_assets_directory(const Ref<EditorExportPreset> &p_preset);
 
