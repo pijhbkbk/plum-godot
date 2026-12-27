@@ -79,8 +79,8 @@ public partial class CsTranslationParserPlugin : EditorTranslationParserPlugin
                 });
         }
 
-        var res = ResourceLoader.Load<CSharpScript>(path, "Script");
-        var text = res.SourceCode;
+        var scriptResource = ResourceLoader.Load<CSharpScript>(path, "Script");
+        var text = scriptResource.SourceCode;
 
         foreach (string configuration in _configurations)
         {

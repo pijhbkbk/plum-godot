@@ -20,10 +20,10 @@ namespace GodotTools.Build
             {
                 if (RuntimeInformation.OSArchitecture == Architecture.X64)
                 {
-                    string dotnet_x64 = "/usr/local/share/dotnet/x64/dotnet"; // Look for x64 version, when running under Rosetta 2.
-                    if (File.Exists(dotnet_x64))
+                    string x64DotNetPath = "/usr/local/share/dotnet/x64/dotnet"; // Look for x64 version, when running under Rosetta 2.
+                    if (File.Exists(x64DotNetPath))
                     {
-                        return dotnet_x64;
+                        return x64DotNetPath;
                     }
                 }
                 string dotnet = "/usr/local/share/dotnet/dotnet"; // Look for native version.

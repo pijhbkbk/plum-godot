@@ -9,16 +9,16 @@ namespace GodotTools.Core
             string backupPathBase = filePath + ".old";
             string backupPath = backupPathBase;
 
-            const int maxAttempts = 5;
+            const int MaxAttempts = 5;
             int attempt = 1;
 
-            while (File.Exists(backupPath) && attempt <= maxAttempts)
+            while (File.Exists(backupPath) && attempt <= MaxAttempts)
             {
                 backupPath = backupPathBase + "." + (attempt);
                 attempt++;
             }
 
-            if (attempt > maxAttempts + 1)
+            if (attempt > MaxAttempts + 1)
             {
                 // Overwrite the oldest one
                 backupPath = backupPathBase;

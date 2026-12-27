@@ -76,21 +76,21 @@ namespace GodotTools.Internals
             string scriptFile)
         {
             using godot_string scriptFileIn = Marshaling.ConvertStringToNative(scriptFile);
-            godot_icall_Internal_CodeCompletionRequest((int)kind, scriptFileIn, out godot_packed_string_array res);
-            using (res)
-                return Marshaling.ConvertNativePackedStringArrayToSystemArray(res);
+            godot_icall_Internal_CodeCompletionRequest((int)kind, scriptFileIn, out godot_packed_string_array completionResults);
+            using (completionResults)
+                return Marshaling.ConvertNativePackedStringArrayToSystemArray(completionResults);
         }
 
         #region Internal
 
-        private static bool initialized = false;
+        private static bool _initialized = false;
 
         // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         internal static unsafe void Initialize(IntPtr unmanagedCallbacks, int unmanagedCallbacksSize)
         {
-            if (initialized)
+            if (_initialized)
                 throw new InvalidOperationException("Already initialized.");
-            initialized = true;
+            _initialized = true;
 
             if (unmanagedCallbacksSize != sizeof(InternalUnmanagedCallbacks))
                 throw new ArgumentException("Unmanaged callbacks size mismatch.", nameof(unmanagedCallbacksSize));

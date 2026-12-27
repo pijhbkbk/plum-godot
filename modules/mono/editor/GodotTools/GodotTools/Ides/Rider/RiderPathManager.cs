@@ -11,14 +11,14 @@ namespace GodotTools.Ides.Rider
     {
         internal const string EditorPathSettingName = "dotnet/editor/editor_path_optional";
 
-        private static readonly RiderPathLocator RiderPathLocator;
-        private static readonly RiderFileOpener RiderFileOpener;
+        private static readonly RiderPathLocator _riderPathLocator;
+        private static readonly RiderFileOpener _riderFileOpener;
 
         static RiderPathManager()
         {
             var riderLocatorEnvironment = new RiderLocatorEnvironment();
-            RiderPathLocator = new RiderPathLocator(riderLocatorEnvironment);
-            RiderFileOpener = new RiderFileOpener(riderLocatorEnvironment);
+            _riderPathLocator = new RiderPathLocator(riderLocatorEnvironment);
+            _riderFileOpener = new RiderFileOpener(riderLocatorEnvironment);
         }
 
         private static string? GetRiderPathFromSettings()
@@ -54,7 +54,7 @@ namespace GodotTools.Ides.Rider
                 return;
             }
 
-            var paths = RiderPathLocator.GetAllRiderPaths().Where(info => IsMatch(editor, info.Path)).ToArray();
+            var paths = _riderPathLocator.GetAllRiderPaths().Where(info => IsMatch(editor, info.Path)).ToArray();
             if (paths.Length == 0)
             {
                 return;
@@ -84,7 +84,7 @@ namespace GodotTools.Ides.Rider
                 return idePath;
             }
 
-            var allInfos = RiderPathLocator.GetAllRiderPaths();
+            var allInfos = _riderPathLocator.GetAllRiderPaths();
             if (allInfos.Length == 0)
             {
                 return null;
@@ -114,7 +114,7 @@ namespace GodotTools.Ides.Rider
                 return;
             }
 
-            RiderFileOpener.OpenFile(path, slnPath, scriptPath, line, column);
+            _riderFileOpener.OpenFile(path, slnPath, scriptPath, line, column);
         }
     }
 }
