@@ -56,13 +56,13 @@
 #include "scene/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
 
-static inline void setup_http_request(HTTPRequest *request) {
-	request->set_use_threads(EDITOR_GET("asset_store/use_threads"));
+static inline void setup_http_request(HTTPRequest *p_request) {
+	p_request->set_use_threads(EDITOR_GET("asset_store/use_threads"));
 
 	const String proxy_host = EDITOR_GET("network/http_proxy/host");
 	const int proxy_port = EDITOR_GET("network/http_proxy/port");
-	request->set_http_proxy(proxy_host, proxy_port);
-	request->set_https_proxy(proxy_host, proxy_port);
+	p_request->set_http_proxy(proxy_host, proxy_port);
+	p_request->set_https_proxy(proxy_host, proxy_port);
 }
 
 void EditorAssetLibraryItem::configure(const String &p_title, const String &p_asset_id, const String &p_author, const String &p_author_id, bool p_verified, const String &p_license_type, const String &p_license_url, int p_rating) {
@@ -785,7 +785,7 @@ EditorAssetLibraryItemDescription::EditorAssetLibraryItemDescription() {
 
 ///////////////////////////////////////////////////////////////////////////////////
 
-void EditorAssetLibraryItemDownload::_http_download_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data) {
+void EditorAssetLibraryItemDownload::_http_download_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data) {
 	String error_text;
 
 	switch (p_status) {
@@ -971,8 +971,8 @@ void EditorAssetLibraryItemDownload::_make_request() {
 	download->cancel_request();
 	download->set_download_file(EditorPaths::get_singleton()->get_cache_dir().path_join("tmp_asset_" + asset_id) + ".zip");
 
-	Error err = download->request(host);
-	if (err != OK) {
+	Error error = download->request(host);
+	if (error != OK) {
 		status->set_text(TTRC("Error making request"));
 	} else {
 		progress->set_indeterminate(true);
@@ -1368,26 +1368,26 @@ void EditorAssetLibrary::_image_update(void *p_image_queue) {
 	iq->update_finished = true;
 }
 
-void EditorAssetLibrary::_image_request_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data, int p_queue_id) {
+void EditorAssetLibrary::_image_request_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data, int p_queue_id) {
 	ERR_FAIL_COND(!image_queue.has(p_queue_id));
 
 	if (p_status == HTTPRequest::RESULT_SUCCESS && p_code < HTTPClient::RESPONSE_BAD_REQUEST) {
 		if (p_code != HTTPClient::RESPONSE_NOT_MODIFIED) {
-			for (int i = 0; i < headers.size(); i++) {
-				if (headers[i].findn("ETag:") == 0) { // Save etag
+			for (int i = 0; i < p_headers.size(); i++) {
+				if (p_headers[i].findn("ETag:") == 0) { // Save etag
 					String cache_filename_base = EditorPaths::get_singleton()->get_cache_dir().path_join("assetimage_" + image_queue[p_queue_id].image_url.md5_text());
-					String new_etag = headers[i].substr(headers[i].find_char(':') + 1).strip_edges();
+					String new_etag = p_headers[i].substr(p_headers[i].find_char(':') + 1).strip_edges();
 					Ref<FileAccess> file = FileAccess::open(cache_filename_base + ".etag", FileAccess::WRITE);
 					if (file.is_valid()) {
 						file->store_line(new_etag);
 					}
 
-					int len = p_data.size();
+					int length = p_data.size();
 					const uint8_t *r = p_data.ptr();
 					file = FileAccess::open(cache_filename_base + ".data", FileAccess::WRITE);
 					if (file.is_valid()) {
-						file->store_32(len);
-						file->store_buffer(r, len);
+						file->store_32(length);
+						file->store_buffer(r, length);
 					}
 
 					break;
@@ -1432,8 +1432,8 @@ void EditorAssetLibrary::_update_image_queue() {
 				}
 			}
 
-			Error err = E.value.request->request(E.value.image_url, headers);
-			if (err != OK) {
+			Error error = E.value.request->request(E.value.image_url, headers);
+			if (error != OK) {
 				to_delete.push_back(E.key);
 			} else {
 				E.value.active = true;
@@ -1464,8 +1464,8 @@ void EditorAssetLibrary::_request_image(ObjectID p_for, int p_asset_id, const St
 		int url_port;
 		String url_path;
 		String url_fragment;
-		Error err = trimmed_url.parse_url(url_scheme, url_host, url_port, url_path, url_fragment);
-		if (err != OK) {
+		Error error = trimmed_url.parse_url(url_scheme, url_host, url_port, url_path, url_fragment);
+		if (error != OK) {
 			if (is_print_verbose_enabled()) {
 				ERR_PRINT(vformat("Asset Store: Invalid image URL '%s' for asset # %d.", trimmed_url, p_asset_id));
 			}
@@ -1555,20 +1555,20 @@ void EditorAssetLibrary::_search(int p_page) {
 	ERR_FAIL_COND(p_page <= 0);
 
 	String search = filter->get_text().to_lower();
-	String args = "?query=" + search.uri_encode();
+	String arguments = "?query=" + search.uri_encode();
 
 	if (categories->get_selected() > 0) {
-		args += "%23" + (String)categories->get_item_metadata(categories->get_selected());
+		arguments += "%23" + (String)categories->get_item_metadata(categories->get_selected());
 	}
 
-	args += "&require_release=true";
-	args += "&type=" + String(templates_only ? "1" : "0");
-	args += "&sort=" + String(sort_key[sort->get_selected()]);
+	arguments += "&require_release=true";
+	arguments += "&type=" + String(templates_only ? "1" : "0");
+	arguments += "&sort=" + String(sort_key[sort->get_selected()]);
 
 	if (!EDITOR_GET("asset_store/show_incompatible_assets")) {
-		args += "&compatibility=" + itos(GODOT_VERSION_MAJOR) + "." + itos(GODOT_VERSION_MINOR);
+		arguments += "&compatibility=" + itos(GODOT_VERSION_MAJOR) + "." + itos(GODOT_VERSION_MINOR);
 		if (GODOT_VERSION_PATCH > 0) {
-			args += "." + itos(GODOT_VERSION_PATCH);
+			arguments += "." + itos(GODOT_VERSION_PATCH);
 		}
 	}
 
@@ -1578,7 +1578,7 @@ void EditorAssetLibrary::_search(int p_page) {
 			PopupMenu *popup = licenses->get_popup();
 			for (int i = 0; i < license_count; i++) {
 				if (popup->is_item_checked(i)) {
-					args += "&licenses=" + (String)popup->get_item_metadata(i);
+					arguments += "&licenses=" + (String)popup->get_item_metadata(i);
 				}
 			}
 		}
@@ -1586,10 +1586,10 @@ void EditorAssetLibrary::_search(int p_page) {
 
 	current_page = p_page;
 	if (p_page > 1) {
-		args += "&page=" + itos(p_page);
+		arguments += "&page=" + itos(p_page);
 	}
 
-	_api_request("search/query/" + args, REQUESTING_SEARCH);
+	_api_request("search/query/" + arguments, REQUESTING_SEARCH);
 }
 
 void EditorAssetLibrary::_request_current_config() {
@@ -1629,18 +1629,18 @@ HBoxContainer *EditorAssetLibrary::_make_pages(int p_page, int p_page_count, int
 	hbc->add_child(first);
 	first->connect(SceneStringName(theme_changed), callable_mp(this, &EditorAssetLibrary::_update_button_icon).bind(first, SNAME("BackStart")));
 
-	Button *prev = memnew(Button);
-	prev->set_button_icon(get_editor_theme_icon(SNAME("Back")));
-	prev->set_tooltip_text(TTR("Previous", "Pagination"));
-	prev->set_theme_type_variation("PanelBackgroundButton");
+	Button *previous = memnew(Button);
+	previous->set_button_icon(get_editor_theme_icon(SNAME("Back")));
+	previous->set_tooltip_text(TTR("Previous", "Pagination"));
+	previous->set_theme_type_variation("PanelBackgroundButton");
 	if (p_page > 1) {
-		prev->connect(SceneStringName(pressed), callable_mp(this, &EditorAssetLibrary::_search).bind(p_page - 1));
+		previous->connect(SceneStringName(pressed), callable_mp(this, &EditorAssetLibrary::_search).bind(p_page - 1));
 	} else {
-		prev->set_disabled(true);
-		prev->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+		previous->set_disabled(true);
+		previous->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
 	}
-	hbc->add_child(prev);
-	prev->connect(SceneStringName(theme_changed), callable_mp(this, &EditorAssetLibrary::_update_button_icon).bind(prev, SNAME("Back")));
+	hbc->add_child(previous);
+	previous->connect(SceneStringName(theme_changed), callable_mp(this, &EditorAssetLibrary::_update_button_icon).bind(previous, SNAME("Back")));
 
 	hbc->add_child(memnew(VSeparator));
 
@@ -1724,7 +1724,7 @@ void EditorAssetLibrary::_api_request(const String &p_request, RequestType p_req
 	requester->request(host + "/" + p_request);
 }
 
-void EditorAssetLibrary::_http_request_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data, HTTPRequest *p_requester) {
+void EditorAssetLibrary::_http_request_completed(int p_status, int p_code, const PackedStringArray &p_headers, const PackedByteArray &p_data, HTTPRequest *p_requester) {
 	String str = String::utf8((const char *)p_data.ptr(), (int)p_data.size());
 	bool error_abort = true;
 

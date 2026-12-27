@@ -528,7 +528,7 @@ void EditorAssetInstaller::_install_asset() {
 	ProgressDialog::get_singleton()->add_task("uncompress", TTR("Uncompressing Assets"), file_item_map.size());
 
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
-	for (int idx = 0; ret == UNZ_OK; ret = unzGoToNextFile(pkg), idx++) {
+	for (int index = 0; ret == UNZ_OK; ret = unzGoToNextFile(pkg), index++) {
 		unz_file_info info;
 		char fname[16384];
 		ret = unzGetCurrentFileInfo(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
@@ -577,8 +577,8 @@ void EditorAssetInstaller::_install_asset() {
 
 			if (_is_zip_entry_symlink(info)) {
 				String link_target = String::utf8(reinterpret_cast<const char *>(uncomp_data.ptr()), uncomp_data.size());
-				Error err = da->create_link(link_target, target_path);
-				if (err != OK) {
+				Error error = da->create_link(link_target, target_path);
+				if (error != OK) {
 					failed_files.push_back(target_path);
 				}
 			} else {
@@ -590,7 +590,7 @@ void EditorAssetInstaller::_install_asset() {
 				}
 			}
 
-			ProgressDialog::get_singleton()->task_step("uncompress", target_path, idx);
+			ProgressDialog::get_singleton()->task_step("uncompress", target_path, index);
 		}
 	}
 
@@ -598,16 +598,16 @@ void EditorAssetInstaller::_install_asset() {
 	unzClose(pkg);
 
 	if (failed_files.size()) {
-		String msg = vformat(TTR("The following files failed extraction from asset \"%s\":"), asset_name) + "\n\n";
+		String message = vformat(TTR("The following files failed extraction from asset \"%s\":"), asset_name) + "\n\n";
 		for (int i = 0; i < failed_files.size(); i++) {
 			if (i > 10) {
-				msg += "\n" + vformat(TTR("(and %s more files)"), itos(failed_files.size() - i));
+				message += "\n" + vformat(TTR("(and %s more files)"), itos(failed_files.size() - i));
 				break;
 			}
-			msg += "\n" + failed_files[i];
+			message += "\n" + failed_files[i];
 		}
 		if (EditorNode::get_singleton() != nullptr) {
-			EditorNode::get_singleton()->show_warning(msg);
+			EditorNode::get_singleton()->show_warning(message);
 		}
 	} else {
 		if (EditorNode::get_singleton() != nullptr) {
