@@ -256,10 +256,10 @@ private:
 
 		LocalVector<Region> regions;
 		DownloadTicket ticket;
-		bool ready = false;
+		bool ready_for_dispatch = false;
 		PackedByteArray data;
 		Callable callback;
-		uint32_t offset = 0;
+		uint32_t source_offset_bytes = 0;
 		uint32_t size = 0;
 	};
 
@@ -268,7 +268,7 @@ private:
 	struct DownloadResult {
 		Callable callback;
 		PackedByteArray data;
-		uint32_t requested_size = 0;
+		uint32_t requested_bytes = 0;
 	};
 
 	// Only the render thread owns these. Internal stalls can complete several batches
@@ -478,7 +478,7 @@ public:
 	uint32_t texture_download_region_size_px = 0;
 
 	uint32_t _texture_layer_count(Texture *p_texture) const;
-	bool _texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_size, bool p_initialize) const;
+	bool _texture_staging_size_valid(const TextureFormat &p_format, uint32_t p_data_size_bytes, bool p_initialize) const;
 	uint32_t _texture_alignment(Texture *p_texture) const;
 	Error _texture_initialize(RID p_texture, uint32_t p_layer, const Vector<uint8_t> &p_data, RDD::TextureLayout p_dst_layout, bool p_immediate_flush);
 	void _texture_check_shared_fallback(Texture *p_texture);
@@ -498,12 +498,12 @@ public:
 		struct Region {
 			RDD::BufferID staging_buffer;
 			RDD::BufferTextureCopyRegion copy;
-			uint32_t mipmap_offset = 0;
+			uint32_t slice_offset_bytes = 0;
 		};
 
 		LocalVector<Region> regions;
 		DownloadTicket ticket;
-		bool ready = false;
+		bool ready_for_dispatch = false;
 		PackedByteArray data;
 		Callable callback;
 		uint32_t width = 0;
