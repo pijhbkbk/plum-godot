@@ -84,11 +84,11 @@ void NativeMenuWindows::_menu_activate(HMENU p_menu, int p_index) const {
 						if (item_data->callback.is_valid()) {
 							Variant ret;
 							Callable::CallError ce;
-							const Variant *args[1] = { &item_data->meta };
+							const Variant *arguments[1] = { &item_data->meta };
 
-							item_data->callback.callp(args, 1, ret, ce);
+							item_data->callback.callp(arguments, 1, ret, ce);
 							if (ce.error != Callable::CallError::CALL_OK) {
-								ERR_PRINT(vformat("Failed to execute menu callback: %s.", Variant::get_callable_error_text(item_data->callback, args, 1, ce)));
+								ERR_PRINT(vformat("Failed to execute menu callback: %s.", Variant::get_callable_error_text(item_data->callback, arguments, 1, ce)));
 							}
 						}
 					}

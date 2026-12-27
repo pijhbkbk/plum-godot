@@ -79,12 +79,12 @@ void WindowsTerminalLogger::log_error(const char *p_function, const char *p_file
 		return;
 	}
 
-	HANDLE hCon = GetStdHandle(STD_OUTPUT_HANDLE);
-	if (OS::get_singleton()->get_stdout_type() != OS::STD_HANDLE_CONSOLE || !hCon || hCon == INVALID_HANDLE_VALUE) {
+	HANDLE console_handle = GetStdHandle(STD_OUTPUT_HANDLE);
+	if (OS::get_singleton()->get_stdout_type() != OS::STD_HANDLE_CONSOLE || !console_handle || console_handle == INVALID_HANDLE_VALUE) {
 		StdLogger::log_error(p_function, p_file, p_line, p_code, p_rationale, p_editor_notify, p_type, p_script_backtraces);
 	} else {
 		CONSOLE_SCREEN_BUFFER_INFO sbi; //original
-		GetConsoleScreenBufferInfo(hCon, &sbi);
+		GetConsoleScreenBufferInfo(console_handle, &sbi);
 
 		WORD current_bg = sbi.wAttributes & (BACKGROUND_RED | BACKGROUND_GREEN | BACKGROUND_BLUE | BACKGROUND_INTENSITY);
 
@@ -107,10 +107,10 @@ void WindowsTerminalLogger::log_error(const char *p_function, const char *p_file
 
 		basecol |= current_bg;
 
-		SetConsoleTextAttribute(hCon, basecol | FOREGROUND_INTENSITY);
+		SetConsoleTextAttribute(console_handle, basecol | FOREGROUND_INTENSITY);
 		logf_error("%s:", error_type_string(p_type));
 
-		SetConsoleTextAttribute(hCon, basecol);
+		SetConsoleTextAttribute(console_handle, basecol);
 		if (p_rationale && p_rationale[0]) {
 			logf_error(" %s\n", p_rationale);
 		} else {
@@ -118,7 +118,7 @@ void WindowsTerminalLogger::log_error(const char *p_function, const char *p_file
 		}
 
 		// `FOREGROUND_INTENSITY` alone results in gray text.
-		SetConsoleTextAttribute(hCon, FOREGROUND_INTENSITY);
+		SetConsoleTextAttribute(console_handle, FOREGROUND_INTENSITY);
 		if (p_rationale && p_rationale[0]) {
 			logf_error("%sat: (%s:%i)\n", error_type_indent(p_type), p_file, p_line);
 		} else {
@@ -131,7 +131,7 @@ void WindowsTerminalLogger::log_error(const char *p_function, const char *p_file
 			}
 		}
 
-		SetConsoleTextAttribute(hCon, sbi.wAttributes);
+		SetConsoleTextAttribute(console_handle, sbi.wAttributes);
 	}
 }
 

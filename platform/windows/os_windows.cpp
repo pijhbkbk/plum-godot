@@ -136,16 +136,16 @@ static String fix_path(const String &p_path) {
 	return path;
 }
 
-static String format_error_message(DWORD id) {
-	LPWSTR messageBuffer = nullptr;
+static String format_error_message(DWORD p_error_id) {
+	LPWSTR message_buffer = nullptr;
 	size_t size = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			nullptr, id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&messageBuffer, 0, nullptr);
+			nullptr, p_error_id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&message_buffer, 0, nullptr);
 
-	String msg = "Error " + itos(id) + ": " + String::utf16((const char16_t *)messageBuffer, size);
+	String message = "Error " + itos(p_error_id) + ": " + String::utf16((const char16_t *)message_buffer, size);
 
-	LocalFree(messageBuffer);
+	LocalFree(message_buffer);
 
-	return msg.remove_chars("\r\n");
+	return message.remove_chars("\r\n");
 }
 
 void RedirectStream(const char *p_file_name, const char *p_mode, FILE *p_cpp_stream, const DWORD p_std_handle) {
@@ -857,11 +857,11 @@ bool OS_Windows::get_user_prefers_integrated_gpu() const {
 		HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
 		if (kernel32) {
 			using GetCurrentApplicationUserModelIdPtr = LONG(WINAPI *)(UINT32 * length, PWSTR id);
-			GetCurrentApplicationUserModelIdPtr GetCurrentApplicationUserModelId = (GetCurrentApplicationUserModelIdPtr)(void *)GetProcAddress(kernel32, "GetCurrentApplicationUserModelId");
+			GetCurrentApplicationUserModelIdPtr get_current_application_user_model_id = (GetCurrentApplicationUserModelIdPtr)(void *)GetProcAddress(kernel32, "GetCurrentApplicationUserModelId");
 
-			if (GetCurrentApplicationUserModelId) {
+			if (get_current_application_user_model_id) {
 				UINT32 length = std_size(value_name);
-				LONG result = GetCurrentApplicationUserModelId(&length, value_name);
+				LONG result = get_current_application_user_model_id(&length, value_name);
 				if (result == ERROR_SUCCESS) {
 					is_packaged = true;
 				}
@@ -1257,12 +1257,12 @@ Dictionary OS_Windows::get_memory_info() const {
 	GetPerformanceInfo(&pref_info, sizeof(pref_info));
 
 	typedef void(WINAPI * PGetCurrentThreadStackLimits)(PULONG_PTR, PULONG_PTR);
-	PGetCurrentThreadStackLimits GetCurrentThreadStackLimits = (PGetCurrentThreadStackLimits)(void *)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetCurrentThreadStackLimits");
+	PGetCurrentThreadStackLimits get_current_thread_stack_limits = (PGetCurrentThreadStackLimits)(void *)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetCurrentThreadStackLimits");
 
-	ULONG_PTR LowLimit = 0;
-	ULONG_PTR HighLimit = 0;
-	if (GetCurrentThreadStackLimits) {
-		GetCurrentThreadStackLimits(&LowLimit, &HighLimit);
+	ULONG_PTR stack_lower_bound = 0;
+	ULONG_PTR stack_upper_bound = 0;
+	if (get_current_thread_stack_limits) {
+		get_current_thread_stack_limits(&stack_lower_bound, &stack_upper_bound);
 	}
 
 	if (pref_info.PhysicalTotal * pref_info.PageSize != 0) {
@@ -1274,8 +1274,8 @@ Dictionary OS_Windows::get_memory_info() const {
 	if (pref_info.CommitLimit * pref_info.PageSize != 0) {
 		meminfo["available"] = static_cast<int64_t>(pref_info.CommitLimit * pref_info.PageSize);
 	}
-	if (HighLimit - LowLimit != 0) {
-		meminfo["stack"] = static_cast<int64_t>(HighLimit - LowLimit);
+	if (stack_upper_bound - stack_lower_bound != 0) {
+		meminfo["stack"] = static_cast<int64_t>(stack_upper_bound - stack_lower_bound);
 	}
 
 	return meminfo;
@@ -1360,7 +1360,7 @@ Dictionary OS_Windows::execute_with_pipe(const String &p_path, const List<String
 				nullptr,
 				nullptr)) {
 		CLEAN_PIPES
-		DeleteProcThreadAttributeList(pi.si.lpAttributeList);
+		delete_proc_thread_attribute_list(pi.si.lpAttributeList);
 		ERR_FAIL_V(ret);
 	}
 
@@ -1389,7 +1389,7 @@ Dictionary OS_Windows::execute_with_pipe(const String &p_path, const List<String
 
 	if (!CreateProcessW(nullptr, (LPWSTR)(command.utf16().ptrw()), nullptr, nullptr, true, creation_flags, nullptr, (LPWSTR)current_dir_name.ptr(), si_w, &pi.pi)) {
 		CLEAN_PIPES
-		DeleteProcThreadAttributeList(pi.si.lpAttributeList);
+		delete_proc_thread_attribute_list(pi.si.lpAttributeList);
 		ERR_FAIL_V_MSG(ret, "Could not create child process: " + command);
 	}
 	CloseHandle(pipe_in[0]);
@@ -1418,7 +1418,7 @@ Dictionary OS_Windows::execute_with_pipe(const String &p_path, const List<String
 	return ret;
 }
 
-Error OS_Windows::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
+Error OS_Windows::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool p_read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
 	String path = p_path.is_absolute_path() ? fix_path(p_path) : p_path;
 	String command = _quote_command_line_argument(path);
 	for (const String &E : p_arguments) {
@@ -1444,7 +1444,7 @@ Error OS_Windows::execute(const String &p_path, const List<String> &p_arguments,
 
 		pi.si.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
 		pi.si.StartupInfo.hStdOutput = pipe[1];
-		if (read_stderr) {
+		if (p_read_stderr) {
 			pi.si.StartupInfo.hStdError = pipe[1];
 		}
 
@@ -1638,11 +1638,11 @@ Error OS_Windows::kill(const ProcessID &p_pid) {
 		CloseHandle(pi.hProcess);
 		CloseHandle(pi.hThread);
 	} else {
-		HANDLE hProcess = OpenProcess(PROCESS_TERMINATE, false, (DWORD)p_pid);
-		if (hProcess != nullptr) {
-			ret = TerminateProcess(hProcess, 0);
+		HANDLE process_handle = OpenProcess(PROCESS_TERMINATE, false, (DWORD)p_pid);
+		if (process_handle != nullptr) {
+			ret = TerminateProcess(process_handle, 0);
 
-			CloseHandle(hProcess);
+			CloseHandle(process_handle);
 		}
 	}
 
@@ -1775,15 +1775,15 @@ class FallbackTextAnalysisSource : public IDWriteTextAnalysisSource {
 	IDWriteNumberSubstitution *n_sub = nullptr;
 
 public:
-	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, VOID **ppvInterface) override {
-		if (IID_IUnknown == riid) {
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID p_interface_id, VOID **r_interface) override {
+		if (IID_IUnknown == p_interface_id) {
 			AddRef();
-			*ppvInterface = (IUnknown *)this;
-		} else if (__uuidof(IMMNotificationClient) == riid) {
+			*r_interface = (IUnknown *)this;
+		} else if (__uuidof(IMMNotificationClient) == p_interface_id) {
 			AddRef();
-			*ppvInterface = (IMMNotificationClient *)this;
+			*r_interface = (IMMNotificationClient *)this;
 		} else {
-			*ppvInterface = nullptr;
+			*r_interface = nullptr;
 			return E_NOINTERFACE;
 		}
 		return S_OK;
@@ -1794,11 +1794,11 @@ public:
 	}
 
 	ULONG STDMETHODCALLTYPE Release() override {
-		ULONG ulRef = InterlockedDecrement(&_cRef);
-		if (0 == ulRef) {
+		ULONG reference_count = InterlockedDecrement(&_cRef);
+		if (0 == reference_count) {
 			delete this;
 		}
-		return ulRef;
+		return reference_count;
 	}
 
 	HRESULT STDMETHODCALLTYPE GetTextAtPosition(UINT32 p_text_position, WCHAR const **r_text_string, UINT32 *r_text_length) override {
@@ -2532,11 +2532,11 @@ String OS_Windows::get_system_dir(SystemDir p_dir, bool p_shared_storage) const 
 		} break;
 	}
 
-	PWSTR szPath;
-	HRESULT res = SHGetKnownFolderPath(id, 0, nullptr, &szPath);
+	PWSTR path_buffer;
+	HRESULT res = SHGetKnownFolderPath(id, 0, nullptr, &path_buffer);
 	ERR_FAIL_COND_V(res != S_OK, String());
-	String path = String::utf16((const char16_t *)szPath).replace_char('\\', '/');
-	CoTaskMemFree(szPath);
+	String path = String::utf16((const char16_t *)path_buffer).replace_char('\\', '/');
+	CoTaskMemFree(path_buffer);
 	return path;
 }
 
@@ -2746,7 +2746,7 @@ bool OS_Windows::_test_create_rendering_device(const String &p_display_driver) c
 
 	bool ok = false;
 #if defined(RD_ENABLED)
-	Error err;
+	Error error;
 	RenderingContextDriver *rcd = nullptr;
 
 #if defined(VULKAN_ENABLED)
@@ -2758,13 +2758,13 @@ bool OS_Windows::_test_create_rendering_device(const String &p_display_driver) c
 	}
 #endif
 	if (rcd != nullptr) {
-		err = rcd->initialize();
-		if (err == OK) {
+		error = rcd->initialize();
+		if (error == OK) {
 			RenderingDevice *rd = memnew(RenderingDevice);
-			err = rd->initialize(rcd);
+			error = rd->initialize(rcd);
 			memdelete(rd);
 			rd = nullptr;
-			if (err == OK) {
+			if (error == OK) {
 				ok = true;
 			}
 		}
@@ -2797,8 +2797,8 @@ bool OS_Windows::_test_create_rendering_device_and_gl(const String &p_display_dr
 		return false;
 	}
 
-	HWND hWnd = CreateWindowExW(WS_EX_WINDOWEDGE, L"Engine probe window", L"", WS_OVERLAPPEDWINDOW, 0, 0, 800, 600, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
-	if (!hWnd) {
+	HWND window_handle = CreateWindowExW(WS_EX_WINDOWEDGE, L"Engine probe window", L"", WS_OVERLAPPEDWINDOW, 0, 0, 800, 600, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+	if (!window_handle) {
 		UnregisterClassW(L"Engine probe window", GetModuleHandle(nullptr));
 		return false;
 	}
@@ -2806,17 +2806,17 @@ bool OS_Windows::_test_create_rendering_device_and_gl(const String &p_display_dr
 	bool ok = true;
 #ifdef GLES3_ENABLED
 	GLManagerNative_Windows *test_gl_manager_native = memnew(GLManagerNative_Windows);
-	if (test_gl_manager_native->window_create(DisplayServerEnums::MAIN_WINDOW_ID, hWnd, GetModuleHandle(nullptr), 800, 600) == OK) {
+	if (test_gl_manager_native->window_create(DisplayServerEnums::MAIN_WINDOW_ID, window_handle, GetModuleHandle(nullptr), 800, 600) == OK) {
 		RasterizerGLES3::make_current(true);
 	} else {
 		ok = false;
 	}
 #endif
 
-	MSG msg = {};
-	while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-		TranslateMessage(&msg);
-		DispatchMessageW(&msg);
+	MSG message = {};
+	while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+		TranslateMessage(&message);
+		DispatchMessageW(&message);
 	}
 
 	if (ok) {
@@ -2827,7 +2827,7 @@ bool OS_Windows::_test_create_rendering_device_and_gl(const String &p_display_dr
 	memdelete(test_gl_manager_native);
 #endif
 
-	DestroyWindow(hWnd);
+	DestroyWindow(window_handle);
 	UnregisterClassW(L"Engine probe window", GetModuleHandle(nullptr));
 	return ok;
 }
@@ -2935,8 +2935,8 @@ LPVOID install_iat_hook(const String &p_target, const String &p_module, const St
 	return nullptr;
 }
 
-OS_Windows::OS_Windows(HINSTANCE _hInstance) {
-	hInstance = _hInstance;
+OS_Windows::OS_Windows(HINSTANCE p_instance) {
+	hInstance = p_instance;
 
 	Original_GetProcAddress = (GetProcAddressType)install_iat_hook("dinput8.dll", "kernel32.dll", "GetProcAddress", (LPVOID)Hook_GetProcAddress);
 	Original_HidD_GetProductString = (HidD_GetProductStringType)install_iat_hook("dinput8.dll", "hid.dll", "HidD_GetProductString", (LPVOID)Hook_HidD_GetProductString);
@@ -2981,11 +2981,11 @@ OS_Windows::OS_Windows(HINSTANCE _hInstance) {
 	//
 	// NOTE: The engine does not use ANSI escape codes to color error/warning messages; it uses Windows API calls instead.
 	// Therefore, error/warning messages are still colored on Windows versions older than 10.
-	HANDLE stdoutHandle = GetStdHandle(STD_OUTPUT_HANDLE);
-	DWORD outMode = 0;
-	GetConsoleMode(stdoutHandle, &outMode);
-	outMode |= ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-	if (!SetConsoleMode(stdoutHandle, outMode)) {
+	HANDLE stdout_handle = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD output_mode = 0;
+	GetConsoleMode(stdout_handle, &output_mode);
+	output_mode |= ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+	if (!SetConsoleMode(stdout_handle, output_mode)) {
 		// Windows 10 prior to Anniversary Update.
 		print_verbose("Can't set the ENABLE_VIRTUAL_TERMINAL_PROCESSING Windows console mode. `print_rich()` will not work as expected.");
 	}

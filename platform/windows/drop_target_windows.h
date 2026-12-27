@@ -45,24 +45,24 @@ class DropTargetWindows : public IDropTarget {
 	String tmp_path;
 
 	bool is_valid_filedescriptor();
-	HRESULT handle_hdrop_format(Vector<String> *p_files, IDataObject *pDataObj);
-	HRESULT handle_filedescriptor_format(Vector<String> *p_files, IDataObject *pDataObj);
-	HRESULT save_as_file(const String &p_out_dir, FILEDESCRIPTORW *p_file_desc, IDataObject *pDataObj, int p_file_idx);
+	HRESULT handle_hdrop_format(Vector<String> *p_files, IDataObject *p_data_object);
+	HRESULT handle_filedescriptor_format(Vector<String> *p_files, IDataObject *p_data_object);
+	HRESULT save_as_file(const String &p_out_dir, FILEDESCRIPTORW *p_file_desc, IDataObject *p_data_object, int p_file_idx);
 
 public:
 	DropTargetWindows(DisplayServerWindows::WindowData *p_window_data);
 	virtual ~DropTargetWindows() {}
 
 	// IUnknown
-	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppvObject) override;
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID p_interface_id, void **r_object) override;
 	ULONG STDMETHODCALLTYPE AddRef() override;
 	ULONG STDMETHODCALLTYPE Release() override;
 
 	// IDropTarget
-	HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) override;
-	HRESULT STDMETHODCALLTYPE DragOver(DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) override;
+	HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *p_data_object, DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) override;
+	HRESULT STDMETHODCALLTYPE DragOver(DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) override;
 	HRESULT STDMETHODCALLTYPE DragLeave() override;
-	HRESULT STDMETHODCALLTYPE Drop(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) override;
+	HRESULT STDMETHODCALLTYPE Drop(IDataObject *p_data_object, DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) override;
 };
 
 GODOT_GCC_WARNING_POP

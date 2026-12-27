@@ -109,23 +109,23 @@
 
 #define WM_INDICATOR_CALLBACK_MESSAGE (WM_USER + 1)
 
-static String format_error_message(DWORD id) {
-	LPWSTR messageBuffer = nullptr;
+static String format_error_message(DWORD p_error_id) {
+	LPWSTR message_buffer = nullptr;
 	size_t size = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			nullptr, id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&messageBuffer, 0, nullptr);
+			nullptr, p_error_id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&message_buffer, 0, nullptr);
 
-	String msg = "Error " + itos(id) + ": " + String::utf16((const char16_t *)messageBuffer, size);
+	String message = "Error " + itos(p_error_id) + ": " + String::utf16((const char16_t *)message_buffer, size);
 
-	LocalFree(messageBuffer);
+	LocalFree(message_buffer);
 
-	return msg;
+	return message;
 }
 
-static void track_mouse_leave_event(HWND hWnd) {
+static void track_mouse_leave_event(HWND p_window_handle) {
 	TRACKMOUSEEVENT tme;
 	tme.cbSize = sizeof(TRACKMOUSEEVENT);
 	tme.dwFlags = TME_LEAVE;
-	tme.hwndTrack = hWnd;
+	tme.hwndTrack = p_window_handle;
 	tme.dwHoverTime = HOVER_DEFAULT;
 	TrackMouseEvent(&tme);
 }
@@ -141,12 +141,12 @@ static void update_ime_form_positions(HIMC p_himc, const Point2i &p_pos, const R
 	cps.ptCurrentPos.y = p_pos.y;
 	ImmSetCompositionWindow(p_himc, &cps);
 
-	LOGFONT logFont = {};
+	LOGFONT logical_font = {};
 
-	logFont.lfHeight = 1; // em height
-	logFont.lfQuality = CLEARTYPE_QUALITY;
+	logical_font.lfHeight = 1; // em height
+	logical_font.lfQuality = CLEARTYPE_QUALITY;
 
-	ImmSetCompositionFontA(p_himc, &logFont);
+	ImmSetCompositionFontA(p_himc, &logical_font);
 
 	CANDIDATEFORM cf = {};
 	cf.dwIndex = 0;
@@ -282,23 +282,23 @@ void DisplayServerWindows::_set_mouse_mode_impl(DisplayServerEnums::MouseMode p_
 			window_id = DisplayServerEnums::MAIN_WINDOW_ID;
 		}
 
-		WindowData &wd = windows[window_id];
+		WindowData &window_data = windows[window_id];
 
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(window_id)) : Vector2i();
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(window_id)) : Vector2i();
 
-		RECT clipRect;
-		GetClientRect(wd.hWnd, &clipRect);
-		clipRect.right -= off.x;
-		clipRect.bottom -= off.y;
-		ClientToScreen(wd.hWnd, (POINT *)&clipRect.left);
-		ClientToScreen(wd.hWnd, (POINT *)&clipRect.right);
-		ClipCursor(&clipRect);
+		RECT clip_rect;
+		GetClientRect(window_data.hWnd, &clip_rect);
+		clip_rect.right -= off.x;
+		clip_rect.bottom -= off.y;
+		ClientToScreen(window_data.hWnd, (POINT *)&clip_rect.left);
+		ClientToScreen(window_data.hWnd, (POINT *)&clip_rect.right);
+		ClipCursor(&clip_rect);
 		if (p_mode == DisplayServerEnums::MOUSE_MODE_CAPTURED) {
 			center = window_get_size() / 2;
 			POINT pos = { (int)center.x, (int)center.y };
-			ClientToScreen(wd.hWnd, &pos);
+			ClientToScreen(window_data.hWnd, &pos);
 			SetCursorPos(pos.x, pos.y);
-			SetCapture(wd.hWnd);
+			SetCapture(window_data.hWnd);
 
 			_register_raw_input_devices(window_id);
 
@@ -497,7 +497,7 @@ public:
 	HRESULT STDMETHODCALLTYPE OnHelp(IFileDialog *) { return S_OK; }
 	HRESULT STDMETHODCALLTYPE OnSelectionChange(IFileDialog *) { return S_OK; }
 	HRESULT STDMETHODCALLTYPE OnShareViolation(IFileDialog *, IShellItem *, FDE_SHAREVIOLATION_RESPONSE *) { return S_OK; }
-	HRESULT STDMETHODCALLTYPE OnTypeChange(IFileDialog *pfd) { return S_OK; }
+	HRESULT STDMETHODCALLTYPE OnTypeChange(IFileDialog *p_file_dialog) { return S_OK; }
 	HRESULT STDMETHODCALLTYPE OnOverwrite(IFileDialog *, IShellItem *, FDE_OVERWRITE_RESPONSE *) { return S_OK; }
 
 	// IFileDialogControlEvents methods
@@ -556,48 +556,48 @@ public:
 
 GODOT_GCC_WARNING_POP
 
-LRESULT CALLBACK WndProcFileDialog(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK WndProcFileDialog(HWND p_window_handle, UINT p_message_id, WPARAM p_wparam, LPARAM p_lparam) {
 	DisplayServerWindows *ds_win = static_cast<DisplayServerWindows *>(DisplayServer::get_singleton());
 	if (ds_win) {
-		return ds_win->WndProcFileDialog(hWnd, uMsg, wParam, lParam);
+		return ds_win->WndProcFileDialog(p_window_handle, p_message_id, p_wparam, p_lparam);
 	} else {
-		return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+		return DefWindowProcW(p_window_handle, p_message_id, p_wparam, p_lparam);
 	}
 }
 
-LRESULT DisplayServerWindows::WndProcFileDialog(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT DisplayServerWindows::WndProcFileDialog(HWND p_window_handle, UINT p_message_id, WPARAM p_wparam, LPARAM p_lparam) {
 	MutexLock lock(file_dialog_mutex);
-	if (file_dialog_wnd.has(hWnd)) {
-		if (file_dialog_wnd[hWnd]->close_requested.is_set()) {
+	if (file_dialog_wnd.has(p_window_handle)) {
+		if (file_dialog_wnd[p_window_handle]->close_requested.is_set()) {
 			IPropertyStore *prop_store;
-			HRESULT hr = SHGetPropertyStoreForWindow(hWnd, IID_IPropertyStore, (void **)&prop_store);
+			HRESULT hr = SHGetPropertyStoreForWindow(p_window_handle, IID_IPropertyStore, (void **)&prop_store);
 			if (hr == S_OK) {
 				PROPVARIANT val;
 				PropVariantInit(&val);
 				prop_store->SetValue(PKEY_AppUserModel_ID, val);
 				prop_store->Release();
 			}
-			DestroyWindow(hWnd);
-			file_dialog_wnd.erase(hWnd);
+			DestroyWindow(p_window_handle);
+			file_dialog_wnd.erase(p_window_handle);
 		}
 	}
-	return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+	return DefWindowProcW(p_window_handle, p_message_id, p_wparam, p_lparam);
 }
 
 void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 	DisplayServerWindows *ds = static_cast<DisplayServerWindows *>(get_singleton());
-	FileDialogData *fd = (FileDialogData *)p_ud;
+	FileDialogData *file_dialog = (FileDialogData *)p_ud;
 
-	if (fd->mode < 0 && fd->mode >= DisplayServerEnums::FILE_DIALOG_MODE_SAVE_MAX) {
-		fd->finished.set();
+	if (file_dialog->mode < 0 && file_dialog->mode >= DisplayServerEnums::FILE_DIALOG_MODE_SAVE_MAX) {
+		file_dialog->finished.set();
 		return;
 	}
 	CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-	int64_t x = fd->wrect.position.x;
-	int64_t y = fd->wrect.position.y;
-	int64_t w = fd->wrect.size.x;
-	int64_t h = fd->wrect.size.y;
+	int64_t x = file_dialog->wrect.position.x;
+	int64_t y = file_dialog->wrect.position.y;
+	int64_t w = file_dialog->wrect.size.x;
+	int64_t h = file_dialog->wrect.size.y;
 
 	WNDCLASSW wc = {};
 	wc.lpfnWndProc = (WNDPROC)::WndProcFileDialog;
@@ -609,14 +609,14 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 	if (hwnd_dialog) {
 		{
 			MutexLock lock(ds->file_dialog_mutex);
-			ds->file_dialog_wnd[hwnd_dialog] = fd;
+			ds->file_dialog_wnd[hwnd_dialog] = file_dialog;
 		}
 
-		HICON w_icon = (HICON)SendMessage(fd->hwnd_owner, WM_GETICON, ICON_SMALL, 0);
+		HICON w_icon = (HICON)SendMessage(file_dialog->hwnd_owner, WM_GETICON, ICON_SMALL, 0);
 		if (w_icon) {
 			SendMessage(hwnd_dialog, WM_SETICON, ICON_SMALL, (LPARAM)w_icon);
 		}
-		w_icon = (HICON)SendMessage(fd->hwnd_owner, WM_GETICON, ICON_BIG, 0);
+		w_icon = (HICON)SendMessage(file_dialog->hwnd_owner, WM_GETICON, ICON_BIG, 0);
 		if (w_icon) {
 			SendMessage(hwnd_dialog, WM_SETICON, ICON_BIG, (LPARAM)w_icon);
 		}
@@ -624,17 +624,17 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 		HRESULT hr = SHGetPropertyStoreForWindow(hwnd_dialog, IID_IPropertyStore, (void **)&prop_store);
 		if (hr == S_OK) {
 			PROPVARIANT val;
-			InitPropVariantFromString((PCWSTR)fd->appid.utf16().get_data(), &val);
+			InitPropVariantFromString((PCWSTR)file_dialog->appid.utf16().get_data(), &val);
 			prop_store->SetValue(PKEY_AppUserModel_ID, val);
 			prop_store->Release();
 		}
 	}
 
-	SetCurrentProcessExplicitAppUserModelID((PCWSTR)fd->appid.utf16().get_data());
+	SetCurrentProcessExplicitAppUserModelID((PCWSTR)file_dialog->appid.utf16().get_data());
 
 	Vector<Char16String> filter_names;
 	Vector<Char16String> filter_exts;
-	for (const String &E : fd->filters) {
+	for (const String &E : file_dialog->filters) {
 		Vector<String> tokens = E.split(";");
 		if (tokens.size() >= 1) {
 			String flt = tokens[0].strip_edges();
@@ -669,7 +669,7 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 
 	HRESULT hr = S_OK;
 	IFileDialog *pfd = nullptr;
-	if (fd->mode == DisplayServerEnums::FILE_DIALOG_MODE_SAVE_FILE) {
+	if (file_dialog->mode == DisplayServerEnums::FILE_DIALOG_MODE_SAVE_FILE) {
 		hr = CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_IFileSaveDialog, (void **)&pfd);
 	} else {
 		hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_IFileOpenDialog, (void **)&pfd);
@@ -685,32 +685,32 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 		IFileDialogCustomize *pfdc = nullptr;
 		hr = pfd->QueryInterface(IID_PPV_ARGS(&pfdc));
 
-		for (int i = 0; i < fd->options.size(); i++) {
-			const Dictionary &item = fd->options[i];
+		for (int i = 0; i < file_dialog->options.size(); i++) {
+			const Dictionary &item = file_dialog->options[i];
 			if (!item.has("name") || !item.has("values") || !item.has("default")) {
 				continue;
 			}
 			event_handler->add_option(pfdc, item["name"], item["values"], item["default"]);
 		}
-		event_handler->set_root(fd->root);
+		event_handler->set_root(file_dialog->root);
 
 		pfdc->Release();
 
 		DWORD flags;
 		pfd->GetOptions(&flags);
-		if (fd->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_FILES) {
+		if (file_dialog->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_FILES) {
 			flags |= FOS_ALLOWMULTISELECT;
 		}
-		if (fd->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_DIR) {
+		if (file_dialog->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_DIR) {
 			flags |= FOS_PICKFOLDERS;
 		}
-		if (fd->show_hidden) {
+		if (file_dialog->show_hidden) {
 			flags |= FOS_FORCESHOWHIDDEN;
 		}
 		pfd->SetOptions(flags | FOS_FORCEFILESYSTEM);
-		pfd->SetTitle((LPCWSTR)fd->title.utf16().get_data());
+		pfd->SetTitle((LPCWSTR)file_dialog->title.utf16().get_data());
 
-		String dir = ProjectSettings::get_singleton()->globalize_path(fd->current_directory);
+		String dir = ProjectSettings::get_singleton()->globalize_path(file_dialog->current_directory);
 		if (dir == ".") {
 			dir = OS::get_singleton()->get_executable_path().get_base_dir();
 		}
@@ -735,7 +735,7 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 			pfd->SetFolder(shellitem);
 		}
 
-		pfd->SetFileName((LPCWSTR)fd->filename.utf16().get_data());
+		pfd->SetFileName((LPCWSTR)file_dialog->filename.utf16().get_data());
 		pfd->SetFileTypes(filters.size(), filters.ptr());
 		pfd->SetFileTypeIndex(0);
 
@@ -756,7 +756,7 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 		if (SUCCEEDED(hr)) {
 			Vector<String> file_names;
 
-			if (fd->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_FILES) {
+			if (file_dialog->mode == DisplayServerEnums::FILE_DIALOG_MODE_OPEN_FILES) {
 				IShellItemArray *results;
 				hr = static_cast<IFileOpenDialog *>(pfd)->GetResults(&results);
 				if (SUCCEEDED(hr)) {
@@ -789,41 +789,41 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 					result->Release();
 				}
 			}
-			if (fd->callback.is_valid()) {
+			if (file_dialog->callback.is_valid()) {
 				MutexLock lock(ds->file_dialog_mutex);
 				FileDialogCallback cb;
-				cb.callback = fd->callback;
+				cb.callback = file_dialog->callback;
 				cb.status = true;
 				cb.files = file_names;
 				cb.index = index;
 				cb.options = options;
-				cb.opt_in_cb = fd->options_in_cb;
+				cb.opt_in_cb = file_dialog->options_in_cb;
 				ds->pending_cbs.push_back(cb);
 			}
 		} else {
-			if (fd->callback.is_valid()) {
+			if (file_dialog->callback.is_valid()) {
 				MutexLock lock(ds->file_dialog_mutex);
 				FileDialogCallback cb;
-				cb.callback = fd->callback;
+				cb.callback = file_dialog->callback;
 				cb.status = false;
 				cb.files = Vector<String>();
 				cb.index = index;
 				cb.options = options;
-				cb.opt_in_cb = fd->options_in_cb;
+				cb.opt_in_cb = file_dialog->options_in_cb;
 				ds->pending_cbs.push_back(cb);
 			}
 		}
 		pfd->Release();
 	} else {
-		if (fd->callback.is_valid()) {
+		if (file_dialog->callback.is_valid()) {
 			MutexLock lock(ds->file_dialog_mutex);
 			FileDialogCallback cb;
-			cb.callback = fd->callback;
+			cb.callback = file_dialog->callback;
 			cb.status = false;
 			cb.files = Vector<String>();
 			cb.index = 0;
 			cb.options = Dictionary();
-			cb.opt_in_cb = fd->options_in_cb;
+			cb.opt_in_cb = file_dialog->options_in_cb;
 			ds->pending_cbs.push_back(cb);
 		}
 	}
@@ -845,10 +845,10 @@ void DisplayServerWindows::_thread_fd_monitor(void *p_ud) {
 	UnregisterClassW(L"Engine File Dialog", GetModuleHandle(nullptr));
 	CoUninitialize();
 
-	fd->finished.set();
+	file_dialog->finished.set();
 
-	if (fd->window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
-		callable_mp(DisplayServer::get_singleton(), &DisplayServer::window_move_to_foreground).call_deferred(fd->window_id);
+	if (file_dialog->window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
+		callable_mp(DisplayServer::get_singleton(), &DisplayServer::window_move_to_foreground).call_deferred(file_dialog->window_id);
 	}
 }
 
@@ -956,34 +956,34 @@ Error DisplayServerWindows::_file_dialog_with_options_show(const String &p_title
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_INDEX_V(int(p_mode), DisplayServerEnums::FILE_DIALOG_MODE_SAVE_MAX, FAILED);
-	FileDialogData *fd = memnew(FileDialogData);
+	FileDialogData *file_dialog = memnew(FileDialogData);
 	if (windows.has(p_window_id) && !windows[p_window_id].is_popup) {
-		fd->hwnd_owner = windows[p_window_id].hWnd;
+		file_dialog->hwnd_owner = windows[p_window_id].hWnd;
 		RECT crect;
-		GetWindowRect(fd->hwnd_owner, &crect);
-		fd->wrect = Rect2i(crect.left, crect.top, crect.right - crect.left, crect.bottom - crect.top);
+		GetWindowRect(file_dialog->hwnd_owner, &crect);
+		file_dialog->wrect = Rect2i(crect.left, crect.top, crect.right - crect.left, crect.bottom - crect.top);
 	} else {
-		fd->hwnd_owner = nullptr;
-		fd->wrect = Rect2i(CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT);
+		file_dialog->hwnd_owner = nullptr;
+		file_dialog->wrect = Rect2i(CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT);
 	}
-	fd->appid = _get_app_id();
-	fd->title = p_title;
-	fd->current_directory = p_current_directory;
-	fd->root = p_root;
-	fd->filename = p_filename;
-	fd->show_hidden = p_show_hidden;
-	fd->mode = p_mode;
-	fd->window_id = p_window_id;
-	fd->filters = p_filters;
-	fd->options = p_options;
-	fd->callback = p_callback;
-	fd->options_in_cb = p_options_in_cb;
-	fd->finished.clear();
-	fd->close_requested.clear();
+	file_dialog->appid = _get_app_id();
+	file_dialog->title = p_title;
+	file_dialog->current_directory = p_current_directory;
+	file_dialog->root = p_root;
+	file_dialog->filename = p_filename;
+	file_dialog->show_hidden = p_show_hidden;
+	file_dialog->mode = p_mode;
+	file_dialog->window_id = p_window_id;
+	file_dialog->filters = p_filters;
+	file_dialog->options = p_options;
+	file_dialog->callback = p_callback;
+	file_dialog->options_in_cb = p_options_in_cb;
+	file_dialog->finished.clear();
+	file_dialog->close_requested.clear();
 
-	fd->listener_thread.start(DisplayServerWindows::_thread_fd_monitor, fd);
+	file_dialog->listener_thread.start(DisplayServerWindows::_thread_fd_monitor, file_dialog);
 
-	file_dialogs.push_back(fd);
+	file_dialogs.push_back(file_dialog);
 
 	return OK;
 }
@@ -997,20 +997,20 @@ void DisplayServerWindows::process_file_dialog_callbacks() {
 		if (cb.opt_in_cb) {
 			Variant ret;
 			Callable::CallError ce;
-			const Variant *args[4] = { &cb.status, &cb.files, &cb.index, &cb.options };
+			const Variant *arguments[4] = { &cb.status, &cb.files, &cb.index, &cb.options };
 
-			cb.callback.callp(args, 4, ret, ce);
+			cb.callback.callp(arguments, 4, ret, ce);
 			if (ce.error != Callable::CallError::CALL_OK) {
-				ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, args, 4, ce)));
+				ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, arguments, 4, ce)));
 			}
 		} else {
 			Variant ret;
 			Callable::CallError ce;
-			const Variant *args[3] = { &cb.status, &cb.files, &cb.index };
+			const Variant *arguments[3] = { &cb.status, &cb.files, &cb.index };
 
-			cb.callback.callp(args, 3, ret, ce);
+			cb.callback.callp(arguments, 3, ret, ce);
 			if (ce.error != Callable::CallError::CALL_OK) {
-				ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, args, 3, ce)));
+				ERR_PRINT(vformat("Failed to execute file dialog callback: %s.", Variant::get_callable_error_text(cb.callback, arguments, 3, ce)));
 			}
 		}
 	}
@@ -1145,8 +1145,8 @@ void DisplayServerWindows::clipboard_set(const String &p_text) {
 	HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, (utf16.length() + 1) * sizeof(WCHAR));
 	ERR_FAIL_NULL_MSG(mem, "Unable to allocate memory for clipboard contents.");
 
-	LPWSTR lptstrCopy = (LPWSTR)GlobalLock(mem);
-	memcpy(lptstrCopy, utf16.get_data(), (utf16.length() + 1) * sizeof(WCHAR));
+	LPWSTR clipboard_text = (LPWSTR)GlobalLock(mem);
+	memcpy(clipboard_text, utf16.get_data(), (utf16.length() + 1) * sizeof(WCHAR));
 	GlobalUnlock(mem);
 
 	SetClipboardData(CF_UNICODETEXT, mem);
@@ -1296,9 +1296,9 @@ typedef struct {
 	HMONITOR monitor;
 } EnumScreenData;
 
-static BOOL CALLBACK _MonitorEnumProcPrim(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumScreenData *data = (EnumScreenData *)dwData;
-	if ((lprcMonitor->left == 0) && (lprcMonitor->top == 0)) {
+static BOOL CALLBACK _MonitorEnumProcPrim(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumScreenData *data = (EnumScreenData *)p_user_data;
+	if ((p_monitor_rect->left == 0) && (p_monitor_rect->top == 0)) {
 		data->screen = data->count;
 		return FALSE;
 	}
@@ -1307,9 +1307,9 @@ static BOOL CALLBACK _MonitorEnumProcPrim(HMONITOR hMonitor, HDC hdcMonitor, LPR
 	return TRUE;
 }
 
-static BOOL CALLBACK _MonitorEnumProcScreen(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumScreenData *data = (EnumScreenData *)dwData;
-	if (data->monitor == hMonitor) {
+static BOOL CALLBACK _MonitorEnumProcScreen(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumScreenData *data = (EnumScreenData *)p_user_data;
+	if (data->monitor == p_monitor_handle) {
 		data->screen = data->count;
 	}
 
@@ -1317,17 +1317,17 @@ static BOOL CALLBACK _MonitorEnumProcScreen(HMONITOR hMonitor, HDC hdcMonitor, L
 	return TRUE;
 }
 
-static BOOL CALLBACK _MonitorEnumProcCount(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	int *data = (int *)dwData;
+static BOOL CALLBACK _MonitorEnumProcCount(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	int *data = (int *)p_user_data;
 	(*data)++;
 	return TRUE;
 }
 
-static BOOL CALLBACK _MonitorEnumProcMonitor(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumScreenData *data = (EnumScreenData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcMonitor(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumScreenData *data = (EnumScreenData *)p_user_data;
 
 	if (data->screen == data->count) {
-		data->monitor = hMonitor;
+		data->monitor = p_monitor_handle;
 		return FALSE;
 	}
 
@@ -1372,20 +1372,20 @@ typedef struct {
 	Point2 pos;
 } EnumPosData;
 
-static BOOL CALLBACK _MonitorEnumProcPos(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumPosData *data = (EnumPosData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcPos(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumPosData *data = (EnumPosData *)p_user_data;
 	if (data->count == data->screen) {
-		data->pos.x = lprcMonitor->left;
-		data->pos.y = lprcMonitor->top;
+		data->pos.x = p_monitor_rect->left;
+		data->pos.y = p_monitor_rect->top;
 	}
 
 	data->count++;
 	return TRUE;
 }
 
-static BOOL CALLBACK _MonitorEnumProcOrigin(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumPosData *data = (EnumPosData *)dwData;
-	data->pos = data->pos.min(Point2(lprcMonitor->left, lprcMonitor->top));
+static BOOL CALLBACK _MonitorEnumProcOrigin(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumPosData *data = (EnumPosData *)p_user_data;
+	data->pos = data->pos.min(Point2(p_monitor_rect->left, p_monitor_rect->top));
 
 	return TRUE;
 }
@@ -1395,9 +1395,9 @@ typedef struct {
 	RECT rect;
 } EnumMatchScreen;
 
-static BOOL CALLBACK _MonitorEnumMatchScreen(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumMatchScreen *data = (EnumMatchScreen *)dwData;
-	if (data->rect.left == lprcMonitor->left && data->rect.right == lprcMonitor->right && data->rect.top == lprcMonitor->top && data->rect.bottom == lprcMonitor->bottom) {
+static BOOL CALLBACK _MonitorEnumMatchScreen(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumMatchScreen *data = (EnumMatchScreen *)p_user_data;
+	if (data->rect.left == p_monitor_rect->left && data->rect.right == p_monitor_rect->right && data->rect.top == p_monitor_rect->top && data->rect.bottom == p_monitor_rect->bottom) {
 		data->found = true;
 		return FALSE;
 	}
@@ -1445,11 +1445,11 @@ typedef struct {
 	float rate;
 } EnumRefreshRateData;
 
-static BOOL CALLBACK _MonitorEnumProcSize(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumSizeData *data = (EnumSizeData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcSize(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumSizeData *data = (EnumSizeData *)p_user_data;
 	if (data->count == data->screen) {
-		data->size.x = lprcMonitor->right - lprcMonitor->left;
-		data->size.y = lprcMonitor->bottom - lprcMonitor->top;
+		data->size.x = p_monitor_rect->right - p_monitor_rect->left;
+		data->size.y = p_monitor_rect->bottom - p_monitor_rect->top;
 	}
 
 	data->count++;
@@ -1468,13 +1468,13 @@ Size2i DisplayServerWindows::screen_get_size(int p_screen) const {
 	return data.size;
 }
 
-static BOOL CALLBACK _MonitorEnumProcUsableSize(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumRectData *data = (EnumRectData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcUsableSize(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumRectData *data = (EnumRectData *)p_user_data;
 	if (data->count == data->screen) {
 		MONITORINFO minfo;
 		memset(&minfo, 0, sizeof(MONITORINFO));
 		minfo.cbSize = sizeof(MONITORINFO);
-		GetMonitorInfoA(hMonitor, &minfo);
+		GetMonitorInfoA(p_monitor_handle, &minfo);
 
 		data->rect.position.x = minfo.rcWork.left;
 		data->rect.position.y = minfo.rcWork.top;
@@ -1486,13 +1486,13 @@ static BOOL CALLBACK _MonitorEnumProcUsableSize(HMONITOR hMonitor, HDC hdcMonito
 	return TRUE;
 }
 
-static BOOL CALLBACK _MonitorEnumProcRefreshRate(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumRefreshRateData *data = (EnumRefreshRateData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcRefreshRate(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumRefreshRateData *data = (EnumRefreshRateData *)p_user_data;
 	if (data->count == data->screen) {
 		MONITORINFOEXW minfo;
 		memset(&minfo, 0, sizeof(minfo));
 		minfo.cbSize = sizeof(minfo);
-		GetMonitorInfoW(hMonitor, &minfo);
+		GetMonitorInfoW(p_monitor_handle, &minfo);
 
 		bool found = false;
 		for (const DISPLAYCONFIG_PATH_INFO &path : data->paths) {
@@ -1543,42 +1543,42 @@ typedef struct {
 	int dpi;
 } EnumDpiData;
 
-static int QueryDpiForMonitor(HMONITOR hmon) {
-	int dpiX = 96, dpiY = 96;
+static int QueryDpiForMonitor(HMONITOR p_monitor_handle) {
+	int dpi_x = 96, dpi_y = 96;
 
 	UINT x = 0, y = 0;
-	if (hmon) {
-		HRESULT hr = GetDpiForMonitor(hmon, MDT_DEFAULT, &x, &y);
+	if (p_monitor_handle) {
+		HRESULT hr = GetDpiForMonitor(p_monitor_handle, MDT_DEFAULT, &x, &y);
 		if (SUCCEEDED(hr) && (x > 0) && (y > 0)) {
-			dpiX = (int)x;
-			dpiY = (int)y;
+			dpi_x = (int)x;
+			dpi_y = (int)y;
 		}
 	} else {
-		static int overallX = 0, overallY = 0;
-		if (overallX <= 0 || overallY <= 0) {
+		static int system_dpi_x = 0, system_dpi_y = 0;
+		if (system_dpi_x <= 0 || system_dpi_y <= 0) {
 			HDC hdc = GetDC(nullptr);
 			if (hdc) {
-				overallX = GetDeviceCaps(hdc, LOGPIXELSX);
-				overallY = GetDeviceCaps(hdc, LOGPIXELSY);
+				system_dpi_x = GetDeviceCaps(hdc, LOGPIXELSX);
+				system_dpi_y = GetDeviceCaps(hdc, LOGPIXELSY);
 				ReleaseDC(nullptr, hdc);
 			}
 		}
-		if (overallX > 0 && overallY > 0) {
-			dpiX = overallX;
-			dpiY = overallY;
+		if (system_dpi_x > 0 && system_dpi_y > 0) {
+			dpi_x = system_dpi_x;
+			dpi_y = system_dpi_y;
 		}
 	}
 
-	return (dpiX + dpiY) / 2;
+	return (dpi_x + dpi_y) / 2;
 }
 
-static BOOL CALLBACK _MonitorEnumProcDpi(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
-	EnumDpiData *data = (EnumDpiData *)dwData;
+static BOOL CALLBACK _MonitorEnumProcDpi(HMONITOR p_monitor_handle, HDC p_monitor_dc, LPRECT p_monitor_rect, LPARAM p_user_data) {
+	EnumDpiData *data = (EnumDpiData *)p_user_data;
 
 	data->current_index++;
 
 	if (data->current_index == data->screen) {
-		data->dpi = QueryDpiForMonitor(hMonitor);
+		data->dpi = QueryDpiForMonitor(p_monitor_handle);
 		return FALSE;
 	}
 	return TRUE;
@@ -1736,20 +1736,20 @@ Ref<Image> DisplayServerWindows::screen_get_image_rect(const Rect2i &p_rect) con
 }
 
 #ifdef D3D12_ENABLED
-static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, DXGI_OUTPUT_DESC1 &r_Desc) {
-	r_Desc = {};
+static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *p_dxgi_factory, DXGI_OUTPUT_DESC1 &r_output_description) {
+	r_output_description = {};
 
 	// Note: As of August, 2025 Microsoft's sample code only checks the default
 	// adapter, but sometimes p_monitor may belong to another adapter.
-	Microsoft::WRL::ComPtr<IDXGIAdapter1> dxgiAdapter;
+	Microsoft::WRL::ComPtr<IDXGIAdapter1> dxgi_adapter;
 	UINT adapter_i = 0;
-	while (dxgi_factory->EnumAdapters1(adapter_i, &dxgiAdapter) == S_OK) {
-		Microsoft::WRL::ComPtr<IDXGIOutput> dxgiOutput;
+	while (p_dxgi_factory->EnumAdapters1(adapter_i, &dxgi_adapter) == S_OK) {
+		Microsoft::WRL::ComPtr<IDXGIOutput> dxgi_output;
 		DXGI_OUTPUT_DESC1 desc1;
 		UINT output_i = 0;
-		while (dxgiAdapter->EnumOutputs(output_i, &dxgiOutput) != DXGI_ERROR_NOT_FOUND) {
+		while (dxgi_adapter->EnumOutputs(output_i, &dxgi_output) != DXGI_ERROR_NOT_FOUND) {
 			Microsoft::WRL::ComPtr<IDXGIOutput6> output6;
-			if (FAILED(dxgiOutput.As(&output6))) {
+			if (FAILED(dxgi_output.As(&output6))) {
 				continue;
 			}
 
@@ -1758,7 +1758,7 @@ static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, D
 			}
 
 			if (desc1.Monitor == p_monitor) {
-				r_Desc = desc1;
+				r_output_description = desc1;
 				return true;
 			}
 
@@ -1942,55 +1942,55 @@ DisplayServerEnums::WindowID DisplayServerWindows::create_sub_window(DisplayServ
 
 	window_set_vsync_mode(p_vsync_mode, window_id);
 
-	WindowData &wd = windows[window_id];
+	WindowData &window_data = windows[window_id];
 
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED_BIT) {
-		wd.resizable = false;
+		window_data.resizable = false;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_MINIMIZE_DISABLED_BIT) {
-		wd.no_min_btn = true;
+		window_data.no_min_btn = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_MAXIMIZE_DISABLED_BIT) {
-		wd.no_max_btn = true;
+		window_data.no_max_btn = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_BORDERLESS_BIT) {
-		wd.borderless = true;
+		window_data.borderless = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_ALWAYS_ON_TOP_BIT && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
-		wd.always_on_top = true;
+		window_data.always_on_top = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_SHARP_CORNERS_BIT) {
-		wd.sharp_corners = true;
+		window_data.sharp_corners = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_NO_FOCUS_BIT) {
-		wd.no_focus = true;
+		window_data.no_focus = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH_BIT) {
-		wd.mpass = true;
+		window_data.mpass = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_EXCLUDE_FROM_CAPTURE_BIT) {
-		wd.hide_from_capture = true;
+		window_data.hide_from_capture = true;
 		if (os_ver.dwBuildNumber >= 19041) {
-			SetWindowDisplayAffinity(wd.hWnd, WDA_EXCLUDEFROMCAPTURE);
+			SetWindowDisplayAffinity(window_data.hWnd, WDA_EXCLUDEFROMCAPTURE);
 		} else {
-			SetWindowDisplayAffinity(wd.hWnd, WDA_MONITOR);
+			SetWindowDisplayAffinity(window_data.hWnd, WDA_MONITOR);
 		}
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_POPUP_BIT) {
-		wd.is_popup = true;
+		window_data.is_popup = true;
 	}
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_TRANSPARENT_BIT) {
 		if (OS::get_singleton()->is_layered_allowed()) {
 			DWM_BLURBEHIND bb;
 			ZeroMemory(&bb, sizeof(bb));
-			HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
+			HRGN region_handle = CreateRectRgn(0, 0, -1, -1);
 			bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-			bb.hRgnBlur = hRgn;
+			bb.hRgnBlur = region_handle;
 			bb.fEnable = TRUE;
-			DwmEnableBlurBehindWindow(wd.hWnd, &bb);
+			DwmEnableBlurBehindWindow(window_data.hWnd, &bb);
 		}
 
-		wd.layered_window = true;
+		window_data.layered_window = true;
 	}
 
 	// Inherit icons from MAIN_WINDOW for all sub windows.
@@ -2013,13 +2013,13 @@ DisplayServerEnums::WindowID DisplayServerWindows::create_sub_window(DisplayServ
 bool DisplayServerWindows::_is_always_on_top_recursive(DisplayServerEnums::WindowID p_window) const {
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
 
-	const WindowData &wd = windows[p_window];
-	if (wd.always_on_top) {
+	const WindowData &window_data = windows[p_window];
+	if (window_data.always_on_top) {
 		return true;
 	}
 
-	if (wd.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
-		return _is_always_on_top_recursive(wd.transient_parent);
+	if (window_data.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
+		return _is_always_on_top_recursive(window_data.transient_parent);
 	}
 
 	return false;
@@ -2028,33 +2028,33 @@ bool DisplayServerWindows::_is_always_on_top_recursive(DisplayServerEnums::Windo
 void DisplayServerWindows::show_window(DisplayServerEnums::WindowID p_id) {
 	ERR_FAIL_COND(!windows.has(p_id));
 
-	WindowData &wd = windows[p_id];
+	WindowData &window_data = windows[p_id];
 	popup_open(p_id);
 
 	if (p_id != DisplayServerEnums::MAIN_WINDOW_ID) {
 		_update_window_style(p_id);
 	}
-	wd.initialized = true;
+	window_data.initialized = true;
 
-	if (wd.maximized) {
-		ShowWindow(wd.hWnd, SW_SHOWMAXIMIZED);
-		SetForegroundWindow(wd.hWnd); // Slightly higher priority.
-		SetFocus(wd.hWnd); // Set keyboard focus.
-	} else if (wd.minimized) {
-		ShowWindow(wd.hWnd, SW_SHOWMINIMIZED);
-	} else if (wd.no_focus) {
+	if (window_data.maximized) {
+		ShowWindow(window_data.hWnd, SW_SHOWMAXIMIZED);
+		SetForegroundWindow(window_data.hWnd); // Slightly higher priority.
+		SetFocus(window_data.hWnd); // Set keyboard focus.
+	} else if (window_data.minimized) {
+		ShowWindow(window_data.hWnd, SW_SHOWMINIMIZED);
+	} else if (window_data.no_focus) {
 		// https://docs.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow
-		ShowWindow(wd.hWnd, SW_SHOWNA);
-	} else if (wd.is_popup) {
-		ShowWindow(wd.hWnd, SW_SHOWNA);
-		SetFocus(wd.hWnd); // Set keyboard focus.
+		ShowWindow(window_data.hWnd, SW_SHOWNA);
+	} else if (window_data.is_popup) {
+		ShowWindow(window_data.hWnd, SW_SHOWNA);
+		SetFocus(window_data.hWnd); // Set keyboard focus.
 	} else {
-		ShowWindow(wd.hWnd, SW_SHOW);
-		SetForegroundWindow(wd.hWnd); // Slightly higher priority.
-		SetFocus(wd.hWnd); // Set keyboard focus.
+		ShowWindow(window_data.hWnd, SW_SHOW);
+		SetForegroundWindow(window_data.hWnd); // Slightly higher priority.
+		SetFocus(window_data.hWnd); // Set keyboard focus.
 	}
 	if (_is_always_on_top_recursive(p_id)) {
-		SetWindowPos(wd.hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | ((wd.no_focus || wd.is_popup) ? SWP_NOACTIVATE : 0));
+		SetWindowPos(window_data.hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | ((window_data.no_focus || window_data.is_popup) ? SWP_NOACTIVATE : 0));
 	}
 }
 
@@ -2066,10 +2066,10 @@ void DisplayServerWindows::delete_sub_window(DisplayServerEnums::WindowID p_wind
 
 	popup_close(p_window);
 
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	while (wd.transient_children.size()) {
-		DisplayServerEnums::WindowID wid = *wd.transient_children.begin();
+	while (window_data.transient_children.size()) {
+		DisplayServerEnums::WindowID wid = *window_data.transient_children.begin();
 		if (windows.has(wid)) {
 			WindowData &wd_window = windows[wid];
 			wd_window.transient_parent = DisplayServerEnums::INVALID_WINDOW_ID;
@@ -2077,10 +2077,10 @@ void DisplayServerWindows::delete_sub_window(DisplayServerEnums::WindowID p_wind
 				SetWindowLongPtr(wd_window.hWnd, GWLP_HWNDPARENT, (LONG_PTR) nullptr);
 			}
 		}
-		wd.transient_children.erase(wid);
+		window_data.transient_children.erase(wid);
 	}
 
-	if (wd.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
+	if (window_data.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
 		window_set_transient(p_window, DisplayServerEnums::INVALID_WINDOW_ID);
 	}
 
@@ -2122,8 +2122,8 @@ void DisplayServerWindows::gl_window_make_current(DisplayServerEnums::WindowID p
 		gl_manager_native->window_make_current(p_window_id);
 	}
 	if (windows.has(p_window_id)) {
-		WindowData &wd = windows[p_window_id];
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window_id)) : Vector2i();
+		WindowData &window_data = windows[p_window_id];
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window_id)) : Vector2i();
 		RasterizerGLES3::set_screen_y_offset(off.y);
 	} else {
 		RasterizerGLES3::set_screen_y_offset(0);
@@ -2251,12 +2251,12 @@ Size2i DisplayServerWindows::window_get_title_size(const String &p_title, Displa
 	Size2i size;
 	ERR_FAIL_COND_V(!windows.has(p_window), size);
 
-	const WindowData &wd = windows[p_window];
-	if (wd.fullscreen || wd.minimized || wd.borderless) {
+	const WindowData &window_data = windows[p_window];
+	if (window_data.fullscreen || window_data.minimized || window_data.borderless) {
 		return size;
 	}
 
-	HDC hdc = GetDCEx(wd.hWnd, nullptr, DCX_WINDOW);
+	HDC hdc = GetDCEx(window_data.hWnd, nullptr, DCX_WINDOW);
 	if (hdc) {
 		Char16String s = p_title.utf16();
 		SIZE text_size;
@@ -2265,13 +2265,13 @@ Size2i DisplayServerWindows::window_get_title_size(const String &p_title, Displa
 			size.y = text_size.cy;
 		}
 
-		ReleaseDC(wd.hWnd, hdc);
+		ReleaseDC(window_data.hWnd, hdc);
 	}
 	RECT rect;
-	if (DwmGetWindowAttribute(wd.hWnd, DWMWA_CAPTION_BUTTON_BOUNDS, &rect, sizeof(RECT)) == S_OK) {
+	if (DwmGetWindowAttribute(window_data.hWnd, DWMWA_CAPTION_BUTTON_BOUNDS, &rect, sizeof(RECT)) == S_OK) {
 		if (rect.right - rect.left > 0) {
-			ClientToScreen(wd.hWnd, (POINT *)&rect.left);
-			ClientToScreen(wd.hWnd, (POINT *)&rect.right);
+			ClientToScreen(window_data.hWnd, (POINT *)&rect.left);
+			ClientToScreen(window_data.hWnd, (POINT *)&rect.right);
 
 			PhysicalToLogicalPointForPerMonitorDPI(nullptr, (POINT *)&rect.left);
 			PhysicalToLogicalPointForPerMonitorDPI(nullptr, (POINT *)&rect.right);
@@ -2280,7 +2280,7 @@ Size2i DisplayServerWindows::window_get_title_size(const String &p_title, Displa
 			size.y = MAX(size.y, rect.bottom - rect.top);
 		}
 	}
-	if (wd.icon_big || wd.icon_small) {
+	if (window_data.icon_big || window_data.icon_small) {
 		size.x += 32;
 	} else {
 		size.x += 16;
@@ -2299,36 +2299,36 @@ void DisplayServerWindows::window_set_mouse_passthrough(const Vector<Vector2> &p
 void DisplayServerWindows::_update_window_mouse_passthrough(DisplayServerEnums::WindowID p_window) {
 	ERR_FAIL_COND(!windows.has(p_window));
 
-	const WindowData &wd = windows[p_window];
-	bool clip_pixel = (wd.multiwindow_fs || (wd.borderless && wd.maximized));
-	bool pass_set = (wd.mpath.size() > 0);
+	const WindowData &window_data = windows[p_window];
+	bool clip_pixel = (window_data.multiwindow_fs || (window_data.borderless && window_data.maximized));
+	bool pass_set = (window_data.mpath.size() > 0);
 	if (!clip_pixel && !pass_set) {
-		SetWindowRgn(wd.hWnd, nullptr, TRUE);
+		SetWindowRgn(window_data.hWnd, nullptr, TRUE);
 	} else {
 		HRGN region = nullptr;
 		if (pass_set) {
 			Vector<POINT> points;
-			points.resize(wd.mpath.size());
+			points.resize(window_data.mpath.size());
 			POINT *points_ptr = points.ptrw();
-			for (int i = 0; i < wd.mpath.size(); i++) {
-				if (wd.borderless) {
-					points_ptr[i].x = wd.mpath[i].x;
-					points_ptr[i].y = wd.mpath[i].y;
+			for (int i = 0; i < window_data.mpath.size(); i++) {
+				if (window_data.borderless) {
+					points_ptr[i].x = window_data.mpath[i].x;
+					points_ptr[i].y = window_data.mpath[i].y;
 				} else {
-					points_ptr[i].x = wd.mpath[i].x + GetSystemMetrics(SM_CXSIZEFRAME);
-					points_ptr[i].y = wd.mpath[i].y + GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYCAPTION);
+					points_ptr[i].x = window_data.mpath[i].x + GetSystemMetrics(SM_CXSIZEFRAME);
+					points_ptr[i].y = window_data.mpath[i].y + GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYCAPTION);
 				}
 			}
 			region = CreatePolygonRgn(points.ptr(), points.size(), ALTERNATE);
 		} else {
-			region = CreateRectRgn(0, 0, wd.width, wd.height);
+			region = CreateRectRgn(0, 0, window_data.width, window_data.height);
 		}
 		if (clip_pixel) {
-			HRGN region_clip = CreateRectRgn(0, 0, wd.width, wd.height);
+			HRGN region_clip = CreateRectRgn(0, 0, window_data.width, window_data.height);
 			CombineRgn(region, region, region_clip, RGN_AND);
 			DeleteObject(region_clip);
 		}
-		SetWindowRgn(wd.hWnd, region, FALSE);
+		SetWindowRgn(window_data.hWnd, region, FALSE);
 	}
 }
 
@@ -2354,26 +2354,26 @@ void DisplayServerWindows::window_set_current_screen(int p_screen, DisplayServer
 	if (window_get_current_screen(p_window) == p_screen) {
 		return;
 	}
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		print_line("Embedded window can't be moved to another screen.");
 		return;
 	}
-	if (wd.fullscreen) {
+	if (window_data.fullscreen) {
 		Point2 pos = screen_get_position(p_screen) + _get_screens_origin();
 		Size2 size = screen_get_size(p_screen);
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(p_screen) : Vector2i();
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(p_screen) : Vector2i();
 
-		MoveWindow(wd.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
-	} else if (wd.maximized) {
+		MoveWindow(window_data.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
+	} else if (window_data.maximized) {
 		Point2 pos = screen_get_position(p_screen) + _get_screens_origin();
 		Size2 size = screen_get_size(p_screen);
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(p_screen) : Vector2i();
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(p_screen) : Vector2i();
 
-		ShowWindow(wd.hWnd, SW_RESTORE);
-		MoveWindow(wd.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
-		ShowWindow(wd.hWnd, SW_MAXIMIZE);
+		ShowWindow(window_data.hWnd, SW_RESTORE);
+		MoveWindow(window_data.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
+		ShowWindow(window_data.hWnd, SW_MAXIMIZE);
 	} else {
 		Rect2i srect = screen_get_usable_rect(p_screen);
 		Point2i wpos = window_get_position(p_window) - screen_get_position(window_get_current_screen(p_window));
@@ -2389,17 +2389,17 @@ Point2i DisplayServerWindows::window_get_position(DisplayServerEnums::WindowID p
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Point2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.minimized) {
-		return wd.last_pos;
+	if (window_data.minimized) {
+		return window_data.last_pos;
 	}
 
 	POINT point;
 	point.x = 0;
 	point.y = 0;
 
-	ClientToScreen(wd.hWnd, &point);
+	ClientToScreen(window_data.hWnd, &point);
 
 	return Point2i(point.x, point.y) - _get_screens_origin();
 }
@@ -2408,14 +2408,14 @@ Point2i DisplayServerWindows::window_get_position_with_decorations(DisplayServer
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Point2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.minimized) {
-		return wd.last_pos;
+	if (window_data.minimized) {
+		return window_data.last_pos;
 	}
 
 	RECT r;
-	if (GetWindowRect(wd.hWnd, &r)) {
+	if (GetWindowRect(window_data.hWnd, &r)) {
 		return Point2i(r.left, r.top) - _get_screens_origin();
 	}
 
@@ -2440,14 +2440,14 @@ void DisplayServerWindows::window_set_position(const Point2i &p_position, Displa
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		print_line("Embedded window can't be moved.");
 		return;
 	}
 
-	if (wd.fullscreen || wd.maximized) {
+	if (window_data.fullscreen || window_data.maximized) {
 		return;
 	}
 
@@ -2455,32 +2455,32 @@ void DisplayServerWindows::window_set_position(const Point2i &p_position, Displa
 
 	RECT rc;
 	rc.left = p_position.x + offset.x;
-	rc.right = p_position.x + wd.width + offset.x;
-	rc.bottom = p_position.y + wd.height + offset.y;
+	rc.right = p_position.x + window_data.width + offset.x;
+	rc.bottom = p_position.y + window_data.height + offset.y;
 	rc.top = p_position.y + offset.y;
 
-	const DWORD style = GetWindowLongPtr(wd.hWnd, GWL_STYLE);
-	const DWORD exStyle = GetWindowLongPtr(wd.hWnd, GWL_EXSTYLE);
+	const DWORD style = GetWindowLongPtr(window_data.hWnd, GWL_STYLE);
+	const DWORD extended_style = GetWindowLongPtr(window_data.hWnd, GWL_EXSTYLE);
 
-	AdjustWindowRectEx(&rc, style, false, exStyle);
-	MoveWindow(wd.hWnd, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, TRUE);
+	AdjustWindowRectEx(&rc, style, false, extended_style);
+	MoveWindow(window_data.hWnd, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, TRUE);
 
-	wd.last_pos = p_position;
+	window_data.last_pos = p_position;
 	_update_real_mouse_position(p_window);
 }
 
 void DisplayServerWindows::window_set_exclusive(DisplayServerEnums::WindowID p_window, bool p_exclusive) {
 	_THREAD_SAFE_METHOD_
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	if (wd.exclusive != p_exclusive) {
-		wd.exclusive = p_exclusive;
-		if (wd.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
-			if (wd.exclusive) {
-				WindowData &wd_parent = windows[wd.transient_parent];
-				SetWindowLongPtr(wd.hWnd, GWLP_HWNDPARENT, (LONG_PTR)wd_parent.hWnd);
+	WindowData &window_data = windows[p_window];
+	if (window_data.exclusive != p_exclusive) {
+		window_data.exclusive = p_exclusive;
+		if (window_data.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
+			if (window_data.exclusive) {
+				WindowData &wd_parent = windows[window_data.transient_parent];
+				SetWindowLongPtr(window_data.hWnd, GWLP_HWNDPARENT, (LONG_PTR)wd_parent.hWnd);
 			} else {
-				SetWindowLongPtr(wd.hWnd, GWLP_HWNDPARENT, (LONG_PTR) nullptr);
+				SetWindowLongPtr(window_data.hWnd, GWLP_HWNDPARENT, (LONG_PTR) nullptr);
 			}
 		}
 	}
@@ -2529,99 +2529,99 @@ void DisplayServerWindows::window_set_max_size(const Size2i p_size, DisplayServe
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		print_line("Embedded windows can't have a maximum size.");
 		return;
 	}
 
-	if ((p_size != Size2()) && ((p_size.x < wd.min_size.x) || (p_size.y < wd.min_size.y))) {
+	if ((p_size != Size2()) && ((p_size.x < window_data.min_size.x) || (p_size.y < window_data.min_size.y))) {
 		ERR_PRINT("Maximum window size can't be smaller than minimum window size!");
 		return;
 	}
-	wd.max_size = p_size;
+	window_data.max_size = p_size;
 }
 
 Size2i DisplayServerWindows::window_get_max_size(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
-	return wd.max_size;
+	const WindowData &window_data = windows[p_window];
+	return window_data.max_size;
 }
 
 void DisplayServerWindows::window_set_min_size(const Size2i p_size, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		print_line("Embedded windows can't have a minimum size.");
 		return;
 	}
 
-	if ((p_size != Size2()) && (wd.max_size != Size2()) && ((p_size.x > wd.max_size.x) || (p_size.y > wd.max_size.y))) {
+	if ((p_size != Size2()) && (window_data.max_size != Size2()) && ((p_size.x > window_data.max_size.x) || (p_size.y > window_data.max_size.y))) {
 		ERR_PRINT("Minimum window size can't be larger than maximum window size!");
 		return;
 	}
-	wd.min_size = p_size;
+	window_data.min_size = p_size;
 }
 
 Size2i DisplayServerWindows::window_get_min_size(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
-	return wd.min_size;
+	const WindowData &window_data = windows[p_window];
+	return window_data.min_size;
 }
 
 void DisplayServerWindows::window_set_size(const Size2i p_size, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		print_line("Embedded window can't be resized.");
 		return;
 	}
 
-	if (wd.fullscreen || wd.maximized) {
+	if (window_data.fullscreen || window_data.maximized) {
 		return;
 	}
 
 	int w = p_size.width;
 	int h = p_size.height;
 	RECT rect;
-	GetWindowRect(wd.hWnd, &rect);
+	GetWindowRect(window_data.hWnd, &rect);
 
-	if (!wd.borderless) {
+	if (!window_data.borderless) {
 		RECT crect;
-		GetClientRect(wd.hWnd, &crect);
+		GetClientRect(window_data.hWnd, &crect);
 
 		w += (rect.right - rect.left) - (crect.right - crect.left);
 		h += (rect.bottom - rect.top) - (crect.bottom - crect.top);
 	}
 
-	MoveWindow(wd.hWnd, rect.left, rect.top, w, h, TRUE);
+	MoveWindow(window_data.hWnd, rect.left, rect.top, w, h, TRUE);
 }
 
 Size2i DisplayServerWindows::window_get_size(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	// GetClientRect() returns a zero rect for a minimized window, so we need to get the size in another way.
-	if (wd.minimized) {
-		return Size2(wd.width, wd.height);
+	if (window_data.minimized) {
+		return Size2(window_data.width, window_data.height);
 	}
 
 	RECT r;
-	if (GetClientRect(wd.hWnd, &r)) { // Retrieves area inside of window border, including decoration.
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
+	if (GetClientRect(window_data.hWnd, &r)) { // Retrieves area inside of window border, including decoration.
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
 		return Size2(r.right - r.left - off.x, r.bottom - r.top - off.y);
 	}
 	return Size2();
@@ -2631,16 +2631,16 @@ Size2i DisplayServerWindows::window_get_size_with_decorations(DisplayServerEnums
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	// GetWindowRect() returns a zero rect for a minimized window, so we need to get the size in another way.
-	if (wd.minimized) {
-		return Size2(wd.width_with_decorations, wd.height_with_decorations);
+	if (window_data.minimized) {
+		return Size2(window_data.width_with_decorations, window_data.height_with_decorations);
 	}
 
 	RECT r;
-	if (GetWindowRect(wd.hWnd, &r)) { // Retrieves area inside of window border, including decoration.
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
+	if (GetWindowRect(window_data.hWnd, &r)) { // Retrieves area inside of window border, including decoration.
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
 		return Size2(r.right - r.left - off.x, r.bottom - r.top - off.y);
 	}
 	return Size2();
@@ -2732,48 +2732,48 @@ void DisplayServerWindows::_update_window_style(DisplayServerEnums::WindowID p_w
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	DWORD style = 0;
 	DWORD style_ex = 0;
 
-	_get_window_style(p_window == DisplayServerEnums::MAIN_WINDOW_ID, wd.initialized, wd.fullscreen, wd.multiwindow_fs, wd.borderless, wd.resizable, wd.no_min_btn, wd.no_max_btn, wd.minimized, wd.maximized, wd.maximized_fs, wd.no_focus || wd.is_popup, wd.parent_hwnd, wd.no_redirection_bitmap, style, style_ex);
+	_get_window_style(p_window == DisplayServerEnums::MAIN_WINDOW_ID, window_data.initialized, window_data.fullscreen, window_data.multiwindow_fs, window_data.borderless, window_data.resizable, window_data.no_min_btn, window_data.no_max_btn, window_data.minimized, window_data.maximized, window_data.maximized_fs, window_data.no_focus || window_data.is_popup, window_data.parent_hwnd, window_data.no_redirection_bitmap, style, style_ex);
 
-	SetWindowLongPtr(wd.hWnd, GWL_STYLE, style);
-	SetWindowLongPtr(wd.hWnd, GWL_EXSTYLE, style_ex);
+	SetWindowLongPtr(window_data.hWnd, GWL_STYLE, style);
+	SetWindowLongPtr(window_data.hWnd, GWL_EXSTYLE, style_ex);
 
-	if (wd.icon_set) {
-		SendMessage(wd.hWnd, WM_SETICON, ICON_SMALL, 0);
-		SendMessage(wd.hWnd, WM_SETICON, ICON_BIG, 0);
-		if (wd.icon_big && !wd.icon_small) {
-			SendMessage(wd.hWnd, WM_SETICON, ICON_BIG, (LPARAM)wd.icon_big);
-			SendMessage(wd.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)wd.icon_big);
+	if (window_data.icon_set) {
+		SendMessage(window_data.hWnd, WM_SETICON, ICON_SMALL, 0);
+		SendMessage(window_data.hWnd, WM_SETICON, ICON_BIG, 0);
+		if (window_data.icon_big && !window_data.icon_small) {
+			SendMessage(window_data.hWnd, WM_SETICON, ICON_BIG, (LPARAM)window_data.icon_big);
+			SendMessage(window_data.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)window_data.icon_big);
 		} else {
-			if (wd.icon_big) {
-				SendMessage(wd.hWnd, WM_SETICON, ICON_BIG, (LPARAM)wd.icon_big);
+			if (window_data.icon_big) {
+				SendMessage(window_data.hWnd, WM_SETICON, ICON_BIG, (LPARAM)window_data.icon_big);
 			}
-			if (wd.icon_small) {
-				SendMessage(wd.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)wd.icon_small);
+			if (window_data.icon_small) {
+				SendMessage(window_data.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)window_data.icon_small);
 			}
 		}
 	} else if (p_window != DisplayServerEnums::MAIN_WINDOW_ID) {
 		HICON mainwindow_icon = (HICON)SendMessage(windows[DisplayServerEnums::MAIN_WINDOW_ID].hWnd, WM_GETICON, ICON_SMALL, 0);
 		if (mainwindow_icon) {
-			SendMessage(wd.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)mainwindow_icon);
+			SendMessage(window_data.hWnd, WM_SETICON, ICON_SMALL, (LPARAM)mainwindow_icon);
 		}
 		mainwindow_icon = (HICON)SendMessage(windows[DisplayServerEnums::MAIN_WINDOW_ID].hWnd, WM_GETICON, ICON_BIG, 0);
 		if (mainwindow_icon) {
-			SendMessage(wd.hWnd, WM_SETICON, ICON_BIG, (LPARAM)mainwindow_icon);
+			SendMessage(window_data.hWnd, WM_SETICON, ICON_BIG, (LPARAM)mainwindow_icon);
 		}
 	}
 
-	SetWindowPos(wd.hWnd, _is_always_on_top_recursive(p_window) ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | ((wd.no_focus || wd.is_popup) ? SWP_NOACTIVATE : 0));
+	SetWindowPos(window_data.hWnd, _is_always_on_top_recursive(p_window) ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | ((window_data.no_focus || window_data.is_popup) ? SWP_NOACTIVATE : 0));
 
 	if (p_repaint) {
 		RECT rect;
-		GetWindowRect(wd.hWnd, &rect);
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
-		MoveWindow(wd.hWnd, rect.left, rect.top, rect.right - rect.left + off.x, rect.bottom - rect.top - off.y, TRUE);
+		GetWindowRect(window_data.hWnd, &rect);
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window)) : Vector2i();
+		MoveWindow(window_data.hWnd, rect.left, rect.top, rect.right - rect.left + off.x, rect.bottom - rect.top - off.y, TRUE);
 	}
 }
 
@@ -2781,17 +2781,17 @@ void DisplayServerWindows::window_set_mode(DisplayServerEnums::WindowMode p_mode
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (p_mode != DisplayServerEnums::WINDOW_MODE_WINDOWED && wd.parent_hwnd) {
+	if (p_mode != DisplayServerEnums::WINDOW_MODE_WINDOWED && window_data.parent_hwnd) {
 		print_line("Embedded window only supports Windowed mode.");
 		return;
 	}
 
-	bool was_fullscreen = wd.fullscreen;
-	wd.was_fullscreen_pre_min = false;
+	bool was_fullscreen = window_data.fullscreen;
+	window_data.was_fullscreen_pre_min = false;
 
-	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && wd.borderless) {
+	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && window_data.borderless) {
 		int cs = window_get_current_screen(p_window);
 		Rect2i full = Rect2i(screen_get_position(cs), screen_get_size(cs));
 		Rect2i usable = screen_get_usable_rect(cs);
@@ -2800,25 +2800,25 @@ void DisplayServerWindows::window_set_mode(DisplayServerEnums::WindowMode p_mode
 		}
 	}
 
-	if (wd.fullscreen && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
+	if (window_data.fullscreen && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
 		RECT rect;
 
-		wd.fullscreen = false;
-		wd.multiwindow_fs = false;
+		window_data.fullscreen = false;
+		window_data.multiwindow_fs = false;
 
 		// Restore previous maximized state.
-		wd.maximized = wd.was_maximized_pre_fs;
+		window_data.maximized = window_data.was_maximized_pre_fs;
 
 		_update_window_style(p_window, false);
 
 		// Restore window rect after exiting fullscreen.
-		if (wd.pre_fs_valid) {
-			rect = wd.pre_fs_rect;
+		if (window_data.pre_fs_valid) {
+			rect = window_data.pre_fs_rect;
 		} else {
 			rect.left = 0;
-			rect.right = wd.width;
+			rect.right = window_data.width;
 			rect.top = 0;
-			rect.bottom = wd.height;
+			rect.bottom = window_data.height;
 		}
 
 		// Move window a bit if its client area fully matches area of a screen.
@@ -2831,8 +2831,8 @@ void DisplayServerWindows::window_set_mode(DisplayServerEnums::WindowMode p_mode
 			rect.bottom += GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYCAPTION);
 		}
 
-		ShowWindow(wd.hWnd, SW_RESTORE);
-		MoveWindow(wd.hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+		ShowWindow(window_data.hWnd, SW_RESTORE);
+		MoveWindow(window_data.hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
 
 		if (restore_mouse_trails > 1) {
 			SystemParametersInfoA(SPI_SETMOUSETRAILS, restore_mouse_trails, nullptr, 0);
@@ -2840,90 +2840,90 @@ void DisplayServerWindows::window_set_mode(DisplayServerEnums::WindowMode p_mode
 		}
 	}
 
-	if ((wd.maximized || wd.was_maximized_pre_fs) && wd.borderless && p_mode != DisplayServerEnums::WINDOW_MODE_MINIMIZED && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
+	if ((window_data.maximized || window_data.was_maximized_pre_fs) && window_data.borderless && p_mode != DisplayServerEnums::WINDOW_MODE_MINIMIZED && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
 		RECT rect;
-		if (wd.pre_fs_valid) {
-			rect = wd.pre_fs_rect;
+		if (window_data.pre_fs_valid) {
+			rect = window_data.pre_fs_rect;
 		} else {
 			rect.left = 0;
-			rect.right = wd.width;
+			rect.right = window_data.width;
 			rect.top = 0;
-			rect.bottom = wd.height;
+			rect.bottom = window_data.height;
 		}
 
-		ShowWindow(wd.hWnd, SW_RESTORE);
-		MoveWindow(wd.hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+		ShowWindow(window_data.hWnd, SW_RESTORE);
+		MoveWindow(window_data.hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
 	}
 
 	if (p_mode == DisplayServerEnums::WINDOW_MODE_WINDOWED) {
-		ShowWindow(wd.hWnd, SW_NORMAL);
-		wd.maximized = false;
-		wd.minimized = false;
+		ShowWindow(window_data.hWnd, SW_NORMAL);
+		window_data.maximized = false;
+		window_data.minimized = false;
 	}
 
-	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && !wd.borderless) {
-		ShowWindow(wd.hWnd, SW_MAXIMIZE);
-		wd.maximized = true;
-		wd.minimized = false;
+	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && !window_data.borderless) {
+		ShowWindow(window_data.hWnd, SW_MAXIMIZE);
+		window_data.maximized = true;
+		window_data.minimized = false;
 	}
 
-	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && wd.borderless) {
-		if (!was_fullscreen && !(wd.maximized && wd.borderless)) {
+	if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && window_data.borderless) {
+		if (!was_fullscreen && !(window_data.maximized && window_data.borderless)) {
 			// Save non-fullscreen rect before entering fullscreen.
-			GetWindowRect(wd.hWnd, &wd.pre_fs_rect);
-			wd.pre_fs_valid = true;
+			GetWindowRect(window_data.hWnd, &window_data.pre_fs_rect);
+			window_data.pre_fs_valid = true;
 		}
-		ShowWindow(wd.hWnd, SW_NORMAL);
-		wd.maximized = true;
-		wd.minimized = false;
+		ShowWindow(window_data.hWnd, SW_NORMAL);
+		window_data.maximized = true;
+		window_data.minimized = false;
 
 		int cs = window_get_current_screen(p_window);
 		Rect2i usable = screen_get_usable_rect(cs);
 		Point2 pos = usable.position + _get_screens_origin();
 		Size2 size = usable.size;
-		MoveWindow(wd.hWnd, pos.x, pos.y, size.width, size.height, TRUE);
+		MoveWindow(window_data.hWnd, pos.x, pos.y, size.width, size.height, TRUE);
 	}
 
 	if (p_mode == DisplayServerEnums::WINDOW_MODE_MINIMIZED) {
-		ShowWindow(wd.hWnd, SW_MINIMIZE);
-		wd.maximized = false;
-		wd.minimized = true;
-		wd.was_fullscreen_pre_min = was_fullscreen;
+		ShowWindow(window_data.hWnd, SW_MINIMIZE);
+		window_data.maximized = false;
+		window_data.minimized = true;
+		window_data.was_fullscreen_pre_min = was_fullscreen;
 	}
 
 	if (p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
-		wd.multiwindow_fs = false;
+		window_data.multiwindow_fs = false;
 	} else if (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN) {
-		wd.multiwindow_fs = true;
+		window_data.multiwindow_fs = true;
 	}
 	_update_window_style(p_window, false);
 
-	if ((p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) && !wd.fullscreen) {
-		if (wd.minimized || wd.maximized) {
-			ShowWindow(wd.hWnd, SW_RESTORE);
+	if ((p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) && !window_data.fullscreen) {
+		if (window_data.minimized || window_data.maximized) {
+			ShowWindow(window_data.hWnd, SW_RESTORE);
 		}
 
 		// Save previous maximized stare.
-		wd.was_maximized_pre_fs = wd.maximized;
+		window_data.was_maximized_pre_fs = window_data.maximized;
 
-		if (!was_fullscreen && !(wd.maximized && wd.borderless)) {
+		if (!was_fullscreen && !(window_data.maximized && window_data.borderless)) {
 			// Save non-fullscreen rect before entering fullscreen.
-			GetWindowRect(wd.hWnd, &wd.pre_fs_rect);
-			wd.pre_fs_valid = true;
+			GetWindowRect(window_data.hWnd, &window_data.pre_fs_rect);
+			window_data.pre_fs_valid = true;
 		}
 
 		int cs = window_get_current_screen(p_window);
 		Point2 pos = screen_get_position(cs) + _get_screens_origin();
 		Size2 size = screen_get_size(cs);
 
-		wd.fullscreen = true;
-		wd.maximized = false;
-		wd.minimized = false;
+		window_data.fullscreen = true;
+		window_data.maximized = false;
+		window_data.minimized = false;
 
 		_update_window_style(p_window, false);
 
-		Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(cs) : Vector2i();
-		MoveWindow(wd.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
+		Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(cs) : Vector2i();
+		MoveWindow(window_data.hWnd, pos.x, pos.y, size.width + off.x, size.height + off.y, TRUE);
 
 		// If the user has mouse trails enabled in windows, then sometimes the cursor disappears in fullscreen mode.
 		// Save number of trails so we can restore when exiting, then turn off mouse trails
@@ -2939,17 +2939,17 @@ DisplayServerEnums::WindowMode DisplayServerWindows::window_get_mode(DisplayServ
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), DisplayServerEnums::WINDOW_MODE_WINDOWED);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.fullscreen) {
-		if (wd.multiwindow_fs) {
+	if (window_data.fullscreen) {
+		if (window_data.multiwindow_fs) {
 			return DisplayServerEnums::WINDOW_MODE_FULLSCREEN;
 		} else {
 			return DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN;
 		}
-	} else if (wd.minimized) {
+	} else if (window_data.minimized) {
 		return DisplayServerEnums::WINDOW_MODE_MINIMIZED;
-	} else if (wd.maximized) {
+	} else if (window_data.maximized) {
 		return DisplayServerEnums::WINDOW_MODE_MAXIMIZED;
 	} else {
 		return DisplayServerEnums::WINDOW_MODE_WINDOWED;
@@ -2960,9 +2960,9 @@ bool DisplayServerWindows::window_is_maximize_allowed(DisplayServerEnums::Window
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	const DWORD style = GetWindowLongPtr(wd.hWnd, GWL_STYLE);
+	const DWORD style = GetWindowLongPtr(window_data.hWnd, GWL_STYLE);
 	return (style & WS_MAXIMIZEBOX) == WS_MAXIMIZEBOX;
 }
 
@@ -3018,9 +3018,9 @@ void DisplayServerWindows::window_set_flag(DisplayServerEnums::WindowFlags p_fla
 				if (OS::get_singleton()->is_layered_allowed()) {
 					DWM_BLURBEHIND bb;
 					ZeroMemory(&bb, sizeof(bb));
-					HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
+					HRGN region_handle = CreateRectRgn(0, 0, -1, -1);
 					bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-					bb.hRgnBlur = hRgn;
+					bb.hRgnBlur = region_handle;
 					bb.fEnable = TRUE;
 					DwmEnableBlurBehindWindow(wd.hWnd, &bb);
 				}
@@ -3031,9 +3031,9 @@ void DisplayServerWindows::window_set_flag(DisplayServerEnums::WindowFlags p_fla
 				if (OS::get_singleton()->is_layered_allowed()) {
 					DWM_BLURBEHIND bb;
 					ZeroMemory(&bb, sizeof(bb));
-					HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
+					HRGN region_handle = CreateRectRgn(0, 0, -1, -1);
 					bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-					bb.hRgnBlur = hRgn;
+					bb.hRgnBlur = region_handle;
 					bb.fEnable = FALSE;
 					DwmEnableBlurBehindWindow(wd.hWnd, &bb);
 				}
@@ -3076,40 +3076,40 @@ bool DisplayServerWindows::window_get_flag(DisplayServerEnums::WindowFlags p_fla
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 	switch (p_flag) {
 		case DisplayServerEnums::WINDOW_FLAG_MAXIMIZE_DISABLED: {
-			return wd.no_max_btn;
+			return window_data.no_max_btn;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_MINIMIZE_DISABLED: {
-			return wd.no_min_btn;
+			return window_data.no_min_btn;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED: {
-			return !wd.resizable;
+			return !window_data.resizable;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_BORDERLESS: {
-			return wd.borderless;
+			return window_data.borderless;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_ALWAYS_ON_TOP: {
-			return wd.always_on_top;
+			return window_data.always_on_top;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_SHARP_CORNERS: {
-			return wd.sharp_corners;
+			return window_data.sharp_corners;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_TRANSPARENT: {
-			return wd.layered_window;
+			return window_data.layered_window;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_NO_FOCUS: {
-			return wd.no_focus;
+			return window_data.no_focus;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH: {
-			return wd.mpass;
+			return window_data.mpass;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_EXCLUDE_FROM_CAPTURE: {
-			return wd.hide_from_capture;
+			return window_data.hide_from_capture;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_POPUP: {
-			return wd.is_popup;
+			return window_data.is_popup;
 		} break;
 		default:
 			break;
@@ -3122,11 +3122,11 @@ void DisplayServerWindows::window_request_attention(DisplayServerEnums::WindowID
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	FLASHWINFO info;
 	info.cbSize = sizeof(FLASHWINFO);
-	info.hwnd = wd.hWnd;
+	info.hwnd = window_data.hWnd;
 	info.dwFlags = FLASHW_ALL;
 	info.dwTimeout = 0;
 	info.uCount = 2;
@@ -3137,9 +3137,9 @@ void DisplayServerWindows::window_set_taskbar_progress_value(float p_value, Disp
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.progress_value = p_value;
-	if (wd.progress_state == DisplayServerEnums::PROGRESS_STATE_NOPROGRESS) {
+	WindowData &window_data = windows[p_window];
+	window_data.progress_value = p_value;
+	if (window_data.progress_state == DisplayServerEnums::PROGRESS_STATE_NOPROGRESS) {
 		return;
 	}
 	if (taskbar == nullptr) {
@@ -3151,15 +3151,15 @@ void DisplayServerWindows::window_set_taskbar_progress_value(float p_value, Disp
 		}
 	}
 
-	taskbar->SetProgressValue(wd.hWnd, Math::round(p_value * 100000), 100000);
+	taskbar->SetProgressValue(window_data.hWnd, Math::round(p_value * 100000), 100000);
 }
 
 void DisplayServerWindows::window_set_taskbar_progress_state(DisplayServerEnums::ProgressState p_state, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.progress_state = p_state;
+	WindowData &window_data = windows[p_window];
+	window_data.progress_state = p_state;
 	if (taskbar == nullptr) {
 		if (CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_INPROC_SERVER, IID_ITaskbarList, (void **)&taskbar) != S_OK) {
 			taskbar = nullptr;
@@ -3190,9 +3190,9 @@ void DisplayServerWindows::window_set_taskbar_progress_state(DisplayServerEnums:
 			break;
 	}
 
-	taskbar->SetProgressState(wd.hWnd, tbpf);
+	taskbar->SetProgressState(window_data.hWnd, tbpf);
 	if (p_state != DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
-		taskbar->SetProgressValue(wd.hWnd, Math::round(wd.progress_value * 100000), 100000);
+		taskbar->SetProgressValue(window_data.hWnd, Math::round(window_data.progress_value * 100000), 100000);
 	}
 }
 
@@ -3200,10 +3200,10 @@ void DisplayServerWindows::window_move_to_foreground(DisplayServerEnums::WindowI
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (!wd.no_focus && !wd.is_popup) {
-		SetForegroundWindow(wd.hWnd);
+	if (!window_data.no_focus && !window_data.is_popup) {
+		SetForegroundWindow(window_data.hWnd);
 	}
 }
 
@@ -3211,9 +3211,9 @@ bool DisplayServerWindows::window_is_focused(DisplayServerEnums::WindowID p_wind
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	return wd.window_focused;
+	return window_data.window_focused;
 }
 
 DisplayServerEnums::WindowID DisplayServerWindows::get_focused_window() const {
@@ -3224,8 +3224,8 @@ bool DisplayServerWindows::window_can_draw(DisplayServerEnums::WindowID p_window
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
-	return !wd.minimized;
+	const WindowData &window_data = windows[p_window];
+	return !window_data.minimized;
 }
 
 bool DisplayServerWindows::can_any_window_draw() const {
@@ -3288,16 +3288,16 @@ Vector2i DisplayServerWindows::ime_get_selection() const {
 	while (windows.has(window_id) && windows[window_id].no_focus && windows[window_id].transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
 		window_id = windows[window_id].transient_parent;
 	}
-	const WindowData &wd = windows[window_id];
-	if (!wd.ime_active) {
+	const WindowData &window_data = windows[window_id];
+	if (!window_data.ime_active) {
 		return Vector2i();
 	}
 
-	int cursor = ImmGetCompositionStringW(wd.im_himc, GCS_CURSORPOS, nullptr, 0);
+	int cursor = ImmGetCompositionStringW(window_data.im_himc, GCS_CURSORPOS, nullptr, 0);
 
-	int32_t length = ImmGetCompositionStringW(wd.im_himc, GCS_COMPSTR, nullptr, 0);
+	int32_t length = ImmGetCompositionStringW(window_data.im_himc, GCS_COMPSTR, nullptr, 0);
 	wchar_t *string = reinterpret_cast<wchar_t *>(memalloc(length));
-	ImmGetCompositionStringW(wd.im_himc, GCS_COMPSTR, string, length);
+	ImmGetCompositionStringW(window_data.im_himc, GCS_COMPSTR, string, length);
 
 	int32_t utf32_cursor = 0;
 	for (int32_t i = 0; i < length / int32_t(sizeof(wchar_t)); i++) {
@@ -3324,15 +3324,15 @@ String DisplayServerWindows::ime_get_text() const {
 	while (windows.has(window_id) && windows[window_id].no_focus && windows[window_id].transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
 		window_id = windows[window_id].transient_parent;
 	}
-	const WindowData &wd = windows[window_id];
-	if (!wd.ime_active) {
+	const WindowData &window_data = windows[window_id];
+	if (!window_data.ime_active) {
 		return String();
 	}
 
 	String ret;
-	int32_t length = ImmGetCompositionStringW(wd.im_himc, GCS_COMPSTR, nullptr, 0);
+	int32_t length = ImmGetCompositionStringW(window_data.im_himc, GCS_COMPSTR, nullptr, 0);
 	wchar_t *string = reinterpret_cast<wchar_t *>(memalloc(length));
-	ImmGetCompositionStringW(wd.im_himc, GCS_COMPSTR, string, length);
+	ImmGetCompositionStringW(window_data.im_himc, GCS_COMPSTR, string, length);
 	ret.append_utf16((char16_t *)string, length / sizeof(wchar_t));
 
 	memdelete(string);
@@ -3349,17 +3349,17 @@ void DisplayServerWindows::window_set_ime_active(const bool p_active, DisplaySer
 	while (windows.has(window_id) && windows[window_id].no_focus && windows[window_id].transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
 		window_id = windows[window_id].transient_parent;
 	}
-	WindowData &wd = windows[window_id];
+	WindowData &window_data = windows[window_id];
 
 	if (p_active) {
-		wd.ime_active = true;
-		ImmAssociateContext(wd.hWnd, wd.im_himc);
-		CreateCaret(wd.hWnd, nullptr, 1, 1);
-		window_set_ime_position(wd.im_position, p_window);
+		window_data.ime_active = true;
+		ImmAssociateContext(window_data.hWnd, window_data.im_himc);
+		CreateCaret(window_data.hWnd, nullptr, 1, 1);
+		window_set_ime_position(window_data.im_position, p_window);
 	} else {
-		ImmAssociateContext(wd.hWnd, (HIMC) nullptr);
+		ImmAssociateContext(window_data.hWnd, (HIMC) nullptr);
 		DestroyCaret();
-		wd.ime_active = false;
+		window_data.ime_active = false;
 	}
 }
 
@@ -3374,34 +3374,34 @@ void DisplayServerWindows::window_set_ime_position(const Point2i &p_pos, Display
 		window_id = windows[window_id].transient_parent;
 	}
 	offset = offset - windows[window_id].last_pos;
-	WindowData &wd = windows[window_id];
+	WindowData &window_data = windows[window_id];
 
-	wd.im_position = p_pos + offset;
+	window_data.im_position = p_pos + offset;
 
-	HIMC himc = ImmGetContext(wd.hWnd);
+	HIMC himc = ImmGetContext(window_data.hWnd);
 	if (himc == (HIMC) nullptr) {
 		return;
 	}
 
-	update_ime_form_positions(himc, wd.im_position, wd.im_rect);
-	ImmReleaseContext(wd.hWnd, himc);
+	update_ime_form_positions(himc, window_data.im_position, window_data.im_rect);
+	ImmReleaseContext(window_data.hWnd, himc);
 }
 
 void DisplayServerWindows::window_set_ime_rect(const Rect2i &p_rect, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	wd.im_rect = p_rect;
+	window_data.im_rect = p_rect;
 
-	HIMC himc = ImmGetContext(wd.hWnd);
+	HIMC himc = ImmGetContext(window_data.hWnd);
 	if (himc == (HIMC) nullptr) {
 		return;
 	}
 
-	update_ime_form_positions(himc, wd.im_position, wd.im_rect);
-	ImmReleaseContext(wd.hWnd, himc);
+	update_ime_form_positions(himc, window_data.im_position, window_data.im_rect);
+	ImmReleaseContext(window_data.hWnd, himc);
 }
 
 void DisplayServerWindows::cursor_set_shape(DisplayServerEnums::CursorShape p_shape) {
@@ -3561,10 +3561,10 @@ bool DisplayServerWindows::get_swap_cancel_ok() {
 	return true;
 }
 
-void DisplayServerWindows::enable_for_stealing_focus(ProcessID pid) {
+void DisplayServerWindows::enable_for_stealing_focus(ProcessID p_process_id) {
 	_THREAD_SAFE_METHOD_
 
-	AllowSetForegroundWindow(pid);
+	AllowSetForegroundWindow(p_process_id);
 }
 
 struct WindowEnumData {
@@ -3573,18 +3573,18 @@ struct WindowEnumData {
 	HWND hWnd;
 };
 
-static BOOL CALLBACK _enum_proc_find_window_from_process_id_callback(HWND hWnd, LPARAM lParam) {
-	WindowEnumData &ed = *(WindowEnumData *)lParam;
+static BOOL CALLBACK _enum_proc_find_window_from_process_id_callback(HWND p_window_handle, LPARAM p_lparam) {
+	WindowEnumData &ed = *(WindowEnumData *)p_lparam;
 	DWORD process_id = 0x0;
 
-	GetWindowThreadProcessId(hWnd, &process_id);
+	GetWindowThreadProcessId(p_window_handle, &process_id);
 	if (ed.process_id == process_id) {
-		if (GetParent(hWnd) != ed.parent_hWnd) {
+		if (GetParent(p_window_handle) != ed.parent_hWnd) {
 			return TRUE;
 		}
 
 		// Found it.
-		ed.hWnd = hWnd;
+		ed.hWnd = p_window_handle;
 		SetLastError(ERROR_SUCCESS);
 		return FALSE;
 	}
@@ -3614,9 +3614,9 @@ HWND DisplayServerWindows::_find_window_from_process_id(ProcessID p_pid, HWND p_
 // Get screen HDR capabilities for internal use only.
 DisplayServerWindows::ScreenHdrData DisplayServerWindows::_get_screen_hdr_data(DisplayServerEnums::WindowID p_window, bool p_include_sdr_white_level) const {
 	ScreenHdrData data;
-	const WindowData &wd = windows[p_window];
-	if (WinRTUtils::window_has_display_info(wd.wrt_wd)) {
-		WinRTUtils::window_get_advanced_color_info(wd.wrt_wd, data.hdr_supported, data.min_luminance, data.max_luminance, data.max_average_luminance, data.sdr_white_level);
+	const WindowData &window_data = windows[p_window];
+	if (WinRTUtils::window_has_display_info(window_data.wrt_wd)) {
+		WinRTUtils::window_get_advanced_color_info(window_data.wrt_wd, data.hdr_supported, data.min_luminance, data.max_luminance, data.max_average_luminance, data.sdr_white_level);
 	} else {
 		int screen = window_get_current_screen(p_window);
 		HMONITOR monitor = _get_hmonitor_of_screen(screen);
@@ -3664,10 +3664,10 @@ void DisplayServerWindows::_winrt_adv_color_info_cb(DisplayServerEnums::WindowID
 	if (!windows.has(p_id)) {
 		return;
 	}
-	WindowData &wd = windows[p_id];
+	WindowData &window_data = windows[p_id];
 
 	DisplayServerWindows::ScreenHdrData data = _get_screen_hdr_data(p_id, true);
-	_update_hdr_output_for_window(p_id, wd, data);
+	_update_hdr_output_for_window(p_id, window_data, data);
 }
 
 void DisplayServerWindows::_update_hdr_output_for_window(DisplayServerEnums::WindowID p_window, const WindowData &p_window_data, ScreenHdrData p_screen_data) {
@@ -3742,14 +3742,14 @@ Error DisplayServerWindows::embed_process(DisplayServerEnums::WindowID p_window,
 
 	ERR_FAIL_COND_V(!windows.has(p_window), FAILED);
 
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	EmbeddedProcessData *ep = nullptr;
 	if (embedded_processes.has(p_pid)) {
 		ep = embedded_processes.get(p_pid);
 	} else {
 		// New process, trying to find the window.
-		HWND handle_to_embed = _find_window_from_process_id(p_pid, wd.hWnd);
+		HWND handle_to_embed = _find_window_from_process_id(p_pid, window_data.hWnd);
 		if (!handle_to_embed) {
 			return ERR_DOES_NOT_EXIST;
 		}
@@ -3758,7 +3758,7 @@ Error DisplayServerWindows::embed_process(DisplayServerEnums::WindowID p_window,
 
 		ep = memnew(EmbeddedProcessData);
 		ep->window_handle = handle_to_embed;
-		ep->parent_window_handle = wd.hWnd;
+		ep->parent_window_handle = window_data.hWnd;
 		ep->is_visible = (style & WS_VISIBLE) == WS_VISIBLE;
 
 		embedded_processes.insert(p_pid, ep);
@@ -3832,7 +3832,7 @@ Error DisplayServerWindows::remove_embedded_process(ProcessID p_pid) {
 	wcTemp.lpszClassName = L"Engine temp window";
 	RegisterClassW(&wcTemp);
 
-	HWND hWnd = CreateWindowExW(
+	HWND window_handle = CreateWindowExW(
 			style_ex,
 			L"Engine temp window", L"",
 			style,
@@ -3845,9 +3845,9 @@ Error DisplayServerWindows::remove_embedded_process(ProcessID p_pid) {
 			GetModuleHandle(nullptr),
 			nullptr);
 
-	SetWindowPos(hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE);
+	SetWindowPos(window_handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE);
 
-	DestroyWindow(hWnd);
+	DestroyWindow(window_handle);
 	UnregisterClassW(L"Engine temp window", GetModuleHandle(nullptr));
 
 	SetForegroundWindow(ep->parent_window_handle);
@@ -3865,17 +3865,17 @@ ProcessID DisplayServerWindows::get_focused_process_id() {
 	}
 
 	// Get the process ID of the window.
-	DWORD processID;
-	GetWindowThreadProcessId(hwnd, &processID);
+	DWORD process_id;
+	GetWindowThreadProcessId(hwnd, &process_id);
 
-	return processID;
+	return process_id;
 }
 
-static HRESULT CALLBACK win32_task_dialog_callback(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, LONG_PTR lpRefData) {
-	if (msg == TDN_CREATED) {
+static HRESULT CALLBACK win32_task_dialog_callback(HWND p_window_handle, UINT p_message, WPARAM p_wparam, LPARAM p_lparam, LONG_PTR p_reference_data) {
+	if (p_message == TDN_CREATED) {
 		// To match the input text dialog.
-		SendMessageW(hwnd, WM_SETICON, ICON_BIG, 0);
-		SendMessageW(hwnd, WM_SETICON, ICON_SMALL, 0);
+		SendMessageW(p_window_handle, WM_SETICON, ICON_BIG, 0);
+		SendMessageW(p_window_handle, WM_SETICON, ICON_SMALL, 0);
 	}
 
 	return 0;
@@ -3929,12 +3929,12 @@ Error DisplayServerWindows::dialog_show(String p_title, String p_description, Ve
 		if (task_dialog_indirect && SUCCEEDED(task_dialog_indirect(&config, &button_pressed, nullptr, nullptr))) {
 			if (p_callback.is_valid()) {
 				Variant button = button_pressed - 100;
-				const Variant *args[1] = { &button };
+				const Variant *arguments[1] = { &button };
 				Variant ret;
 				Callable::CallError ce;
-				p_callback.callp(args, 1, ret, ce);
+				p_callback.callp(arguments, 1, ret, ce);
 				if (ce.error != Callable::CallError::CALL_OK) {
-					ERR_PRINT(vformat("Failed to execute dialog callback: %s.", Variant::get_callable_error_text(p_callback, args, 1, ce)));
+					ERR_PRINT(vformat("Failed to execute dialog callback: %s.", Variant::get_callable_error_text(p_callback, arguments, 1, ce)));
 				}
 			}
 
@@ -3959,11 +3959,11 @@ static int scale_with_dpi(int p_pos, int p_dpi) {
 	return IsProcessDPIAware() ? (p_pos * p_dpi / 96) : p_pos;
 }
 
-static INT_PTR input_text_dialog_init(HWND hWnd, UINT code, WPARAM wParam, LPARAM lParam) {
-	Win32InputTextDialogInit init = *(Win32InputTextDialogInit *)lParam;
-	SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)&init.callback); // Set dialog callback.
+static INT_PTR input_text_dialog_init(HWND p_window_handle, UINT p_code, WPARAM p_wparam, LPARAM p_lparam) {
+	Win32InputTextDialogInit init = *(Win32InputTextDialogInit *)p_lparam;
+	SetWindowLongPtrW(p_window_handle, GWLP_USERDATA, (LONG_PTR)&init.callback); // Set dialog callback.
 
-	SetWindowTextW(hWnd, (LPCWSTR)init.title);
+	SetWindowTextW(p_window_handle, (LPCWSTR)init.title);
 
 	const int dpi = DisplayServerWindows::get_singleton()->screen_get_dpi();
 
@@ -3975,7 +3975,7 @@ static INT_PTR input_text_dialog_init(HWND hWnd, UINT code, WPARAM wParam, LPARA
 	if (str_len > 0) {
 		HDC hdc = GetDC(nullptr);
 		RECT trect = { margin, margin, margin + dlg_size.cx, margin + dlg_size.cy };
-		SelectObject(hdc, (HFONT)SendMessageW(hWnd, WM_GETFONT, 0, 0));
+		SelectObject(hdc, (HFONT)SendMessageW(p_window_handle, WM_GETFONT, 0, 0));
 
 		// `+ margin` adds some space between the static text and the edit field.
 		// Don't scale this with DPI because DPI is already handled by DrawText.
@@ -3985,67 +3985,67 @@ static INT_PTR input_text_dialog_init(HWND hWnd, UINT code, WPARAM wParam, LPARA
 	}
 
 	RECT crect, wrect;
-	GetClientRect(hWnd, &crect);
-	GetWindowRect(hWnd, &wrect);
+	GetClientRect(p_window_handle, &crect);
+	GetWindowRect(p_window_handle, &wrect);
 	int sw = GetSystemMetrics(SM_CXSCREEN);
 	int sh = GetSystemMetrics(SM_CYSCREEN);
 	int new_width = dlg_size.cx + margin * 2 + wrect.right - wrect.left - crect.right;
 	int new_height = dlg_size.cy + margin * 2 + wrect.bottom - wrect.top - crect.bottom + str_size.cy;
 
-	MoveWindow(hWnd, (sw - new_width) / 2, (sh - new_height) / 2, new_width, new_height, true);
+	MoveWindow(p_window_handle, (sw - new_width) / 2, (sh - new_height) / 2, new_width, new_height, true);
 
-	HWND ok_button = GetDlgItem(hWnd, 1);
+	HWND ok_button = GetDlgItem(p_window_handle, 1);
 	MoveWindow(ok_button,
 			dlg_size.cx + margin - scale_with_dpi(65, dpi),
 			dlg_size.cy + str_size.cy + margin - scale_with_dpi(20, dpi),
 			scale_with_dpi(65, dpi), scale_with_dpi(20, dpi), true);
 
-	HWND description = GetDlgItem(hWnd, 3);
+	HWND description = GetDlgItem(p_window_handle, 3);
 	MoveWindow(description, margin, margin, dlg_size.cx, str_size.cy, true);
 	SetWindowTextW(description, (LPCWSTR)init.description);
 
-	HWND text_edit = GetDlgItem(hWnd, 2);
+	HWND text_edit = GetDlgItem(p_window_handle, 2);
 	MoveWindow(text_edit, margin, str_size.cy + margin, dlg_size.cx, scale_with_dpi(20, dpi), true);
 	SetWindowTextW(text_edit, (LPCWSTR)init.partial);
 
 	return TRUE;
 }
 
-static INT_PTR input_text_dialog_cmd_proc(HWND hWnd, UINT code, WPARAM wParam, LPARAM lParam) {
-	if (LOWORD(wParam) == 1) {
-		HWND text_edit = GetDlgItem(hWnd, 2);
+static INT_PTR input_text_dialog_cmd_proc(HWND p_window_handle, UINT p_code, WPARAM p_wparam, LPARAM p_lparam) {
+	if (LOWORD(p_wparam) == 1) {
+		HWND text_edit = GetDlgItem(p_window_handle, 2);
 		ERR_FAIL_NULL_V(text_edit, false);
 
 		Char16String text;
 		text.resize_uninitialized(GetWindowTextLengthW(text_edit) + 1);
 		GetWindowTextW(text_edit, (LPWSTR)text.get_data(), text.size());
 
-		const Callable *callback = (const Callable *)GetWindowLongPtrW(hWnd, GWLP_USERDATA);
+		const Callable *callback = (const Callable *)GetWindowLongPtrW(p_window_handle, GWLP_USERDATA);
 		if (callback && callback->is_valid()) {
 			Variant v_result = String((const wchar_t *)text.get_data());
 			Variant ret;
 			Callable::CallError ce;
-			const Variant *args[1] = { &v_result };
+			const Variant *arguments[1] = { &v_result };
 
-			callback->callp(args, 1, ret, ce);
+			callback->callp(arguments, 1, ret, ce);
 			if (ce.error != Callable::CallError::CALL_OK) {
-				ERR_PRINT(vformat("Failed to execute input dialog callback: %s.", Variant::get_callable_error_text(*callback, args, 1, ce)));
+				ERR_PRINT(vformat("Failed to execute input dialog callback: %s.", Variant::get_callable_error_text(*callback, arguments, 1, ce)));
 			}
 		}
 
-		return EndDialog(hWnd, 0);
+		return EndDialog(p_window_handle, 0);
 	}
 
 	return false;
 }
 
-static INT_PTR CALLBACK input_text_dialog_proc(HWND hWnd, UINT code, WPARAM wParam, LPARAM lParam) {
-	switch (code) {
+static INT_PTR CALLBACK input_text_dialog_proc(HWND p_window_handle, UINT p_code, WPARAM p_wparam, LPARAM p_lparam) {
+	switch (p_code) {
 		case WM_INITDIALOG:
-			return input_text_dialog_init(hWnd, code, wParam, lParam);
+			return input_text_dialog_init(p_window_handle, p_code, p_wparam, p_lparam);
 
 		case WM_COMMAND:
-			return input_text_dialog_cmd_proc(hWnd, code, wParam, lParam);
+			return input_text_dialog_cmd_proc(p_window_handle, p_code, p_wparam, p_lparam);
 
 		default:
 			return FALSE;
@@ -4593,7 +4593,7 @@ void DisplayServerWindows::process_events() {
 	}
 
 	DisplayServerEnums::WindowID window_id = _get_focused_window_or_popup();
-	const WindowData &wd = windows[window_id];
+	const WindowData &window_data = windows[window_id];
 
 	// The pump throttles only what the hardware can flood, and drains the rest.
 	// See <https://ph3at.github.io/posts/Windows-Input/> for more information.
@@ -4628,7 +4628,7 @@ void DisplayServerWindows::process_events() {
 		}
 		return ret;
 	};
-	if (has_touch_events || wd.ime_active) {
+	if (has_touch_events || window_data.ime_active) {
 		// Process all messages.
 		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
 			TranslateMessage(&msg);
@@ -4676,10 +4676,10 @@ void DisplayServerWindows::process_events() {
 
 	LocalVector<List<FileDialogData *>::Element *> to_remove;
 	for (List<FileDialogData *>::Element *E = file_dialogs.front(); E; E = E->next()) {
-		FileDialogData *fd = E->get();
-		if (fd->finished.is_set()) {
-			if (fd->listener_thread.is_started()) {
-				fd->listener_thread.wait_to_finish();
+		FileDialogData *file_dialog = E->get();
+		if (file_dialog->finished.is_set()) {
+			if (file_dialog->listener_thread.is_started()) {
+				file_dialog->listener_thread.wait_to_finish();
 			}
 			to_remove.push_back(E);
 		}
@@ -5237,19 +5237,19 @@ void DisplayServerWindows::window_request_hdr_output(const bool p_enable, Displa
 		}
 	}
 
-	WindowData &wd = windows[p_window];
-	wd.hdr_output_requested = p_enable;
+	WindowData &window_data = windows[p_window];
+	window_data.hdr_output_requested = p_enable;
 
 	DisplayServerWindows::ScreenHdrData data = _get_screen_hdr_data(p_window, true);
-	_update_hdr_output_for_window(p_window, wd, data);
+	_update_hdr_output_for_window(p_window, window_data, data);
 }
 
 bool DisplayServerWindows::window_is_hdr_output_requested(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
-	return wd.hdr_output_requested;
+	const WindowData &window_data = windows[p_window];
+	return window_data.hdr_output_requested;
 }
 
 bool DisplayServerWindows::window_is_hdr_output_enabled(DisplayServerEnums::WindowID p_window) const {
@@ -5269,24 +5269,24 @@ void DisplayServerWindows::window_set_hdr_output_reference_luminance(const float
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (Math::is_equal_approx(wd.hdr_output_reference_luminance, p_reference_luminance)) {
+	if (Math::is_equal_approx(window_data.hdr_output_reference_luminance, p_reference_luminance)) {
 		return;
 	}
 
-	wd.hdr_output_reference_luminance = p_reference_luminance;
+	window_data.hdr_output_reference_luminance = p_reference_luminance;
 
 	// Negative luminance means auto-adjust
-	if (wd.hdr_output_reference_luminance < 0.0f) {
+	if (window_data.hdr_output_reference_luminance < 0.0f) {
 		DisplayServerWindows::ScreenHdrData data = _get_screen_hdr_data(p_window, true);
-		_update_hdr_output_for_window(p_window, wd, data);
+		_update_hdr_output_for_window(p_window, window_data, data);
 	} else {
 		// Otherwise, apply the requested luminance
 #if defined(RD_ENABLED)
 		if (rendering_context) {
 			rendering_context->window_set_hdr_output_reference_luminance(p_window, p_reference_luminance);
-			_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
+			_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
 		}
 #endif
 	}
@@ -5296,8 +5296,8 @@ float DisplayServerWindows::window_get_hdr_output_reference_luminance(DisplaySer
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), 0.0);
-	const WindowData &wd = windows[p_window];
-	return wd.hdr_output_reference_luminance;
+	const WindowData &window_data = windows[p_window];
+	return window_data.hdr_output_reference_luminance;
 }
 
 float DisplayServerWindows::window_get_hdr_output_current_reference_luminance(DisplayServerEnums::WindowID p_window) const {
@@ -5317,24 +5317,24 @@ void DisplayServerWindows::window_set_hdr_output_max_luminance(const float p_max
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (Math::is_equal_approx(wd.hdr_output_max_luminance, p_max_luminance)) {
+	if (Math::is_equal_approx(window_data.hdr_output_max_luminance, p_max_luminance)) {
 		return;
 	}
 
-	wd.hdr_output_max_luminance = p_max_luminance;
+	window_data.hdr_output_max_luminance = p_max_luminance;
 
 	// Negative luminance means auto-adjust
-	if (wd.hdr_output_max_luminance < 0.0f) {
+	if (window_data.hdr_output_max_luminance < 0.0f) {
 		DisplayServerWindows::ScreenHdrData data = _get_screen_hdr_data(p_window, true);
-		_update_hdr_output_for_window(p_window, wd, data);
+		_update_hdr_output_for_window(p_window, window_data, data);
 	} else {
 		// Otherwise, apply the requested luminance
 #if defined(RD_ENABLED)
 		if (rendering_context) {
 			rendering_context->window_set_hdr_output_max_luminance(p_window, p_max_luminance);
-			_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
+			_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
 		}
 #endif
 	}
@@ -5344,8 +5344,8 @@ float DisplayServerWindows::window_get_hdr_output_max_luminance(DisplayServerEnu
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), 0.0);
-	const WindowData &wd = windows[p_window];
-	return wd.hdr_output_max_luminance;
+	const WindowData &window_data = windows[p_window];
+	return window_data.hdr_output_max_luminance;
 }
 
 float DisplayServerWindows::window_get_hdr_output_current_max_luminance(DisplayServerEnums::WindowID p_window) const {
@@ -5378,9 +5378,9 @@ void DisplayServerWindows::window_start_drag(DisplayServerEnums::WindowID p_wind
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		return; // Embedded window.
 	}
 
@@ -5388,9 +5388,9 @@ void DisplayServerWindows::window_start_drag(DisplayServerEnums::WindowID p_wind
 
 	POINT coords;
 	GetCursorPos(&coords);
-	ScreenToClient(wd.hWnd, &coords);
+	ScreenToClient(window_data.hWnd, &coords);
 
-	SendMessage(wd.hWnd, WM_SYSCOMMAND, SC_MOVE | HTCAPTION, MAKELPARAM(coords.x, coords.y));
+	SendMessage(window_data.hWnd, WM_SYSCOMMAND, SC_MOVE | HTCAPTION, MAKELPARAM(coords.x, coords.y));
 
 	for (int btn = (int)MouseButton::LEFT; btn <= (int)MouseButton::MB_XBUTTON2; btn++) {
 		if (Input::get_singleton()->is_mouse_button_pressed(MouseButton(btn))) {
@@ -5411,9 +5411,9 @@ void DisplayServerWindows::window_start_resize(DisplayServerEnums::WindowResizeE
 
 	ERR_FAIL_INDEX(int(p_edge), DisplayServerEnums::WINDOW_EDGE_MAX);
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.parent_hwnd) {
+	if (window_data.parent_hwnd) {
 		return; // Embedded window.
 	}
 
@@ -5421,7 +5421,7 @@ void DisplayServerWindows::window_start_resize(DisplayServerEnums::WindowResizeE
 
 	POINT coords;
 	GetCursorPos(&coords);
-	ScreenToClient(wd.hWnd, &coords);
+	ScreenToClient(window_data.hWnd, &coords);
 
 	DWORD op = 0;
 	switch (p_edge) {
@@ -5453,7 +5453,7 @@ void DisplayServerWindows::window_start_resize(DisplayServerEnums::WindowResizeE
 			break;
 	}
 
-	SendMessage(wd.hWnd, WM_SYSCOMMAND, SC_SIZE | op, MAKELPARAM(coords.x, coords.y));
+	SendMessage(window_data.hWnd, WM_SYSCOMMAND, SC_SIZE | op, MAKELPARAM(coords.x, coords.y));
 
 	for (int btn = (int)MouseButton::LEFT; btn <= (int)MouseButton::MB_XBUTTON2; btn++) {
 		if (Input::get_singleton()->is_mouse_button_pressed(MouseButton(btn))) {
@@ -5489,20 +5489,20 @@ bool DisplayServerWindows::is_window_transparency_available() const {
 // This one tells whether the event comes from touchscreen (and not from pen).
 #define IsTouchEvent(dw) (IsPenEvent(dw) && ((dw) & 0x80))
 
-void DisplayServerWindows::_touch_event(DisplayServerEnums::WindowID p_window, bool p_pressed, float p_x, float p_y, int idx) {
-	if (touch_state.has(idx) == p_pressed) {
+void DisplayServerWindows::_touch_event(DisplayServerEnums::WindowID p_window, bool p_pressed, float p_x, float p_y, int p_index) {
+	if (touch_state.has(p_index) == p_pressed) {
 		return;
 	}
 
 	if (p_pressed) {
-		touch_state.insert(idx, Vector2(p_x, p_y));
+		touch_state.insert(p_index, Vector2(p_x, p_y));
 	} else {
-		touch_state.erase(idx);
+		touch_state.erase(p_index);
 	}
 
 	Ref<InputEventScreenTouch> event;
 	event.instantiate();
-	event->set_index(idx);
+	event->set_index(p_index);
 	event->set_window_id(p_window);
 	event->set_pressed(p_pressed);
 	event->set_position(Vector2(p_x, p_y));
@@ -5510,8 +5510,8 @@ void DisplayServerWindows::_touch_event(DisplayServerEnums::WindowID p_window, b
 	Input::get_singleton()->parse_input_event(event);
 }
 
-void DisplayServerWindows::_drag_event(DisplayServerEnums::WindowID p_window, float p_x, float p_y, int idx) {
-	RBMap<int, Vector2>::Element *curr = touch_state.find(idx);
+void DisplayServerWindows::_drag_event(DisplayServerEnums::WindowID p_window, float p_x, float p_y, int p_index) {
+	RBMap<int, Vector2>::Element *curr = touch_state.find(p_index);
 	if (!curr) {
 		return;
 	}
@@ -5523,7 +5523,7 @@ void DisplayServerWindows::_drag_event(DisplayServerEnums::WindowID p_window, fl
 	Ref<InputEventScreenDrag> event;
 	event.instantiate();
 	event->set_window_id(p_window);
-	event->set_index(idx);
+	event->set_index(p_index);
 	event->set_position(Vector2(p_x, p_y));
 	event->set_relative(Vector2(p_x, p_y) - curr->get());
 	event->set_relative_screen_position(event->get_relative());
@@ -5533,10 +5533,10 @@ void DisplayServerWindows::_drag_event(DisplayServerEnums::WindowID p_window, fl
 	curr->get() = Vector2(p_x, p_y);
 }
 
-void DisplayServerWindows::_send_window_event(const WindowData &wd, DisplayServerEnums::WindowEvent p_event) {
-	if (wd.event_callback.is_valid()) {
+void DisplayServerWindows::_send_window_event(const WindowData &p_window_data, DisplayServerEnums::WindowEvent p_event) {
+	if (p_window_data.event_callback.is_valid()) {
 		Variant event = int(p_event);
-		wd.event_callback.call(event);
+		p_window_data.event_callback.call(event);
 	}
 }
 
@@ -5591,12 +5591,12 @@ void DisplayServerWindows::_dispatch_input_event(const Ref<InputEvent> &p_event)
 	in_dispatch_input_event = false;
 }
 
-LRESULT CALLBACK MouseProc(int code, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK MouseProc(int p_code, WPARAM p_wparam, LPARAM p_lparam) {
 	DisplayServerWindows *ds_win = static_cast<DisplayServerWindows *>(DisplayServer::get_singleton());
 	if (ds_win) {
-		return ds_win->MouseProc(code, wParam, lParam);
+		return ds_win->MouseProc(p_code, p_wparam, p_lparam);
 	} else {
-		return ::CallNextHookEx(nullptr, code, wParam, lParam);
+		return ::CallNextHookEx(nullptr, p_code, p_wparam, p_lparam);
 	}
 }
 
@@ -5613,16 +5613,16 @@ void DisplayServerWindows::window_set_popup_safe_rect(DisplayServerEnums::Window
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.parent_safe_rect = p_rect;
+	WindowData &window_data = windows[p_window];
+	window_data.parent_safe_rect = p_rect;
 }
 
 Rect2i DisplayServerWindows::window_get_popup_safe_rect(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Rect2i());
-	const WindowData &wd = windows[p_window];
-	return wd.parent_safe_rect;
+	const WindowData &window_data = windows[p_window];
+	return window_data.parent_safe_rect;
 }
 
 void DisplayServerWindows::popup_open(DisplayServerEnums::WindowID p_window) {
@@ -5646,13 +5646,13 @@ void DisplayServerWindows::popup_open(DisplayServerEnums::WindowID p_window) {
 	// Detect tooltips and other similar popups that shouldn't block input to their parent.
 	bool ignores_input = window_get_flag(DisplayServerEnums::WINDOW_FLAG_NO_FOCUS, p_window) && window_get_flag(DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH, p_window);
 
-	WindowData &wd = windows[p_window];
-	if (wd.is_popup || (has_popup_ancestor && !ignores_input)) {
+	WindowData &window_data = windows[p_window];
+	if (window_data.is_popup || (has_popup_ancestor && !ignores_input)) {
 		// Find current popup parent, or root popup if new window is not transient.
 		List<DisplayServerEnums::WindowID>::Element *C = nullptr;
 		List<DisplayServerEnums::WindowID>::Element *E = popup_list.back();
 		while (E) {
-			if (wd.transient_parent != E->get() || wd.transient_parent == DisplayServerEnums::INVALID_WINDOW_ID) {
+			if (window_data.transient_parent != E->get() || window_data.transient_parent == DisplayServerEnums::INVALID_WINDOW_ID) {
 				C = E;
 				E = E->prev();
 			} else {
@@ -5709,19 +5709,19 @@ BitField<DisplayServerWindows::WinKeyModifierMask> DisplayServerWindows::_get_mo
 	return mask;
 }
 
-LRESULT DisplayServerWindows::MouseProc(int code, WPARAM wParam, LPARAM lParam) {
+LRESULT DisplayServerWindows::MouseProc(int p_code, WPARAM p_wparam, LPARAM p_lparam) {
 	_THREAD_SAFE_METHOD_
 
 	uint64_t delta = OS::get_singleton()->get_ticks_msec() - time_since_popup;
 	if (delta > 250) {
-		switch (wParam) {
+		switch (p_wparam) {
 			case WM_NCLBUTTONDOWN:
 			case WM_NCRBUTTONDOWN:
 			case WM_NCMBUTTONDOWN:
 			case WM_LBUTTONDOWN:
 			case WM_RBUTTONDOWN:
 			case WM_MBUTTONDOWN: {
-				MOUSEHOOKSTRUCT *ms = (MOUSEHOOKSTRUCT *)lParam;
+				MOUSEHOOKSTRUCT *ms = (MOUSEHOOKSTRUCT *)p_lparam;
 				Point2i pos = Point2i(ms->pt.x, ms->pt.y) - _get_screens_origin();
 				List<DisplayServerEnums::WindowID>::Element *C = nullptr;
 				List<DisplayServerEnums::WindowID>::Element *E = popup_list.back();
@@ -5747,12 +5747,12 @@ LRESULT DisplayServerWindows::MouseProc(int code, WPARAM wParam, LPARAM lParam) 
 			} break;
 		}
 	}
-	return ::CallNextHookEx(mouse_monitor, code, wParam, lParam);
+	return ::CallNextHookEx(mouse_monitor, p_code, p_wparam, p_lparam);
 }
 
 // Handle a single window message received while CreateWindowEx is still on the stack and our data
 // structures are not fully initialized.
-LRESULT DisplayServerWindows::_handle_early_window_message(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT DisplayServerWindows::_handle_early_window_message(HWND p_window_handle, UINT uMsg, WPARAM p_wparam, LPARAM p_lparam) {
 	switch (uMsg) {
 		case WM_GETMINMAXINFO: {
 			// We receive this during CreateWindowEx and we haven't initialized the window
@@ -5762,13 +5762,13 @@ LRESULT DisplayServerWindows::_handle_early_window_message(HWND hWnd, UINT uMsg,
 		case WM_NCCREATE: {
 			// We tunnel an unowned pointer to our window context (WindowData) through the
 			// first possible message (WM_NCCREATE) to fix up our window context collection.
-			CREATESTRUCTW *pCreate = (CREATESTRUCTW *)lParam;
-			WindowData *pWindowData = reinterpret_cast<WindowData *>(pCreate->lpCreateParams);
+			CREATESTRUCTW *create_info = (CREATESTRUCTW *)p_lparam;
+			WindowData *window_data_ptr = reinterpret_cast<WindowData *>(create_info->lpCreateParams);
 
 			// Fix this up so we can recognize the remaining messages.
-			pWindowData->hWnd = hWnd;
+			window_data_ptr->hWnd = p_window_handle;
 
-			if (!AccessibilityServer::get_singleton()->window_create(pWindowData->id, (void *)hWnd)) {
+			if (!AccessibilityServer::get_singleton()->window_create(window_data_ptr->id, (void *)p_window_handle)) {
 				if (OS::get_singleton()->is_stdout_verbose()) {
 					ERR_PRINT("Can't create an accessibility adapter for window, accessibility support disabled!");
 				}
@@ -5783,19 +5783,19 @@ LRESULT DisplayServerWindows::_handle_early_window_message(HWND hWnd, UINT uMsg,
 	}
 
 	if (user_proc) {
-		return CallWindowProcW(user_proc, hWnd, uMsg, wParam, lParam);
+		return CallWindowProcW(user_proc, p_window_handle, uMsg, p_wparam, p_lparam);
 	}
-	return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+	return DefWindowProcW(p_window_handle, uMsg, p_wparam, p_lparam);
 }
 
 // The window procedure for our window class "Engine", used to handle processing of window-related system messages/events.
 // See: https://docs.microsoft.com/en-us/windows/win32/winmsg/window-procedures
-LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT DisplayServerWindows::WndProc(HWND p_window_handle, UINT p_message_id, WPARAM wParam, LPARAM lParam) {
 	if (drop_events) {
 		if (user_proc) {
-			return CallWindowProcW(user_proc, hWnd, uMsg, wParam, lParam);
+			return CallWindowProcW(user_proc, p_window_handle, p_message_id, wParam, lParam);
 		} else {
-			return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+			return DefWindowProcW(p_window_handle, p_message_id, wParam, lParam);
 		}
 	}
 
@@ -5806,7 +5806,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 	// FIXME this is O(n), where n is the set of currently open windows and subwindows
 	// we should have a secondary map from HWND to DisplayServerEnums::WindowID or even WindowData* alias, if we want to eliminate all the map lookups below
 	for (const KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
-		if (E.value.hWnd == hWnd) {
+		if (E.value.hWnd == p_window_handle) {
 			window_id = E.key;
 			window_created = true;
 			break;
@@ -5818,11 +5818,11 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 	// so there is no way to store the window handle in our collection before we get here.
 	if (!window_created) {
 		// don't let code below operate on incompletely initialized window objects or missing window_id
-		return _handle_early_window_message(hWnd, uMsg, wParam, lParam);
+		return _handle_early_window_message(p_window_handle, p_message_id, wParam, lParam);
 	}
 
 	// Process window messages.
-	switch (uMsg) {
+	switch (p_message_id) {
 		case WM_GETOBJECT: {
 			get_object_received = true;
 		} break;
@@ -5926,7 +5926,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			}
 			HDC hdc = (HDC)wParam;
 			RECT rect = {};
-			if (GetUpdateRect(hWnd, &rect, true)) {
+			if (GetUpdateRect(p_window_handle, &rect, true)) {
 				FillRect(hdc, &rect, window_bkg_brush);
 			}
 			return 1;
@@ -6047,13 +6047,13 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			// the app is not focused, and raw input can also arrive while the pump
 			// itself is running). Without this fallback, DefWindowProc() would
 			// free their data unread.
-			UINT dwSize;
-			if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, nullptr, &dwSize, sizeof(RAWINPUTHEADER)) != 0 || dwSize == 0) {
+			UINT input_size_bytes;
+			if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, nullptr, &input_size_bytes, sizeof(RAWINPUTHEADER)) != 0 || input_size_bytes == 0) {
 				break;
 			}
 
-			LPBYTE lpb = new BYTE[dwSize];
-			if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER)) == dwSize) {
+			LPBYTE lpb = new BYTE[input_size_bytes];
+			if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, lpb, &input_size_bytes, sizeof(RAWINPUTHEADER)) == input_size_bytes) {
 				_process_raw_input_event(*(RAWINPUT *)lpb, window_id);
 			}
 			delete[] lpb;
@@ -6272,7 +6272,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			}
 
 			int64_t pen_id = GET_POINTERID_WPARAM(wParam);
-			if (uMsg == WM_POINTERDOWN) {
+			if (p_message_id == WM_POINTERDOWN) {
 				mb->set_pressed(true);
 				if (pointer_down_time.has(pen_id) && (pointer_prev_button[pen_id] == mb->get_button_index()) && (Math::abs(coords.y - pointer_last_pos[pen_id].y) < GetSystemMetrics(SM_CYDOUBLECLK)) && GetMessageTime() - pointer_down_time[pen_id] < (LONG)GetDoubleClickTime()) {
 					mb->set_double_click(true);
@@ -6350,7 +6350,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				window_mouseover_id = window_id;
 
 				// Once-off notification, must call again.
-				track_mouse_leave_event(hWnd);
+				track_mouse_leave_event(p_window_handle);
 			}
 
 			// Don't calculate relative mouse movement if we don't have focus in CAPTURED mode.
@@ -6418,7 +6418,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				Point2i ncenter = mm->get_position();
 				center = ncenter;
 				POINT pos = { (int)c.x, (int)c.y };
-				ClientToScreen(hWnd, &pos);
+				ClientToScreen(p_window_handle, &pos);
 				SetCursorPos(pos.x, pos.y);
 			}
 
@@ -6483,7 +6483,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				window_mouseover_id = over_id;
 
 				// Once-off notification, must call again.
-				track_mouse_leave_event(hWnd);
+				track_mouse_leave_event(p_window_handle);
 			}
 
 			// Don't calculate relative mouse movement if we don't have focus in CAPTURED mode.
@@ -6598,7 +6598,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			mb.instantiate();
 			mb->set_window_id(window_id);
 
-			switch (uMsg) {
+			switch (p_message_id) {
 				case WM_LBUTTONDOWN: {
 					mb->set_pressed(true);
 					mb->set_button_index(MouseButton::LEFT);
@@ -6717,10 +6717,10 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				mb->set_position(Vector2(old_x, old_y));
 			}
 
-			if (uMsg != WM_MOUSEWHEEL && uMsg != WM_MOUSEHWHEEL) {
+			if (p_message_id != WM_MOUSEWHEEL && p_message_id != WM_MOUSEHWHEEL) {
 				if (mb->is_pressed()) {
 					if (++pressrc > 0 && mouse_mode != DisplayServerEnums::MOUSE_MODE_CAPTURED) {
-						SetCapture(hWnd);
+						SetCapture(p_window_handle);
 					}
 				} else {
 					if (--pressrc <= 0 || mouse_get_button_state().is_empty()) {
@@ -6736,7 +6736,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				coords.x = mb->get_position().x;
 				coords.y = mb->get_position().y;
 
-				ScreenToClient(hWnd, &coords);
+				ScreenToClient(p_window_handle, &coords);
 
 				mb->set_position(Vector2(coords.x, coords.y));
 			}
@@ -6787,7 +6787,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				Rect2i window_rect;
 				{
 					RECT wrect;
-					GetWindowRect(hWnd, &wrect);
+					GetWindowRect(p_window_handle, &wrect);
 					window_rect = Rect2i(wrect.left, wrect.top, wrect.right - wrect.left - off.x, wrect.bottom - wrect.top - off.y);
 					window_rect.position -= _get_screens_origin();
 				}
@@ -6820,14 +6820,14 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			Rect2i window_rect;
 			{
 				RECT rect;
-				GetClientRect(hWnd, &rect);
-				ClientToScreen(hWnd, (POINT *)&rect.left);
-				ClientToScreen(hWnd, (POINT *)&rect.right);
+				GetClientRect(p_window_handle, &rect);
+				ClientToScreen(p_window_handle, (POINT *)&rect.left);
+				ClientToScreen(p_window_handle, (POINT *)&rect.right);
 				window_client_rect = Rect2i(rect.left, rect.top, rect.right - rect.left - off.x, rect.bottom - rect.top - off.y);
 				window_client_rect.position -= _get_screens_origin();
 
 				RECT wrect;
-				GetWindowRect(hWnd, &wrect);
+				GetWindowRect(p_window_handle, &wrect);
 				window_rect = Rect2i(wrect.left, wrect.top, wrect.right - wrect.left - off.x, wrect.bottom - wrect.top - off.y);
 				window_rect.position -= _get_screens_origin();
 			}
@@ -6845,9 +6845,9 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 				window.minimized = false;
 				window.fullscreen = false;
 
-				if (IsIconic(hWnd)) {
+				if (IsIconic(p_window_handle)) {
 					window.minimized = true;
-				} else if (IsZoomed(hWnd)) {
+				} else if (IsZoomed(p_window_handle)) {
 					window.maximized = true;
 
 					// If maximized_window_size == screen_size add 1px border to prevent switching to exclusive_fs.
@@ -6991,7 +6991,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 		case WM_KEYUP:
 		case WM_SYSKEYDOWN:
 		case WM_KEYDOWN: {
-			if (windows[window_id].ime_suppress_next_keyup && (uMsg == WM_KEYUP || uMsg == WM_SYSKEYUP)) {
+			if (windows[window_id].ime_suppress_next_keyup && (p_message_id == WM_KEYUP || p_message_id == WM_SYSKEYUP)) {
 				windows[window_id].ime_suppress_next_keyup = false;
 				break;
 			}
@@ -7000,12 +7000,12 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			}
 			if (wParam == VK_SHIFT) {
 				const int shift_index = ((lParam >> 16) & 0xFF) == 0x36 ? 1 : 0;
-				legacy_shift_pressed[shift_index] = uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN;
+				legacy_shift_pressed[shift_index] = p_message_id == WM_KEYDOWN || p_message_id == WM_SYSKEYDOWN;
 			}
 
 			if (mouse_mode == DisplayServerEnums::MOUSE_MODE_CAPTURED) {
 				// When SetCapture is used, ALT+F4 hotkey is ignored by Windows, so handle it ourselves
-				if (wParam == VK_F4 && _get_mods().has_flag(WinKeyModifierMask::ALT) && (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN)) {
+				if (wParam == VK_F4 && _get_mods().has_flag(WinKeyModifierMask::ALT) && (p_message_id == WM_KEYDOWN || p_message_id == WM_SYSKEYDOWN)) {
 					_send_window_event(windows[window_id], DisplayServerEnums::WINDOW_EVENT_CLOSE_REQUEST);
 				}
 			}
@@ -7021,7 +7021,7 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			ke.altgr = mods.has_flag(WinKeyModifierMask::ALT_GR);
 			ke.control = mods.has_flag(WinKeyModifierMask::CTRL);
 			ke.meta = mods.has_flag(WinKeyModifierMask::META);
-			ke.uMsg = uMsg;
+			ke.uMsg = p_message_id;
 			ke.window_id = window_id;
 
 			if (ke.uMsg == WM_SYSKEYDOWN) {
@@ -7067,18 +7067,18 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 			return 0;
 		} break;
 		case WM_TOUCH: {
-			BOOL bHandled = FALSE;
-			UINT cInputs = LOWORD(wParam);
-			PTOUCHINPUT pInputs = memnew_arr(TOUCHINPUT, cInputs);
-			if (pInputs) {
-				if (GetTouchInputInfo((HTOUCHINPUT)lParam, cInputs, pInputs, sizeof(TOUCHINPUT))) {
-					for (UINT i = 0; i < cInputs; i++) {
-						TOUCHINPUT ti = pInputs[i];
+			BOOL was_handled = FALSE;
+			UINT input_count = LOWORD(wParam);
+			PTOUCHINPUT touch_inputs = memnew_arr(TOUCHINPUT, input_count);
+			if (touch_inputs) {
+				if (GetTouchInputInfo((HTOUCHINPUT)lParam, input_count, touch_inputs, sizeof(TOUCHINPUT))) {
+					for (UINT i = 0; i < input_count; i++) {
+						TOUCHINPUT ti = touch_inputs[i];
 						POINT touch_pos = {
 							TOUCH_COORD_TO_PIXEL(ti.x),
 							TOUCH_COORD_TO_PIXEL(ti.y),
 						};
-						ScreenToClient(hWnd, &touch_pos);
+						ScreenToClient(p_window_handle, &touch_pos);
 						// Do something with each touch input entry.
 						if (ti.dwFlags & TOUCHEVENTF_MOVE) {
 							_drag_event(window_id, touch_pos.x, touch_pos.y, ti.dwID);
@@ -7086,15 +7086,15 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 							_touch_event(window_id, ti.dwFlags & TOUCHEVENTF_DOWN, touch_pos.x, touch_pos.y, ti.dwID);
 						}
 					}
-					bHandled = TRUE;
+					was_handled = TRUE;
 				} else {
 					// TODO: Handle the error here.
 				}
-				memdelete_arr(pInputs);
+				memdelete_arr(touch_inputs);
 			} else {
 				// TODO: Handle the error here, probably out of memory.
 			}
-			if (bHandled) {
+			if (was_handled) {
 				CloseTouchInputHandle((HTOUCHINPUT)lParam);
 				return 0;
 			}
@@ -7130,40 +7130,40 @@ LRESULT DisplayServerWindows::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 		} break;
 		default: {
 			if (user_proc) {
-				return CallWindowProcW(user_proc, hWnd, uMsg, wParam, lParam);
+				return CallWindowProcW(user_proc, p_window_handle, p_message_id, wParam, lParam);
 			}
 		}
 	}
 
-	return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+	return DefWindowProcW(p_window_handle, p_message_id, wParam, lParam);
 }
 
-LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK WndProc(HWND p_window_handle, UINT p_message_id, WPARAM wParam, LPARAM lParam) {
 	DisplayServerWindows *ds_win = static_cast<DisplayServerWindows *>(DisplayServer::get_singleton());
 	if (ds_win) {
-		return ds_win->WndProc(hWnd, uMsg, wParam, lParam);
+		return ds_win->WndProc(p_window_handle, p_message_id, wParam, lParam);
 	} else {
-		return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+		return DefWindowProcW(p_window_handle, p_message_id, wParam, lParam);
 	}
 }
 
 void DisplayServerWindows::_process_activate_event(DisplayServerEnums::WindowID p_window_id) {
-	WindowData &wd = windows[p_window_id];
-	if (wd.activate_state == WA_ACTIVE || wd.activate_state == WA_CLICKACTIVE) {
+	WindowData &window_data = windows[p_window_id];
+	if (window_data.activate_state == WA_ACTIVE || window_data.activate_state == WA_CLICKACTIVE) {
 		last_focused_window = p_window_id;
 		_set_mouse_mode_impl(mouse_mode);
-		if (!IsIconic(wd.hWnd)) {
-			SetFocus(wd.hWnd);
+		if (!IsIconic(window_data.hWnd)) {
+			SetFocus(window_data.hWnd);
 		}
-		wd.window_focused = true;
+		window_data.window_focused = true;
 		AccessibilityServer::get_singleton()->set_window_focused(p_window_id, true);
 
-		_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_IN);
+		_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_FOCUS_IN);
 	} else { // WM_INACTIVE.
 		Input::get_singleton()->release_pressed_events();
 		legacy_shift_pressed[0] = false;
 		legacy_shift_pressed[1] = false;
-		track_mouse_leave_event(wd.hWnd);
+		track_mouse_leave_event(window_data.hWnd);
 		// Release capture unconditionally because it can be set due to dragging, in addition to captured mode.
 		// When the user is moving a window, it's important to not ReleaseCapture because it will cause
 		// the window movement to stop and if the user tries to move the Windows when it's not activated,
@@ -7172,14 +7172,14 @@ void DisplayServerWindows::_process_activate_event(DisplayServerEnums::WindowID 
 		if (!_has_moving_window()) {
 			ReleaseCapture();
 		}
-		wd.window_focused = false;
+		window_data.window_focused = false;
 		AccessibilityServer::get_singleton()->set_window_focused(p_window_id, false);
 
-		_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
+		_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
 	}
 
-	if ((tablet_get_current_driver() == "wintab") && wintab_available && wd.wtctx) {
-		wintab_WTEnable(wd.wtctx, wd.activate_state);
+	if ((tablet_get_current_driver() == "wintab") && wintab_available && window_data.wtctx) {
+		wintab_WTEnable(window_data.wtctx, window_data.activate_state);
 	}
 }
 
@@ -7351,36 +7351,36 @@ void DisplayServerWindows::_process_key_events() {
 
 void DisplayServerWindows::_update_tablet_ctx(const String &p_old_driver, const String &p_new_driver) {
 	for (KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
-		WindowData &wd = E.value;
-		wd.block_mm = false;
-		if ((p_old_driver == "wintab") && wintab_available && wd.wtctx) {
-			wintab_WTEnable(wd.wtctx, false);
-			wintab_WTClose(wd.wtctx);
-			wd.wtctx = nullptr;
+		WindowData &window_data = E.value;
+		window_data.block_mm = false;
+		if ((p_old_driver == "wintab") && wintab_available && window_data.wtctx) {
+			wintab_WTEnable(window_data.wtctx, false);
+			wintab_WTClose(window_data.wtctx);
+			window_data.wtctx = nullptr;
 		}
 		if ((p_new_driver == "wintab") && wintab_available) {
-			wintab_WTInfo(WTI_DEFSYSCTX, 0, &wd.wtlc);
-			wd.wtlc.lcOptions |= CXO_MESSAGES;
-			wd.wtlc.lcPktData = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE | PK_ORIENTATION;
-			wd.wtlc.lcMoveMask = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE;
-			wd.wtlc.lcPktMode = 0;
-			wd.wtlc.lcOutOrgX = 0;
-			wd.wtlc.lcOutExtX = wd.wtlc.lcInExtX;
-			wd.wtlc.lcOutOrgY = 0;
-			wd.wtlc.lcOutExtY = -wd.wtlc.lcInExtY;
-			wd.wtctx = wintab_WTOpen(wd.hWnd, &wd.wtlc, false);
-			if (wd.wtctx) {
-				wintab_WTEnable(wd.wtctx, true);
+			wintab_WTInfo(WTI_DEFSYSCTX, 0, &window_data.wtlc);
+			window_data.wtlc.lcOptions |= CXO_MESSAGES;
+			window_data.wtlc.lcPktData = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE | PK_ORIENTATION;
+			window_data.wtlc.lcMoveMask = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE;
+			window_data.wtlc.lcPktMode = 0;
+			window_data.wtlc.lcOutOrgX = 0;
+			window_data.wtlc.lcOutExtX = window_data.wtlc.lcInExtX;
+			window_data.wtlc.lcOutOrgY = 0;
+			window_data.wtlc.lcOutExtY = -window_data.wtlc.lcInExtY;
+			window_data.wtctx = wintab_WTOpen(window_data.hWnd, &window_data.wtlc, false);
+			if (window_data.wtctx) {
+				wintab_WTEnable(window_data.wtctx, true);
 				AXIS pressure;
-				if (wintab_WTInfo(WTI_DEVICES + wd.wtlc.lcDevice, DVC_NPRESSURE, &pressure)) {
-					wd.min_pressure = int(pressure.axMin);
-					wd.max_pressure = int(pressure.axMax);
+				if (wintab_WTInfo(WTI_DEVICES + window_data.wtlc.lcDevice, DVC_NPRESSURE, &pressure)) {
+					window_data.min_pressure = int(pressure.axMin);
+					window_data.max_pressure = int(pressure.axMax);
 				}
 				AXIS orientation[3];
-				if (wintab_WTInfo(WTI_DEVICES + wd.wtlc.lcDevice, DVC_ORIENTATION, &orientation)) {
-					wd.tilt_supported = orientation[0].axResolution && orientation[1].axResolution;
+				if (wintab_WTInfo(WTI_DEVICES + window_data.wtlc.lcDevice, DVC_ORIENTATION, &orientation)) {
+					window_data.tilt_supported = orientation[0].axResolution && orientation[1].axResolution;
 				}
-				wintab_WTEnable(wd.wtctx, true);
+				wintab_WTEnable(window_data.wtctx, true);
 			} else {
 				print_verbose("WinTab context creation failed.");
 			}
@@ -7389,10 +7389,10 @@ void DisplayServerWindows::_update_tablet_ctx(const String &p_old_driver, const 
 }
 
 Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window_id, DisplayServerEnums::WindowMode p_mode, uint32_t p_flags, const Rect2i &p_rect, bool p_exclusive, DisplayServerEnums::WindowID p_transient_parent, HWND p_parent_hwnd, bool p_no_redirection_bitmap) {
-	DWORD dwExStyle;
-	DWORD dwStyle;
+	DWORD extended_window_style;
+	DWORD window_style;
 
-	_get_window_style(p_window_id == DisplayServerEnums::MAIN_WINDOW_ID, false, (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN), p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN, p_flags & DisplayServerEnums::WINDOW_FLAG_BORDERLESS_BIT, !(p_flags & DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED_BIT), p_flags & DisplayServerEnums::WINDOW_FLAG_MINIMIZE_DISABLED_BIT, p_flags & DisplayServerEnums::WINDOW_FLAG_MAXIMIZE_DISABLED_BIT, p_mode == DisplayServerEnums::WINDOW_MODE_MINIMIZED, p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED, false, (p_flags & DisplayServerEnums::WINDOW_FLAG_NO_FOCUS_BIT) | (p_flags & DisplayServerEnums::WINDOW_FLAG_POPUP_BIT), p_parent_hwnd, p_no_redirection_bitmap, dwStyle, dwExStyle);
+	_get_window_style(p_window_id == DisplayServerEnums::MAIN_WINDOW_ID, false, (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN), p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN, p_flags & DisplayServerEnums::WINDOW_FLAG_BORDERLESS_BIT, !(p_flags & DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED_BIT), p_flags & DisplayServerEnums::WINDOW_FLAG_MINIMIZE_DISABLED_BIT, p_flags & DisplayServerEnums::WINDOW_FLAG_MAXIMIZE_DISABLED_BIT, p_mode == DisplayServerEnums::WINDOW_MODE_MINIMIZED, p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED, false, (p_flags & DisplayServerEnums::WINDOW_FLAG_NO_FOCUS_BIT) | (p_flags & DisplayServerEnums::WINDOW_FLAG_POPUP_BIT), p_parent_hwnd, p_no_redirection_bitmap, window_style, extended_window_style);
 
 	int rq_screen = get_screen_from_rect(p_rect);
 	if (rq_screen < 0) {
@@ -7402,23 +7402,23 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 
 	Point2i offset = _get_screens_origin();
 
-	RECT WindowRect;
+	RECT window_rect;
 
 	Vector2i off = (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || ((p_flags & DisplayServerEnums::WINDOW_FLAG_BORDERLESS_BIT) && p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED)) ? _get_screen_expand_offset(rq_screen) : Vector2i();
 
-	WindowRect.left = p_rect.position.x;
-	WindowRect.right = p_rect.position.x + p_rect.size.x + off.x;
-	WindowRect.top = p_rect.position.y;
-	WindowRect.bottom = p_rect.position.y + p_rect.size.y + off.y;
+	window_rect.left = p_rect.position.x;
+	window_rect.right = p_rect.position.x + p_rect.size.x + off.x;
+	window_rect.top = p_rect.position.y;
+	window_rect.bottom = p_rect.position.y + p_rect.size.y + off.y;
 
 	if (!p_parent_hwnd) {
 		if (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
 			Rect2i screen_rect = Rect2i(screen_get_position(rq_screen), screen_get_size(rq_screen));
 
-			WindowRect.left = screen_rect.position.x;
-			WindowRect.right = screen_rect.position.x + screen_rect.size.x + off.x;
-			WindowRect.top = screen_rect.position.y;
-			WindowRect.bottom = screen_rect.position.y + screen_rect.size.y + off.y;
+			window_rect.left = screen_rect.position.x;
+			window_rect.right = screen_rect.position.x + screen_rect.size.x + off.x;
+			window_rect.top = screen_rect.position.y;
+			window_rect.bottom = screen_rect.position.y + screen_rect.size.y + off.y;
 		} else {
 			Rect2i srect = screen_get_usable_rect(rq_screen);
 			Point2i wpos = p_rect.position;
@@ -7426,20 +7426,20 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 				wpos = wpos.clamp(srect.position, srect.position + srect.size - p_rect.size / 3);
 			}
 
-			WindowRect.left = wpos.x;
-			WindowRect.right = wpos.x + p_rect.size.x + off.x;
-			WindowRect.top = wpos.y;
-			WindowRect.bottom = wpos.y + p_rect.size.y + off.y;
+			window_rect.left = wpos.x;
+			window_rect.right = wpos.x + p_rect.size.x + off.x;
+			window_rect.top = wpos.y;
+			window_rect.bottom = wpos.y + p_rect.size.y + off.y;
 		}
 	}
 
-	WindowRect.left += offset.x;
-	WindowRect.right += offset.x;
-	WindowRect.top += offset.y;
-	WindowRect.bottom += offset.y;
+	window_rect.left += offset.x;
+	window_rect.right += offset.x;
+	window_rect.top += offset.y;
+	window_rect.bottom += offset.y;
 
 	if (p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
-		AdjustWindowRectEx(&WindowRect, dwStyle, FALSE, dwExStyle);
+		AdjustWindowRectEx(&window_rect, window_style, FALSE, extended_window_style);
 	}
 
 	DisplayServerEnums::WindowID id = p_window_id;
@@ -7460,49 +7460,49 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 			}
 		}
 
-		WindowData &wd = windows[id];
+		WindowData &window_data = windows[id];
 
-		wd.id = id;
-		wd.hWnd = CreateWindowExW(
-				dwExStyle,
+		window_data.id = id;
+		window_data.hWnd = CreateWindowExW(
+				extended_window_style,
 				L"Engine", L"",
-				dwStyle,
-				WindowRect.left,
-				WindowRect.top,
-				WindowRect.right - WindowRect.left,
-				WindowRect.bottom - WindowRect.top,
+				window_style,
+				window_rect.left,
+				window_rect.top,
+				window_rect.right - window_rect.left,
+				window_rect.bottom - window_rect.top,
 				owner_hwnd,
 				nullptr,
 				hInstance,
 				// tunnel the WindowData we need to handle creation message
 				// lifetime is ensured because we are still on the stack when this is
 				// processed in the window proc
-				reinterpret_cast<void *>(&wd));
-		if (!wd.hWnd) {
+				reinterpret_cast<void *>(&window_data));
+		if (!window_data.hWnd) {
 			MessageBoxW(nullptr, L"Window Creation Error.", L"ERROR", MB_OK | MB_ICONEXCLAMATION);
 			windows.erase(id);
 			ERR_FAIL_V_MSG(ERR_CANT_CREATE, "Failed to create Windows OS window.");
 		}
 
-		wd.parent_hwnd = p_parent_hwnd;
+		window_data.parent_hwnd = p_parent_hwnd;
 
 		if (has_winrt_queue) {
-			wd.wrt_wd = WinRTUtils::create_wd(wd.hWnd, callable_mp(this, &DisplayServerWindows::_winrt_adv_color_info_cb), wd.id);
+			window_data.wrt_wd = WinRTUtils::create_wd(window_data.hWnd, callable_mp(this, &DisplayServerWindows::_winrt_adv_color_info_cb), window_data.id);
 		}
 
 		// Detach the input queue from the parent window.
 		// This prevents the embedded window from waiting on the main window's input queue,
 		// causing lags input lags when resizing or moving the main window.
 		if (p_parent_hwnd) {
-			DWORD mainThreadId = GetWindowThreadProcessId(owner_hwnd, nullptr);
-			DWORD embeddedThreadId = GetCurrentThreadId();
-			AttachThreadInput(embeddedThreadId, mainThreadId, FALSE);
+			DWORD main_thread_id = GetWindowThreadProcessId(owner_hwnd, nullptr);
+			DWORD embedded_thread_id = GetCurrentThreadId();
+			AttachThreadInput(embedded_thread_id, main_thread_id, FALSE);
 		}
 
 		if (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
-			wd.fullscreen = true;
+			window_data.fullscreen = true;
 			if (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN) {
-				wd.multiwindow_fs = true;
+				window_data.multiwindow_fs = true;
 			}
 		}
 
@@ -7514,83 +7514,83 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 				wpos = wpos.clamp(srect.position, srect.position + srect.size - p_rect.size / 3);
 			}
 
-			wd.pre_fs_rect.left = wpos.x + offset.x;
-			wd.pre_fs_rect.right = wpos.x + p_rect.size.x + offset.x;
-			wd.pre_fs_rect.top = wpos.y + offset.y;
-			wd.pre_fs_rect.bottom = wpos.y + p_rect.size.y + offset.y;
-			wd.pre_fs_valid = true;
+			window_data.pre_fs_rect.left = wpos.x + offset.x;
+			window_data.pre_fs_rect.right = wpos.x + p_rect.size.x + offset.x;
+			window_data.pre_fs_rect.top = wpos.y + offset.y;
+			window_data.pre_fs_rect.bottom = wpos.y + p_rect.size.y + offset.y;
+			window_data.pre_fs_valid = true;
 		}
 
-		wd.exclusive = p_exclusive;
+		window_data.exclusive = p_exclusive;
 		bool on_top = (p_flags & DisplayServerEnums::WINDOW_FLAG_ALWAYS_ON_TOP_BIT && p_mode != DisplayServerEnums::WINDOW_MODE_FULLSCREEN && p_mode != DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN);
 		if (wd_transient_parent) {
 			if (on_top) {
 				ERR_PRINT("Windows with the 'on top' can't become transient.");
 			} else {
-				wd.transient_parent = p_transient_parent;
+				window_data.transient_parent = p_transient_parent;
 				wd_transient_parent->transient_children.insert(id);
 			}
 		}
 
-		wd.sharp_corners = p_flags & DisplayServerEnums::WINDOW_FLAG_SHARP_CORNERS_BIT;
+		window_data.sharp_corners = p_flags & DisplayServerEnums::WINDOW_FLAG_SHARP_CORNERS_BIT;
 		{
-			DWORD value = wd.sharp_corners ? DWMWCP_DONOTROUND : DWMWCP_DEFAULT;
-			::DwmSetWindowAttribute(wd.hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &value, sizeof(value));
+			DWORD value = window_data.sharp_corners ? DWMWCP_DONOTROUND : DWMWCP_DEFAULT;
+			::DwmSetWindowAttribute(window_data.hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &value, sizeof(value));
 		}
 
 		if (is_dark_mode_supported() && dark_title_available) {
 			BOOL value = is_dark_mode();
-			::DwmSetWindowAttribute(wd.hWnd, use_legacy_dark_mode_before_20H1 ? DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 : DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
+			::DwmSetWindowAttribute(window_data.hWnd, use_legacy_dark_mode_before_20H1 ? DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 : DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
 		}
 
-		RegisterTouchWindow(wd.hWnd, 0);
-		DragAcceptFiles(wd.hWnd, true);
+		RegisterTouchWindow(window_data.hWnd, 0);
+		DragAcceptFiles(window_data.hWnd, true);
 
 		if ((tablet_get_current_driver() == "wintab") && wintab_available) {
-			wintab_WTInfo(WTI_DEFSYSCTX, 0, &wd.wtlc);
-			wd.wtlc.lcOptions |= CXO_MESSAGES;
-			wd.wtlc.lcPktData = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE | PK_ORIENTATION;
-			wd.wtlc.lcMoveMask = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE;
-			wd.wtlc.lcPktMode = 0;
-			wd.wtlc.lcOutOrgX = 0;
-			wd.wtlc.lcOutExtX = wd.wtlc.lcInExtX;
-			wd.wtlc.lcOutOrgY = 0;
-			wd.wtlc.lcOutExtY = -wd.wtlc.lcInExtY;
-			wd.wtctx = wintab_WTOpen(wd.hWnd, &wd.wtlc, false);
-			if (wd.wtctx) {
-				wintab_WTEnable(wd.wtctx, true);
+			wintab_WTInfo(WTI_DEFSYSCTX, 0, &window_data.wtlc);
+			window_data.wtlc.lcOptions |= CXO_MESSAGES;
+			window_data.wtlc.lcPktData = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE | PK_ORIENTATION;
+			window_data.wtlc.lcMoveMask = PK_STATUS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE;
+			window_data.wtlc.lcPktMode = 0;
+			window_data.wtlc.lcOutOrgX = 0;
+			window_data.wtlc.lcOutExtX = window_data.wtlc.lcInExtX;
+			window_data.wtlc.lcOutOrgY = 0;
+			window_data.wtlc.lcOutExtY = -window_data.wtlc.lcInExtY;
+			window_data.wtctx = wintab_WTOpen(window_data.hWnd, &window_data.wtlc, false);
+			if (window_data.wtctx) {
+				wintab_WTEnable(window_data.wtctx, true);
 				AXIS pressure;
-				if (wintab_WTInfo(WTI_DEVICES + wd.wtlc.lcDevice, DVC_NPRESSURE, &pressure)) {
-					wd.min_pressure = int(pressure.axMin);
-					wd.max_pressure = int(pressure.axMax);
+				if (wintab_WTInfo(WTI_DEVICES + window_data.wtlc.lcDevice, DVC_NPRESSURE, &pressure)) {
+					window_data.min_pressure = int(pressure.axMin);
+					window_data.max_pressure = int(pressure.axMax);
 				}
 				AXIS orientation[3];
-				if (wintab_WTInfo(WTI_DEVICES + wd.wtlc.lcDevice, DVC_ORIENTATION, &orientation)) {
-					wd.tilt_supported = orientation[0].axResolution && orientation[1].axResolution;
+				if (wintab_WTInfo(WTI_DEVICES + window_data.wtlc.lcDevice, DVC_ORIENTATION, &orientation)) {
+					window_data.tilt_supported = orientation[0].axResolution && orientation[1].axResolution;
 				}
 			} else {
 				print_verbose("WinTab context creation failed.");
 			}
 		} else {
-			wd.wtctx = nullptr;
+			window_data.wtctx = nullptr;
 		}
 
 		if (p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED) {
-			wd.maximized = true;
-			wd.minimized = false;
+			window_data.maximized = true;
+			window_data.minimized = false;
 		}
 
 		if (p_mode == DisplayServerEnums::WINDOW_MODE_MINIMIZED) {
-			wd.maximized = false;
-			wd.minimized = true;
+			window_data.maximized = false;
+			window_data.minimized = true;
 		}
 
-		wd.last_pressure = 0;
-		wd.last_pressure_update = 0;
-		wd.last_tilt = Vector2();
+		window_data.last_pressure = 0;
+		window_data.last_pressure_update = 0;
+		window_data.last_tilt = Vector2();
 
 		IPropertyStore *prop_store;
-		HRESULT hr = SHGetPropertyStoreForWindow(wd.hWnd, IID_IPropertyStore, (void **)&prop_store);
+		HRESULT hr = SHGetPropertyStoreForWindow(window_data.hWnd, IID_IPropertyStore, (void **)&prop_store);
 		if (hr == S_OK) {
 			PROPVARIANT val;
 			String appid = _get_app_id();
@@ -7600,31 +7600,31 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 		}
 
 		// IME.
-		wd.im_himc = ImmGetContext(wd.hWnd);
-		ImmAssociateContext(wd.hWnd, (HIMC) nullptr);
+		window_data.im_himc = ImmGetContext(window_data.hWnd);
+		ImmAssociateContext(window_data.hWnd, (HIMC) nullptr);
 
-		wd.im_position = Vector2();
+		window_data.im_position = Vector2();
 
 		if (p_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN || p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED) {
 			RECT r;
-			GetClientRect(wd.hWnd, &r);
-			ClientToScreen(wd.hWnd, (POINT *)&r.left);
-			ClientToScreen(wd.hWnd, (POINT *)&r.right);
-			wd.last_pos = Point2i(r.left, r.top) - _get_screens_origin();
-			wd.width = r.right - r.left - off.x;
-			wd.height = r.bottom - r.top - off.y;
+			GetClientRect(window_data.hWnd, &r);
+			ClientToScreen(window_data.hWnd, (POINT *)&r.left);
+			ClientToScreen(window_data.hWnd, (POINT *)&r.right);
+			window_data.last_pos = Point2i(r.left, r.top) - _get_screens_origin();
+			window_data.width = r.right - r.left - off.x;
+			window_data.height = r.bottom - r.top - off.y;
 		} else {
-			wd.last_pos = p_rect.position;
-			wd.width = p_rect.size.width;
-			wd.height = p_rect.size.height;
+			window_data.last_pos = p_rect.position;
+			window_data.width = p_rect.size.width;
+			window_data.height = p_rect.size.height;
 		}
 
-		wd.no_redirection_bitmap = p_no_redirection_bitmap;
+		window_data.no_redirection_bitmap = p_no_redirection_bitmap;
 
-		wd.create_completed = true;
+		window_data.create_completed = true;
 		// Set size of maximized borderless window (by default it covers the entire screen).
 		if (!p_parent_hwnd && p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED && (p_flags & DisplayServerEnums::WINDOW_FLAG_BORDERLESS_BIT)) {
-			SetWindowPos(wd.hWnd, HWND_TOP, usable_rect.position.x - off.x, usable_rect.position.y - off.y, usable_rect.size.width + off.x, usable_rect.size.height + off.y, SWP_NOZORDER | SWP_NOACTIVATE);
+			SetWindowPos(window_data.hWnd, HWND_TOP, usable_rect.position.x - off.x, usable_rect.position.y - off.y, usable_rect.size.width + off.x, usable_rect.size.height + off.y, SWP_NOZORDER | SWP_NOACTIVATE);
 		}
 		_update_window_mouse_passthrough(id);
 	}
@@ -7633,10 +7633,10 @@ Error DisplayServerWindows::_create_window(DisplayServerEnums::WindowID p_window
 }
 
 void DisplayServerWindows::_destroy_window(DisplayServerEnums::WindowID p_window_id) {
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 	IPropertyStore *prop_store;
-	HRESULT hr = SHGetPropertyStoreForWindow(wd.hWnd, IID_IPropertyStore, (void **)&prop_store);
+	HRESULT hr = SHGetPropertyStoreForWindow(window_data.hWnd, IID_IPropertyStore, (void **)&prop_store);
 	if (hr == S_OK) {
 		PROPVARIANT val;
 		PropVariantInit(&val);
@@ -7644,32 +7644,32 @@ void DisplayServerWindows::_destroy_window(DisplayServerEnums::WindowID p_window
 		prop_store->Release();
 	}
 
-	if ((tablet_get_current_driver() == "wintab") && wintab_available && wd.wtctx) {
-		wintab_WTClose(wd.wtctx);
-		wd.wtctx = nullptr;
+	if ((tablet_get_current_driver() == "wintab") && wintab_available && window_data.wtctx) {
+		wintab_WTClose(window_data.wtctx);
+		window_data.wtctx = nullptr;
 	}
 
-	if (wd.drop_target != nullptr) {
-		RevokeDragDrop(wd.hWnd);
-		wd.drop_target->Release();
+	if (window_data.drop_target != nullptr) {
+		RevokeDragDrop(window_data.hWnd);
+		window_data.drop_target->Release();
 	}
 
-	if (wd.icon_big) {
-		DestroyIcon(wd.icon_big);
-		wd.icon_buffer_big.clear();
-		wd.icon_big = nullptr;
+	if (window_data.icon_big) {
+		DestroyIcon(window_data.icon_big);
+		window_data.icon_buffer_big.clear();
+		window_data.icon_big = nullptr;
 	}
-	if (wd.icon_small) {
-		DestroyIcon(wd.icon_small);
-		wd.icon_buffer_small.clear();
-		wd.icon_small = nullptr;
+	if (window_data.icon_small) {
+		DestroyIcon(window_data.icon_small);
+		window_data.icon_buffer_small.clear();
+		window_data.icon_small = nullptr;
 	}
 
 	if (has_winrt_queue) {
-		WinRTUtils::destroy_wd(wd.wrt_wd);
-		wd.wrt_wd = nullptr;
+		WinRTUtils::destroy_wd(window_data.wrt_wd);
+		window_data.wrt_wd = nullptr;
 	}
-	DestroyWindow(wd.hWnd);
+	DestroyWindow(window_data.hWnd);
 	windows.erase(p_window_id);
 }
 
@@ -7677,7 +7677,7 @@ void DisplayServerWindows::_destroy_window(DisplayServerEnums::WindowID p_window
 Error DisplayServerWindows::_create_rendering_context_window(DisplayServerEnums::WindowID p_window_id, const String &p_rendering_driver) {
 	DEV_ASSERT(rendering_context != nullptr);
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 	union {
 #ifdef VULKAN_ENABLED
@@ -7689,22 +7689,22 @@ Error DisplayServerWindows::_create_rendering_context_window(DisplayServerEnums:
 	} wpd;
 #ifdef VULKAN_ENABLED
 	if (p_rendering_driver == "vulkan") {
-		wpd.vulkan.window = wd.hWnd;
+		wpd.vulkan.window = window_data.hWnd;
 		wpd.vulkan.instance = hInstance;
 	}
 #endif
 #ifdef D3D12_ENABLED
 	if (p_rendering_driver == "d3d12") {
-		wpd.d3d12.window = wd.hWnd;
+		wpd.d3d12.window = window_data.hWnd;
 	}
 #endif
 
 	Error err = rendering_context->window_create(p_window_id, &wpd);
 	ERR_FAIL_COND_V_MSG(err != OK, err, vformat("Failed to create %s window.", p_rendering_driver));
 
-	Vector2i off = (wd.multiwindow_fs || (!wd.fullscreen && wd.borderless && wd.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window_id)) : Vector2i();
-	rendering_context->window_set_size(p_window_id, wd.width + off.x, wd.height + off.y);
-	wd.rendering_context_window_created = true;
+	Vector2i off = (window_data.multiwindow_fs || (!window_data.fullscreen && window_data.borderless && window_data.maximized)) ? _get_screen_expand_offset(window_get_current_screen(p_window_id)) : Vector2i();
+	rendering_context->window_set_size(p_window_id, window_data.width + off.x, window_data.height + off.y);
+	window_data.rendering_context_window_created = true;
 
 	return OK;
 }
@@ -7723,21 +7723,21 @@ void DisplayServerWindows::_destroy_rendering_context_window(DisplayServerEnums:
 #ifdef GLES3_ENABLED
 Error DisplayServerWindows::_create_gl_window(DisplayServerEnums::WindowID p_window_id) {
 	if (gl_manager_native) {
-		WindowData &wd = windows[p_window_id];
+		WindowData &window_data = windows[p_window_id];
 
-		Error err = gl_manager_native->window_create(p_window_id, wd.hWnd, hInstance, wd.width, wd.height);
+		Error err = gl_manager_native->window_create(p_window_id, window_data.hWnd, hInstance, window_data.width, window_data.height);
 		ERR_FAIL_COND_V_MSG(err != OK, err, "Failed to create native OpenGL window.");
 
-		wd.gl_native_window_created = true;
+		window_data.gl_native_window_created = true;
 	}
 #ifdef ANGLE_ENABLED
 	if (gl_manager_angle) {
-		WindowData &wd = windows[p_window_id];
+		WindowData &window_data = windows[p_window_id];
 
-		Error err = gl_manager_angle->window_create(p_window_id, nullptr, wd.hWnd, wd.width, wd.height);
+		Error err = gl_manager_angle->window_create(p_window_id, nullptr, window_data.hWnd, window_data.width, window_data.height);
 		ERR_FAIL_COND_V_MSG(err != OK, err, "Failed to create ANGLE OpenGL window.");
 
-		wd.gl_angle_window_created = true;
+		window_data.gl_angle_window_created = true;
 	}
 #endif
 

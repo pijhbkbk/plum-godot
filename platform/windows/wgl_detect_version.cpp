@@ -69,37 +69,37 @@ Dictionary detect_wgl() {
 	gl_info["vendor"] = String();
 	gl_info["name"] = String();
 
-	PFNWGLCREATECONTEXT gd_wglCreateContext;
-	PFNWGLMAKECURRENT gd_wglMakeCurrent;
-	PFNWGLDELETECONTEXT gd_wglDeleteContext;
-	PFNWGLGETPROCADDRESS gd_wglGetProcAddress;
+	PFNWGLCREATECONTEXT wgl_create_context;
+	PFNWGLMAKECURRENT wgl_make_current;
+	PFNWGLDELETECONTEXT wgl_delete_context;
+	PFNWGLGETPROCADDRESS wgl_get_proc_address;
 
 	HMODULE module = LoadLibraryW(L"opengl32.dll");
 	if (!module) {
 		return gl_info;
 	}
-	gd_wglCreateContext = (PFNWGLCREATECONTEXT)(void *)GetProcAddress(module, "wglCreateContext");
-	gd_wglMakeCurrent = (PFNWGLMAKECURRENT)(void *)GetProcAddress(module, "wglMakeCurrent");
-	gd_wglDeleteContext = (PFNWGLDELETECONTEXT)(void *)GetProcAddress(module, "wglDeleteContext");
-	gd_wglGetProcAddress = (PFNWGLGETPROCADDRESS)(void *)GetProcAddress(module, "wglGetProcAddress");
-	if (!gd_wglCreateContext || !gd_wglMakeCurrent || !gd_wglDeleteContext || !gd_wglGetProcAddress) {
+	wgl_create_context = (PFNWGLCREATECONTEXT)(void *)GetProcAddress(module, "wglCreateContext");
+	wgl_make_current = (PFNWGLMAKECURRENT)(void *)GetProcAddress(module, "wglMakeCurrent");
+	wgl_delete_context = (PFNWGLDELETECONTEXT)(void *)GetProcAddress(module, "wglDeleteContext");
+	wgl_get_proc_address = (PFNWGLGETPROCADDRESS)(void *)GetProcAddress(module, "wglGetProcAddress");
+	if (!wgl_create_context || !wgl_make_current || !wgl_delete_context || !wgl_get_proc_address) {
 		return gl_info;
 	}
 
 	LPCWSTR class_name = L"EngineWGLDetect";
-	HINSTANCE hInstance = static_cast<OS_Windows *>(OS::get_singleton())->get_hinstance();
+	HINSTANCE instance_handle = static_cast<OS_Windows *>(OS::get_singleton())->get_hinstance();
 	WNDCLASSW wc = {};
 
 	wc.lpfnWndProc = DefWindowProcW;
-	wc.hInstance = hInstance;
+	wc.hInstance = instance_handle;
 	wc.lpszClassName = class_name;
 
 	RegisterClassW(&wc);
 
-	HWND hWnd = CreateWindowExW(WS_EX_APPWINDOW, class_name, L"", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, hInstance, nullptr);
-	if (hWnd) {
-		HDC hDC = GetDC(hWnd);
-		if (hDC) {
+	HWND window_handle = CreateWindowExW(WS_EX_APPWINDOW, class_name, L"", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, instance_handle, nullptr);
+	if (window_handle) {
+		HDC device_context = GetDC(window_handle);
+		if (device_context) {
 			static PIXELFORMATDESCRIPTOR pfd = {
 				sizeof(PIXELFORMATDESCRIPTOR), // Size Of This Pixel Format Descriptor
 				1,
@@ -121,12 +121,12 @@ Dictionary detect_wgl() {
 				0, 0, 0 // Layer Masks Ignored
 			};
 
-			int pixel_format = ChoosePixelFormat(hDC, &pfd);
-			SetPixelFormat(hDC, pixel_format, &pfd);
+			int pixel_format = ChoosePixelFormat(device_context, &pfd);
+			SetPixelFormat(device_context, pixel_format, &pfd);
 
-			HGLRC hRC = gd_wglCreateContext(hDC);
-			if (hRC) {
-				if (gd_wglMakeCurrent(hDC, hRC)) {
+			HGLRC rendering_context = wgl_create_context(device_context);
+			if (rendering_context) {
+				if (wgl_make_current(device_context, rendering_context)) {
 					int attribs[] = {
 						WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
 						WGL_CONTEXT_MINOR_VERSION_ARB, 3,
@@ -135,14 +135,14 @@ Dictionary detect_wgl() {
 						0
 					};
 
-					PFNWGLCREATECONTEXTATTRIBSARBPROC gd_wglCreateContextAttribsARB = nullptr;
-					gd_wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)gd_wglGetProcAddress("wglCreateContextAttribsARB");
-					if (gd_wglCreateContextAttribsARB) {
-						HGLRC new_hRC = gd_wglCreateContextAttribsARB(hDC, nullptr, attribs);
-						if (new_hRC) {
-							if (gd_wglMakeCurrent(hDC, new_hRC)) {
-								PFNWGLGETSTRINGPROC gd_wglGetString = (PFNWGLGETSTRINGPROC)(void *)GetProcAddress(module, "glGetString");
-								if (gd_wglGetString) {
+					PFNWGLCREATECONTEXTATTRIBSARBPROC wgl_create_context_attribs_arb = nullptr;
+					wgl_create_context_attribs_arb = (PFNWGLCREATECONTEXTATTRIBSARBPROC)wgl_get_proc_address("wglCreateContextAttribsARB");
+					if (wgl_create_context_attribs_arb) {
+						HGLRC new_rendering_context = wgl_create_context_attribs_arb(device_context, nullptr, attribs);
+						if (new_rendering_context) {
+							if (wgl_make_current(device_context, new_rendering_context)) {
+								PFNWGLGETSTRINGPROC wgl_get_string = (PFNWGLGETSTRINGPROC)(void *)GetProcAddress(module, "glGetString");
+								if (wgl_get_string) {
 									const char *prefixes[] = {
 										"OpenGL ES-CM ",
 										"OpenGL ES-CL ",
@@ -150,10 +150,10 @@ Dictionary detect_wgl() {
 										"OpenGL SC ",
 										nullptr
 									};
-									const char *version = (const char *)gd_wglGetString(WGL_VERSION);
+									const char *version = (const char *)wgl_get_string(WGL_VERSION);
 									if (version) {
-										const String device_vendor = String::utf8((const char *)gd_wglGetString(WGL_VENDOR)).strip_edges().trim_suffix(" Corporation");
-										const String device_name = String::utf8((const char *)gd_wglGetString(WGL_RENDERER)).strip_edges().trim_suffix("/PCIe/SSE2");
+										const String device_vendor = String::utf8((const char *)wgl_get_string(WGL_VENDOR)).strip_edges().trim_suffix(" Corporation");
+										const String device_name = String::utf8((const char *)wgl_get_string(WGL_RENDERER)).strip_edges().trim_suffix("/PCIe/SSE2");
 										for (int i = 0; prefixes[i]; i++) {
 											size_t length = strlen(prefixes[i]);
 											if (strncmp(version, prefixes[i], length) == 0) {
@@ -175,19 +175,19 @@ Dictionary detect_wgl() {
 									}
 								}
 							}
-							gd_wglMakeCurrent(nullptr, nullptr);
-							gd_wglDeleteContext(new_hRC);
+							wgl_make_current(nullptr, nullptr);
+							wgl_delete_context(new_rendering_context);
 						}
 					}
 				}
-				gd_wglMakeCurrent(nullptr, nullptr);
-				gd_wglDeleteContext(hRC);
+				wgl_make_current(nullptr, nullptr);
+				wgl_delete_context(rendering_context);
 			}
-			ReleaseDC(hWnd, hDC);
+			ReleaseDC(window_handle, device_context);
 		}
-		DestroyWindow(hWnd);
+		DestroyWindow(window_handle);
 	}
-	UnregisterClassW(class_name, hInstance);
+	UnregisterClassW(class_name, instance_handle);
 
 	return gl_info;
 }

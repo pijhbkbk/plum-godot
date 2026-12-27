@@ -68,14 +68,14 @@ class symbol {
 	static const int max_name_len = 1024;
 
 public:
-	symbol(HANDLE process, DWORD64 address) :
+	symbol(HANDLE p_process, DWORD64 p_address) :
 			sym((sym_type *)::operator new(sizeof(*sym) + max_name_len)) {
 		memset(sym, '\0', sizeof(*sym) + max_name_len);
 		sym->SizeOfStruct = sizeof(*sym);
 		sym->MaxNameLength = max_name_len;
 		DWORD64 displacement;
 
-		SymGetSymFromAddr64(process, address, &displacement, sym);
+		SymGetSymFromAddr64(p_process, p_address, &displacement, sym);
 	}
 
 	std::string name() { return std::string(sym->Name); }
@@ -93,8 +93,8 @@ class get_mod_info {
 	HANDLE process;
 
 public:
-	get_mod_info(HANDLE h) :
-			process(h) {}
+	get_mod_info(HANDLE p_handle) :
+			process(p_handle) {}
 
 	module_data operator()(HMODULE module) {
 		module_data ret;
@@ -114,13 +114,13 @@ public:
 	}
 };
 
-DWORD CrashHandlerException(EXCEPTION_POINTERS *ep) {
+DWORD CrashHandlerException(EXCEPTION_POINTERS *p_exception_info) {
 	HANDLE process = GetCurrentProcess();
-	HANDLE hThread = GetCurrentThread();
+	HANDLE thread_handle = GetCurrentThread();
 	DWORD offset_from_symbol = 0;
 	IMAGEHLP_LINE64 line = {};
 	std::vector<module_data> modules;
-	DWORD cbNeeded;
+	DWORD required_bytes;
 	std::vector<HMODULE> module_handles(1);
 
 	if (OS::get_singleton() == nullptr || OS::get_singleton()->is_disable_crash_handler() || IsDebuggerPresent()) {
@@ -158,16 +158,16 @@ DWORD CrashHandlerException(EXCEPTION_POINTERS *ep) {
 	}
 
 	SymSetOptions(SymGetOptions() | SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_EXACT_SYMBOLS);
-	EnumProcessModules(process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &cbNeeded);
-	module_handles.resize(cbNeeded / sizeof(HMODULE));
-	EnumProcessModules(process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &cbNeeded);
+	EnumProcessModules(process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &required_bytes);
+	module_handles.resize(required_bytes / sizeof(HMODULE));
+	EnumProcessModules(process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &required_bytes);
 	std::transform(module_handles.begin(), module_handles.end(), std::back_inserter(modules), get_mod_info(process));
 	void *base = modules[0].base_address;
 
 	print_error(vformat("Load address: %x\n", (uint64_t)base));
 
 	// Setup stuff:
-	CONTEXT *context = ep->ContextRecord;
+	CONTEXT *context = p_exception_info->ContextRecord;
 	STACKFRAME64 frame;
 	bool skip_first = false;
 
@@ -206,7 +206,7 @@ DWORD CrashHandlerException(EXCEPTION_POINTERS *ep) {
 			skip_first = false;
 		} else {
 			if (frame.AddrPC.Offset != 0) {
-				std::string fnName = symbol(process, frame.AddrPC.Offset).undecorated_name();
+				std::string function_name = symbol(process, frame.AddrPC.Offset).undecorated_name();
 
 				IMAGEHLP_MODULE64 mod_info;
 				memset(&mod_info, 0, sizeof(IMAGEHLP_MODULE64));
@@ -226,9 +226,9 @@ DWORD CrashHandlerException(EXCEPTION_POINTERS *ep) {
 					}
 				}
 				if (SymGetLineFromAddr64(process, frame.AddrPC.Offset, &offset_from_symbol, &line)) {
-					print_error(vformat("[%d] %x (%s+%x) - %s (%s:%d)", n, (uint64_t)frame.AddrPC.Offset, mod_name, (uint64_t)frame.AddrPC.Offset - offset, fnName.c_str(), (char *)line.FileName, (int)line.LineNumber));
-				} else if (!fnName.empty()) {
-					print_error(vformat("[%d] %x (%s+%x) - %s", n, (uint64_t)frame.AddrPC.Offset, mod_name, (uint64_t)frame.AddrPC.Offset - offset, fnName.c_str()));
+					print_error(vformat("[%d] %x (%s+%x) - %s (%s:%d)", n, (uint64_t)frame.AddrPC.Offset, mod_name, (uint64_t)frame.AddrPC.Offset - offset, function_name.c_str(), (char *)line.FileName, (int)line.LineNumber));
+				} else if (!function_name.empty()) {
+					print_error(vformat("[%d] %x (%s+%x) - %s", n, (uint64_t)frame.AddrPC.Offset, mod_name, (uint64_t)frame.AddrPC.Offset - offset, function_name.c_str()));
 				} else {
 					print_error(vformat("[%d] %x (%s+%x) - ???", n, (uint64_t)frame.AddrPC.Offset, mod_name, (uint64_t)frame.AddrPC.Offset - offset));
 				}
@@ -237,7 +237,7 @@ DWORD CrashHandlerException(EXCEPTION_POINTERS *ep) {
 			n++;
 		}
 
-		if (!StackWalk64(image_type, process, hThread, &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr)) {
+		if (!StackWalk64(image_type, process, thread_handle, &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr)) {
 			break;
 		}
 	} while (frame.AddrReturn.Offset != 0 && n < 256);

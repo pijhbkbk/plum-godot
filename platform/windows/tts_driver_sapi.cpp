@@ -71,33 +71,33 @@ void TTSDriverSAPI::process_events() {
 		String pitch_tag = String("<pitch absmiddle=\"") + String::num_int64(message.pitch * 10 - 10, 10) + String("\">");
 		text = pitch_tag + message.text + String("</pitch>");
 
-		IEnumSpObjectTokens *cpEnum;
-		ISpObjectToken *cpVoiceToken;
-		ULONG ulCount = 0;
+		IEnumSpObjectTokens *token_enumerator;
+		ISpObjectToken *voice_token;
+		ULONG token_count = 0;
 		ULONG stream_number = 0;
-		ISpObjectTokenCategory *cpCategory;
-		HRESULT hr = CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER, IID_ISpObjectTokenCategory, (void **)&cpCategory);
+		ISpObjectTokenCategory *token_category;
+		HRESULT hr = CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER, IID_ISpObjectTokenCategory, (void **)&token_category);
 		if (SUCCEEDED(hr)) {
-			hr = cpCategory->SetId(SPCAT_VOICES, false);
+			hr = token_category->SetId(SPCAT_VOICES, false);
 			if (SUCCEEDED(hr)) {
-				hr = cpCategory->EnumTokens(nullptr, nullptr, &cpEnum);
+				hr = token_category->EnumTokens(nullptr, nullptr, &token_enumerator);
 				if (SUCCEEDED(hr)) {
-					hr = cpEnum->GetCount(&ulCount);
-					while (SUCCEEDED(hr) && ulCount--) {
+					hr = token_enumerator->GetCount(&token_count);
+					while (SUCCEEDED(hr) && token_count--) {
 						wchar_t *w_id = nullptr;
-						hr = cpEnum->Next(1, &cpVoiceToken, nullptr);
-						cpVoiceToken->GetId(&w_id);
+						hr = token_enumerator->Next(1, &voice_token, nullptr);
+						voice_token->GetId(&w_id);
 						if (String::utf16((const char16_t *)w_id) == message.voice) {
-							synth->SetVoice(cpVoiceToken);
-							cpVoiceToken->Release();
+							synth->SetVoice(voice_token);
+							voice_token->Release();
 							break;
 						}
-						cpVoiceToken->Release();
+						voice_token->Release();
 					}
-					cpEnum->Release();
+					token_enumerator->Release();
 				}
 			}
-			cpCategory->Release();
+			token_category->Release();
 		}
 
 		UTData ut;
@@ -132,28 +132,28 @@ bool TTSDriverSAPI::is_paused() const {
 
 Array TTSDriverSAPI::get_voices() const {
 	Array list;
-	IEnumSpObjectTokens *cpEnum;
-	ISpObjectToken *cpVoiceToken;
-	ISpDataKey *cpDataKeyAttribs;
-	ULONG ulCount = 0;
-	ISpObjectTokenCategory *cpCategory;
-	HRESULT hr = CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER, IID_ISpObjectTokenCategory, (void **)&cpCategory);
+	IEnumSpObjectTokens *token_enumerator;
+	ISpObjectToken *voice_token;
+	ISpDataKey *attributes_key;
+	ULONG token_count = 0;
+	ISpObjectTokenCategory *token_category;
+	HRESULT hr = CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER, IID_ISpObjectTokenCategory, (void **)&token_category);
 	if (SUCCEEDED(hr)) {
-		hr = cpCategory->SetId(SPCAT_VOICES, false);
+		hr = token_category->SetId(SPCAT_VOICES, false);
 		if (SUCCEEDED(hr)) {
-			hr = cpCategory->EnumTokens(nullptr, nullptr, &cpEnum);
+			hr = token_category->EnumTokens(nullptr, nullptr, &token_enumerator);
 			if (SUCCEEDED(hr)) {
-				hr = cpEnum->GetCount(&ulCount);
-				while (SUCCEEDED(hr) && ulCount--) {
-					hr = cpEnum->Next(1, &cpVoiceToken, nullptr);
-					HRESULT hr_attr = cpVoiceToken->OpenKey(SPTOKENKEY_ATTRIBUTES, &cpDataKeyAttribs);
+				hr = token_enumerator->GetCount(&token_count);
+				while (SUCCEEDED(hr) && token_count--) {
+					hr = token_enumerator->Next(1, &voice_token, nullptr);
+					HRESULT hr_attr = voice_token->OpenKey(SPTOKENKEY_ATTRIBUTES, &attributes_key);
 					if (SUCCEEDED(hr_attr)) {
 						wchar_t *w_id = nullptr;
 						wchar_t *w_lang = nullptr;
 						wchar_t *w_name = nullptr;
-						cpVoiceToken->GetId(&w_id);
-						cpDataKeyAttribs->GetStringValue(L"Language", &w_lang);
-						cpDataKeyAttribs->GetStringValue(nullptr, &w_name);
+						voice_token->GetId(&w_id);
+						attributes_key->GetStringValue(L"Language", &w_lang);
+						attributes_key->GetStringValue(nullptr, &w_name);
 						LCID locale = wcstol(w_lang, nullptr, 16);
 
 						int locale_chars = GetLocaleInfoW(locale, LOCALE_SISO639LANGNAME, nullptr, 0);
@@ -176,14 +176,14 @@ Array TTSDriverSAPI::get_voices() const {
 						delete[] w_lang_code;
 						delete[] w_reg_code;
 
-						cpDataKeyAttribs->Release();
+						attributes_key->Release();
 					}
-					cpVoiceToken->Release();
+					voice_token->Release();
 				}
-				cpEnum->Release();
+				token_enumerator->Release();
 			}
 		}
-		cpCategory->Release();
+		token_category->Release();
 	}
 	return list;
 }

@@ -58,16 +58,16 @@ typedef BOOL(APIENTRY *PFNWGLMAKECURRENT)(HDC, HGLRC);
 typedef HGLRC(APIENTRY *PFNWGLCREATECONTEXTATTRIBSARBPROC)(HDC, HGLRC, const int *);
 typedef void *(APIENTRY *PFNWGLGETPROCADDRESS)(LPCSTR);
 
-static String format_error_message(DWORD id) {
-	LPWSTR messageBuffer = nullptr;
+static String format_error_message(DWORD p_error_id) {
+	LPWSTR message_buffer = nullptr;
 	size_t size = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			nullptr, id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&messageBuffer, 0, nullptr);
+			nullptr, p_error_id, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&message_buffer, 0, nullptr);
 
-	String msg = "Error " + itos(id) + ": " + String::utf16((const char16_t *)messageBuffer, size);
+	String message = "Error " + itos(p_error_id) + ": " + String::utf16((const char16_t *)message_buffer, size);
 
-	LocalFree(messageBuffer);
+	LocalFree(message_buffer);
 
-	return msg;
+	return message;
 }
 
 const int OGL_THREAD_CONTROL_ID = 0x20C1221E;
@@ -91,12 +91,12 @@ typedef int(__cdecl *NvAPI_DRS_GetApplicationInfo_t)(NvDRSSessionHandle, NvDRSPr
 typedef int(__cdecl *NvAPI_DRS_DeleteProfile_t)(NvDRSSessionHandle, NvDRSProfileHandle);
 NvAPI_GetErrorMessage_t NvAPI_GetErrorMessage__;
 
-static bool nvapi_err_check(const char *msg, int status) {
-	if (status != 0) {
+static bool nvapi_err_check(const char *p_message, int p_status) {
+	if (p_status != 0) {
 		if (OS::get_singleton()->is_stdout_verbose()) {
 			NvAPI_ShortString err_desc = { 0 };
-			NvAPI_GetErrorMessage__(status, err_desc);
-			print_verbose(vformat("%s: %s(code %d)", msg, err_desc, status));
+			NvAPI_GetErrorMessage__(p_status, err_desc);
+			print_verbose(vformat("%s: %s(code %d)", p_message, err_desc, p_status));
 		}
 		return false;
 	}
@@ -295,7 +295,7 @@ void GLManagerNative_Windows::_nvapi_setup_profile() {
 	NvAPI_DRS_DestroySession(session_handle);
 }
 
-int GLManagerNative_Windows::_find_or_create_display(GLWindow &win) {
+int GLManagerNative_Windows::_find_or_create_display(GLWindow &p_window) {
 	// find display NYI, only 1 supported so far
 	if (_displays.size()) {
 		return 0;
@@ -308,9 +308,9 @@ int GLManagerNative_Windows::_find_or_create_display(GLWindow &win) {
 
 	// create context
 	GLDisplay &d = _displays[new_display_id];
-	Error err = _create_context(win, d);
+	Error error = _create_context(p_window, d);
 
-	if (err != OK) {
+	if (error != OK) {
 		// not good
 		// delete the _display?
 		_displays.remove_at(new_display_id);
@@ -320,7 +320,7 @@ int GLManagerNative_Windows::_find_or_create_display(GLWindow &win) {
 	return new_display_id;
 }
 
-static Error _configure_pixel_format(HDC hDC) {
+static Error _configure_pixel_format(HDC p_device_context) {
 	static PIXELFORMATDESCRIPTOR pfd = {
 		sizeof(PIXELFORMATDESCRIPTOR), // Size Of This Pixel Format Descriptor
 		1,
@@ -342,13 +342,13 @@ static Error _configure_pixel_format(HDC hDC) {
 		0, 0, 0 // Layer Masks Ignored
 	};
 
-	int pixel_format = ChoosePixelFormat(hDC, &pfd);
+	int pixel_format = ChoosePixelFormat(p_device_context, &pfd);
 	if (!pixel_format) // Did Windows Find A Matching Pixel Format?
 	{
 		return ERR_CANT_CREATE; // Return FALSE
 	}
 
-	BOOL ret = SetPixelFormat(hDC, pixel_format, &pfd);
+	BOOL ret = SetPixelFormat(p_device_context, pixel_format, &pfd);
 	if (!ret) // Are We Able To Set The Pixel Format?
 	{
 		return ERR_CANT_CREATE; // Return FALSE
@@ -362,7 +362,7 @@ PFNWGLMAKECURRENT gd_wglMakeCurrent;
 PFNWGLDELETECONTEXT gd_wglDeleteContext;
 PFNWGLGETPROCADDRESS gd_wglGetProcAddress;
 
-Error GLManagerNative_Windows::_create_context(GLWindow &win, GLDisplay &gl_display) {
+Error GLManagerNative_Windows::_create_context(GLWindow &win, GLDisplay &r_gl_display) {
 	RETURN_IF_ERROR(_configure_pixel_format(win.hDC));
 
 	HMODULE module = LoadLibraryW(L"opengl32.dll");
@@ -377,13 +377,13 @@ Error GLManagerNative_Windows::_create_context(GLWindow &win, GLDisplay &gl_disp
 		return ERR_CANT_CREATE;
 	}
 
-	gl_display.hRC = gd_wglCreateContext(win.hDC);
-	if (!gl_display.hRC) // Are We Able To Get A Rendering Context?
+	r_gl_display.hRC = gd_wglCreateContext(win.hDC);
+	if (!r_gl_display.hRC) // Are We Able To Get A Rendering Context?
 	{
 		return ERR_CANT_CREATE; // Return FALSE
 	}
 
-	if (!gd_wglMakeCurrent(win.hDC, gl_display.hRC)) {
+	if (!gd_wglMakeCurrent(win.hDC, r_gl_display.hRC)) {
 		ERR_PRINT("Could not attach OpenGL context to newly created window: " + format_error_message(GetLastError()));
 	}
 
@@ -396,20 +396,20 @@ Error GLManagerNative_Windows::_create_context(GLWindow &win, GLDisplay &gl_disp
 		0
 	}; //zero indicates the end of the array
 
-	PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB = nullptr; //pointer to the method
-	wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)gd_wglGetProcAddress("wglCreateContextAttribsARB");
+	PFNWGLCREATECONTEXTATTRIBSARBPROC create_context_attribs_arb = nullptr; //pointer to the method
+	create_context_attribs_arb = (PFNWGLCREATECONTEXTATTRIBSARBPROC)gd_wglGetProcAddress("wglCreateContextAttribsARB");
 
-	if (wglCreateContextAttribsARB == nullptr) //OpenGL 3.0 is not supported
+	if (create_context_attribs_arb == nullptr) //OpenGL 3.0 is not supported
 	{
-		gd_wglDeleteContext(gl_display.hRC);
-		gl_display.hRC = nullptr;
+		gd_wglDeleteContext(r_gl_display.hRC);
+		r_gl_display.hRC = nullptr;
 		return ERR_CANT_CREATE;
 	}
 
-	HGLRC new_hRC = wglCreateContextAttribsARB(win.hDC, nullptr, attribs);
-	if (!new_hRC) {
-		gd_wglDeleteContext(gl_display.hRC);
-		gl_display.hRC = nullptr;
+	HGLRC new_rendering_context = create_context_attribs_arb(win.hDC, nullptr, attribs);
+	if (!new_rendering_context) {
+		gd_wglDeleteContext(r_gl_display.hRC);
+		r_gl_display.hRC = nullptr;
 		return ERR_CANT_CREATE;
 	}
 
@@ -417,14 +417,14 @@ Error GLManagerNative_Windows::_create_context(GLWindow &win, GLDisplay &gl_disp
 		ERR_PRINT("Could not detach OpenGL context from newly created window: " + format_error_message(GetLastError()));
 	}
 
-	gd_wglDeleteContext(gl_display.hRC);
-	gl_display.hRC = new_hRC;
+	gd_wglDeleteContext(r_gl_display.hRC);
+	r_gl_display.hRC = new_rendering_context;
 
-	if (!gd_wglMakeCurrent(win.hDC, gl_display.hRC)) // Try to activate the rendering context.
+	if (!gd_wglMakeCurrent(win.hDC, r_gl_display.hRC)) // Try to activate the rendering context.
 	{
 		ERR_PRINT("Could not attach OpenGL context to newly created window with replaced OpenGL context: " + format_error_message(GetLastError()));
-		gd_wglDeleteContext(gl_display.hRC);
-		gl_display.hRC = nullptr;
+		gd_wglDeleteContext(r_gl_display.hRC);
+		r_gl_display.hRC = nullptr;
 		return ERR_CANT_CREATE;
 	}
 

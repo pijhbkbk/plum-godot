@@ -57,10 +57,10 @@ static const char dummy[8] __attribute__((section("pck"), used)) = { 0 };
 #endif
 #endif
 
-char *wc_to_utf8(const wchar_t *wc) {
-	int ulen = WideCharToMultiByte(CP_UTF8, 0, wc, -1, nullptr, 0, nullptr, nullptr);
+char *wc_to_utf8(const wchar_t *p_wide_text) {
+	int ulen = WideCharToMultiByte(CP_UTF8, 0, p_wide_text, -1, nullptr, 0, nullptr, nullptr);
 	char *ubuf = new char[ulen + 1];
-	WideCharToMultiByte(CP_UTF8, 0, wc, -1, ubuf, ulen, nullptr, nullptr);
+	WideCharToMultiByte(CP_UTF8, 0, p_wide_text, -1, ubuf, ulen, nullptr, nullptr);
 	ubuf[ulen] = 0;
 	return ubuf;
 }
@@ -135,7 +135,7 @@ int _main() {
 	return result;
 }
 
-int main(int argc, char **argv) {
+int main(int p_argument_count, char **p_arguments) {
 	// override the arguments for the test handler / if symbol is provided
 	// TEST_MAIN_OVERRIDE
 
@@ -154,7 +154,7 @@ int main(int argc, char **argv) {
 
 HINSTANCE godot_hinstance = nullptr;
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
-	godot_hinstance = hInstance;
+int WINAPI WinMain(HINSTANCE p_instance, HINSTANCE p_previous_instance, LPSTR p_command_line, int p_show_command) {
+	godot_hinstance = p_instance;
 	return main(0, nullptr);
 }

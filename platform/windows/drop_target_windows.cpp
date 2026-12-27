@@ -80,10 +80,10 @@ static bool stream2file(IStream *p_stream, FILEDESCRIPTORW *p_desc, const String
 	}
 
 	Char16String path16 = p_path.utf16();
-	DWORD dwFlagsAndAttributes = FILE_ATTRIBUTE_NORMAL;
+	DWORD flags_and_attributes = FILE_ATTRIBUTE_NORMAL;
 
 	if (p_desc->dwFlags & FD_ATTRIBUTES) {
-		dwFlagsAndAttributes = p_desc->dwFileAttributes;
+		flags_and_attributes = p_desc->dwFileAttributes;
 	}
 
 	HANDLE file = CreateFileW(
@@ -92,7 +92,7 @@ static bool stream2file(IStream *p_stream, FILEDESCRIPTORW *p_desc, const String
 			0,
 			nullptr,
 			CREATE_NEW,
-			dwFlagsAndAttributes,
+			flags_and_attributes,
 			nullptr);
 
 	if (!file) {
@@ -137,30 +137,30 @@ bool DropTargetWindows::is_valid_filedescriptor() {
 	return cf_filedescriptor != 0 && cf_filecontents != 0;
 }
 
-HRESULT DropTargetWindows::handle_hdrop_format(Vector<String> *p_files, IDataObject *pDataObj) {
+HRESULT DropTargetWindows::handle_hdrop_format(Vector<String> *p_files, IDataObject *p_data_object) {
 	FORMATETC fmt = { CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
 	STGMEDIUM stg;
 	HRESULT res = S_OK;
 
-	if (pDataObj->GetData(&fmt, &stg) != S_OK) {
+	if (p_data_object->GetData(&fmt, &stg) != S_OK) {
 		return E_UNEXPECTED;
 	}
 
-	HDROP hDropInfo = (HDROP)GlobalLock(stg.hGlobal);
+	HDROP drop_info = (HDROP)GlobalLock(stg.hGlobal);
 
 	Char16String buf;
 
-	if (hDropInfo == nullptr) {
+	if (drop_info == nullptr) {
 		ReleaseStgMedium(&stg);
 		return E_UNEXPECTED;
 	}
 
-	int fcount = DragQueryFileW(hDropInfo, 0xFFFFFFFF, nullptr, 0);
+	int fcount = DragQueryFileW(drop_info, 0xFFFFFFFF, nullptr, 0);
 
 	for (int i = 0; i < fcount; i++) {
-		int buffsize = DragQueryFileW(hDropInfo, i, nullptr, 0);
+		int buffsize = DragQueryFileW(drop_info, i, nullptr, 0);
 		buf.resize_uninitialized(buffsize + 1);
-		if (DragQueryFileW(hDropInfo, i, (LPWSTR)buf.ptrw(), buffsize + 1) == 0) {
+		if (DragQueryFileW(drop_info, i, (LPWSTR)buf.ptrw(), buffsize + 1) == 0) {
 			res = E_UNEXPECTED;
 			goto cleanup;
 		}
@@ -175,12 +175,12 @@ cleanup:
 	return res;
 }
 
-HRESULT DropTargetWindows::handle_filedescriptor_format(Vector<String> *p_files, IDataObject *pDataObj) {
+HRESULT DropTargetWindows::handle_filedescriptor_format(Vector<String> *p_files, IDataObject *p_data_object) {
 	FORMATETC fmt = { cf_filedescriptor, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
 	STGMEDIUM stg;
 	HRESULT res = S_OK;
 
-	if (pDataObj->GetData(&fmt, &stg) != S_OK) {
+	if (p_data_object->GetData(&fmt, &stg) != S_OK) {
 		return E_UNEXPECTED;
 	}
 
@@ -201,7 +201,7 @@ HRESULT DropTargetWindows::handle_filedescriptor_format(Vector<String> *p_files,
 	}
 
 	for (int i = 0; i < (int)filegroup_desc->cItems; ++i) {
-		res = save_as_file(tmp_path, filegroup_desc->fgd + i, pDataObj, i);
+		res = save_as_file(tmp_path, filegroup_desc->fgd + i, p_data_object, i);
 		if (res != S_OK) {
 			res = E_UNEXPECTED;
 			goto cleanup;
@@ -228,7 +228,7 @@ cleanup:
 	return res;
 }
 
-HRESULT DropTargetWindows::save_as_file(const String &p_out_dir, FILEDESCRIPTORW *p_file_desc, IDataObject *pDataObj, int p_file_idx) {
+HRESULT DropTargetWindows::save_as_file(const String &p_out_dir, FILEDESCRIPTORW *p_file_desc, IDataObject *p_data_object, int p_file_idx) {
 	String relpath = String::utf16((const char16_t *)p_file_desc->cFileName);
 	String fullpath = p_out_dir.path_join(relpath);
 
@@ -243,7 +243,7 @@ HRESULT DropTargetWindows::save_as_file(const String &p_out_dir, FILEDESCRIPTORW
 	STGMEDIUM stg;
 	HRESULT res = S_OK;
 
-	if (pDataObj->GetData(&fmt, &stg) != S_OK) {
+	if (p_data_object->GetData(&fmt, &stg) != S_OK) {
 		return E_UNEXPECTED;
 	}
 
@@ -269,13 +269,13 @@ DropTargetWindows::DropTargetWindows(DisplayServerWindows::WindowData *p_window_
 	cf_filecontents = RegisterClipboardFormat(CFSTR_FILECONTENTS);
 }
 
-HRESULT STDMETHODCALLTYPE DropTargetWindows::QueryInterface(REFIID riid, void **ppvObject) {
-	if (riid == IID_IUnknown || riid == IID_IDropTarget) {
-		*ppvObject = static_cast<IDropTarget *>(this);
+HRESULT STDMETHODCALLTYPE DropTargetWindows::QueryInterface(REFIID p_interface_id, void **r_object) {
+	if (p_interface_id == IID_IUnknown || p_interface_id == IID_IDropTarget) {
+		*r_object = static_cast<IDropTarget *>(this);
 		AddRef();
 		return S_OK;
 	}
-	*ppvObject = nullptr;
+	*r_object = nullptr;
 	return E_NOINTERFACE;
 }
 
@@ -291,31 +291,31 @@ ULONG STDMETHODCALLTYPE DropTargetWindows::Release() {
 	return count;
 }
 
-HRESULT STDMETHODCALLTYPE DropTargetWindows::DragEnter(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
-	(void)grfKeyState;
-	(void)pt;
+HRESULT STDMETHODCALLTYPE DropTargetWindows::DragEnter(IDataObject *p_data_object, DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) {
+	(void)p_key_state;
+	(void)p_point;
 
 	FORMATETC hdrop_fmt = { CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
 	FORMATETC filedesc_fmt = { cf_filedescriptor, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
 
 	if (!window_data->drop_files_callback.is_valid()) {
-		*pdwEffect = DROPEFFECT_NONE;
-	} else if (pDataObj->QueryGetData(&hdrop_fmt) == S_OK) {
-		*pdwEffect = DROPEFFECT_COPY;
-	} else if (is_valid_filedescriptor() && pDataObj->QueryGetData(&filedesc_fmt) == S_OK) {
-		*pdwEffect = DROPEFFECT_COPY;
+		*r_drop_effect = DROPEFFECT_NONE;
+	} else if (p_data_object->QueryGetData(&hdrop_fmt) == S_OK) {
+		*r_drop_effect = DROPEFFECT_COPY;
+	} else if (is_valid_filedescriptor() && p_data_object->QueryGetData(&filedesc_fmt) == S_OK) {
+		*r_drop_effect = DROPEFFECT_COPY;
 	} else {
-		*pdwEffect = DROPEFFECT_NONE;
+		*r_drop_effect = DROPEFFECT_NONE;
 	}
 
 	return S_OK;
 }
 
-HRESULT STDMETHODCALLTYPE DropTargetWindows::DragOver(DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
-	(void)grfKeyState;
-	(void)pt;
+HRESULT STDMETHODCALLTYPE DropTargetWindows::DragOver(DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) {
+	(void)p_key_state;
+	(void)p_point;
 
-	*pdwEffect = DROPEFFECT_COPY;
+	*r_drop_effect = DROPEFFECT_COPY;
 	return S_OK;
 }
 
@@ -323,11 +323,11 @@ HRESULT STDMETHODCALLTYPE DropTargetWindows::DragLeave() {
 	return S_OK;
 }
 
-HRESULT STDMETHODCALLTYPE DropTargetWindows::Drop(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
-	(void)grfKeyState;
-	(void)pt;
+HRESULT STDMETHODCALLTYPE DropTargetWindows::Drop(IDataObject *p_data_object, DWORD p_key_state, POINTL p_point, DWORD *r_drop_effect) {
+	(void)p_key_state;
+	(void)p_point;
 
-	*pdwEffect = DROPEFFECT_NONE;
+	*r_drop_effect = DROPEFFECT_NONE;
 
 	if (!window_data->drop_files_callback.is_valid()) {
 		return S_OK;
@@ -337,13 +337,13 @@ HRESULT STDMETHODCALLTYPE DropTargetWindows::Drop(IDataObject *pDataObj, DWORD g
 	FORMATETC filedesc_fmt = { cf_filedescriptor, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
 	Vector<String> files;
 
-	if (pDataObj->QueryGetData(&hdrop_fmt) == S_OK) {
-		HRESULT res = handle_hdrop_format(&files, pDataObj);
+	if (p_data_object->QueryGetData(&hdrop_fmt) == S_OK) {
+		HRESULT res = handle_hdrop_format(&files, p_data_object);
 		if (res != S_OK) {
 			return res;
 		}
-	} else if (pDataObj->QueryGetData(&filedesc_fmt) == S_OK && is_valid_filedescriptor()) {
-		HRESULT res = handle_filedescriptor_format(&files, pDataObj);
+	} else if (p_data_object->QueryGetData(&filedesc_fmt) == S_OK && is_valid_filedescriptor()) {
+		HRESULT res = handle_filedescriptor_format(&files, p_data_object);
 		if (res != S_OK) {
 			return res;
 		}
@@ -371,6 +371,6 @@ HRESULT STDMETHODCALLTYPE DropTargetWindows::Drop(IDataObject *pDataObj, DWORD g
 		return E_UNEXPECTED;
 	}
 
-	*pdwEffect = DROPEFFECT_COPY;
+	*r_drop_effect = DROPEFFECT_COPY;
 	return S_OK;
 }

@@ -252,8 +252,8 @@ void WindowsUtils::remove_temp_pdbs(const String &p_dll_path) {
 		const int failed_limit = 10;
 		for (const String &pdb : temp_pdbs[p_dll_path]) {
 			if (FileAccess::exists(pdb)) {
-				Error err = DirAccess::remove_absolute(pdb);
-				if (err == OK) {
+				Error error = DirAccess::remove_absolute(pdb);
+				if (error == OK) {
 					removed.append(pdb);
 				} else {
 					failed++;

@@ -481,7 +481,7 @@ class DisplayServerWindows : public DisplayServer {
 	HashMap<int64_t, LONG> pointer_down_time;
 	HashMap<int64_t, Vector2> pointer_last_pos;
 
-	void _send_window_event(const WindowData &wd, DisplayServerEnums::WindowEvent p_event);
+	void _send_window_event(const WindowData &p_window_data, DisplayServerEnums::WindowEvent p_event);
 	void _get_window_style(bool p_main_window, bool p_initialized, bool p_fullscreen, bool p_multiwindow_fs, bool p_borderless, bool p_resizable, bool p_no_min_btn, bool p_no_max_btn, bool p_minimized, bool p_maximized, bool p_maximized_fs, bool p_no_activate_focus, bool p_embed_child, bool p_no_redirection_bitmap, DWORD &r_style, DWORD &r_style_ex);
 
 	DisplayServerEnums::MouseMode mouse_mode;
@@ -506,8 +506,8 @@ class DisplayServerWindows : public DisplayServer {
 
 	Callable system_theme_changed;
 
-	void _drag_event(DisplayServerEnums::WindowID p_window, float p_x, float p_y, int idx);
-	void _touch_event(DisplayServerEnums::WindowID p_window, bool p_pressed, float p_x, float p_y, int idx);
+	void _drag_event(DisplayServerEnums::WindowID p_window, float p_x, float p_y, int p_index);
+	void _touch_event(DisplayServerEnums::WindowID p_window, bool p_pressed, float p_x, float p_y, int p_index);
 
 	bool _is_always_on_top_recursive(DisplayServerEnums::WindowID p_window) const;
 
@@ -527,7 +527,7 @@ class DisplayServerWindows : public DisplayServer {
 	static void _dispatch_input_events(const Ref<InputEvent> &p_event);
 	void _dispatch_input_event(const Ref<InputEvent> &p_event);
 
-	LRESULT _handle_early_window_message(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT _handle_early_window_message(HWND p_window_handle, UINT uMsg, WPARAM p_wparam, LPARAM p_lparam);
 	Point2i _get_screens_origin() const;
 
 	Vector2i _get_screen_expand_offset(int p_screen) const;
@@ -580,9 +580,9 @@ class DisplayServerWindows : public DisplayServer {
 	bool _try_create_shortcut();
 
 public:
-	LRESULT WndProcFileDialog(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-	LRESULT WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-	LRESULT MouseProc(int code, WPARAM wParam, LPARAM lParam);
+	LRESULT WndProcFileDialog(HWND p_window_handle, UINT p_message_id, WPARAM p_wparam, LPARAM p_lparam);
+	LRESULT WndProc(HWND p_window_handle, UINT p_message_id, WPARAM wParam, LPARAM lParam);
+	LRESULT MouseProc(int p_code, WPARAM p_wparam, LPARAM p_lparam);
 
 	void popup_open(DisplayServerEnums::WindowID p_window);
 	void popup_close(DisplayServerEnums::WindowID p_window);
@@ -759,7 +759,7 @@ public:
 
 	virtual bool get_swap_cancel_ok() override;
 
-	virtual void enable_for_stealing_focus(ProcessID pid) override;
+	virtual void enable_for_stealing_focus(ProcessID p_process_id) override;
 	virtual Error embed_process(DisplayServerEnums::WindowID p_window, ProcessID p_pid, const Rect2i &p_rect, bool p_visible, bool p_grab_focus) override;
 	virtual Error request_close_embedded_process(ProcessID p_pid) override;
 	virtual Error remove_embedded_process(ProcessID p_pid) override;

@@ -66,19 +66,19 @@ private:
 
 	PFNWGLSWAPINTERVALEXTPROC wglSwapIntervalEXT = nullptr;
 
-	GLWindow &get_window(unsigned int id) { return _windows[id]; }
-	const GLWindow &get_window(unsigned int id) const { return _windows[id]; }
+	GLWindow &get_window(unsigned int p_window_index) { return _windows[p_window_index]; }
+	const GLWindow &get_window(unsigned int p_window_index) const { return _windows[p_window_index]; }
 
 	const GLDisplay &get_current_display() const { return _displays[_current_window->gldisplay_id]; }
-	const GLDisplay &get_display(unsigned int id) { return _displays[id]; }
+	const GLDisplay &get_display(unsigned int p_display_index) { return _displays[p_display_index]; }
 
 	bool direct_render;
 	int glx_minor, glx_major;
 
 private:
 	void _nvapi_setup_profile();
-	int _find_or_create_display(GLWindow &win);
-	Error _create_context(GLWindow &win, GLDisplay &gl_display);
+	int _find_or_create_display(GLWindow &p_window);
+	Error _create_context(GLWindow &win, GLDisplay &r_gl_display);
 
 public:
 	Error window_create(DisplayServerEnums::WindowID p_window_id, HWND p_hwnd, HINSTANCE p_hinstance, int p_width, int p_height);

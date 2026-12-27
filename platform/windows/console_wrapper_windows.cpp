@@ -39,7 +39,7 @@
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x4
 #endif
 
-int main(int argc, char *argv[]) {
+int main(int p_argument_count, char *p_arguments[]) {
 	// Get executable name.
 	WCHAR exe_name[32767] = {};
 	if (!GetModuleFileNameW(nullptr, exe_name, 32767)) {
@@ -183,6 +183,6 @@ int main(int argc, char *argv[]) {
 	return exit_code;
 }
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+int WINAPI WinMain(HINSTANCE p_instance, HINSTANCE p_previous_instance, LPSTR p_command_line, int p_show_command) {
 	return main(0, nullptr);
 }

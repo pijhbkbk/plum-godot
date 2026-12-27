@@ -359,10 +359,10 @@ void WinRTUtils::destroy_queue() {
 	ROAsyncStatus status = ROAsyncStatus::Started;
 	while (status == ROAsyncStatus::Started) {
 		info->get_Status((int32_t *)&status);
-		MSG msg = {};
-		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-			TranslateMessage(&msg);
-			DispatchMessageW(&msg);
+		MSG message = {};
+		while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+			TranslateMessage(&message);
+			DispatchMessageW(&message);
 		}
 	}
 	ERR_FAIL_COND_MSG(status == ROAsyncStatus::Error, "DispatcherQueueController shutdown failed.");

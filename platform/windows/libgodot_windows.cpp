@@ -43,8 +43,8 @@ GDExtensionObjectPtr libgodot_create_godot_instance(int p_argc, char *p_argv[], 
 
 	os = new OS_Windows(GetModuleHandle(nullptr));
 
-	Error err = Main::setup(p_argv[0], p_argc - 1, &p_argv[1], false);
-	if (err != OK) {
+	Error error = Main::setup(p_argv[0], p_argc - 1, &p_argv[1], false);
+	if (error != OK) {
 		return nullptr;
 	}
 

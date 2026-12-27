@@ -78,8 +78,8 @@ class get_mod_info {
 	HANDLE process;
 
 public:
-	get_mod_info(HANDLE h) :
-			process(h) {}
+	get_mod_info(HANDLE p_handle) :
+			process(p_handle) {}
 
 	module_data operator()(HMODULE module) {
 		module_data ret;
@@ -99,8 +99,8 @@ public:
 	}
 };
 
-int symbol_callback(void *data, uintptr_t pc, const char *filename, int lineno, const char *function) {
-	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(data);
+int symbol_callback(void *p_user_data, uintptr_t p_program_counter, const char *p_filename, int p_line_number, const char *p_function) {
+	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(p_user_data);
 	uint64_t offset = (uint64_t)ch_data->base;
 	String mod_name = "main";
 	if (ch_data->sym_ok) {
@@ -121,13 +121,13 @@ int symbol_callback(void *data, uintptr_t pc, const char *filename, int lineno, 
 		}
 	}
 
-	if (function) {
+	if (p_function) {
 		char fname[1024];
-		snprintf(fname, 1024, "%s", function);
+		snprintf(fname, 1024, "%s", p_function);
 
-		if (function[0] == '_') {
+		if (p_function[0] == '_') {
 			int status;
-			char *demangled = abi::__cxa_demangle(function, nullptr, nullptr, &status);
+			char *demangled = abi::__cxa_demangle(p_function, nullptr, nullptr, &status);
 
 			if (status == 0 && demangled) {
 				snprintf(fname, 1024, "%s", demangled);
@@ -137,17 +137,17 @@ int symbol_callback(void *data, uintptr_t pc, const char *filename, int lineno, 
 				free(demangled);
 			}
 		}
-		print_error(vformat("[%d] %x (%s+%x) - %s (%s:%d)", ch_data->index++, ch_data->pc, mod_name, ch_data->pc - offset, String::utf8(fname), String::utf8(filename), lineno));
+		print_error(vformat("[%d] %x (%s+%x) - %s (%s:%d)", ch_data->index++, ch_data->pc, mod_name, ch_data->pc - offset, String::utf8(fname), String::utf8(p_filename), p_line_number));
 	} else if ((int64_t)ch_data->pc > 0) {
 		print_error(vformat("[%d] %x (%s+%x) - ???", ch_data->index++, ch_data->pc, mod_name, ch_data->pc - offset));
 	}
 	return 0;
 }
 
-void error_callback(void *data, const char *msg, int errnum) {
-	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(data);
+void error_callback(void *p_user_data, const char *p_message, int p_error_number) {
+	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(p_user_data);
 	if (ch_data->index == 0) {
-		print_error(vformat("Error(%d): %s", errnum, String::utf8(msg)));
+		print_error(vformat("Error(%d): %s", p_error_number, String::utf8(p_message)));
 	} else {
 		uint64_t offset = (uint64_t)ch_data->base;
 		String mod_name = "main";
@@ -168,14 +168,14 @@ void error_callback(void *data, const char *msg, int errnum) {
 				}
 			}
 		}
-		print_error(vformat("[%d] %x (%s+%x) - %s", ch_data->index++, ch_data->pc, mod_name, ch_data->pc - offset, String::utf8(msg)));
+		print_error(vformat("[%d] %x (%s+%x) - %s", ch_data->index++, ch_data->pc, mod_name, ch_data->pc - offset, String::utf8(p_message)));
 	}
 }
 
-int trace_callback(void *data, uintptr_t pc) {
-	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(data);
-	ch_data->pc = (uint64_t)pc;
-	backtrace_pcinfo(ch_data->state, pc - ch_data->offset, &symbol_callback, &error_callback, data);
+int trace_callback(void *p_user_data, uintptr_t p_program_counter) {
+	CrashHandlerData *ch_data = reinterpret_cast<CrashHandlerData *>(p_user_data);
+	ch_data->pc = (uint64_t)p_program_counter;
+	backtrace_pcinfo(ch_data->state, p_program_counter - ch_data->offset, &symbol_callback, &error_callback, p_user_data);
 	return 0;
 }
 
@@ -336,7 +336,7 @@ static String find_debugsymbols(const String &p_exec_path) {
 	return p_exec_path;
 }
 
-extern void CrashHandlerException(int signal) {
+extern void CrashHandlerException(int p_signal) {
 	CrashHandlerData data;
 
 	if (OS::get_singleton() == nullptr || OS::get_singleton()->is_disable_crash_handler() || IsDebuggerPresent()) {
@@ -358,7 +358,7 @@ extern void CrashHandlerException(int signal) {
 	}
 
 	print_error("\n================================================================");
-	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, signal));
+	print_error(vformat("%s: Program crashed with signal %d", __FUNCTION__, p_signal));
 
 	// Print the engine version just before, so that people are reminded to include the version in backtrace reports.
 	if (String(GODOT_VERSION_HASH).is_empty()) {
@@ -378,7 +378,7 @@ extern void CrashHandlerException(int signal) {
 	data.offset = image_mem_base - image_file_base;
 
 	std::vector<module_data> modules;
-	DWORD cbNeeded;
+	DWORD required_bytes;
 	std::vector<HMODULE> module_handles(1);
 
 	data.process = GetCurrentProcess();
@@ -386,9 +386,9 @@ extern void CrashHandlerException(int signal) {
 
 	if (data.sym_ok) {
 		SymSetOptions(SymGetOptions() | SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_EXACT_SYMBOLS);
-		EnumProcessModules(data.process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &cbNeeded);
-		module_handles.resize(cbNeeded / sizeof(HMODULE));
-		EnumProcessModules(data.process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &cbNeeded);
+		EnumProcessModules(data.process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &required_bytes);
+		module_handles.resize(required_bytes / sizeof(HMODULE));
+		EnumProcessModules(data.process, &module_handles[0], module_handles.size() * sizeof(HMODULE), &required_bytes);
 		std::transform(module_handles.begin(), module_handles.end(), std::back_inserter(modules), get_mod_info(data.process));
 		data.base = (uint64_t)modules[0].base_address;
 	}
