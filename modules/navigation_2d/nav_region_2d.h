@@ -91,7 +91,7 @@ public:
 	virtual void set_use_edge_connections(bool p_enabled) override;
 	virtual bool get_use_edge_connections() const override { return use_edge_connections; }
 
-	void set_transform(Transform2D transform);
+	void set_transform(Transform2D p_transform);
 	const Transform2D &get_transform() const {
 		return transform;
 	}

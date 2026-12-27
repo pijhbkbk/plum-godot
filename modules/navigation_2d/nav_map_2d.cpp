@@ -464,7 +464,7 @@ void NavMap2D::_update_rvo_obstacles_tree() {
 			rvo_vertices.push_back(RVO2D::Vector2(_obstacle_vertex.x + _obstacle_position.x, _obstacle_vertex.y + _obstacle_position.y));
 		}
 
-		const size_t obstacleNo = raw_obstacles.size();
+		const size_t obstacle_no = raw_obstacles.size();
 
 		for (size_t i = 0; i < rvo_vertices.size(); i++) {
 			RVO2D::Obstacle2D *rvo_obstacle = new RVO2D::Obstacle2D();
@@ -478,7 +478,7 @@ void NavMap2D::_update_rvo_obstacles_tree() {
 			}
 
 			if (i == rvo_vertices.size() - 1) {
-				rvo_obstacle->nextObstacle_ = raw_obstacles[obstacleNo];
+				rvo_obstacle->nextObstacle_ = raw_obstacles[obstacle_no];
 				rvo_obstacle->nextObstacle_->prevObstacle_ = rvo_obstacle;
 			}
 
