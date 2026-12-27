@@ -1574,26 +1574,26 @@ int64_t SceneTree::get_frame() const {
 
 TypedArray<Node> SceneTree::_get_nodes_in_group(const StringName &p_group) {
 	_THREAD_SAFE_METHOD_
-	TypedArray<Node> ret;
+	TypedArray<Node> nodes_in_group;
 	HashMap<StringName, SceneTreeGroup>::Iterator E = group_map.find(p_group);
 	if (!E) {
-		return ret;
+		return nodes_in_group;
 	}
 
 	_update_group_order(E->value); //update order just in case
 	int nc = E->value.nodes.size();
 	if (nc == 0) {
-		return ret;
+		return nodes_in_group;
 	}
 
-	ret.resize(nc);
+	nodes_in_group.resize(nc);
 
 	Node **ptr = E->value.nodes.ptrw();
 	for (int i = 0; i < nc; i++) {
-		ret[i] = ptr[i];
+		nodes_in_group[i] = ptr[i];
 	}
 
-	return ret;
+	return nodes_in_group;
 }
 
 bool SceneTree::has_group(const StringName &p_identifier) const {
@@ -1813,16 +1813,16 @@ void SceneTree::remove_tween(const Ref<Tween> &p_tween) {
 
 TypedArray<Tween> SceneTree::get_processed_tweens() {
 	_THREAD_SAFE_METHOD_
-	TypedArray<Tween> ret;
-	ret.resize(tweens.size());
+	TypedArray<Tween> processed_tweens;
+	processed_tweens.resize(tweens.size());
 
 	int i = 0;
 	for (const Ref<Tween> &tween : tweens) {
-		ret[i] = tween;
+		processed_tweens[i] = tween;
 		i++;
 	}
 
-	return ret;
+	return processed_tweens;
 }
 
 void SceneTree::play_theme_sound(const Ref<AudioStream> &p_stream) {

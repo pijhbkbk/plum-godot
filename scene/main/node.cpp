@@ -2981,8 +2981,8 @@ Node *Node::duplicate(int p_flags) const {
 
 #ifdef TOOLS_ENABLED
 Node *Node::duplicate_from_editor(HashMap<const Node *, Node *> &r_duplimap) const {
-	HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> tmp;
-	return duplicate_from_editor(r_duplimap, nullptr, tmp);
+	HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> resource_remap;
+	return duplicate_from_editor(r_duplimap, nullptr, resource_remap);
 }
 
 Node *Node::duplicate_from_editor(HashMap<const Node *, Node *> &r_duplimap, Node *p_scene_root, HashMap<Node *, HashMap<Ref<Resource>, Ref<Resource>>> &p_resource_remap) const {
@@ -3482,7 +3482,7 @@ void Node::print_orphan_nodes() {
 #endif
 }
 TypedArray<int> Node::get_orphan_node_ids() {
-	TypedArray<int> ret;
+	TypedArray<int> orphan_node_ids;
 #ifdef DEBUG_ENABLED
 	// Make sure it's empty.
 	_print_orphan_nodes_map.clear();
@@ -3491,13 +3491,13 @@ TypedArray<int> Node::get_orphan_node_ids() {
 	ObjectDB::debug_objects(_print_orphan_nodes_routine, nullptr);
 
 	for (const KeyValue<ObjectID, List<String>> &E : _print_orphan_nodes_map) {
-		ret.push_back(E.key);
+		orphan_node_ids.push_back(E.key);
 	}
 
 	// Flush it after use.
 	_print_orphan_nodes_map.clear();
 #endif
-	return ret;
+	return orphan_node_ids;
 }
 
 void Node::queue_free() {
@@ -3551,26 +3551,26 @@ void Node::clear_internal_tree_resource_paths() {
 
 PackedStringArray Node::get_accessibility_configuration_warnings() const {
 	ERR_THREAD_GUARD_V(PackedStringArray());
-	PackedStringArray ret;
+	PackedStringArray accessibility_configuration_warnings;
 
 	Vector<String> warnings;
 	if (GDVIRTUAL_CALL(_get_accessibility_configuration_warnings, warnings)) {
-		ret.append_array(warnings);
+		accessibility_configuration_warnings.append_array(warnings);
 	}
 
-	return ret;
+	return accessibility_configuration_warnings;
 }
 
 PackedStringArray Node::get_configuration_warnings() const {
 	ERR_THREAD_GUARD_V(PackedStringArray());
-	PackedStringArray ret;
+	PackedStringArray configuration_warnings;
 
 	Vector<String> warnings;
 	if (GDVIRTUAL_CALL(_get_configuration_warnings, warnings)) {
-		ret.append_array(warnings);
+		configuration_warnings.append_array(warnings);
 	}
 
-	return ret;
+	return configuration_warnings;
 }
 
 void Node::update_configuration_warnings() {
