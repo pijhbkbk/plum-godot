@@ -391,16 +391,16 @@ Error QuickHull::build(const Vector<Vector3> &p_points, Geometry3D::MeshData &r_
 					if (O->get().indices[j] == a) {
 						//append the rest
 						for (int k = 0; k < o_index_size; k++) {
-							int idx = O->get().indices[(k + j) % o_index_size];
+							int index = O->get().indices[(k + j) % o_index_size];
 							int idxn = O->get().indices[(k + j + 1) % o_index_size];
-							if (idx == b && idxn == a) { //already have b!
+							if (index == b && idxn == a) { //already have b!
 								break;
 							}
-							if (idx != a) {
-								f.indices.insert(i + 1, idx);
+							if (index != a) {
+								f.indices.insert(i + 1, index);
 								i++;
 							}
-							Edge e2(idx, idxn);
+							Edge e2(index, idxn);
 
 							HashMap<Edge, RetFaceConnect, Edge>::Iterator F2 = ret_edges.find(e2);
 							ERR_CONTINUE(!F2);
@@ -439,13 +439,13 @@ Error QuickHull::build(const Vector<Vector3> &p_points, Geometry3D::MeshData &r_
 
 	HashMap<List<Geometry3D::MeshData::Face>::Element *, int> face_indices;
 
-	int idx = 0;
+	int index = 0;
 	for (List<Geometry3D::MeshData::Face>::Element *E = ret_faces.front(); E; E = E->next()) {
-		face_indices[E] = idx;
-		r_mesh.faces[idx++] = E->get();
+		face_indices[E] = index;
+		r_mesh.faces[index++] = E->get();
 	}
 	r_mesh.edges.resize(ret_edges.size());
-	idx = 0;
+	index = 0;
 	for (const KeyValue<Edge, RetFaceConnect> &E : ret_edges) {
 		Geometry3D::MeshData::Edge e;
 		e.vertex_a = E.key.vertices[0];
@@ -454,7 +454,7 @@ Error QuickHull::build(const Vector<Vector3> &p_points, Geometry3D::MeshData &r_
 		ERR_CONTINUE(!face_indices.has(E.value.right));
 		e.face_a = face_indices[E.value.left];
 		e.face_b = face_indices[E.value.right];
-		r_mesh.edges[idx++] = e;
+		r_mesh.edges[index++] = e;
 	}
 
 	r_mesh.vertices = p_points;
