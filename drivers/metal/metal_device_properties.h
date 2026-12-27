@@ -70,20 +70,20 @@ enum SampleCount : NS::UInteger {
 	SampleCount64 = (1UL << 6),
 };
 
-_FORCE_INLINE_ SampleCount operator|(SampleCount a, SampleCount b) {
-	return static_cast<SampleCount>(static_cast<NS::UInteger>(a) | static_cast<NS::UInteger>(b));
+_FORCE_INLINE_ SampleCount operator|(SampleCount p_left, SampleCount p_right) {
+	return static_cast<SampleCount>(static_cast<NS::UInteger>(p_left) | static_cast<NS::UInteger>(p_right));
 }
 
-_FORCE_INLINE_ SampleCount &operator|=(SampleCount &a, SampleCount b) {
-	return a = a | b;
+_FORCE_INLINE_ SampleCount &operator|=(SampleCount &r_left, SampleCount p_right) {
+	return r_left = r_left | p_right;
 }
 
-_FORCE_INLINE_ SampleCount operator<<(SampleCount a, int shift) {
-	return static_cast<SampleCount>(static_cast<NS::UInteger>(a) << shift);
+_FORCE_INLINE_ SampleCount operator<<(SampleCount p_left, int p_shift) {
+	return static_cast<SampleCount>(static_cast<NS::UInteger>(p_left) << p_shift);
 }
 
-_FORCE_INLINE_ SampleCount &operator<<=(SampleCount &a, int shift) {
-	return a = a << shift;
+_FORCE_INLINE_ SampleCount &operator<<=(SampleCount &r_left, int p_shift) {
+	return r_left = r_left << p_shift;
 }
 
 struct API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0)) MetalFeatures {

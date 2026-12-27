@@ -199,8 +199,8 @@ uint64_t RenderingDeviceDriverMetal::buffer_get_dynamic_offsets(Span<BufferID> p
 	uint64_t mask = 0u;
 	uint64_t shift = 0u;
 
-	for (const BufferID &buf : p_buffers) {
-		const BufferInfo *buf_info = (const BufferInfo *)buf.id;
+	for (const BufferID &buffer : p_buffers) {
+		const BufferInfo *buf_info = (const BufferInfo *)buffer.id;
 		if (!buf_info->is_dynamic()) {
 			continue;
 		}
@@ -533,19 +533,19 @@ RDD::TextureID RenderingDeviceDriverMetal::texture_create_shared_from_slice(Text
 		MTL::TextureType2D, // MTLTextureType2DMultisampleArray
 	};
 
-	MTL::TextureType textureType = VIEW_TYPES[src_texture->textureType()];
+	MTL::TextureType texture_type = VIEW_TYPES[src_texture->textureType()];
 	switch (p_slice_type) {
 		case TEXTURE_SLICE_2D: {
-			textureType = MTL::TextureType2D;
+			texture_type = MTL::TextureType2D;
 		} break;
 		case TEXTURE_SLICE_3D: {
-			textureType = MTL::TextureType3D;
+			texture_type = MTL::TextureType3D;
 		} break;
 		case TEXTURE_SLICE_CUBEMAP: {
-			textureType = MTL::TextureTypeCube;
+			texture_type = MTL::TextureTypeCube;
 		} break;
 		case TEXTURE_SLICE_2D_ARRAY: {
-			textureType = MTL::TextureType2DArray;
+			texture_type = MTL::TextureType2DArray;
 		} break;
 		case TEXTURE_SLICE_MAX: {
 			ERR_FAIL_V_MSG(TextureID(), "Invalid texture slice type");
@@ -567,7 +567,7 @@ RDD::TextureID RenderingDeviceDriverMetal::texture_create_shared_from_slice(Text
 #define SWIZZLE(C, CHAN) (p_view.swizzle_##C != TEXTURE_SWIZZLE_IDENTITY ? component_swizzle[p_view.swizzle_##C] : MTL::TextureSwizzle##CHAN)
 	MTL::TextureSwizzleChannels swizzle = MTL::TextureSwizzleChannels::Make(SWIZZLE(r, Red), SWIZZLE(g, Green), SWIZZLE(b, Blue), SWIZZLE(a, Alpha));
 #undef SWIZZLE
-	MTL::Texture *obj = src_texture->newTextureView(format, textureType, NS::Range::Make(p_mipmap, p_mipmaps), NS::Range::Make(p_layer, p_layers), swizzle);
+	MTL::Texture *obj = src_texture->newTextureView(format, texture_type, NS::Range::Make(p_mipmap, p_mipmaps), NS::Range::Make(p_layer, p_layers), swizzle);
 	ERR_FAIL_NULL_V_MSG(obj, TextureID(), "Unable to create shared texture");
 
 	TextureInfo *tex_info = VersatileResource::allocate<TextureInfo>(resources_allocator);
@@ -1123,23 +1123,23 @@ void RenderingDeviceDriverMetal::shader_cache_free_entry(ShaderCacheEntry *p_ent
 	memdelete(p_entry);
 }
 
-std::optional<std::shared_ptr<MDLibrary>> RenderingDeviceDriverMetal::shader_cache_get_library(const SHA256Digest &key) {
+std::optional<std::shared_ptr<MDLibrary>> RenderingDeviceDriverMetal::shader_cache_get_library(const SHA256Digest &p_key) {
 	MutexLock lock(_shader_cache_lock);
 
-	if (ShaderCacheEntry **p = _shader_cache.getptr(key); p != nullptr) {
+	if (ShaderCacheEntry **p = _shader_cache.getptr(p_key); p != nullptr) {
 		if (std::shared_ptr<MDLibrary> lib = (*p)->library.lock()) {
 			return lib;
 		}
 		// Library was released; remove stale cache entry and recreate.
-		_shader_cache.erase(key);
+		_shader_cache.erase(p_key);
 	}
 
 	return std::nullopt;
 }
 
-void RenderingDeviceDriverMetal::shader_cache_set_entry(const SHA256Digest &key, ShaderCacheEntry *p_entry) {
+void RenderingDeviceDriverMetal::shader_cache_set_entry(const SHA256Digest &p_key, ShaderCacheEntry *p_entry) {
 	MutexLock lock(_shader_cache_lock);
-	_shader_cache[key] = p_entry;
+	_shader_cache[p_key] = p_entry;
 }
 
 template <typename T, typename U>
@@ -1400,14 +1400,14 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 		for (uint32_t i = 0; i < p_uniforms.size(); i += 1) {
 			const BoundUniform &uniform = p_uniforms[i];
 			const UniformInfo &ui = shader_set.uniforms[i];
-			const UniformInfo::Indexes &idx = ui.arg_buffer;
+			const UniformInfo::Indexes &index = ui.arg_buffer;
 
 			switch (uniform.type) {
 				case UNIFORM_TYPE_SAMPLER: {
 					size_t count = uniform.ids.size();
 					for (size_t j = 0; j < count; j += 1) {
 						MTL::SamplerState *sampler = reinterpret_cast<MTL::SamplerState *>(uniform.ids[j].id);
-						*(MTL::ResourceID *)(ptr + idx.sampler + j) = sampler->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.sampler + j) = sampler->gpuResourceID();
 					}
 				} break;
 				case UNIFORM_TYPE_SAMPLER_WITH_TEXTURE: {
@@ -1415,8 +1415,8 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 					for (uint32_t j = 0; j < count; j += 1) {
 						MTL::SamplerState *sampler = reinterpret_cast<MTL::SamplerState *>(uniform.ids[j * 2 + 0].id);
 						MTL::Texture *texture = ((TextureInfo *)uniform.ids[j * 2 + 1].id)->texture.get();
-						*(MTL::ResourceID *)(ptr + idx.texture + j) = texture->gpuResourceID();
-						*(MTL::ResourceID *)(ptr + idx.sampler + j) = sampler->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.texture + j) = texture->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.sampler + j) = sampler->gpuResourceID();
 
 						ADD_USAGE(texture, ui.active_stages, ui.usage);
 					}
@@ -1425,7 +1425,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 					size_t count = uniform.ids.size();
 					for (size_t j = 0; j < count; j += 1) {
 						MTL::Texture *texture = ((TextureInfo *)uniform.ids[j].id)->texture.get();
-						*(MTL::ResourceID *)(ptr + idx.texture + j) = texture->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.texture + j) = texture->gpuResourceID();
 
 						ADD_USAGE(texture, ui.active_stages, ui.usage);
 					}
@@ -1434,14 +1434,14 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 					size_t count = uniform.ids.size();
 					for (size_t j = 0; j < count; j += 1) {
 						MTL::Texture *texture = ((TextureInfo *)uniform.ids[j].id)->texture.get();
-						*(MTL::ResourceID *)(ptr + idx.texture + j) = texture->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.texture + j) = texture->gpuResourceID();
 						ADD_USAGE(texture, ui.active_stages, ui.usage);
 
-						if (idx.buffer != UINT32_MAX) {
+						if (index.buffer != UINT32_MAX) {
 							// Emulated atomic image access.
 							MTL::Texture *parent = texture->parentTexture();
 							MTL::Buffer *buffer = (parent ? parent : texture)->buffer();
-							*(MTLGPUAddress *)(ptr + idx.buffer + j) = buffer->gpuAddress();
+							*(MTLGPUAddress *)(ptr + index.buffer + j) = buffer->gpuAddress();
 
 							ADD_USAGE(buffer, ui.active_stages, ui.usage);
 						}
@@ -1459,7 +1459,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 				case UNIFORM_TYPE_STORAGE_BUFFER:
 				case UNIFORM_TYPE_UNIFORM_BUFFER: {
 					const BufferInfo *buffer = (const BufferInfo *)uniform.ids[0].id;
-					*(MTLGPUAddress *)(ptr + idx.buffer) = buffer->buffer.get()->gpuAddress();
+					*(MTLGPUAddress *)(ptr + index.buffer) = buffer->buffer.get()->gpuAddress();
 
 					ADD_USAGE(buffer->buffer.get(), ui.active_stages, ui.usage);
 				} break;
@@ -1467,7 +1467,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 					size_t count = uniform.ids.size();
 					for (size_t j = 0; j < count; j += 1) {
 						MTL::Texture *texture = ((TextureInfo *)uniform.ids[j].id)->texture.get();
-						*(MTL::ResourceID *)(ptr + idx.texture + j) = texture->gpuResourceID();
+						*(MTL::ResourceID *)(ptr + index.texture + j) = texture->gpuResourceID();
 
 						ADD_USAGE(texture, ui.active_stages, ui.usage);
 					}
@@ -1476,7 +1476,7 @@ RDD::UniformSetID RenderingDeviceDriverMetal::uniform_set_create(VectorView<Boun
 				case UNIFORM_TYPE_STORAGE_BUFFER_DYNAMIC: {
 					// Encode the base GPU address (frame 0); it will be updated at bind time.
 					const MetalBufferDynamicInfo *buffer = (const MetalBufferDynamicInfo *)uniform.ids[0].id;
-					*(MTLGPUAddress *)(ptr + idx.buffer) = buffer->buffer.get()->gpuAddress();
+					*(MTLGPUAddress *)(ptr + index.buffer) = buffer->buffer.get()->gpuAddress();
 
 					ADD_USAGE(buffer->buffer.get(), ui.active_stages, ui.usage);
 				} break;
@@ -1871,9 +1871,9 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 	// Check if already sorted by index.
 	bool is_sorted = true;
 	for (NS::UInteger i = 1; i < constants.size(); i++) {
-		MTL::FunctionConstant *prev = constants[i - 1];
+		MTL::FunctionConstant *previous = constants[i - 1];
 		MTL::FunctionConstant *curr = constants[i];
-		if (prev->index() > curr->index()) {
+		if (previous->index() > curr->index()) {
 			is_sorted = false;
 			break;
 		}
@@ -1881,8 +1881,8 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 
 	if (!is_sorted) {
 		struct Comparator {
-			bool operator()(const MTL::FunctionConstant *p, const MTL::FunctionConstant *q) const {
-				return p->index() < q->index();
+			bool operator()(const MTL::FunctionConstant *p_left, const MTL::FunctionConstant *p_right) const {
+				return p_left->index() < p_right->index();
 			}
 		};
 
@@ -1898,7 +1898,7 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 		return p_specialization_constants[a].constant_id < p_specialization_constants[b].constant_id;
 	});
 
-	NS::SharedPtr<MTL::FunctionConstantValues> constantValues = NS::TransferPtr(MTL::FunctionConstantValues::alloc()->init());
+	NS::SharedPtr<MTL::FunctionConstantValues> constant_values = NS::TransferPtr(MTL::FunctionConstantValues::alloc()->init());
 
 	// Merge the sorted constants from the function with the sorted user constants.
 	NS::UInteger i = 0;
@@ -1912,7 +1912,7 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 				case MTL::DataTypeFloat:
 				case MTL::DataTypeInt:
 				case MTL::DataTypeUInt: {
-					constantValues->setConstantValue(&sc.int_value, curr->type(), sc.constant_id);
+					constant_values->setConstantValue(&sc.int_value, curr->type(), sc.constant_id);
 				} break;
 				default:
 					ERR_FAIL_V_MSG(NS::TransferPtr(function), "Invalid specialization constant type");
@@ -1931,14 +1931,14 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 		MTL::FunctionConstant *curr = constants[i];
 		if (curr->index() == R32UI_ALIGNMENT_CONSTANT_ID) {
 			uint32_t alignment = 16; // TODO(sgc): is this always correct?
-			constantValues->setConstantValue(&alignment, curr->type(), curr->index());
+			constant_values->setConstantValue(&alignment, curr->type(), curr->index());
 			i++;
 		}
 	}
 
 	NS::Error *err = nullptr;
 	function->release();
-	function = library->newFunction(p_name, constantValues.get(), &err);
+	function = library->newFunction(p_name, constant_values.get(), &err);
 	ERR_FAIL_NULL_V_MSG(function, ERR_CANT_CREATE, String("specialized function failed: ") + (err ? err->localizedDescription()->utf8String() : "unknown error"));
 
 	return NS::TransferPtr(function);

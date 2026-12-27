@@ -80,11 +80,11 @@ void RenderingShaderContainerMetal::_initialize_toolchain_properties() {
 
 	parts.append_array({ "-", "|", "grep", "-E", R"(\"__METAL_VERSION__|__ENVIRONMENT_OS\")" });
 
-	List<String> args = { "-c", String(" ").join(parts) };
+	List<String> arguments = { "-c", String(" ").join(parts) };
 
 	String r_pipe;
 	int exit_code;
-	Error err = OS::get_singleton()->execute("sh", args, &r_pipe, &exit_code, true);
+	Error err = OS::get_singleton()->execute("sh", arguments, &r_pipe, &exit_code, true);
 	ERR_FAIL_COND_MSG(err != OK, "Failed to determine Metal toolchain properties");
 
 	// Parse the lines, which are in the form:

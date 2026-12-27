@@ -100,8 +100,8 @@ static constexpr uint64_t round_up_to_alignment(uint64_t p_value, uint64_t p_ali
 template <typename F>
 class Defer {
 public:
-	explicit Defer(F &&f) :
-			func_(std::forward<F>(f)) {}
+	explicit Defer(F &&p_cleanup) :
+			func_(std::forward<F>(p_cleanup)) {}
 	~Defer() { func_(); }
 
 	// Non-copyable (correct RAII semantics)
