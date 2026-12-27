@@ -180,11 +180,11 @@ class AnimationBezierTrackEdit : public Control {
 	Vector<EditPoint> edit_points;
 
 	struct PairCompare {
-		bool operator()(const IntPair &p_lh, const IntPair &p_rh) {
-			if (p_lh.first == p_rh.first) {
-				return p_lh.second < p_rh.second;
+		bool operator()(const IntPair &p_left, const IntPair &p_right) {
+			if (p_left.first == p_right.first) {
+				return p_left.second < p_right.second;
 			} else {
-				return p_lh.first < p_rh.first;
+				return p_left.first < p_right.first;
 			}
 		}
 	};

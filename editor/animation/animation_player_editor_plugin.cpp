@@ -2371,11 +2371,11 @@ void AnimationPlayerEditorPlugin::_property_keyed(const String &p_keyed, const V
 	te->insert_value_key(p_keyed, p_advance);
 }
 
-void AnimationPlayerEditorPlugin::_transform_3d_key_request(Object *p_sp, const String &p_sub, const Transform3D &p_key) {
+void AnimationPlayerEditorPlugin::_transform_3d_key_request(Object *p_object, const String &p_sub, const Transform3D &p_key) {
 	if (!anim_editor->get_track_editor()->has_keying()) {
 		return;
 	}
-	Node3D *s = Object::cast_to<Node3D>(p_sp);
+	Node3D *s = Object::cast_to<Node3D>(p_object);
 	if (!s) {
 		return;
 	}
