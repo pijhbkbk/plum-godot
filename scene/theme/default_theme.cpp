@@ -89,11 +89,11 @@ static Ref<StyleBox> make_empty_stylebox(float p_margin_left = -1, float p_margi
 	return style;
 }
 
-void fill_default_theme(Ref<Theme> &theme, const Ref<Font> &default_font, const Ref<Font> &bold_font, const Ref<Font> &bold_italics_font, const Ref<Font> &italics_font, Ref<Texture2D> &default_icon, Ref<StyleBox> &default_style, float p_scale) {
+void fill_default_theme(Ref<Theme> &theme, const Ref<Font> &p_default_font, const Ref<Font> &p_bold_font, const Ref<Font> &p_bold_italics_font, const Ref<Font> &p_italics_font, Ref<Texture2D> &default_icon, Ref<StyleBox> &default_style, float p_scale) {
 	scale = p_scale;
 
 	// Default theme properties.
-	theme->set_default_font(default_font);
+	theme->set_default_font(p_default_font);
 	theme->set_default_font_size(Math::round(default_font_size * scale));
 	theme->set_default_base_scale(scale);
 
@@ -1229,9 +1229,9 @@ void fill_default_theme(Ref<Theme> &theme, const Ref<Font> &default_font, const 
 	theme->set_icon("horizontal_rule", "RichTextLabel", solid_icon);
 
 	theme->set_font("normal_font", "RichTextLabel", Ref<Font>());
-	theme->set_font("bold_font", "RichTextLabel", bold_font);
-	theme->set_font("italics_font", "RichTextLabel", italics_font);
-	theme->set_font("bold_italics_font", "RichTextLabel", bold_italics_font);
+	theme->set_font("bold_font", "RichTextLabel", p_bold_font);
+	theme->set_font("italics_font", "RichTextLabel", p_italics_font);
+	theme->set_font("bold_italics_font", "RichTextLabel", p_bold_italics_font);
 	theme->set_font("mono_font", "RichTextLabel", Ref<Font>());
 	theme->set_font_size("normal_font_size", "RichTextLabel", -1);
 	theme->set_font_size("bold_font_size", "RichTextLabel", -1);
