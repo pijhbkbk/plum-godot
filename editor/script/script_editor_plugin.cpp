@@ -3390,15 +3390,15 @@ struct SortItemData {
 	int index = 0;
 	Node *editor = nullptr;
 
-	bool operator<(const SortItemData &p_id) const {
-		if (category == p_id.category) {
-			if (sort_key == p_id.sort_key) {
-				return index < p_id.index;
+	bool operator<(const SortItemData &p_other) const {
+		if (category == p_other.category) {
+			if (sort_key == p_other.sort_key) {
+				return index < p_other.index;
 			} else {
-				return sort_key.filenocasecmp_to(p_id.sort_key) < 0;
+				return sort_key.filenocasecmp_to(p_other.sort_key) < 0;
 			}
 		} else {
-			return category < p_id.category;
+			return category < p_other.category;
 		}
 	}
 };
