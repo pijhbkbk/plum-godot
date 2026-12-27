@@ -364,9 +364,9 @@ Error WebRTCMultiplayerPeer::get_packet(const uint8_t **r_buffer, int &r_buffer_
 	}
 	for (Ref<WebRTCDataChannel> &E : peer_map[next_packet_peer]->channels) {
 		if (E->get_available_packet_count()) {
-			Error err = E->get_packet(r_buffer, r_buffer_size);
+			Error error = E->get_packet(r_buffer, r_buffer_size);
 			_find_next_peer();
-			return err;
+			return error;
 		}
 	}
 	// Channels for that peer were empty. Bug?
