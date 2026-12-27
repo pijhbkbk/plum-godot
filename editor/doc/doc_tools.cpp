@@ -1286,10 +1286,10 @@ static Error _parse_methods(Ref<XMLParser> &parser, Vector<DocData::MethodDoc> &
 }
 
 Error DocTools::load_classes(const String &p_dir) {
-	Error err;
-	Ref<DirAccess> da = DirAccess::open(p_dir, &err);
+	Error error;
+	Ref<DirAccess> da = DirAccess::open(p_dir, &error);
 	if (da.is_null()) {
-		return err;
+		return error;
 	}
 
 	da->list_dir_begin();
@@ -1311,10 +1311,10 @@ Error DocTools::load_classes(const String &p_dir) {
 }
 
 Error DocTools::erase_classes(const String &p_dir) {
-	Error err;
-	Ref<DirAccess> da = DirAccess::open(p_dir, &err);
+	Error error;
+	Ref<DirAccess> da = DirAccess::open(p_dir, &error);
 	if (da.is_null()) {
-		return err;
+		return error;
 	}
 
 	List<String> to_erase;
@@ -1339,9 +1339,9 @@ Error DocTools::erase_classes(const String &p_dir) {
 }
 
 Error DocTools::_load(Ref<XMLParser> parser) {
-	Error err = OK;
+	Error error = OK;
 
-	while ((err = parser->read()) == OK) {
+	while ((error = parser->read()) == OK) {
 		if (parser->get_node_type() == XMLParser::NODE_ELEMENT && parser->get_node_name() == "?xml") {
 			parser->skip_section();
 		}
@@ -1610,17 +1610,17 @@ Error DocTools::_load(Ref<XMLParser> parser) {
 	return OK;
 }
 
-static void _write_string(Ref<FileAccess> f, int p_tablevel, const String &p_string) {
+static void _write_string(Ref<FileAccess> p_file, int p_tablevel, const String &p_string) {
 	if (p_string.is_empty()) {
 		return;
 	}
 	String tab = String("\t").repeat(p_tablevel);
-	f->store_string(tab + p_string + "\n");
+	p_file->store_string(tab + p_string + "\n");
 }
 
-static void _write_method_doc(Ref<FileAccess> f, const String &p_name, Vector<DocData::MethodDoc> &p_method_docs) {
+static void _write_method_doc(Ref<FileAccess> p_file, const String &p_name, Vector<DocData::MethodDoc> &p_method_docs) {
 	if (!p_method_docs.is_empty()) {
-		_write_string(f, 1, "<" + p_name + "s>");
+		_write_string(p_file, 1, "<" + p_name + "s>");
 		for (int i = 0; i < p_method_docs.size(); i++) {
 			const DocData::MethodDoc &m = p_method_docs[i];
 
@@ -1638,7 +1638,7 @@ static void _write_method_doc(Ref<FileAccess> f, const String &p_name, Vector<Do
 				additional_attributes += String(" keywords=\"") + m.keywords.xml_escape(true) + "\"";
 			}
 
-			_write_string(f, 2, "<" + p_name + " name=\"" + m.name.xml_escape(true) + "\"" + additional_attributes + ">");
+			_write_string(p_file, 2, "<" + p_name + " name=\"" + m.name.xml_escape(true) + "\"" + additional_attributes + ">");
 
 			if (!m.return_type.is_empty()) {
 				String enum_text;
@@ -1648,11 +1648,11 @@ static void _write_method_doc(Ref<FileAccess> f, const String &p_name, Vector<Do
 						enum_text += " is_bitfield=\"true\"";
 					}
 				}
-				_write_string(f, 3, "<return type=\"" + m.return_type.xml_escape(true) + "\"" + enum_text + " />");
+				_write_string(p_file, 3, "<return type=\"" + m.return_type.xml_escape(true) + "\"" + enum_text + " />");
 			}
 			if (m.errors_returned.size() > 0) {
 				for (int j = 0; j < m.errors_returned.size(); j++) {
-					_write_string(f, 3, "<returns_error number=\"" + itos(m.errors_returned[j]) + "\"/>");
+					_write_string(p_file, 3, "<returns_error number=\"" + itos(m.errors_returned[j]) + "\"/>");
 				}
 			}
 
@@ -1668,20 +1668,20 @@ static void _write_method_doc(Ref<FileAccess> f, const String &p_name, Vector<Do
 				}
 
 				if (!a.default_value.is_empty()) {
-					_write_string(f, 3, "<param index=\"" + itos(j) + "\" name=\"" + a.name.xml_escape(true) + "\" type=\"" + a.type.xml_escape(true) + "\"" + enum_text + " default=\"" + a.default_value.xml_escape(true) + "\" />");
+					_write_string(p_file, 3, "<param index=\"" + itos(j) + "\" name=\"" + a.name.xml_escape(true) + "\" type=\"" + a.type.xml_escape(true) + "\"" + enum_text + " default=\"" + a.default_value.xml_escape(true) + "\" />");
 				} else {
-					_write_string(f, 3, "<param index=\"" + itos(j) + "\" name=\"" + a.name.xml_escape(true) + "\" type=\"" + a.type.xml_escape(true) + "\"" + enum_text + " />");
+					_write_string(p_file, 3, "<param index=\"" + itos(j) + "\" name=\"" + a.name.xml_escape(true) + "\" type=\"" + a.type.xml_escape(true) + "\"" + enum_text + " />");
 				}
 			}
 
-			_write_string(f, 3, "<description>");
-			_write_string(f, 4, _translate_doc_string(m.description).strip_edges().xml_escape());
-			_write_string(f, 3, "</description>");
+			_write_string(p_file, 3, "<description>");
+			_write_string(p_file, 4, _translate_doc_string(m.description).strip_edges().xml_escape());
+			_write_string(p_file, 3, "</description>");
 
-			_write_string(f, 2, "</" + p_name + ">");
+			_write_string(p_file, 2, "</" + p_name + ">");
 		}
 
-		_write_string(f, 1, "</" + p_name + "s>");
+		_write_string(p_file, 1, "</" + p_name + "s>");
 	}
 }
 

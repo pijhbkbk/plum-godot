@@ -1286,9 +1286,9 @@ TreeItem *EditorHelpSearch::Runner::_create_member_item(TreeItem *p_parent, cons
 	return item;
 }
 
-bool EditorHelpSearch::Runner::work(uint64_t slot) {
+bool EditorHelpSearch::Runner::work(uint64_t p_slot) {
 	// Return true when the search has been completed, otherwise false.
-	const uint64_t until = OS::get_singleton()->get_ticks_usec() + slot;
+	const uint64_t until = OS::get_singleton()->get_ticks_usec() + p_slot;
 	if (term.length() > 1 || term == "@") {
 		while (!_slice()) {
 			if (OS::get_singleton()->get_ticks_usec() > until) {

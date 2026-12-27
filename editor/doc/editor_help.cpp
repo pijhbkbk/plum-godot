@@ -2352,8 +2352,8 @@ void EditorHelp::_update_doc() {
 }
 
 void EditorHelp::_request_help(const String &p_string) {
-	Error err = _goto_desc(p_string, false);
-	if (err == OK) {
+	Error error = _goto_desc(p_string, false);
+	if (error == OK) {
 		ScriptEditor::get_singleton()->focus_editor();
 	}
 }
@@ -2780,10 +2780,10 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt, const C
 			}
 
 			String lang;
-			const PackedStringArray args = tag.trim_prefix("codeblock").split(" ", false);
-			for (int i = args.size() - 1; i >= 0; i--) {
-				if (args[i].begins_with("lang=")) {
-					lang = args[i].trim_prefix("lang=");
+			const PackedStringArray arguments = tag.trim_prefix("codeblock").split(" ", false);
+			for (int i = arguments.size() - 1; i >= 0; i--) {
+				if (arguments[i].begins_with("lang=")) {
+					lang = arguments[i].trim_prefix("lang=");
 					break;
 				}
 			}
@@ -3141,8 +3141,8 @@ void EditorHelp::_gen_doc_thread(void *p_udata) {
 		classes.push_back(DocData::ClassDoc::to_dict(E.value));
 	}
 	cache_res->set_meta("classes", classes);
-	Error err = ResourceSaver::save(cache_res, get_cache_full_path(), ResourceSaver::FLAG_COMPRESS);
-	if (err) {
+	Error error = ResourceSaver::save(cache_res, get_cache_full_path(), ResourceSaver::FLAG_COMPRESS);
+	if (error) {
 		ERR_PRINT("Cannot save editor help cache (" + get_cache_full_path() + ").");
 	}
 
@@ -5261,10 +5261,10 @@ void EditorHelpHighlighter::highlight(RichTextLabel *p_rich_text_label, Language
 
 	if (!highlight_data.is_empty()) {
 		for (int i = 1; i < highlight_data.size(); i++) {
-			const Pair<int, Color> &prev = highlight_data[i - 1];
+			const Pair<int, Color> &previous = highlight_data[i - 1];
 			const Pair<int, Color> &curr = highlight_data[i];
-			p_rich_text_label->push_color(prev.second);
-			p_rich_text_label->add_text(_fix_newlines(p_source.substr(prev.first, curr.first - prev.first)));
+			p_rich_text_label->push_color(previous.second);
+			p_rich_text_label->add_text(_fix_newlines(p_source.substr(previous.first, curr.first - previous.first)));
 			p_rich_text_label->pop(); // color
 		}
 
