@@ -68,8 +68,8 @@ public:
 	static const Vector<String> &get_forwardable_cli_arguments(CLIScope p_scope);
 #endif
 
-	static int test_entrypoint(int p_argument_count, char *argv[], bool &r_tests_need_run);
-	static Error setup(const char *p_executable_path, int p_argument_count, char *argv[], bool p_second_phase = true);
+	static int test_entrypoint(int p_argument_count, char *p_arguments[], bool &r_tests_need_run);
+	static Error setup(const char *p_executable_path, int p_argument_count, char *p_arguments[], bool p_second_phase = true);
 	static Error setup2(bool p_show_boot_logo = true); // The thread calling setup2() will effectively become the main thread.
 	static String get_locale_override();
 	static void setup_boot_logo();
