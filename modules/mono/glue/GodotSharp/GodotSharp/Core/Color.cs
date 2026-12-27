@@ -309,21 +309,21 @@ namespace Godot
         /// <returns>This color blended over <paramref name="over"/>.</returns>
         public readonly Color Blend(Color over)
         {
-            Color res;
+            Color resultColor;
 
             float sa = 1.0f - over.A;
-            res.A = (A * sa) + over.A;
+            resultColor.A = (A * sa) + over.A;
 
-            if (res.A == 0)
+            if (resultColor.A == 0)
             {
                 return new Color(0, 0, 0, 0);
             }
 
-            res.R = ((R * A * sa) + (over.R * over.A)) / res.A;
-            res.G = ((G * A * sa) + (over.G * over.A)) / res.A;
-            res.B = ((B * A * sa) + (over.B * over.A)) / res.A;
+            resultColor.R = ((R * A * sa) + (over.R * over.A)) / resultColor.A;
+            resultColor.G = ((G * A * sa) + (over.G * over.A)) / resultColor.A;
+            resultColor.B = ((B * A * sa) + (over.B * over.A)) / resultColor.A;
 
-            return res;
+            return resultColor;
         }
 
         /// <summary>
@@ -355,11 +355,11 @@ namespace Godot
         /// <returns>The darkened color.</returns>
         public readonly Color Darkened(float amount)
         {
-            Color res = this;
-            res.R *= 1.0f - amount;
-            res.G *= 1.0f - amount;
-            res.B *= 1.0f - amount;
-            return res;
+            Color resultColor = this;
+            resultColor.R *= 1.0f - amount;
+            resultColor.G *= 1.0f - amount;
+            resultColor.B *= 1.0f - amount;
+            return resultColor;
         }
 
         /// <summary>
@@ -384,11 +384,11 @@ namespace Godot
         /// <returns>The lightened color.</returns>
         public readonly Color Lightened(float amount)
         {
-            Color res = this;
-            res.R += (1.0f - res.R) * amount;
-            res.G += (1.0f - res.G) * amount;
-            res.B += (1.0f - res.B) * amount;
-            return res;
+            Color resultColor = this;
+            resultColor.R += (1.0f - resultColor.R) * amount;
+            resultColor.G += (1.0f - resultColor.G) * amount;
+            resultColor.B += (1.0f - resultColor.B) * amount;
+            return resultColor;
         }
 
         /// <summary>
@@ -936,9 +936,9 @@ namespace Godot
             value = max;
         }
 
-        private static int ParseCol4(ReadOnlySpan<char> str, int index)
+        private static int ParseCol4(ReadOnlySpan<char> hexDigits, int index)
         {
-            char character = str[index];
+            char character = hexDigits[index];
 
             if (character >= '0' && character <= '9')
             {
@@ -955,9 +955,9 @@ namespace Godot
             return -1;
         }
 
-        private static int ParseCol8(ReadOnlySpan<char> str, int index)
+        private static int ParseCol8(ReadOnlySpan<char> hexDigits, int index)
         {
-            return ParseCol4(str, index) * 16 + ParseCol4(str, index + 1);
+            return ParseCol4(hexDigits, index) * 16 + ParseCol4(hexDigits, index + 1);
         }
 
         /// <summary>
@@ -1017,9 +1017,9 @@ namespace Godot
             }
         }
 
-        private static string ToHex32(float val)
+        private static string ToHex32(float channelValue)
         {
-            byte b = (byte)Mathf.RoundToInt(Mathf.Clamp(val * 255, 0, 255));
+            byte b = (byte)Mathf.RoundToInt(Mathf.Clamp(channelValue * 255, 0, 255));
             return b.HexEncode();
         }
 

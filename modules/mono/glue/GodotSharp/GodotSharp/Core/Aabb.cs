@@ -337,16 +337,16 @@ namespace Godot
         /// <returns>The grown <see cref="Aabb"/>.</returns>
         public readonly Aabb Grow(real_t by)
         {
-            Aabb res = this;
+            Aabb grownBox = this;
 
-            res._position.X -= by;
-            res._position.Y -= by;
-            res._position.Z -= by;
-            res._size.X += 2.0f * by;
-            res._size.Y += 2.0f * by;
-            res._size.Z += 2.0f * by;
+            grownBox._position.X -= by;
+            grownBox._position.Y -= by;
+            grownBox._position.Z -= by;
+            grownBox._size.X += 2.0f * by;
+            grownBox._size.Y += 2.0f * by;
+            grownBox._size.Z += 2.0f * by;
 
-            return res;
+            return grownBox;
         }
 
         /// <summary>

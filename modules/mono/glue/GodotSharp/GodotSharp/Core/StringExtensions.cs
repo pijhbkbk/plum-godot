@@ -138,7 +138,7 @@ namespace Godot
                 return 0;
             }
 
-            string str;
+            string searchRange;
 
             if (from >= 0 && to >= 0)
             {
@@ -153,11 +153,11 @@ namespace Godot
 
                 if (from == 0 && to == len)
                 {
-                    str = instance;
+                    searchRange = instance;
                 }
                 else
                 {
-                    str = instance.Substring(from, to - from);
+                    searchRange = instance.Substring(from, to - from);
                 }
             }
             else
@@ -170,10 +170,10 @@ namespace Godot
 
             do
             {
-                idx = str.IndexOf(what, caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+                idx = searchRange.IndexOf(what, caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
                 if (idx != -1)
                 {
-                    str = str.Substring(idx + slen);
+                    searchRange = searchRange.Substring(idx + slen);
                     ++c;
                 }
             } while (idx != -1);
@@ -654,12 +654,12 @@ namespace Godot
                 throw new ArgumentException("Hexadecimal string of uneven length.", nameof(instance));
             }
             int len = instance.Length / 2;
-            byte[] ret = new byte[len];
+            byte[] decodedBytes = new byte[len];
             for (int i = 0; i < len; i++)
             {
-                ret[i] = (byte)int.Parse(instance.AsSpan(i * 2, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+                decodedBytes[i] = (byte)int.Parse(instance.AsSpan(i * 2, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
             }
-            return ret;
+            return decodedBytes;
         }
 
         /// <summary>
@@ -669,7 +669,7 @@ namespace Godot
         /// <returns>The hexadecimal representation of this byte.</returns>
         internal static string HexEncode(this byte b)
         {
-            string ret = string.Empty;
+            string encodedText = string.Empty;
 
             for (int i = 0; i < 2; i++)
             {
@@ -686,10 +686,10 @@ namespace Godot
                 }
 
                 b >>= 4;
-                ret = c + ret;
+                encodedText = c + encodedText;
             }
 
-            return ret;
+            return encodedText;
         }
 
         /// <summary>
@@ -699,14 +699,14 @@ namespace Godot
         /// <returns>The hexadecimal representation of this byte array.</returns>
         public static string HexEncode(this byte[] bytes)
         {
-            string ret = string.Empty;
+            string encodedText = string.Empty;
 
             foreach (byte b in bytes)
             {
-                ret += b.HexEncode();
+                encodedText += b.HexEncode();
             }
 
-            return ret;
+            return encodedText;
         }
 
         /// <summary>
@@ -1069,8 +1069,8 @@ namespace Godot
                     if (!n.IsValidInt())
                         return false;
 
-                    int val = n.ToInt();
-                    if (val < 0 || val > 255)
+                    int octet = n.ToInt();
+                    if (octet < 0 || octet > 255)
                         return false;
                 }
             }
@@ -1527,7 +1527,7 @@ namespace Godot
         /// <returns>The array of floats split from the string.</returns>
         public static float[] SplitFloats(this string instance, string divisor, bool allowEmpty = true)
         {
-            var ret = new List<float>();
+            var values = new List<float>();
             int from = 0;
             int len = instance.Length;
 
@@ -1537,14 +1537,14 @@ namespace Godot
                 if (end < 0)
                     end = len;
                 if (allowEmpty || end > from)
-                    ret.Add(float.Parse(instance.AsSpan(from, end - from), CultureInfo.InvariantCulture));
+                    values.Add(float.Parse(instance.AsSpan(from, end - from), CultureInfo.InvariantCulture));
                 if (end == len)
                     break;
 
                 from = end + divisor.Length;
             }
 
-            return ret.ToArray();
+            return values.ToArray();
         }
 
         private static readonly char[] _nonPrintable =

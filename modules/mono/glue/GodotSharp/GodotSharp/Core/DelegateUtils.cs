@@ -83,9 +83,9 @@ namespace Godot
                 var @delegate = (Delegate)GCHandle.FromIntPtr(delegateGCHandle).Target!;
                 var trampolineFn = (delegate* managed<object, NativeVariantPtrArgs, out godot_variant, void>)trampoline;
 
-                trampolineFn(@delegate, new NativeVariantPtrArgs(args, argc), out godot_variant ret);
+                trampolineFn(@delegate, new NativeVariantPtrArgs(args, argc), out godot_variant nativeResult);
 
-                *outRet = ret;
+                *outRet = nativeResult;
             }
             catch (Exception e)
             {
@@ -815,12 +815,12 @@ namespace Godot
                             NativeFuncs.godotsharp_array_new_copy(nativeArray));
 
                         int length = array.Count;
-                        var ret = (GodotObject[])Activator.CreateInstance(type, length)!;
+                        var managedObjects = (GodotObject[])Activator.CreateInstance(type, length)!;
 
                         for (int i = 0; i < length; i++)
-                            ret[i] = array[i].AsGodotObject();
+                            managedObjects[i] = array[i].AsGodotObject();
 
-                        return ret;
+                        return managedObjects;
                     }
 
                     using var godotArray = NativeFuncs.godotsharp_variant_as_array(variant);

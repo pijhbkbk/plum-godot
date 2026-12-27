@@ -89,9 +89,9 @@ namespace Godot
             {
                 ArgumentOutOfRangeException.ThrowIfNegative(size);
 
-                var err = NativeFuncs.godotsharp_stack_info_vector_resize(ref this, size);
-                if (err != Error.Ok)
-                    throw new InvalidOperationException("Failed to resize vector. Error code is: " + err.ToString());
+                var resizeError = NativeFuncs.godotsharp_stack_info_vector_resize(ref this, size);
+                if (resizeError != Error.Ok)
+                    throw new InvalidOperationException("Failed to resize vector. Error code is: " + resizeError.ToString());
             }
 
             public unsafe void Dispose()

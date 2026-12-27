@@ -301,17 +301,17 @@ namespace Godot
         /// <returns>The index of the highest axis.</returns>
         public readonly Axis MaxAxisIndex()
         {
-            int max_index = 0;
-            int max_value = X;
+            int maxIndex = 0;
+            int maxValue = X;
             for (int i = 1; i < 4; i++)
             {
-                if (this[i] > max_value)
+                if (this[i] > maxValue)
                 {
-                    max_index = i;
-                    max_value = this[i];
+                    maxIndex = i;
+                    maxValue = this[i];
                 }
             }
-            return (Axis)max_index;
+            return (Axis)maxIndex;
         }
 
         /// <summary>
@@ -321,17 +321,17 @@ namespace Godot
         /// <returns>The index of the lowest axis.</returns>
         public readonly Axis MinAxisIndex()
         {
-            int min_index = 0;
-            int min_value = X;
+            int minIndex = 0;
+            int minValue = X;
             for (int i = 1; i < 4; i++)
             {
-                if (this[i] <= min_value)
+                if (this[i] <= minValue)
                 {
-                    min_index = i;
-                    min_value = this[i];
+                    minIndex = i;
+                    minValue = this[i];
                 }
             }
-            return (Axis)min_index;
+            return (Axis)minIndex;
         }
 
         /// <summary>

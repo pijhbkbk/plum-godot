@@ -497,11 +497,11 @@ namespace Godot
             if (trace > 0.0f)
             {
                 real_t s = Mathf.Sqrt(trace + 1.0f) * 2f;
-                real_t inv_s = 1f / s;
+                real_t inverseScale = 1f / s;
                 return new Quaternion(
-                    (Row2[1] - Row1[2]) * inv_s,
-                    (Row0[2] - Row2[0]) * inv_s,
-                    (Row1[0] - Row0[1]) * inv_s,
+                    (Row2[1] - Row1[2]) * inverseScale,
+                    (Row0[2] - Row2[0]) * inverseScale,
+                    (Row1[0] - Row0[1]) * inverseScale,
                     s * 0.25f
                 );
             }
@@ -509,35 +509,35 @@ namespace Godot
             if (Row0[0] > Row1[1] && Row0[0] > Row2[2])
             {
                 real_t s = Mathf.Sqrt(Row0[0] - Row1[1] - Row2[2] + 1.0f) * 2f;
-                real_t inv_s = 1f / s;
+                real_t inverseScale = 1f / s;
                 return new Quaternion(
                     s * 0.25f,
-                    (Row0[1] + Row1[0]) * inv_s,
-                    (Row0[2] + Row2[0]) * inv_s,
-                    (Row2[1] - Row1[2]) * inv_s
+                    (Row0[1] + Row1[0]) * inverseScale,
+                    (Row0[2] + Row2[0]) * inverseScale,
+                    (Row2[1] - Row1[2]) * inverseScale
                 );
             }
 
             if (Row1[1] > Row2[2])
             {
                 real_t s = Mathf.Sqrt(-Row0[0] + Row1[1] - Row2[2] + 1.0f) * 2f;
-                real_t inv_s = 1f / s;
+                real_t inverseScale = 1f / s;
                 return new Quaternion(
-                    (Row0[1] + Row1[0]) * inv_s,
+                    (Row0[1] + Row1[0]) * inverseScale,
                     s * 0.25f,
-                    (Row1[2] + Row2[1]) * inv_s,
-                    (Row0[2] - Row2[0]) * inv_s
+                    (Row1[2] + Row2[1]) * inverseScale,
+                    (Row0[2] - Row2[0]) * inverseScale
                 );
             }
             else
             {
                 real_t s = Mathf.Sqrt(-Row0[0] - Row1[1] + Row2[2] + 1.0f) * 2f;
-                real_t inv_s = 1f / s;
+                real_t inverseScale = 1f / s;
                 return new Quaternion(
-                    (Row0[2] + Row2[0]) * inv_s,
-                    (Row1[2] + Row2[1]) * inv_s,
+                    (Row0[2] + Row2[0]) * inverseScale,
+                    (Row1[2] + Row2[1]) * inverseScale,
                     s * 0.25f,
-                    (Row1[0] - Row0[1]) * inv_s
+                    (Row1[0] - Row0[1]) * inverseScale
                 );
             }
         }

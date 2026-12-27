@@ -247,9 +247,9 @@ namespace Godot
         /// <returns>The direction from this vector to <paramref name="to"/>.</returns>
         public readonly Vector4 DirectionTo(Vector4 to)
         {
-            Vector4 ret = new Vector4(to.X - X, to.Y - Y, to.Z - Z, to.W - W);
-            ret.Normalize();
-            return ret;
+            Vector4 direction = new Vector4(to.X - X, to.Y - Y, to.Z - Z, to.W - W);
+            direction.Normalize();
+            return direction;
         }
 
         /// <summary>
@@ -449,17 +449,17 @@ namespace Godot
         /// <returns>The index of the highest axis.</returns>
         public readonly Axis MaxAxisIndex()
         {
-            int max_index = 0;
-            real_t max_value = X;
+            int maxIndex = 0;
+            real_t maxValue = X;
             for (int i = 1; i < 4; i++)
             {
-                if (this[i] > max_value)
+                if (this[i] > maxValue)
                 {
-                    max_index = i;
-                    max_value = this[i];
+                    maxIndex = i;
+                    maxValue = this[i];
                 }
             }
-            return (Axis)max_index;
+            return (Axis)maxIndex;
         }
 
         /// <summary>
@@ -469,17 +469,17 @@ namespace Godot
         /// <returns>The index of the lowest axis.</returns>
         public readonly Axis MinAxisIndex()
         {
-            int min_index = 0;
-            real_t min_value = X;
+            int minIndex = 0;
+            real_t minValue = X;
             for (int i = 1; i < 4; i++)
             {
-                if (this[i] <= min_value)
+                if (this[i] <= minValue)
                 {
-                    min_index = i;
-                    min_value = this[i];
+                    minIndex = i;
+                    minValue = this[i];
                 }
             }
-            return (Axis)min_index;
+            return (Axis)minIndex;
         }
 
         /// <summary>
