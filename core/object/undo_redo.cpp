@@ -346,8 +346,8 @@ void UndoRedo::commit_action(bool p_execute) {
 void UndoRedo::_process_operation_list(List<Operation>::Element *r_elements, bool p_execute) {
 	const int PREALLOCATE_ARGS_COUNT = 16;
 
-	LocalVector<const Variant *> args;
-	args.reserve(PREALLOCATE_ARGS_COUNT);
+	LocalVector<const Variant *> arguments;
+	arguments.reserve(PREALLOCATE_ARGS_COUNT);
 
 	for (; r_elements; r_elements = r_elements->next()) {
 		Operation &op = r_elements->get();
@@ -386,13 +386,13 @@ void UndoRedo::_process_operation_list(List<Operation>::Element *r_elements, boo
 					if (binds.is_empty()) {
 						method_callback(method_callback_ud, obj, op.name, nullptr, 0);
 					} else {
-						args.clear();
+						arguments.clear();
 
 						for (int i = 0; i < binds.size(); i++) {
-							args.push_back(&binds[i]);
+							arguments.push_back(&binds[i]);
 						}
 
-						method_callback(method_callback_ud, obj, op.name, args.ptr(), binds.size());
+						method_callback(method_callback_ud, obj, op.name, arguments.ptr(), binds.size());
 					}
 				}
 			} break;

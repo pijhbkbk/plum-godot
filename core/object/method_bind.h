@@ -68,9 +68,9 @@ public:
 	_FORCE_INLINE_ int get_default_argument_count() const { return default_argument_count; }
 
 	_FORCE_INLINE_ Variant has_default_argument(int p_arg) const {
-		int idx = p_arg - (argument_count - default_arguments.size());
+		int index = p_arg - (argument_count - default_arguments.size());
 
-		if (idx < 0 || idx >= default_arguments.size()) {
+		if (index < 0 || index >= default_arguments.size()) {
 			return false;
 		} else {
 			return true;
@@ -78,12 +78,12 @@ public:
 	}
 
 	_FORCE_INLINE_ Variant get_default_argument(int p_arg) const {
-		int idx = p_arg - (argument_count - default_arguments.size());
+		int index = p_arg - (argument_count - default_arguments.size());
 
-		if (idx < 0 || idx >= default_arguments.size()) {
+		if (index < 0 || index >= default_arguments.size()) {
 			return Variant();
 		} else {
-			return default_arguments[idx];
+			return default_arguments[index];
 		}
 	}
 

@@ -104,16 +104,16 @@ Error CallQueue::push_callablep(const Callable &p_callable, const Variant **p_ar
 
 	uint8_t *buffer_end = &page->data[page_bytes[pages_used - 1]];
 
-	Message *msg = memnew_placement(buffer_end, Message);
-	msg->args = p_argcount;
-	msg->callable = p_callable;
-	msg->type = TYPE_CALL;
+	Message *message = memnew_placement(buffer_end, Message);
+	message->args = p_argcount;
+	message->callable = p_callable;
+	message->type = TYPE_CALL;
 	if (p_show_error) {
-		msg->type |= FLAG_SHOW_ERROR;
+		message->type |= FLAG_SHOW_ERROR;
 	}
 	// Support callables of static methods.
 	if (p_callable.get_object_id().is_null() && p_callable.is_valid()) {
-		msg->type |= FLAG_NULL_IS_OK;
+		message->type |= FLAG_NULL_IS_OK;
 	}
 
 	buffer_end += sizeof(Message);
@@ -155,10 +155,10 @@ Error CallQueue::push_set(ObjectID p_id, const StringName &p_prop, const Variant
 	Page *page = pages[pages_used - 1];
 	uint8_t *buffer_end = &page->data[page_bytes[pages_used - 1]];
 
-	Message *msg = memnew_placement(buffer_end, Message);
-	msg->args = 1;
-	msg->callable = Callable(p_id, p_prop);
-	msg->type = TYPE_SET;
+	Message *message = memnew_placement(buffer_end, Message);
+	message->args = 1;
+	message->callable = Callable(p_id, p_prop);
+	message->type = TYPE_SET;
 
 	buffer_end += sizeof(Message);
 
@@ -191,12 +191,12 @@ Error CallQueue::push_notification(ObjectID p_id, int p_notification) {
 	Page *page = pages[pages_used - 1];
 	uint8_t *buffer_end = &page->data[page_bytes[pages_used - 1]];
 
-	Message *msg = memnew_placement(buffer_end, Message);
+	Message *message = memnew_placement(buffer_end, Message);
 
-	msg->type = TYPE_NOTIFICATION;
-	msg->callable = Callable(p_id, CoreStringName(notification)); //name is meaningless but callable needs it
+	message->type = TYPE_NOTIFICATION;
+	message->callable = Callable(p_id, CoreStringName(notification)); //name is meaningless but callable needs it
 	//msg->target;
-	msg->notification = p_notification;
+	message->notification = p_notification;
 
 	page_bytes[pages_used - 1] += room_needed;
 	UNLOCK_MUTEX;
@@ -328,9 +328,9 @@ void CallQueue::clear() {
 			offset += advance;
 
 			if ((message->type & FLAG_MASK) != TYPE_NOTIFICATION) {
-				Variant *args = (Variant *)(message + 1);
+				Variant *arguments = (Variant *)(message + 1);
 				for (int k = 0; k < message->args; k++) {
-					args[k].~Variant();
+					arguments[k].~Variant();
 				}
 			}
 
@@ -411,9 +411,9 @@ void CallQueue::statistics() {
 			offset += advance;
 
 			if ((message->type & FLAG_MASK) != TYPE_NOTIFICATION) {
-				Variant *args = (Variant *)(message + 1);
+				Variant *arguments = (Variant *)(message + 1);
 				for (int k = 0; k < message->args; k++) {
-					args[k].~Variant();
+					arguments[k].~Variant();
 				}
 			}
 

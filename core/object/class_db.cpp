@@ -1917,10 +1917,10 @@ Variant ClassDB::class_get_default_property_value(const StringName &p_class, con
 	Locker::Lock lock(Locker::STATE_WRITE);
 	// Another thread may have computed this concurrently; the first one wins.
 	if (!default_values_cached.has(p_class)) {
-		HashMap<StringName, Variant> &dst = default_values[p_class];
+		HashMap<StringName, Variant> &destination = default_values[p_class];
 		for (const KeyValue<StringName, Variant> &kv : new_values) {
-			if (!dst.has(kv.key)) {
-				dst[kv.key] = kv.value;
+			if (!destination.has(kv.key)) {
+				destination[kv.key] = kv.value;
 			}
 		}
 		default_values_cached.insert(p_class);

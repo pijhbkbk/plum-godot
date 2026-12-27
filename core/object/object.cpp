@@ -1243,14 +1243,14 @@ Error Object::_emit_signal(const Variant **p_args, int p_argcount, Callable::Cal
 
 	StringName signal = *p_args[0];
 
-	const Variant **args = nullptr;
+	const Variant **arguments = nullptr;
 
 	int argc = p_argcount - 1;
 	if (argc) {
-		args = &p_args[1];
+		arguments = &p_args[1];
 	}
 
-	return emit_signalp(signal, args, argc);
+	return emit_signalp(signal, arguments, argc);
 }
 
 Error Object::emit_signalp(const StringName &p_name, const Variant **p_args, int p_argcount) {
