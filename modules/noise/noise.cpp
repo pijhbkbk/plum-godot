@@ -65,12 +65,12 @@ Ref<Image> Noise::get_seamless_image(int p_width, int p_height, bool p_invert, b
 TypedArray<Image> Noise::get_seamless_image_3d(int p_width, int p_height, int p_depth, bool p_invert, real_t p_blend_skirt, bool p_normalize) const {
 	Vector<Ref<Image>> images = _get_seamless_image(p_width, p_height, p_depth, p_invert, true, p_blend_skirt, p_normalize);
 
-	TypedArray<Image> ret;
-	ret.resize(images.size());
+	TypedArray<Image> seamless_image_3d;
+	seamless_image_3d.resize(images.size());
 	for (int i = 0; i < images.size(); i++) {
-		ret[i] = images[i];
+		seamless_image_3d[i] = images[i];
 	}
-	return ret;
+	return seamless_image_3d;
 }
 
 // Template specialization for faster grayscale blending.
@@ -177,12 +177,12 @@ Ref<Image> Noise::get_image(int p_width, int p_height, bool p_invert, bool p_in_
 TypedArray<Image> Noise::get_image_3d(int p_width, int p_height, int p_depth, bool p_invert, bool p_normalize) const {
 	Vector<Ref<Image>> images = _get_image(p_width, p_height, p_depth, p_invert, true, p_normalize);
 
-	TypedArray<Image> ret;
-	ret.resize(images.size());
+	TypedArray<Image> image_3d;
+	image_3d.resize(images.size());
 	for (int i = 0; i < images.size(); i++) {
-		ret[i] = images[i];
+		image_3d[i] = images[i];
 	}
-	return ret;
+	return image_3d;
 }
 
 void Noise::_bind_methods() {
