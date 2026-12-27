@@ -57,28 +57,28 @@ import java.io.InputStream;
 
 class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 	private final Godot godot;
-	private final GodotInputHandler mInputHandler;
-	private final VkRenderer mRenderer;
+	private final GodotInputHandler viewInputHandler;
+	private final VkRenderer vulkanRenderer;
 	private final SparseArray<PointerIcon> customPointerIcons = new SparseArray<>();
 
 	private final AccessibilityNodeProvider accessibilityNodeProvider;
-	private final long mWindowID = 0; // DisplayServerEnums::MAIN_WINDOW_ID
+	private final long mainWindowId = 0; // DisplayServerEnums::MAIN_WINDOW_ID
 
 	public GodotVulkanRenderView(Godot godot, GodotInputHandler inputHandler, boolean shouldBeTranslucent) {
 		super(godot.getContext());
-		if (GodotLib.createAccessKitAdapter(mWindowID)) {
+		if (GodotLib.createAccessKitAdapter(mainWindowId)) {
 			accessibilityNodeProvider = new AccessibilityNodeProvider() {
 				@Override
 				public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
-					return GodotLib.createAccessibilityNodeInfo(mWindowID, getView(), virtualViewId);
+					return GodotLib.createAccessibilityNodeInfo(mainWindowId, getView(), virtualViewId);
 				}
 				@Override
 				public AccessibilityNodeInfo findFocus(int focusType) {
-					return GodotLib.findAccessibilityFocus(mWindowID, getView(), focusType);
+					return GodotLib.findAccessibilityFocus(mainWindowId, getView(), focusType);
 				}
 				@Override
 				public boolean performAction(int virtualViewId, int action, Bundle arguments) {
-					return GodotLib.performAccessibilityAction(mWindowID, getView(), virtualViewId, action, arguments);
+					return GodotLib.performAccessibilityAction(mainWindowId, getView(), virtualViewId, action, arguments);
 				}
 			};
 			setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -86,8 +86,8 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 			accessibilityNodeProvider = null;
 		}
 		this.godot = godot;
-		mInputHandler = inputHandler;
-		mRenderer = new VkRenderer();
+		viewInputHandler = inputHandler;
+		vulkanRenderer = new VkRenderer();
 		setPointerIcon(PointerIcon.getSystemIcon(getContext(), PointerIcon.TYPE_DEFAULT));
 		setFocusableInTouchMode(true);
 		setClickable(false);
@@ -99,8 +99,8 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 
 	@Override
 	public boolean onHoverEvent(MotionEvent event) {
-		boolean handled = mInputHandler.onGenericMotionEvent(event) || super.onHoverEvent(event);
-		if (accessibilityNodeProvider != null && GodotLib.onAccessibilityHoverEvent(mWindowID, this, event.getAction(), event.getX(), event.getY())) {
+		boolean handled = viewInputHandler.onGenericMotionEvent(event) || super.onHoverEvent(event);
+		if (accessibilityNodeProvider != null && GodotLib.onAccessibilityHoverEvent(mainWindowId, this, event.getAction(), event.getX(), event.getY())) {
 			handled = true;
 		}
 		return handled;
@@ -117,7 +117,7 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 	@Override
 	protected void finalize() throws Throwable {
 		try {
-			GodotLib.freeAccessKitAdapter(mWindowID);
+			GodotLib.freeAccessKitAdapter(mainWindowId);
 		} finally {
 			super.finalize();
 		}
@@ -125,7 +125,7 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 
 	@Override
 	public void startRenderer() {
-		startRenderer(mRenderer);
+		startRenderer(vulkanRenderer);
 	}
 
 	@Override
@@ -143,7 +143,7 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 		queueOnVkThread(() -> {
 			GodotLib.focusout();
 			// Pause the renderer
-			mRenderer.onVkPause();
+			vulkanRenderer.onVkPause();
 		});
 	}
 
@@ -161,7 +161,7 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 	public void onActivityResumed() {
 		queueOnVkThread(() -> {
 			// Resume the renderer
-			mRenderer.onVkResume();
+			vulkanRenderer.onVkResume();
 			GodotLib.focusin();
 		});
 	}
@@ -173,59 +173,59 @@ class GodotVulkanRenderView extends VkSurfaceView implements GodotRenderView {
 
 	@Override
 	public GodotInputHandler getInputHandler() {
-		return mInputHandler;
+		return viewInputHandler;
 	}
 
 	@SuppressLint("ClickableViewAccessibility")
 	@Override
 	public boolean onTouchEvent(MotionEvent event) {
 		super.onTouchEvent(event);
-		return mInputHandler.onTouchEvent(event);
+		return viewInputHandler.onTouchEvent(event);
 	}
 
 	@Override
 	public boolean onKeyUp(final int keyCode, KeyEvent event) {
-		return mInputHandler.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event);
+		return viewInputHandler.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event);
 	}
 
 	@Override
 	public boolean onKeyDown(final int keyCode, KeyEvent event) {
-		return mInputHandler.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event);
+		return viewInputHandler.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event);
 	}
 
 	@Override
 	public boolean onGenericMotionEvent(MotionEvent event) {
-		return mInputHandler.onGenericMotionEvent(event) || super.onGenericMotionEvent(event);
+		return viewInputHandler.onGenericMotionEvent(event) || super.onGenericMotionEvent(event);
 	}
 
 	@Override
 	public boolean onCapturedPointerEvent(MotionEvent event) {
-		return mInputHandler.onGenericMotionEvent(event);
+		return viewInputHandler.onGenericMotionEvent(event);
 	}
 
 	@Override
 	public boolean canCapturePointer() {
 		// Pointer capture is not supported on XR devices.
-		return !godot.isXrRuntime() && mInputHandler.canCapturePointer();
+		return !godot.isXrRuntime() && viewInputHandler.canCapturePointer();
 	}
 	@Override
 	public void requestPointerCapture() {
 		if (canCapturePointer()) {
 			super.requestPointerCapture();
-			mInputHandler.onPointerCaptureChange(true);
+			viewInputHandler.onPointerCaptureChange(true);
 		}
 	}
 
 	@Override
 	public void releasePointerCapture() {
 		super.releasePointerCapture();
-		mInputHandler.onPointerCaptureChange(false);
+		viewInputHandler.onPointerCaptureChange(false);
 	}
 
 	@Override
 	public void onPointerCaptureChange(boolean hasCapture) {
 		super.onPointerCaptureChange(hasCapture);
-		mInputHandler.onPointerCaptureChange(hasCapture);
+		viewInputHandler.onPointerCaptureChange(hasCapture);
 	}
 
 	/**

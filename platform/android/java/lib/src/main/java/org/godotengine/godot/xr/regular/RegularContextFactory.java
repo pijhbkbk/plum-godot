@@ -51,14 +51,14 @@ public class RegularContextFactory implements GLSurfaceView.EGLContextFactory {
 
 	private static int EGL_CONTEXT_CLIENT_VERSION = 0x3098;
 
-	private final boolean mUseDebugOpengl;
+	private final boolean useDebugContext;
 
 	public RegularContextFactory() {
 		this(false);
 	}
 
 	public RegularContextFactory(boolean useDebugOpengl) {
-		this.mUseDebugOpengl = useDebugOpengl;
+		this.useDebugContext = useDebugOpengl;
 	}
 
 	public EGLContext createContext(EGL10 egl, EGLDisplay display, EGLConfig eglConfig) {
@@ -66,16 +66,16 @@ public class RegularContextFactory implements GLSurfaceView.EGLContextFactory {
 
 		GLUtils.checkEglError(TAG, "Before eglCreateContext", egl);
 		EGLContext context;
-		int[] debug_attrib_list = { EGL_CONTEXT_CLIENT_VERSION, 3, _EGL_CONTEXT_FLAGS_KHR, _EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR, EGL10.EGL_NONE };
-		int[] attrib_list = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL10.EGL_NONE };
-		if (mUseDebugOpengl) {
-			context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, debug_attrib_list);
+		int[] debugAttributes = { EGL_CONTEXT_CLIENT_VERSION, 3, _EGL_CONTEXT_FLAGS_KHR, _EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR, EGL10.EGL_NONE };
+		int[] contextAttributes = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL10.EGL_NONE };
+		if (useDebugContext) {
+			context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, debugAttributes);
 			if (context == null || context == EGL10.EGL_NO_CONTEXT) {
 				Log.w(TAG, "creating 'OpenGL Debug' context failed");
-				context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, attrib_list);
+				context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, contextAttributes);
 			}
 		} else {
-			context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, attrib_list);
+			context = egl.eglCreateContext(display, eglConfig, EGL10.EGL_NO_CONTEXT, contextAttributes);
 		}
 		GLUtils.checkEglError(TAG, "After eglCreateContext", egl);
 		return context;
