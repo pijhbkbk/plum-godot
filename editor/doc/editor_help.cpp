@@ -5432,14 +5432,14 @@ bool FindBar::search_prev() {
 bool FindBar::_search(bool p_search_previous) {
 	String stext = search_text->get_text();
 	bool keep = prev_search == stext;
-	bool ret = rich_text_label->search(stext, keep, p_search_previous);
+	bool found_match = rich_text_label->search(stext, keep, p_search_previous);
 
 	prev_search = stext;
 	if (!keep) {
 		results_count_to_current = 0;
 	}
 
-	if (ret) {
+	if (found_match) {
 		_update_results_count(p_search_previous);
 	} else {
 		results_count = 0;
@@ -5452,7 +5452,7 @@ bool FindBar::_search(bool p_search_previous) {
 
 	_update_matches_label();
 
-	return ret;
+	return found_match;
 }
 
 void FindBar::_update_results_count(bool p_search_previous) {
