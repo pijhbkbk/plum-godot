@@ -44,7 +44,7 @@ public:
 	static void make_default();
 	static void cleanup();
 
-	virtual Error open(Family p_family, Type p_type, IP::Type &ip_type) override;
+	virtual Error open(Family p_family, Type p_type, IP::Type &r_ip_type) override;
 	virtual void close() override;
 	virtual Error bind(Address p_addr) override;
 	virtual Error listen(int p_max_pending) override;
@@ -118,7 +118,7 @@ void MockNetSocket::cleanup() {
 	_create = nullptr;
 }
 
-Error MockNetSocket::open(Family p_family, Type p_type, IP::Type &ip_type) {
+Error MockNetSocket::open(Family p_family, Type p_type, IP::Type &r_ip_type) {
 	_is_open = true;
 	return OK;
 }

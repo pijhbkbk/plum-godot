@@ -40,19 +40,19 @@ struct MoveOnly {
 	bool is_alive = true;
 
 	MoveOnly() = default;
-	MoveOnly(const MoveOnly &p) = delete;
-	MoveOnly &operator=(const MoveOnly &p) = delete;
+	MoveOnly(const MoveOnly &p_source) = delete;
+	MoveOnly &operator=(const MoveOnly &p_source) = delete;
 
-	MoveOnly(MoveOnly &&p) {
-		is_alive = p.is_alive;
-		p.is_alive = false;
+	MoveOnly(MoveOnly &&p_source) {
+		is_alive = p_source.is_alive;
+		p_source.is_alive = false;
 	}
-	MoveOnly &operator=(MoveOnly &&p) {
-		if (&p == this) {
+	MoveOnly &operator=(MoveOnly &&p_source) {
+		if (&p_source == this) {
 			return *this;
 		}
-		is_alive = p.is_alive;
-		p.is_alive = false;
+		is_alive = p_source.is_alive;
+		p_source.is_alive = false;
 		return *this;
 	}
 };

@@ -63,7 +63,7 @@ String get_rot_order_name(EulerOrder p_ro) {
 	}
 }
 
-void test_rotation(Vector3 deg_original_euler, EulerOrder rot_order) {
+void test_rotation(Vector3 p_original_euler_degrees, EulerOrder rot_order) {
 	// This test:
 	// 1. Converts the rotation vector from deg to rad.
 	// 2. Converts euler to basis.
@@ -82,7 +82,7 @@ void test_rotation(Vector3 deg_original_euler, EulerOrder rot_order) {
 	// are correct.
 
 	// Euler to rotation
-	const Vector3 original_euler = deg_to_rad(deg_original_euler);
+	const Vector3 original_euler = deg_to_rad(p_original_euler_degrees);
 	const Basis to_rotation = Basis::from_euler(original_euler, rot_order);
 
 	// Euler from rotation
@@ -106,7 +106,7 @@ void test_rotation(Vector3 deg_original_euler, EulerOrder rot_order) {
 	CHECK_MESSAGE((res.get_column(2) - Vector3(0.0, 0.0, 1.0)).length() <= 0.001, vformat("Double check with XYZ rot order failed, due to Z %s\n", String(res.get_column(2))));
 
 	INFO(vformat("Rotation order: %s\n.", get_rot_order_name(rot_order)));
-	INFO(vformat("Original Rotation: %s\n", String(deg_original_euler)));
+	INFO(vformat("Original Rotation: %s\n", String(p_original_euler_degrees)));
 	INFO(vformat("Quaternion to rotation order: %s\n", String(rad2deg(euler_from_rotation))));
 }
 

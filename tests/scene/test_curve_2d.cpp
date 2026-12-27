@@ -37,7 +37,7 @@ TEST_FORCE_LINK(test_curve_2d)
 
 namespace TestCurve2D {
 
-void add_sample_curve_points(Ref<Curve2D> &curve) {
+void add_sample_curve_points(Ref<Curve2D> &p_curve) {
 	Vector2 p0 = Vector2(0, 0);
 	Vector2 p1 = Vector2(50, 0);
 	Vector2 p2 = Vector2(50, 50);
@@ -46,8 +46,8 @@ void add_sample_curve_points(Ref<Curve2D> &curve) {
 	Vector2 control0 = p1 - p0;
 	Vector2 control1 = p3 - p2;
 
-	curve->add_point(p0, Vector2(), control0);
-	curve->add_point(p3, control1, Vector2());
+	p_curve->add_point(p0, Vector2(), control0);
+	p_curve->add_point(p3, control1, Vector2());
 }
 
 TEST_CASE("[Curve2D] Default curve is empty") {
