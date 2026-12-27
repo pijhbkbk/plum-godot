@@ -53,8 +53,8 @@ int StreamPeerMbedTLS::bio_send(void *p_context, const unsigned char *p_buffer, 
 	return sent;
 }
 
-int StreamPeerMbedTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_t p_length) {
-	if (p_buffer == nullptr || p_length == 0) {
+int StreamPeerMbedTLS::bio_recv(void *p_context, unsigned char *r_buffer, size_t p_length) {
+	if (r_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
@@ -63,7 +63,7 @@ int StreamPeerMbedTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_t
 	ERR_FAIL_NULL_V(sp, 0);
 
 	int got;
-	Error error = sp->base->get_partial_data((uint8_t *)p_buffer, p_length, got);
+	Error error = sp->base->get_partial_data((uint8_t *)r_buffer, p_length, got);
 	if (error != OK) {
 		return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
 	}

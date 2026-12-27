@@ -50,8 +50,8 @@ int PacketPeerMbedDTLS::bio_send(void *p_context, const unsigned char *p_buffer,
 	return p_length;
 }
 
-int PacketPeerMbedDTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_t p_length) {
-	if (p_buffer == nullptr || p_length == 0) {
+int PacketPeerMbedDTLS::bio_recv(void *p_context, unsigned char *r_buffer, size_t p_length) {
+	if (r_buffer == nullptr || p_length == 0) {
 		return 0;
 	}
 
@@ -72,7 +72,7 @@ int PacketPeerMbedDTLS::bio_recv(void *p_context, unsigned char *p_buffer, size_
 	if (error != OK) {
 		return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
 	}
-	memcpy(p_buffer, buffer, buffer_size);
+	memcpy(r_buffer, buffer, buffer_size);
 	return buffer_size;
 }
 

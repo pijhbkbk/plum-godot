@@ -39,21 +39,21 @@
 
 namespace TestCryptoMbedTLS {
 
-void hmac_digest_test(HashingContext::HashType p_ht, String expected_hex) {
+void hmac_digest_test(HashingContext::HashType p_hash_type, String expected_hex) {
 	CryptoMbedTLS crypto;
 	PackedByteArray key = String("supersecretkey").to_utf8_buffer();
 	PackedByteArray message = String("Return of the MAC!").to_utf8_buffer();
-	PackedByteArray digest = crypto.hmac_digest(p_ht, key, message);
+	PackedByteArray digest = crypto.hmac_digest(p_hash_type, key, message);
 	String hex = String::hex_encode_buffer(digest.ptr(), digest.size());
 	CHECK(hex == expected_hex);
 }
 
-void hmac_context_digest_test(HashingContext::HashType p_ht, String expected_hex) {
+void hmac_context_digest_test(HashingContext::HashType p_hash_type, String expected_hex) {
 	HMACContextMbedTLS ctx;
 	PackedByteArray key = String("supersecretkey").to_utf8_buffer();
 	PackedByteArray msg1 = String("Return of ").to_utf8_buffer();
 	PackedByteArray msg2 = String("the MAC!").to_utf8_buffer();
-	Error err = ctx.start(p_ht, key);
+	Error err = ctx.start(p_hash_type, key);
 	CHECK(err == OK);
 	err = ctx.update(msg1);
 	CHECK(err == OK);
