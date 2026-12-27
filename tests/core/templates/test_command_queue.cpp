@@ -168,8 +168,8 @@ public:
 		command_queue.flush_all();
 		reader_threadwork.thread_done_work();
 	}
-	static void static_reader_thread_loop(void *p_stsvoid) {
-		SharedThreadState *sts = static_cast<SharedThreadState *>(p_stsvoid);
+	static void static_reader_thread_loop(void *p_shared_state) {
+		SharedThreadState *sts = static_cast<SharedThreadState *>(p_shared_state);
 		sts->reader_thread_loop();
 	}
 
@@ -217,8 +217,8 @@ public:
 		}
 		writer_threadwork.thread_done_work();
 	}
-	static void static_writer_thread_loop(void *p_stsvoid) {
-		SharedThreadState *sts = static_cast<SharedThreadState *>(p_stsvoid);
+	static void static_writer_thread_loop(void *p_shared_state) {
+		SharedThreadState *sts = static_cast<SharedThreadState *>(p_shared_state);
 		sts->writer_thread_loop();
 	}
 
