@@ -45,8 +45,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-int godot_mbedtls_ecdsa_raw_to_der(size_t p_bits, const unsigned char *p_raw, size_t p_raw_len, unsigned char *p_der, size_t p_der_size, size_t *der_len);
-int godot_mbedtls_ecdsa_der_to_raw(size_t p_bits, const unsigned char *p_der, size_t p_der_len, unsigned char *p_raw, size_t p_raw_size, size_t *raw_len);
+int godot_mbedtls_ecdsa_raw_to_der(size_t bits, const unsigned char *raw, size_t raw_len, unsigned char *der, size_t der_size, size_t *der_len);
+int godot_mbedtls_ecdsa_der_to_raw(size_t bits, const unsigned char *der, size_t der_len, unsigned char *raw, size_t raw_size, size_t *raw_len);
 #ifdef __cplusplus
 }
 #endif
