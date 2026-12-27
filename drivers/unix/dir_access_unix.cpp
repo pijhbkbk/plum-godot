@@ -218,9 +218,9 @@ static bool _filter_drive(struct mntent *mnt) {
 }
 #endif
 
-static void _get_drives(List<String> *list) {
+static void _get_drives(List<String> *r_drives) {
 	// Add root.
-	list->push_back("/");
+	r_drives->push_back("/");
 
 #if __has_include(<mntent.h>) && defined(LINUXBSD_ENABLED)
 	// Check /etc/mtab for the list of mounted partitions.
@@ -233,8 +233,8 @@ static void _get_drives(List<String> *list) {
 			if (mnt.mnt_dir != nullptr && _filter_drive(&mnt)) {
 				// Avoid duplicates
 				String name = String::utf8(mnt.mnt_dir);
-				if (!list->find(name)) {
-					list->push_back(name);
+				if (!r_drives->find(name)) {
+					r_drives->push_back(name);
 				}
 			}
 		}
@@ -248,8 +248,8 @@ static void _get_drives(List<String> *list) {
 	if (home) {
 		// Only add if it's not a duplicate
 		String home_name = String::utf8(home);
-		if (!list->find(home_name)) {
-			list->push_back(home_name);
+		if (!r_drives->find(home_name)) {
+			r_drives->push_back(home_name);
 		}
 
 		// Check GTK+3 bookmarks for both XDG locations (Documents, Downloads, etc.)
@@ -264,8 +264,8 @@ static void _get_drives(List<String> *list) {
 				if (strncmp(string, "file://", 7) == 0) {
 					// Strip any unwanted edges on the strings and push_back if it's not a duplicate.
 					String fpath = String::utf8(string + 7).strip_edges().split_spaces()[0].uri_file_decode();
-					if (!list->find(fpath)) {
-						list->push_back(fpath);
+					if (!r_drives->find(fpath)) {
+						r_drives->push_back(fpath);
 					}
 				}
 			}
@@ -275,12 +275,12 @@ static void _get_drives(List<String> *list) {
 
 		// Add Desktop dir.
 		String dpath = OS::get_singleton()->get_system_dir(OS::SystemDir::SYSTEM_DIR_DESKTOP);
-		if (dpath.length() > 0 && !list->find(dpath)) {
-			list->push_back(dpath);
+		if (dpath.length() > 0 && !r_drives->find(dpath)) {
+			r_drives->push_back(dpath);
 		}
 	}
 
-	list->sort();
+	r_drives->sort();
 }
 
 int DirAccessUnix::get_drive_count() {
