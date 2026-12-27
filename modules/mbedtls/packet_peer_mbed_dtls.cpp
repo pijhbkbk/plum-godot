@@ -170,11 +170,11 @@ Error PacketPeerMbedDTLS::put_packet(const uint8_t *p_buffer, int p_bytes) {
 		return OK;
 	}
 
-	int ret = mbedtls_ssl_write(tls_ctx->get_context(), p_buffer, p_bytes);
-	if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
+	int write_result = mbedtls_ssl_write(tls_ctx->get_context(), p_buffer, p_bytes);
+	if (write_result == MBEDTLS_ERR_SSL_WANT_READ || write_result == MBEDTLS_ERR_SSL_WANT_WRITE) {
 		// Non blocking io.
-	} else if (ret <= 0) {
-		TLSContextMbedTLS::print_mbedtls_error(ret);
+	} else if (write_result <= 0) {
+		TLSContextMbedTLS::print_mbedtls_error(write_result);
 		_cleanup();
 		return ERR_CONNECTION_ERROR;
 	}
@@ -187,22 +187,22 @@ Error PacketPeerMbedDTLS::get_packet(const uint8_t **r_buffer, int &r_bytes) {
 
 	r_bytes = 0;
 
-	int ret = mbedtls_ssl_read(tls_ctx->get_context(), packet_buffer, PACKET_BUFFER_SIZE);
-	if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
-		ret = 0; // non blocking io
-	} else if (ret <= 0) {
-		if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+	int read_result = mbedtls_ssl_read(tls_ctx->get_context(), packet_buffer, PACKET_BUFFER_SIZE);
+	if (read_result == MBEDTLS_ERR_SSL_WANT_READ || read_result == MBEDTLS_ERR_SSL_WANT_WRITE) {
+		read_result = 0; // non blocking io
+	} else if (read_result <= 0) {
+		if (read_result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
 			// Also send close notify back
 			disconnect_from_peer();
 		} else {
 			_cleanup();
 			status = STATUS_ERROR;
-			TLSContextMbedTLS::print_mbedtls_error(ret);
+			TLSContextMbedTLS::print_mbedtls_error(read_result);
 		}
 		return ERR_CONNECTION_ERROR;
 	}
 	*r_buffer = packet_buffer;
-	r_bytes = ret;
+	r_bytes = read_result;
 
 	return OK;
 }
@@ -217,16 +217,16 @@ void PacketPeerMbedDTLS::poll() {
 
 	ERR_FAIL_COND(base.is_null());
 
-	int ret = mbedtls_ssl_read(tls_ctx->get_context(), nullptr, 0);
+	int read_result = mbedtls_ssl_read(tls_ctx->get_context(), nullptr, 0);
 
-	if (ret < 0 && ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE) {
-		if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+	if (read_result < 0 && read_result != MBEDTLS_ERR_SSL_WANT_READ && read_result != MBEDTLS_ERR_SSL_WANT_WRITE) {
+		if (read_result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
 			// Also send close notify back
 			disconnect_from_peer();
 		} else {
 			_cleanup();
 			status = STATUS_ERROR;
-			TLSContextMbedTLS::print_mbedtls_error(ret);
+			TLSContextMbedTLS::print_mbedtls_error(read_result);
 		}
 	}
 }

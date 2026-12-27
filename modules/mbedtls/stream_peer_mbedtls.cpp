@@ -169,20 +169,20 @@ Error StreamPeerMbedTLS::put_partial_data(const uint8_t *p_data, int p_bytes, in
 	}
 
 	do {
-		int ret = mbedtls_ssl_write(tls_ctx->get_context(), &p_data[r_sent], p_bytes - r_sent);
-		if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
+		int write_result = mbedtls_ssl_write(tls_ctx->get_context(), &p_data[r_sent], p_bytes - r_sent);
+		if (write_result == MBEDTLS_ERR_SSL_WANT_READ || write_result == MBEDTLS_ERR_SSL_WANT_WRITE) {
 			// Non blocking IO.
 			break;
-		} else if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+		} else if (write_result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
 			// Clean close
 			disconnect_from_stream();
 			return ERR_FILE_EOF;
-		} else if (ret <= 0) {
-			TLSContextMbedTLS::print_mbedtls_error(ret);
+		} else if (write_result <= 0) {
+			TLSContextMbedTLS::print_mbedtls_error(write_result);
 			disconnect_from_stream();
 			return ERR_CONNECTION_ERROR;
 		}
-		r_sent += ret;
+		r_sent += write_result;
 
 	} while (r_sent < p_bytes);
 
@@ -215,23 +215,23 @@ Error StreamPeerMbedTLS::get_partial_data(uint8_t *p_buffer, int p_bytes, int &r
 	r_received = 0;
 
 	do {
-		int ret = mbedtls_ssl_read(tls_ctx->get_context(), &p_buffer[r_received], p_bytes - r_received);
-		if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
+		int read_result = mbedtls_ssl_read(tls_ctx->get_context(), &p_buffer[r_received], p_bytes - r_received);
+		if (read_result == MBEDTLS_ERR_SSL_WANT_READ || read_result == MBEDTLS_ERR_SSL_WANT_WRITE) {
 			// Non blocking IO.
 			break;
-		} else if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+		} else if (read_result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
 			// Clean close
 			disconnect_from_stream();
 			return ERR_FILE_EOF;
-		} else if (ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
+		} else if (read_result == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
 			continue; // Re-connection cookies are not currently supported, ignore them.
-		} else if (ret <= 0) {
-			TLSContextMbedTLS::print_mbedtls_error(ret);
+		} else if (read_result <= 0) {
+			TLSContextMbedTLS::print_mbedtls_error(read_result);
 			disconnect_from_stream();
 			return ERR_CONNECTION_ERROR;
 		}
 
-		r_received += ret;
+		r_received += read_result;
 
 	} while (r_received < p_bytes);
 
@@ -250,18 +250,18 @@ void StreamPeerMbedTLS::poll() {
 	// We could pass nullptr as second parameter, but some behavior sanitizers don't seem to like that.
 	// Passing a 1 byte buffer to workaround it.
 	uint8_t byte;
-	int ret = mbedtls_ssl_read(tls_ctx->get_context(), &byte, 0);
+	int read_result = mbedtls_ssl_read(tls_ctx->get_context(), &byte, 0);
 
-	if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
+	if (read_result == MBEDTLS_ERR_SSL_WANT_READ || read_result == MBEDTLS_ERR_SSL_WANT_WRITE) {
 		// Nothing to read/write (non blocking IO)
-	} else if (ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
+	} else if (read_result == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
 		// Re-connection cookies are not currently supported, ignore them.
-	} else if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+	} else if (read_result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
 		// Clean close (disconnect)
 		disconnect_from_stream();
 		return;
-	} else if (ret < 0) {
-		TLSContextMbedTLS::print_mbedtls_error(ret);
+	} else if (read_result < 0) {
+		TLSContextMbedTLS::print_mbedtls_error(read_result);
 		disconnect_from_stream();
 		return;
 	}
