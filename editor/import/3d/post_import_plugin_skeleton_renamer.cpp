@@ -54,8 +54,8 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 	Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(p_node);
 	if (skeleton) {
 		// Rename bones in Skeleton3D.
-		int len = skeleton->get_bone_count();
-		for (int i = 0; i < len; i++) {
+		int length = skeleton->get_bone_count();
+		for (int i = 0; i < length; i++) {
 			String current_bone_name = skeleton->get_bone_name(i);
 			const HashMap<String, String>::ConstIterator new_bone_name = p_rename_map.find(current_bone_name);
 			if (new_bone_name) {
@@ -75,9 +75,9 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 				if (node) {
 					Skeleton3D *mesh_skeleton = Object::cast_to<Skeleton3D>(node);
 					if (mesh_skeleton && node == skeleton) {
-						int len = skin->get_bind_count();
+						int length = skin->get_bind_count();
 
-						for (int i = 0; i < len; i++) {
+						for (int i = 0; i < length; i++) {
 							String current_bone_name = skin->get_bind_name(i);
 							const HashMap<String, String>::ConstIterator new_bone_name = p_rename_map.find(current_bone_name);
 
@@ -98,8 +98,8 @@ void PostImportPluginSkeletonRenamer::_internal_process(InternalImportCategory p
 			AnimationPlayer *ap = Object::cast_to<AnimationPlayer>(nodes.pop_back());
 			for (const StringName &name : ap->get_sorted_animation_list()) {
 				Ref<Animation> anim = ap->get_animation(name);
-				int len = anim->get_track_count();
-				for (int i = 0; i < len; i++) {
+				int length = anim->get_track_count();
+				for (int i = 0; i < length; i++) {
 					if (anim->track_get_path(i).get_subname_count() != 1 || !(anim->track_get_type(i) == Animation::TYPE_POSITION_3D || anim->track_get_type(i) == Animation::TYPE_ROTATION_3D || anim->track_get_type(i) == Animation::TYPE_SCALE_3D)) {
 						continue;
 					}

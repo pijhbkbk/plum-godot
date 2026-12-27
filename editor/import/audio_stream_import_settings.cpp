@@ -121,16 +121,16 @@ void AudioStreamImportSettingsDialog::_draw_preview() {
 	}
 
 	for (int i = 0; i < width; i++) {
-		float ofs = preview_offset + i * preview_len / rect_size.width;
+		float offset = preview_offset + i * preview_len / rect_size.width;
 		float ofs_n = preview_offset + (i + 1) * preview_len / rect_size.width;
-		float max = preview->get_max(ofs, ofs_n) * 0.5 + 0.5;
-		float min = preview->get_min(ofs, ofs_n) * 0.5 + 0.5;
+		float max = preview->get_max(offset, ofs_n) * 0.5 + 0.5;
+		float min = preview->get_min(offset, ofs_n) * 0.5 + 0.5;
 
 		int index = i;
 		points.write[index * 2 + 0] = Vector2(i + 1, rect.position.y + min * rect.size.y);
 		points.write[index * 2 + 1] = Vector2(i + 1, rect.position.y + max * rect.size.y);
 
-		colors.write[index] = ofs > inactive_from ? color_inactive : color_active;
+		colors.write[index] = offset > inactive_from ? color_inactive : color_active;
 	}
 
 	if (!points.is_empty()) {
@@ -152,8 +152,8 @@ void AudioStreamImportSettingsDialog::_draw_preview() {
 
 		int last_text_end_x = 0;
 		for (int i = 0; i < width; i++) {
-			float ofs = preview_offset + i * preview_len / rect_size.width;
-			int beat = int(ofs / beat_size);
+			float offset = preview_offset + i * preview_len / rect_size.width;
+			int beat = int(offset / beat_size);
 			if (beat != prev_beat) {
 				String text = itos(beat);
 				int text_w = beat_font->get_string_size(text).width;

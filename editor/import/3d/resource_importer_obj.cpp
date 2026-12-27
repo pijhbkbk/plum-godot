@@ -39,7 +39,7 @@
 #include "scene/resources/mesh.h"
 #include "scene/resources/surface_tool.h"
 
-static Error _parse_material_library(const String &p_path, HashMap<String, Ref<StandardMaterial3D>> &material_map, List<String> *r_missing_deps) {
+static Error _parse_material_library(const String &p_path, HashMap<String, Ref<StandardMaterial3D>> &r_material_map, List<String> *r_missing_deps) {
 	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ);
 	ERR_FAIL_COND_V_MSG(f.is_null(), ERR_CANT_OPEN, vformat("Couldn't open MTL file '%s', it may not exist or not be readable.", p_path));
 
@@ -54,7 +54,7 @@ static Error _parse_material_library(const String &p_path, HashMap<String, Ref<S
 			current_name = l.replace("newmtl", "").strip_edges();
 			current.instantiate();
 			current->set_name(current_name);
-			material_map[current_name] = current;
+			r_material_map[current_name] = current;
 		} else if (l.begins_with("Ka ")) {
 			// Ambient color.
 			WARN_PRINT("OBJ: Ambient light for material '" + current_name + "' is ignored in PBR");
