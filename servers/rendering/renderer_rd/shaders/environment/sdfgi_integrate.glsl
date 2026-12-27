@@ -121,26 +121,26 @@ uint rgbe_encode(vec3 color) {
 	const float N = 9.0f;
 	const float LN2 = 0.6931471805599453094172321215;
 
-	float cRed = clamp(color.r, 0.0, 65408.0);
-	float cGreen = clamp(color.g, 0.0, 65408.0);
-	float cBlue = clamp(color.b, 0.0, 65408.0);
+	float clamped_red = clamp(color.r, 0.0, 65408.0);
+	float clamped_green = clamp(color.g, 0.0, 65408.0);
+	float clamped_blue = clamp(color.b, 0.0, 65408.0);
 
-	float cMax = max(cRed, max(cGreen, cBlue));
+	float clamped_max = max(clamped_red, max(clamped_green, clamped_blue));
 
-	float expp = max(-B - 1.0f, floor(log(cMax) / LN2)) + 1.0f + B;
+	float expp = max(-B - 1.0f, floor(log(clamped_max) / LN2)) + 1.0f + B;
 
-	float sMax = floor((cMax / pow(2.0f, expp - B - N)) + 0.5f);
+	float rounded_max = floor((clamped_max / pow(2.0f, expp - B - N)) + 0.5f);
 
 	float exps = expp + 1.0f;
 
-	if (0.0 <= sMax && sMax < pow2to9) {
+	if (0.0 <= rounded_max && rounded_max < pow2to9) {
 		exps = expp;
 	}
 
-	float sRed = floor((cRed / pow(2.0f, exps - B - N)) + 0.5f);
-	float sGreen = floor((cGreen / pow(2.0f, exps - B - N)) + 0.5f);
-	float sBlue = floor((cBlue / pow(2.0f, exps - B - N)) + 0.5f);
-	return (uint(sRed) & 0x1FF) | ((uint(sGreen) & 0x1FF) << 9) | ((uint(sBlue) & 0x1FF) << 18) | ((uint(exps) & 0x1F) << 27);
+	float rounded_red = floor((clamped_red / pow(2.0f, exps - B - N)) + 0.5f);
+	float rounded_green = floor((clamped_green / pow(2.0f, exps - B - N)) + 0.5f);
+	float rounded_blue = floor((clamped_blue / pow(2.0f, exps - B - N)) + 0.5f);
+	return (uint(rounded_red) & 0x1FF) | ((uint(rounded_green) & 0x1FF) << 9) | ((uint(rounded_blue) & 0x1FF) << 18) | ((uint(exps) & 0x1F) << 27);
 }
 
 struct SH {

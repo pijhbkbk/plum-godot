@@ -202,10 +202,10 @@ layout(location = 0) in float visibility;
 #endif
 
 vec2 octahedron_wrap(vec2 v) {
-	vec2 signVal;
-	signVal.x = v.x >= 0.0 ? 1.0 : -1.0;
-	signVal.y = v.y >= 0.0 ? 1.0 : -1.0;
-	return (1.0 - abs(v.yx)) * signVal;
+	vec2 component_sign;
+	component_sign.x = v.x >= 0.0 ? 1.0 : -1.0;
+	component_sign.y = v.y >= 0.0 ? 1.0 : -1.0;
+	return (1.0 - abs(v.yx)) * component_sign;
 }
 
 vec2 octahedron_encode(vec3 n) {
