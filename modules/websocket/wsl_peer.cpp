@@ -558,7 +558,7 @@ Error WSLPeer::connect_to_url(const String &p_url, const Ref<TLSOptions> &p_opti
 ///
 /// Callback functions.
 ///
-ssize_t WSLPeer::_wsl_recv_callback(wslay_event_context_ptr p_context, uint8_t *data, size_t p_length, int p_flags, void *p_user_data) {
+ssize_t WSLPeer::_wsl_recv_callback(wslay_event_context_ptr p_context, uint8_t *r_received_data, size_t p_length, int p_flags, void *p_user_data) {
 	WSLPeer *peer = (WSLPeer *)p_user_data;
 	Ref<StreamPeer> conn = peer->connection;
 	if (conn.is_null()) {
@@ -573,7 +573,7 @@ ssize_t WSLPeer::_wsl_recv_callback(wslay_event_context_ptr p_context, uint8_t *
 		return -1;
 	}
 	int read = 0;
-	Error err = conn->get_partial_data(data, to_read, read);
+	Error err = conn->get_partial_data(r_received_data, to_read, read);
 	if (err != OK) {
 		print_verbose("Websocket get data error: " + itos(err) + ", read (should be 0!): " + itos(read));
 		wslay_event_set_error(p_context, WSLAY_ERR_CALLBACK_FAILURE);
@@ -626,8 +626,8 @@ ssize_t WSLPeer::_wsl_send_callback(wslay_event_context_ptr p_context, const uin
 	return sent;
 }
 
-int WSLPeer::_wsl_genmask_callback(wslay_event_context_ptr p_context, uint8_t *buf, size_t p_length, void *p_user_data) {
-	Error err = CryptoCore::generate_random(buf, p_length);
+int WSLPeer::_wsl_genmask_callback(wslay_event_context_ptr p_context, uint8_t *r_mask, size_t p_length, void *p_user_data) {
+	Error err = CryptoCore::generate_random(r_mask, p_length);
 	ERR_FAIL_COND_V(err != OK, WSLAY_ERR_CALLBACK_FAILURE);
 	return 0;
 }
