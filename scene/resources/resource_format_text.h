@@ -124,7 +124,7 @@ private:
 
 	Ref<Resource> resource;
 
-	Ref<PackedScene> _parse_node_tag(VariantParser::ResourceParser &parser);
+	Ref<PackedScene> _parse_node_tag(VariantParser::ResourceParser &p_parser);
 
 public:
 	Ref<Resource> get_resource();

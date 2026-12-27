@@ -182,7 +182,7 @@ Error ResourceLoaderText::_parse_ext_resource(VariantParser::Stream *p_stream, R
 	return err;
 }
 
-Ref<PackedScene> ResourceLoaderText::_parse_node_tag(VariantParser::ResourceParser &parser) {
+Ref<PackedScene> ResourceLoaderText::_parse_node_tag(VariantParser::ResourceParser &p_parser) {
 	Ref<PackedScene> packed_scene = ResourceLoader::get_resource_ref_override(local_path);
 	if (packed_scene.is_null()) {
 		packed_scene.instantiate();
@@ -286,7 +286,7 @@ Ref<PackedScene> ResourceLoaderText::_parse_node_tag(VariantParser::ResourcePars
 				String assign;
 				Variant value;
 
-				error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, &parser);
+				error = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, &p_parser);
 
 				// ERR_FILE_MISSING_DEPENDENCIES = Resource loading error, just skip it.
 				if (error && error != ERR_FILE_MISSING_DEPENDENCIES) {
@@ -378,7 +378,7 @@ Ref<PackedScene> ResourceLoaderText::_parse_node_tag(VariantParser::ResourcePars
 					unbinds,
 					bind_ints);
 
-			error = VariantParser::parse_tag(&stream, lines, error_text, next_tag, &parser);
+			error = VariantParser::parse_tag(&stream, lines, error_text, next_tag, &p_parser);
 
 			if (error) {
 				ERR_FAIL_COND_V_MSG(error != ERR_FILE_EOF, Ref<PackedScene>(), _get_error_string());
@@ -396,7 +396,7 @@ Ref<PackedScene> ResourceLoaderText::_parse_node_tag(VariantParser::ResourcePars
 
 			packed_scene->get_state()->add_editable_instance(path.simplified());
 
-			error = VariantParser::parse_tag(&stream, lines, error_text, next_tag, &parser);
+			error = VariantParser::parse_tag(&stream, lines, error_text, next_tag, &p_parser);
 
 			if (error) {
 				ERR_FAIL_COND_V_MSG(error != ERR_FILE_EOF, Ref<PackedScene>(), _get_error_string());
@@ -1569,22 +1569,22 @@ String ResourceFormatSaverTextInstance::_write_resources(void *p_user_data, cons
 	return rsi->_write_resource(p_resource);
 }
 
-String ResourceFormatSaverTextInstance::_write_resource(const Ref<Resource> &res) {
-	if (res->get_meta(SNAME("_skip_save_"), false)) {
+String ResourceFormatSaverTextInstance::_write_resource(const Ref<Resource> &p_resource) {
+	if (p_resource->get_meta(SNAME("_skip_save_"), false)) {
 		return "null";
 	}
 
-	if (external_resources.has(res)) {
-		return "ExtResource(\"" + external_resources[res] + "\")";
+	if (external_resources.has(p_resource)) {
+		return "ExtResource(\"" + external_resources[p_resource] + "\")";
 	} else {
-		if (internal_resources.has(res)) {
-			return "SubResource(\"" + internal_resources[res] + "\")";
-		} else if (!res->is_built_in()) {
-			if (res->get_path() == local_path) { //circular reference attempt
+		if (internal_resources.has(p_resource)) {
+			return "SubResource(\"" + internal_resources[p_resource] + "\")";
+		} else if (!p_resource->is_built_in()) {
+			if (p_resource->get_path() == local_path) { //circular reference attempt
 				return "null";
 			}
 			//external resource
-			String path = relative_paths ? local_path.path_to_file(res->get_path()) : res->get_path();
+			String path = relative_paths ? local_path.path_to_file(p_resource->get_path()) : p_resource->get_path();
 			return "Resource(\"" + path + "\")";
 		} else {
 			ERR_FAIL_V_MSG("null", "Resource was not pre cached for the resource section, bug?");

@@ -920,14 +920,14 @@ void SurfaceTool::create_vertex_array_from_arrays(const Array &p_arrays, LocalVe
 	}
 }
 
-void SurfaceTool::_create_list_from_arrays(Array arr, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format) {
-	create_vertex_array_from_arrays(arr, *r_vertex, &r_vertex_format);
+void SurfaceTool::_create_list_from_arrays(Array p_arrays, LocalVector<Vertex> *r_vertex, LocalVector<int> *r_index, uint64_t &r_vertex_format) {
+	create_vertex_array_from_arrays(p_arrays, *r_vertex, &r_vertex_format);
 	ERR_FAIL_COND(r_vertex->size() == 0);
 
 	//indices
 	r_index->clear();
 
-	Vector<int> index = arr[RSE::ARRAY_INDEX];
+	Vector<int> index = p_arrays[RSE::ARRAY_INDEX];
 	int is = index.size();
 	if (is) {
 		r_vertex_format |= RSE::ARRAY_FORMAT_INDEX;
