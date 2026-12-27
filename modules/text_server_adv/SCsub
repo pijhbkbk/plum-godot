@@ -180,13 +180,13 @@ if env["builtin_harfbuzz"]:
     # but we don't want it to arrive *after* system libs, so manual hack
     # LIBS contains first SCons Library objects ("SCons.Node.FS.File object")
     # and then plain strings for system library. We insert between the two.
-    inserted = False
-    for idx, linklib in enumerate(env["LIBS"]):
-        if isinstance(linklib, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
+    was_inserted = False
+    for idx, library in enumerate(env["LIBS"]):
+        if isinstance(library, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
             env["LIBS"].insert(idx, lib)
-            inserted = True
+            was_inserted = True
             break
-    if not inserted:
+    if not was_inserted:
         env.Append(LIBS=[lib])
 
 
@@ -250,13 +250,13 @@ if env["builtin_graphite"] and freetype_enabled and env["graphite"]:
     # but we don't want it to arrive *after* system libs, so manual hack
     # LIBS contains first SCons Library objects ("SCons.Node.FS.File object")
     # and then plain strings for system library. We insert between the two.
-    inserted = False
-    for idx, linklib in enumerate(env["LIBS"]):
-        if isinstance(linklib, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
+    was_inserted = False
+    for idx, library in enumerate(env["LIBS"]):
+        if isinstance(library, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
             env["LIBS"].insert(idx, lib)
-            inserted = True
+            was_inserted = True
             break
-    if not inserted:
+    if not was_inserted:
         env.Append(LIBS=[lib])
 
 
@@ -523,13 +523,13 @@ if env["builtin_icu4c"]:
     # but we don't want it to arrive *after* system libs, so manual hack
     # LIBS contains first SCons Library objects ("SCons.Node.FS.File object")
     # and then plain strings for system library. We insert between the two.
-    inserted = False
-    for idx, linklib in enumerate(env["LIBS"]):
-        if isinstance(linklib, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
+    was_inserted = False
+    for idx, library in enumerate(env["LIBS"]):
+        if isinstance(library, (str, bytes)):  # first system lib such as "X11", otherwise SCons lib object
             env["LIBS"].insert(idx, lib)
-            inserted = True
+            was_inserted = True
             break
-    if not inserted:
+    if not was_inserted:
         env.Append(LIBS=[lib])
 
 
