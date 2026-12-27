@@ -102,9 +102,9 @@ String AnimationNodeStateMachineEditor::_get_root_playback_path(String &r_node_d
 				if (anodesm->get_state_machine_type() != AnimationNodeStateMachine::STATE_MACHINE_TYPE_GROUPED) {
 					is_playable_anodesm_found = true;
 				} else {
-					int idx = edited_path.size() - 1;
-					node_directory_path.push_back(edited_path[idx]);
-					edited_path.remove_at(idx);
+					int index = edited_path.size() - 1;
+					node_directory_path.push_back(edited_path[index]);
+					edited_path.remove_at(index);
 				}
 			}
 		}
@@ -338,13 +338,13 @@ void AnimationNodeStateMachineEditor::_state_machine_gui_input(const Ref<InputEv
 		if (close_candidates.size() > 1) {
 			float best_midpoint_dist = 1e20;
 
-			for (int idx : close_candidates) {
-				Vector2 midpoint = (transition_lines[idx].from + transition_lines[idx].to) / 2.0;
+			for (int index : close_candidates) {
+				Vector2 midpoint = (transition_lines[index].from + transition_lines[index].to) / 2.0;
 				float midpoint_dist = midpoint.distance_to(mb->get_position());
 
 				if (midpoint_dist < best_midpoint_dist) {
 					best_midpoint_dist = midpoint_dist;
-					closest = idx;
+					closest = index;
 				}
 			}
 		}
@@ -843,9 +843,9 @@ void AnimationNodeStateMachineEditor::_open_menu(const Vector2 &p_position) {
 		if (name == "Animation" || name == "StartState" || name == "EndState") {
 			continue; // nope
 		}
-		int idx = menu->get_item_count();
-		menu->add_item(vformat(TTR("Add %s"), name), idx);
-		menu->set_item_metadata(idx, class_name);
+		int index = menu->get_item_count();
+		menu->add_item(vformat(TTR("Add %s"), name), index);
+		menu->set_item_metadata(index, class_name);
 	}
 	Ref<AnimationNode> clipb = EditorSettings::get_singleton()->get_resource_clipboard();
 
@@ -1586,19 +1586,19 @@ void AnimationNodeStateMachineEditor::_state_machine_pos_draw_individual(const S
 		return;
 	}
 
-	int idx = -1;
+	int index = -1;
 	for (int i = 0; i < node_rects.size(); i++) {
 		if (node_rects[i].node_name == p_name) {
-			idx = i;
+			index = i;
 			break;
 		}
 	}
 
-	if (idx == -1) {
+	if (index == -1) {
 		return;
 	}
 
-	const NodeRect &nr = node_rects[idx];
+	const NodeRect &nr = node_rects[index];
 	if (nr.can_edit) {
 		return; // It is not AnimationNodeAnimation.
 	}

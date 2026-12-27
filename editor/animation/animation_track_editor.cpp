@@ -108,12 +108,12 @@ void AnimationTrackKeyEdit::_update_obj(const Ref<Animation> &p_anim) {
 	notify_change();
 }
 
-void AnimationTrackKeyEdit::_key_ofs_changed(const Ref<Animation> &p_anim, float from, float to) {
-	if (animation != p_anim || from != key_ofs) {
+void AnimationTrackKeyEdit::_key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination) {
+	if (animation != p_anim || p_source != key_ofs) {
 		return;
 	}
 
-	key_ofs = to;
+	key_ofs = p_destination;
 
 	if (setting) {
 		return;
@@ -606,7 +606,7 @@ void AnimationTrackKeyEdit::_get_property_list(List<PropertyInfo> *p_list) const
 
 			Dictionary d = animation->track_get_key_value(track, key);
 			ERR_FAIL_COND(!d.has("args"));
-			Vector<Variant> args = d["args"];
+			Vector<Variant> arguments = d["args"];
 			String vtypes;
 			for (int i = 0; i < Variant::VARIANT_MAX; i++) {
 				if (i > 0) {
@@ -615,10 +615,10 @@ void AnimationTrackKeyEdit::_get_property_list(List<PropertyInfo> *p_list) const
 				vtypes += Variant::get_type_name(Variant::Type(i));
 			}
 
-			for (int i = 0; i < args.size(); i++) {
+			for (int i = 0; i < arguments.size(); i++) {
 				p_list->push_back(PropertyInfo(Variant::INT, vformat("%s/%d/%s", PNAME("args"), i, PNAME("type")), PROPERTY_HINT_ENUM, vtypes));
-				if (args[i].get_type() != Variant::NIL) {
-					p_list->push_back(PropertyInfo(args[i].get_type(), vformat("%s/%d/%s", PNAME("args"), i, PNAME("value"))));
+				if (arguments[i].get_type() != Variant::NIL) {
+					p_list->push_back(PropertyInfo(arguments[i].get_type(), vformat("%s/%d/%s", PNAME("args"), i, PNAME("value"))));
 				}
 			}
 
@@ -724,7 +724,7 @@ void AnimationMultiTrackKeyEdit::_update_obj(const Ref<Animation> &p_anim) {
 	notify_change();
 }
 
-void AnimationMultiTrackKeyEdit::_key_ofs_changed(const Ref<Animation> &p_anim, float from, float to) {
+void AnimationMultiTrackKeyEdit::_key_ofs_changed(const Ref<Animation> &p_anim, float p_source, float p_destination) {
 	if (animation != p_anim) {
 		return;
 	}
@@ -732,13 +732,13 @@ void AnimationMultiTrackKeyEdit::_key_ofs_changed(const Ref<Animation> &p_anim, 
 	for (const KeyValue<int, List<float>> &E : key_ofs_map) {
 		int key = 0;
 		for (const float &key_ofs : E.value) {
-			if (from != key_ofs) {
+			if (p_source != key_ofs) {
 				key++;
 				continue;
 			}
 
 			int track = E.key;
-			key_ofs_map[track].get(key) = to;
+			key_ofs_map[track].get(key) = p_destination;
 
 			if (setting) {
 				return;
@@ -1215,7 +1215,7 @@ void AnimationMultiTrackKeyEdit::_get_property_list(List<PropertyInfo> *p_list) 
 
 				Dictionary d = animation->track_get_key_value(first_track, first_key);
 				ERR_FAIL_COND(!d.has("args"));
-				Vector<Variant> args = d["args"];
+				Vector<Variant> arguments = d["args"];
 				String vtypes;
 				for (int i = 0; i < Variant::VARIANT_MAX; i++) {
 					if (i > 0) {
@@ -1224,10 +1224,10 @@ void AnimationMultiTrackKeyEdit::_get_property_list(List<PropertyInfo> *p_list) 
 					vtypes += Variant::get_type_name(Variant::Type(i));
 				}
 
-				for (int i = 0; i < args.size(); i++) {
+				for (int i = 0; i < arguments.size(); i++) {
 					p_list->push_back(PropertyInfo(Variant::INT, "args/" + itos(i) + "/type", PROPERTY_HINT_ENUM, vtypes));
-					if (args[i].get_type() != Variant::NIL) {
-						p_list->push_back(PropertyInfo(args[i].get_type(), "args/" + itos(i) + "/value"));
+					if (arguments[i].get_type() != Variant::NIL) {
+						p_list->push_back(PropertyInfo(arguments[i].get_type(), "args/" + itos(i) + "/value"));
 					}
 				}
 			} break;
@@ -2659,7 +2659,7 @@ void AnimationTrackEdit::draw_key(int p_index, float p_pixels_sec, int p_x, bool
 		}
 	}
 
-	Vector2 ofs(p_x - icon_to_draw->get_width() / 2, (get_size().height - icon_to_draw->get_height()) / 2);
+	Vector2 offset(p_x - icon_to_draw->get_width() / 2, (get_size().height - icon_to_draw->get_height()) / 2);
 
 	if (animation->track_get_type(track) == Animation::TYPE_METHOD) {
 		bool use_monospace_font = EDITOR_GET("interface/theme/use_monospace_font_for_editor_symbols");
@@ -2681,15 +2681,15 @@ void AnimationTrackEdit::draw_key(int p_index, float p_pixels_sec, int p_x, bool
 			text += String(d["method"]);
 		}
 		text += "(";
-		Vector<Variant> args;
+		Vector<Variant> arguments;
 		if (d.has("args")) {
-			args = d["args"];
+			arguments = d["args"];
 		}
-		for (int i = 0; i < args.size(); i++) {
+		for (int i = 0; i < arguments.size(); i++) {
 			if (i > 0) {
 				text += ", ";
 			}
-			text += args[i].get_construct_string();
+			text += arguments[i].get_construct_string();
 		}
 		text += ")";
 
@@ -2705,7 +2705,7 @@ void AnimationTrackEdit::draw_key(int p_index, float p_pixels_sec, int p_x, bool
 	// and on both unselected and selected key icons.
 	draw_texture(
 			icon_to_draw,
-			ofs,
+			offset,
 			p_index == hovering_key_idx ? get_theme_color(SNAME("folder_icon_color"), SNAME("FileDialog")) : Color(1, 1, 1));
 }
 
@@ -3004,15 +3004,15 @@ String AnimationTrackEdit::get_tooltip(const Point2 &p_pos) const {
 						text += String(d["method"]);
 					}
 					text += "(";
-					Vector<Variant> args;
+					Vector<Variant> arguments;
 					if (d.has("args")) {
-						args = d["args"];
+						arguments = d["args"];
 					}
-					for (int i = 0; i < args.size(); i++) {
+					for (int i = 0; i < arguments.size(); i++) {
 						if (i > 0) {
 							text += ", ";
 						}
-						text += args[i].get_construct_string();
+						text += arguments[i].get_construct_string();
 					}
 					text += ")";
 
@@ -4310,8 +4310,8 @@ void AnimationTrackEditor::_animation_track_remove_request(int p_track, Ref<Anim
 		EditorNode::get_singleton()->show_warning(TTR("Compressed tracks can't be edited or removed. Re-import the animation with compression disabled in order to edit."));
 		return;
 	}
-	int idx = p_track;
-	if (idx >= 0 && idx < p_from_animation->get_track_count()) {
+	int index = p_track;
+	if (index >= 0 && index < p_from_animation->get_track_count()) {
 		EditorUndoRedoManager *undo_redo = EditorUndoRedoManager::get_singleton();
 		undo_redo->create_action(TTR("Remove Anim Track"), UndoRedo::MERGE_DISABLE, p_from_animation.ptr());
 
@@ -4353,26 +4353,26 @@ void AnimationTrackEditor::_animation_track_remove_request(int p_track, Ref<Anim
 		}
 
 		undo_redo->add_do_method(this, "_clear_selection", false);
-		undo_redo->add_do_method(p_from_animation.ptr(), "remove_track", idx);
-		undo_redo->add_undo_method(p_from_animation.ptr(), "add_track", p_from_animation->track_get_type(idx), idx);
-		undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_path", idx, p_from_animation->track_get_path(idx));
+		undo_redo->add_do_method(p_from_animation.ptr(), "remove_track", index);
+		undo_redo->add_undo_method(p_from_animation.ptr(), "add_track", p_from_animation->track_get_type(index), index);
+		undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_path", index, p_from_animation->track_get_path(index));
 
 		// TODO interpolation.
-		for (int i = 0; i < p_from_animation->track_get_key_count(idx); i++) {
-			Variant v = p_from_animation->track_get_key_value(idx, i);
-			float time = p_from_animation->track_get_key_time(idx, i);
-			float trans = p_from_animation->track_get_key_transition(idx, i);
+		for (int i = 0; i < p_from_animation->track_get_key_count(index); i++) {
+			Variant v = p_from_animation->track_get_key_value(index, i);
+			float time = p_from_animation->track_get_key_time(index, i);
+			float trans = p_from_animation->track_get_key_transition(index, i);
 
-			undo_redo->add_undo_method(p_from_animation.ptr(), "track_insert_key", idx, time, v);
-			undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_key_transition", idx, i, trans);
+			undo_redo->add_undo_method(p_from_animation.ptr(), "track_insert_key", index, time, v);
+			undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_key_transition", index, i, trans);
 		}
 
-		undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_interpolation_type", idx, p_from_animation->track_get_interpolation_type(idx));
-		if (p_from_animation->track_get_type(idx) == Animation::TYPE_VALUE) {
-			undo_redo->add_undo_method(p_from_animation.ptr(), "value_track_set_update_mode", idx, p_from_animation->value_track_get_update_mode(idx));
+		undo_redo->add_undo_method(p_from_animation.ptr(), "track_set_interpolation_type", index, p_from_animation->track_get_interpolation_type(index));
+		if (p_from_animation->track_get_type(index) == Animation::TYPE_VALUE) {
+			undo_redo->add_undo_method(p_from_animation.ptr(), "value_track_set_update_mode", index, p_from_animation->value_track_get_update_mode(index));
 		}
-		if (animation->track_get_type(idx) == Animation::TYPE_AUDIO) {
-			undo_redo->add_undo_method(animation.ptr(), "audio_track_set_use_blend", idx, animation->audio_track_is_use_blend(idx));
+		if (animation->track_get_type(index) == Animation::TYPE_AUDIO) {
+			undo_redo->add_undo_method(animation.ptr(), "audio_track_set_use_blend", index, animation->audio_track_is_use_blend(index));
 		}
 
 		undo_redo->commit_action();
@@ -6303,8 +6303,8 @@ void AnimationTrackEditor::_update_key_edit_callback() {
 			_clear_key_edit();
 			return; // Probably in the process of rearranging the keys.
 		}
-		float ofs = animation->track_get_key_time(key_edit->track, key_id);
-		key_edit->key_ofs = ofs;
+		float offset = animation->track_get_key_time(key_edit->track, key_id);
+		key_edit->key_ofs = offset;
 		key_edit->root_path = root;
 
 		NodePath np;
@@ -6391,12 +6391,12 @@ void AnimationTrackEditor::_move_selection_commit() {
 	// 2 - Remove overlapped keys.
 	for (RBMap<SelectedKey, KeyInfo>::Element *E = selection.back(); E; E = E->prev()) {
 		float newtime = E->get().pos + motion;
-		int idx = animation->track_find_key(E->key().track, newtime, Animation::FIND_MODE_APPROX);
-		if (idx == -1) {
+		int index = animation->track_find_key(E->key().track, newtime, Animation::FIND_MODE_APPROX);
+		if (index == -1) {
 			continue;
 		}
 		SelectedKey sk;
-		sk.key = idx;
+		sk.key = index;
 		sk.track = E->key().track;
 		if (selection.has(sk)) {
 			continue; // Already in selection, don't save.
@@ -6405,12 +6405,12 @@ void AnimationTrackEditor::_move_selection_commit() {
 		undo_redo->add_do_method(animation.ptr(), "track_remove_key_at_time", E->key().track, newtime);
 		_AnimMoveRestore amr;
 
-		amr.key = animation->track_get_key_value(E->key().track, idx);
+		amr.key = animation->track_get_key_value(E->key().track, index);
 		amr.track = E->key().track;
 		amr.time = newtime;
-		amr.transition = animation->track_get_key_transition(E->key().track, idx);
+		amr.transition = animation->track_get_key_transition(E->key().track, index);
 		if (animation->track_get_type(E->key().track) == Animation::TYPE_BEZIER) {
-			amr.handle_mode = animation->bezier_track_get_key_handle_mode(E->key().track, idx);
+			amr.handle_mode = animation->bezier_track_get_key_handle_mode(E->key().track, index);
 		}
 
 		to_restore.push_back(amr);
@@ -9510,7 +9510,7 @@ void AnimationMarkerEdit::draw_key(const StringName &p_name, float p_pixels_sec,
 
 	Ref<Texture2D> icon_to_draw = p_selected ? selected_icon : type_icon;
 
-	Vector2 ofs(p_x - icon_to_draw->get_width() / 2, int(get_size().height - icon_to_draw->get_height()));
+	Vector2 offset(p_x - icon_to_draw->get_width() / 2, int(get_size().height - icon_to_draw->get_height()));
 
 	// Don't apply custom marker color when the key is selected.
 	Color marker_color = p_selected ? Color(1, 1, 1) : animation->get_marker_color(p_name);
@@ -9520,7 +9520,7 @@ void AnimationMarkerEdit::draw_key(const StringName &p_name, float p_pixels_sec,
 	// and on both unselected and selected key icons.
 	draw_texture(
 			icon_to_draw,
-			ofs,
+			offset,
 			p_name == hovering_marker ? get_theme_color(SNAME("folder_icon_color"), SNAME("FileDialog")) : marker_color);
 }
 
@@ -9683,8 +9683,8 @@ void AnimationMarkerEdit::_clear_selection_for_anim(const Ref<Animation> &p_anim
 	_clear_selection(true);
 }
 
-void AnimationMarkerEdit::_select_key(const StringName &p_name, bool is_single) {
-	if (is_single) {
+void AnimationMarkerEdit::_select_key(const StringName &p_name, bool p_is_single) {
+	if (p_is_single) {
 		_clear_selection(false);
 	}
 

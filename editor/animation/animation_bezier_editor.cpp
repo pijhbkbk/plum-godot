@@ -1409,8 +1409,8 @@ void AnimationBezierTrackEdit::gui_input(const Ref<InputEvent> &p_event) {
 		bool no_mod_key_pressed = !mb->is_alt_pressed() && !mb->is_shift_pressed() && !mb->is_command_or_control_pressed();
 		if (mb->is_double_click() && !moving_selection && no_mod_key_pressed) {
 			int x = pos.x - timeline->get_name_limit();
-			float ofs = x / timeline->get_zoom_scale() + timeline->get_value();
-			emit_signal(SNAME("timeline_changed"), ofs, false);
+			float offset = x / timeline->get_zoom_scale() + timeline->get_value();
+			emit_signal(SNAME("timeline_changed"), offset, false);
 		}
 		for (const KeyValue<int, Rect2> &E : subtracks) {
 			if (E.value.has_point(mb->get_position())) {
@@ -2714,14 +2714,14 @@ void AnimationBezierTrackEdit::delete_selection() {
 }
 
 void AnimationBezierTrackEdit::_bezier_track_insert_key_at_anim(const Ref<Animation> &p_anim, int p_track, double p_time, real_t p_value, const Vector2 &p_in_handle, const Vector2 &p_out_handle, const Animation::HandleMode p_handle_mode, Animation::HandleSetMode p_handle_set_mode) {
-	int idx = p_anim->bezier_track_insert_key(p_track, p_time, p_value, p_in_handle, p_out_handle);
-	p_anim->bezier_track_set_key_handle_mode(p_track, idx, p_handle_mode, p_handle_set_mode);
+	int index = p_anim->bezier_track_insert_key(p_track, p_time, p_value, p_in_handle, p_out_handle);
+	p_anim->bezier_track_set_key_handle_mode(p_track, index, p_handle_mode, p_handle_set_mode);
 }
 
 void AnimationBezierTrackEdit::_track_remove_key_at_time_if_exists(const Ref<Animation> &p_anim, int p_track, double p_time) {
-	int idx = p_anim->track_find_key(p_track, p_time, Animation::FIND_MODE_APPROX);
-	if (idx != -1) {
-		p_anim->track_remove_key(p_track, idx);
+	int index = p_anim->track_find_key(p_track, p_time, Animation::FIND_MODE_APPROX);
+	if (index != -1) {
+		p_anim->track_remove_key(p_track, index);
 	}
 }
 

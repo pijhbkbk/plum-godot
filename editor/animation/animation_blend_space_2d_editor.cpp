@@ -546,21 +546,21 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 
 	const float pm = POINT_MARGIN * EDSCALE;
 
-	const Vector2 ofs(pm, pm); // Offset all drawing into the inner area.
-	const Size2 s = blend_space_draw->get_size() - ofs * 2; // Inner size, for coordinate math.
+	const Vector2 offset(pm, pm); // Offset all drawing into the inner area.
+	const Size2 s = blend_space_draw->get_size() - offset * 2; // Inner size, for coordinate math.
 
 	if (blend_space->get_min_space().y <= 0 && blend_space->get_max_space().y >= 0) {
 		int y = (blend_space->get_max_space().y / (blend_space->get_max_space().y - blend_space->get_min_space().y)) * s.height;
-		blend_space_draw->draw_line(ofs + Point2(0, y), ofs + Point2(5 * EDSCALE, y), linecolor, Math::round(EDSCALE));
-		blend_space_draw->draw_string(font, ofs + Point2(4 * EDSCALE, y - font->get_height(font_size) + font->get_ascent(font_size)), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, linecolor);
-		blend_space_draw->draw_line(ofs + Point2(5 * EDSCALE, y), ofs + Point2(s.width, y), linecolor_soft, Math::round(EDSCALE));
+		blend_space_draw->draw_line(offset + Point2(0, y), offset + Point2(5 * EDSCALE, y), linecolor, Math::round(EDSCALE));
+		blend_space_draw->draw_string(font, offset + Point2(4 * EDSCALE, y - font->get_height(font_size) + font->get_ascent(font_size)), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, linecolor);
+		blend_space_draw->draw_line(offset + Point2(5 * EDSCALE, y), offset + Point2(s.width, y), linecolor_soft, Math::round(EDSCALE));
 	}
 
 	if (blend_space->get_min_space().x <= 0 && blend_space->get_max_space().x >= 0) {
 		int x = (-blend_space->get_min_space().x / (blend_space->get_max_space().x - blend_space->get_min_space().x)) * s.width;
-		blend_space_draw->draw_line(ofs + Point2(x, s.height - 1), ofs + Point2(x, s.height - 5 * EDSCALE), linecolor, Math::round(EDSCALE));
-		blend_space_draw->draw_string(font, ofs + Point2(x + 4 * EDSCALE, s.height - font->get_height(font_size) + font->get_ascent(font_size)), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, linecolor);
-		blend_space_draw->draw_line(ofs + Point2(x, s.height - 5 * EDSCALE), ofs + Point2(x, 0), linecolor_soft, Math::round(EDSCALE));
+		blend_space_draw->draw_line(offset + Point2(x, s.height - 1), offset + Point2(x, s.height - 5 * EDSCALE), linecolor, Math::round(EDSCALE));
+		blend_space_draw->draw_string(font, offset + Point2(x + 4 * EDSCALE, s.height - font->get_height(font_size) + font->get_ascent(font_size)), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, linecolor);
+		blend_space_draw->draw_line(offset + Point2(x, s.height - 5 * EDSCALE), offset + Point2(x, 0), linecolor_soft, Math::round(EDSCALE));
 	}
 
 	if (snap->is_pressed()) {
@@ -573,7 +573,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 				int idx = int(v / blend_space->get_snap().x);
 
 				if (i > 0 && prev_idx != idx) {
-					blend_space_draw->draw_line(ofs + Point2(i, 0), ofs + Point2(i, s.height), linecolor_soft, Math::round(EDSCALE));
+					blend_space_draw->draw_line(offset + Point2(i, 0), offset + Point2(i, s.height), linecolor_soft, Math::round(EDSCALE));
 				}
 
 				prev_idx = idx;
@@ -587,7 +587,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 				int idx = int(v / blend_space->get_snap().y);
 
 				if (i > 0 && prev_idx != idx) {
-					blend_space_draw->draw_line(ofs + Point2(0, i), ofs + Point2(s.width, i), linecolor_soft, Math::round(EDSCALE));
+					blend_space_draw->draw_line(offset + Point2(0, i), offset + Point2(s.width, i), linecolor_soft, Math::round(EDSCALE));
 				}
 
 				prev_idx = idx;
@@ -613,7 +613,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 			point = (point - blend_space->get_min_space()) / (blend_space->get_max_space() - blend_space->get_min_space());
 			point *= s;
 			point.y = s.height - point.y;
-			bl_points.write[j] = ofs + point;
+			bl_points.write[j] = offset + point;
 		}
 
 		for (int j = 0; j < 3; j++) {
@@ -652,7 +652,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 		point *= s;
 		point.y = s.height - point.y;
 
-		points.push_back(ofs + point);
+		points.push_back(offset + point);
 
 		// Draw × marker on non-AnimationNodeAnimation points when in cyclic mode.
 		bool is_key_valid = true;
@@ -664,7 +664,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 				is_key_valid = false;
 			}
 		}
-		Vector2 gui_point = (ofs + point - icon->get_size() / 2).floor();
+		Vector2 gui_point = (offset + point - icon->get_size() / 2).floor();
 		blend_space_draw->draw_texture(is_key_valid ? (i == selected_point ? icon_selected : icon) : icon_invalid, gui_point);
 
 		if (point.x >= 0.0 && point.x <= s.width && point.y >= 0.0 && point.y <= s.height && editing_point != i) {
@@ -672,9 +672,9 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 			Vector2 text_size = font->get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size);
 
 			float half_icon_h = icon->get_size().y / 2.0;
-			float above_pos_y = (ofs.y + point.y) - half_icon_h - 4 * EDSCALE;
-			float text_x = CLAMP((ofs.x + point.x) - text_size.x / 2.0, ofs.x, ofs.x + s.width - text_size.x);
-			float text_y = above_pos_y >= (ofs.y + text_size.y) ? above_pos_y : (ofs.y + point.y) + half_icon_h + font->get_ascent(font_size);
+			float above_pos_y = (offset.y + point.y) - half_icon_h - 4 * EDSCALE;
+			float text_x = CLAMP((offset.x + point.x) - text_size.x / 2.0, offset.x, offset.x + s.width - text_size.x);
+			float text_y = above_pos_y >= (offset.y + text_size.y) ? above_pos_y : (offset.y + point.y) + half_icon_h + font->get_ascent(font_size);
 			Vector2 text_pos = Vector2(text_x, text_y);
 
 			Color name_color = i == selected_point ? get_theme_color(SNAME("accent_color"), EditorStringName(Editor)) : linecolor;
@@ -695,7 +695,7 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 			point = (point - blend_space->get_min_space()) / (blend_space->get_max_space() - blend_space->get_min_space());
 			point *= s;
 			point.y = s.height - point.y;
-			bl_points.push_back(ofs + point);
+			bl_points.push_back(offset + point);
 		}
 
 		for (int i = 0; i < bl_points.size() - 1; i++) {
@@ -721,14 +721,14 @@ void AnimationNodeBlendSpace2DEditor::_blend_space_draw() {
 		point = (point - blend_space->get_min_space()) / (blend_space->get_max_space() - blend_space->get_min_space());
 		point *= s;
 		point.y = s.height - point.y;
-		point += ofs;
+		point += offset;
 
 		if (blend_space->get_triangle_count()) {
 			Vector2 closest = blend_space->get_closest_point(blend_pos);
 			closest = (closest - blend_space->get_min_space()) / (blend_space->get_max_space() - blend_space->get_min_space());
 			closest *= s;
 			closest.y = s.height - closest.y;
-			closest += ofs;
+			closest += offset;
 
 			Color lcol = color;
 			lcol.a *= 0.4;
