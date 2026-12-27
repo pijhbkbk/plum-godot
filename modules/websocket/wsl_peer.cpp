@@ -353,9 +353,9 @@ void WSLPeer::_do_client_handshake() {
 		int pos = handshake_buffer->get_position();
 		const Vector<uint8_t> data = handshake_buffer->get_data_array();
 		int sent = 0;
-		Error err = connection->put_partial_data(data.ptr() + pos, left, sent);
+		Error error = connection->put_partial_data(data.ptr() + pos, left, sent);
 		// Sending handshake failed
-		if (err != OK) {
+		if (error != OK) {
 			close(-1);
 			return; // Error.
 		}
@@ -378,8 +378,8 @@ void WSLPeer::_do_client_handshake() {
 			}
 
 			uint8_t byte;
-			Error err = connection->get_partial_data(&byte, 1, read);
-			if (err != OK) {
+			Error error = connection->get_partial_data(&byte, 1, read);
+			if (error != OK) {
 				// Got some error.
 				close(-1);
 				return;
