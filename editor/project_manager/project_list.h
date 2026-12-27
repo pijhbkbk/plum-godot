@@ -212,8 +212,8 @@ public:
 			tag_sort_string = String().join(sorted_tags);
 		}
 
-		_FORCE_INLINE_ bool operator==(const Item &l) const {
-			return path == l.path;
+		_FORCE_INLINE_ bool operator==(const Item &p_other) const {
+			return path == p_other.path;
 		}
 
 		String get_last_edited_string() const;
