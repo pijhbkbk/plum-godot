@@ -43,7 +43,7 @@
 
 #include <zlib.h>
 
-SnapshotDataObject::SnapshotDataObject(SceneDebuggerObject &p_obj, GameStateSnapshot *p_snapshot, ResourceCache &resource_cache) :
+SnapshotDataObject::SnapshotDataObject(SceneDebuggerObject &p_obj, GameStateSnapshot *p_snapshot, ResourceCache &r_resource_cache) :
 		snapshot(p_snapshot) {
 	remote_object_id = p_obj.id;
 	type_name = p_obj.class_name;
@@ -76,24 +76,24 @@ SnapshotDataObject::SnapshotDataObject(SceneDebuggerObject &p_obj, GameStateSnap
 			if (path.is_resource_file()) {
 				// Built-in resource.
 				String base_path = path.get_slice("::", 0);
-				if (!resource_cache.cache.has(base_path)) {
+				if (!r_resource_cache.cache.has(base_path)) {
 					if (ResourceLoader::exists(path)) {
-						resource_cache.cache[base_path] = ResourceLoader::load(base_path);
+						r_resource_cache.cache[base_path] = ResourceLoader::load(base_path);
 					}
-					resource_cache.misses++;
+					r_resource_cache.misses++;
 				} else {
-					resource_cache.hits++;
+					r_resource_cache.hits++;
 				}
 			}
-			if (!resource_cache.cache.has(path)) {
+			if (!r_resource_cache.cache.has(path)) {
 				if (ResourceLoader::exists(path)) {
-					resource_cache.cache[path] = ResourceLoader::load(path);
+					r_resource_cache.cache[path] = ResourceLoader::load(path);
 				}
-				resource_cache.misses++;
+				r_resource_cache.misses++;
 			} else {
-				resource_cache.hits++;
+				r_resource_cache.hits++;
 			}
-			pvalue = resource_cache.cache[path];
+			pvalue = r_resource_cache.cache[path];
 
 			if (pinfo.hint_string == "Script") {
 				if (get_script() != pvalue) {

@@ -456,9 +456,9 @@ void GDScript::set_source_code(const String &p_code) {
 }
 
 #ifdef TOOLS_ENABLED
-void GDScript::_update_exports_values(HashMap<StringName, Variant> &values, List<PropertyInfo> &r_property_names) {
+void GDScript::_update_exports_values(HashMap<StringName, Variant> &r_values, List<PropertyInfo> &r_property_names) {
 	for (const KeyValue<StringName, Variant> &E : member_default_values_cache) {
-		values[E.key] = E.value;
+		r_values[E.key] = E.value;
 	}
 
 	for (const PropertyInfo &E : members_cache) {
@@ -466,7 +466,7 @@ void GDScript::_update_exports_values(HashMap<StringName, Variant> &values, List
 	}
 
 	if (base_cache.is_valid()) {
-		base_cache->_update_exports_values(values, r_property_names);
+		base_cache->_update_exports_values(r_values, r_property_names);
 	}
 }
 

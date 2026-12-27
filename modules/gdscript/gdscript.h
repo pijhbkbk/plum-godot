@@ -147,7 +147,7 @@ private:
 	HashSet<ObjectID> inheriters_cache;
 	bool source_changed_cache = false;
 	bool placeholder_fallback_enabled = false;
-	void _update_exports_values(HashMap<StringName, Variant> &values, List<PropertyInfo> &r_property_names);
+	void _update_exports_values(HashMap<StringName, Variant> &r_values, List<PropertyInfo> &r_property_names);
 
 	StringName doc_class_name;
 	DocData::ClassDoc doc;

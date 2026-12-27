@@ -1699,8 +1699,8 @@ void GridMapEditor::_on_tool_mode_changed() {
 	_update_cursor_instance();
 }
 
-void GridMapEditor::_item_selected_cbk(int idx) {
-	selected_palette = mesh_library_palette->get_item_metadata(idx);
+void GridMapEditor::_item_selected_cbk(int p_index) {
+	selected_palette = mesh_library_palette->get_item_metadata(p_index);
 
 	_update_cursor_instance();
 }

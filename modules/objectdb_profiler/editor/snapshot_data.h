@@ -64,7 +64,7 @@ public:
 		int hits = 0;
 	};
 
-	SnapshotDataObject(SceneDebuggerObject &p_obj, GameStateSnapshot *p_snapshot, ResourceCache &resource_cache);
+	SnapshotDataObject(SceneDebuggerObject &p_obj, GameStateSnapshot *p_snapshot, ResourceCache &r_resource_cache);
 
 	String get_name();
 	String get_node_path();
