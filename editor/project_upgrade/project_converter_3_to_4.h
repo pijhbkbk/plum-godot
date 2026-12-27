@@ -94,7 +94,7 @@ class ProjectConverter3To4 {
 
 	Vector<String> parse_arguments(const String &p_line);
 	int get_end_parenthesis(const String &p_line) const;
-	String connect_arguments(const Vector<String> &p_line, int p_source, int p_destination = -1) const;
+	String connect_arguments(const Vector<String> &p_arguments, int p_begin_index, int p_end_index_exclusive = -1) const;
 	String get_starting_space(const String &p_line) const;
 	String get_object_of_execution(const String &p_line) const;
 	bool contains_function_call(const String &p_line, const String &p_function) const;

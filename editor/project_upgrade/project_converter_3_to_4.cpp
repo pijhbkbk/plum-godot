@@ -1315,19 +1315,19 @@ int ProjectConverter3To4::get_end_parenthesis(const String &p_line) const {
 
 // Merges multiple arguments into a single String.
 // Needed when after processing e.g. 2 arguments, later arguments are not changed in any way.
-String ProjectConverter3To4::connect_arguments(const Vector<String> &p_arguments, int p_source, int p_destination) const {
-	if (p_destination == -1) {
-		p_destination = p_arguments.size();
+String ProjectConverter3To4::connect_arguments(const Vector<String> &p_arguments, int p_begin_index, int p_end_index_exclusive) const {
+	if (p_end_index_exclusive == -1) {
+		p_end_index_exclusive = p_arguments.size();
 	}
 
 	String value;
-	if (p_arguments.size() > 0 && p_source != 0 && p_source < p_destination) {
+	if (p_arguments.size() > 0 && p_begin_index != 0 && p_begin_index < p_end_index_exclusive) {
 		value = ", ";
 	}
 
-	for (int i = p_source; i < p_destination; i++) {
+	for (int i = p_begin_index; i < p_end_index_exclusive; i++) {
 		value += p_arguments[i];
-		if (i != p_destination - 1) {
+		if (i != p_end_index_exclusive - 1) {
 			value += ", ";
 		}
 	}
