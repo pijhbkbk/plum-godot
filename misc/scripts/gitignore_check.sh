@@ -15,14 +15,14 @@ echo -e ".gitignore validation..."
 
 # ignorecase for the sake of Windows users.
 
-output=$(git -c core.ignorecase=true check-ignore --verbose --no-index **/* | \
+ignored_paths=$(git -c core.ignorecase=true check-ignore --verbose --no-index **/* | \
     awk -F ':' '{ if ($3 !~ /^!/) print $0 }')
 
 # Then we take this result and return success if it's empty.
-if [ -z "$output" ]; then
+if [ -z "$ignored_paths" ]; then
     exit 0
 else
 	# And print the result if it isn't.
-    echo "$output"
+    echo "$ignored_paths"
     exit 1
 fi

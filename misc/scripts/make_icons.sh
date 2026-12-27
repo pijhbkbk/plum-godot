@@ -3,10 +3,10 @@
 # Generate .ico, .icns and .zip set of icons for Steam
 
 # Make icons with transparent backgrounds and all sizes
-for s in 16 24 32 48 64 128 256 512 1024; do
-  convert -resize ${s}x$s -antialias \
+for icon_size_px in 16 24 32 48 64 128 256 512 1024; do
+  convert -resize ${icon_size_px}x$icon_size_px -antialias \
           -background transparent \
-          ../../misc/logo/icon.svg icon$s.png
+          ../../misc/logo/icon.svg icon$icon_size_px.png
 done
 
 # 16px tga file for library
