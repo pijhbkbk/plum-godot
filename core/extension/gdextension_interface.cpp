@@ -329,11 +329,11 @@ static void gdextension_variant_destroy(GDExtensionVariantPtr p_self) {
 static void gdextension_variant_call(GDExtensionVariantPtr p_self, GDExtensionConstStringNamePtr p_method, const GDExtensionConstVariantPtr *p_args, GDExtensionInt p_argcount, GDExtensionUninitializedVariantPtr r_return, GDExtensionCallError *r_error) {
 	Variant *self = (Variant *)p_self;
 	const StringName method = *reinterpret_cast<const StringName *>(p_method);
-	const Variant **args = (const Variant **)p_args;
+	const Variant **arguments = (const Variant **)p_args;
 	Callable::CallError error;
 	memnew_placement(r_return, Variant);
 	Variant *ret = reinterpret_cast<Variant *>(r_return);
-	self->callp(method, args, p_argcount, *ret, error);
+	self->callp(method, arguments, p_argcount, *ret, error);
 
 	if (r_error) {
 		r_error->error = (GDExtensionCallErrorType)(error.error);
@@ -345,11 +345,11 @@ static void gdextension_variant_call(GDExtensionVariantPtr p_self, GDExtensionCo
 static void gdextension_variant_call_static(GDExtensionVariantType p_type, GDExtensionConstStringNamePtr p_method, const GDExtensionConstVariantPtr *p_args, GDExtensionInt p_argcount, GDExtensionUninitializedVariantPtr r_return, GDExtensionCallError *r_error) {
 	Variant::Type type = (Variant::Type)p_type;
 	const StringName method = *reinterpret_cast<const StringName *>(p_method);
-	const Variant **args = (const Variant **)p_args;
+	const Variant **arguments = (const Variant **)p_args;
 	Callable::CallError error;
 	memnew_placement(r_return, Variant);
 	Variant *ret = reinterpret_cast<Variant *>(r_return);
-	Variant::call_static(type, method, args, p_argcount, *ret, error);
+	Variant::call_static(type, method, arguments, p_argcount, *ret, error);
 
 	if (r_error) {
 		r_error->error = (GDExtensionCallErrorType)error.error;
@@ -1430,11 +1430,11 @@ static GDExtensionBool gdextension_object_has_script_method(GDExtensionConstObje
 static void gdextension_object_call_script_method(GDExtensionObjectPtr p_object, GDExtensionConstStringNamePtr p_method, const GDExtensionConstVariantPtr *p_args, GDExtensionInt p_argument_count, GDExtensionUninitializedVariantPtr r_return, GDExtensionCallError *r_error) {
 	Object *o = (Object *)p_object;
 	const StringName method = *reinterpret_cast<const StringName *>(p_method);
-	const Variant **args = (const Variant **)p_args;
+	const Variant **arguments = (const Variant **)p_args;
 
 	Callable::CallError error; // TODO: Check `error`?
 	memnew_placement(r_return, Variant);
-	*(Variant *)r_return = o->callp(method, args, p_argument_count, error);
+	*(Variant *)r_return = o->callp(method, arguments, p_argument_count, error);
 
 	if (r_error) {
 		r_error->error = (GDExtensionCallErrorType)(error.error);
@@ -1701,8 +1701,8 @@ static void gdextension_editor_help_load_xml_from_utf8_chars_and_len(const char 
 
 static void gdextension_editor_help_load_xml_from_utf8_chars(const char *p_data) {
 #ifdef TOOLS_ENABLED
-	size_t len = strlen(p_data);
-	gdextension_editor_help_load_xml_from_utf8_chars_and_len(p_data, len);
+	size_t length = strlen(p_data);
+	gdextension_editor_help_load_xml_from_utf8_chars_and_len(p_data, length);
 #endif
 }
 

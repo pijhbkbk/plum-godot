@@ -44,10 +44,10 @@ Ref<Resource> GDExtensionResourceLoader::load(const String &p_path, const String
 	}
 
 	Ref<GDExtension> lib;
-	Error err = load_gdextension_resource(p_path, lib);
-	if (err != OK && r_error) {
+	Error error = load_gdextension_resource(p_path, lib);
+	if (error != OK && r_error) {
 		// Errors already logged in load_gdextension_resource().
-		*r_error = err;
+		*r_error = error;
 	}
 	return lib;
 }

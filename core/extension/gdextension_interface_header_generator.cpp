@@ -249,10 +249,10 @@ void GDExtensionInterfaceHeaderGenerator::write_interface(const Ref<FileAccess> 
 	}
 
 	if (p_interface.has("arguments")) {
-		Array args = p_interface["arguments"];
-		if (args.size() > 0) {
+		Array arguments = p_interface["arguments"];
+		if (arguments.size() > 0) {
 			doc.push_back("");
-			for (Dictionary arg_dict : args) {
+			for (Dictionary arg_dict : arguments) {
 				String arg_string = String("@param ") + (String)arg_dict["name"];
 				if (arg_dict.has("description")) {
 					Array arg_doc = arg_dict["description"];

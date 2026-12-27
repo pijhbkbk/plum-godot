@@ -63,8 +63,8 @@ bool GodotInstance::initialize(GDExtensionInitializationFunction p_init_func) {
 
 bool GodotInstance::start() {
 	print_verbose("GodotInstance::start()");
-	Error err = Main::setup2();
-	if (err != OK) {
+	Error error = Main::setup2();
+	if (error != OK) {
 		return false;
 	}
 	started = Main::start() == EXIT_SUCCESS;

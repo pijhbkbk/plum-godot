@@ -138,9 +138,9 @@ GDExtensionManager::LoadStatus GDExtensionManager::load_extension_with_loader(co
 
 	Ref<GDExtension> extension;
 	extension.instantiate();
-	Error err = extension->open_library(p_path, p_loader);
-	if (err != OK) {
-		if (err == ERR_SKIP) {
+	Error error = extension->open_library(p_path, p_loader);
+	if (error != OK) {
+		if (error == ERR_SKIP) {
 			return LOAD_STATUS_NOT_LOADED;
 		}
 		return LOAD_STATUS_FAILED;
@@ -193,9 +193,9 @@ GDExtensionManager::LoadStatus GDExtensionManager::reload_extension(const String
 		extension->close_library();
 	}
 
-	Error err = extension->open_library(p_path, extension->loader);
-	if (err != OK) {
-		if (err == ERR_SKIP) {
+	Error error = extension->open_library(p_path, extension->loader);
+	if (error != OK) {
+		if (error == ERR_SKIP) {
 			return LOAD_STATUS_NOT_LOADED;
 		}
 		return LOAD_STATUS_FAILED;
