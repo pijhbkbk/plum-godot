@@ -151,14 +151,14 @@ Vector2 PhysicsBody2D::get_gravity() const {
 TypedArray<PhysicsBody2D> PhysicsBody2D::get_collision_exceptions() {
 	List<RID> exceptions;
 	PhysicsServer2D::get_singleton()->body_get_collision_exceptions(get_rid(), &exceptions);
-	Array ret;
+	Array collision_exceptions;
 	for (const RID &body : exceptions) {
 		ObjectID instance_id = PhysicsServer2D::get_singleton()->body_get_object_instance_id(body);
 		Object *obj = ObjectDB::get_instance(instance_id);
 		PhysicsBody2D *physics_body = Object::cast_to<PhysicsBody2D>(obj);
-		ret.append(physics_body);
+		collision_exceptions.append(physics_body);
 	}
-	return ret;
+	return collision_exceptions;
 }
 
 void PhysicsBody2D::add_collision_exception_with(RequiredParam<Node> p_node) {
