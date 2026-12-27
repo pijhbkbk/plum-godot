@@ -39,7 +39,7 @@
 // found then the function returns -1.
 static int find_face_blend_shape(const StringName &p_name) {
 	// Entry for blend shape name table.
-	struct blend_map_entry {
+	struct FaceBlendShapeEntry {
 		int blend;
 		const char *name[4];
 	};
@@ -52,7 +52,7 @@ static int find_face_blend_shape(const StringName &p_name) {
 	// - The ARKit blend shape name (if present and different).
 	// - The SRanipal blend shape name (if present and different).
 	// - The Meta blend shape name (if present and different).
-	static constexpr blend_map_entry blend_map[] = {
+	static constexpr FaceBlendShapeEntry blend_map[] = {
 		{ XRFaceTracker::FT_EYE_LOOK_OUT_RIGHT,
 				{ "eyelookoutright", "eyerightright", "eyeslookoutr" } },
 		{ XRFaceTracker::FT_EYE_LOOK_IN_RIGHT,
@@ -345,7 +345,7 @@ static int find_face_blend_shape(const StringName &p_name) {
 	const String name = String(p_name).to_lower().remove_char('_');
 
 	// Iterate through the blend map.
-	for (const blend_map_entry &entry : blend_map) {
+	for (const FaceBlendShapeEntry &entry : blend_map) {
 		for (const char *n : entry.name) {
 			if (n == nullptr) {
 				break;
@@ -380,7 +380,7 @@ static void identify_face_blend_shapes(RBMap<int, int> &p_blend_mapping, const R
 // if all the individual blend shapes are found and going to be driven.
 static void remove_driven_unified_blend_shapes(RBMap<int, int> &p_blend_mapping) {
 	// Entry for unified blend table.
-	struct unified_blend_entry {
+	struct UnifiedBlendShapeEntry {
 		int unified;
 		int individual[4];
 	};
@@ -390,7 +390,7 @@ static void remove_driven_unified_blend_shapes(RBMap<int, int> &p_blend_mapping)
 	// This table consists of:
 	// - The XRFaceTracker unified blend shape.
 	// - The individual blend shapes that make up the unified blend shape.
-	static constexpr unified_blend_entry unified_blends[] = {
+	static constexpr UnifiedBlendShapeEntry unified_blends[] = {
 		{ XRFaceTracker::FT_EYE_CLOSED,
 				{ XRFaceTracker::FT_EYE_CLOSED_RIGHT, XRFaceTracker::FT_EYE_CLOSED_LEFT, -1, -1 } },
 		{ XRFaceTracker::FT_EYE_WIDE,
@@ -476,7 +476,7 @@ static void remove_driven_unified_blend_shapes(RBMap<int, int> &p_blend_mapping)
 	};
 
 	// Remove unified blend shapes if individual blend shapes are found.
-	for (const unified_blend_entry &entry : unified_blends) {
+	for (const UnifiedBlendShapeEntry &entry : unified_blends) {
 		// Check if all individual blend shapes are found.
 		bool found = true;
 		for (const int i : entry.individual) {
