@@ -90,9 +90,9 @@ bool ObjectDBProfilerPanel::handle_debug_message(const String &p_message, const 
 		int total_size = p_data[1];
 		partial_snapshots[request_id] = PartialSnapshot();
 		partial_snapshots[request_id].total_size = total_size;
-		Array args = { request_id, 0, SNAPSHOT_CHUNK_SIZE };
+		Array arguments = { request_id, 0, SNAPSHOT_CHUNK_SIZE };
 		take_snapshot->set_text(vformat(TTR("Receiving Snapshot (0/%s MiB)"), _to_mb(total_size)));
-		EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_snapshot_chunk", args);
+		EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_snapshot_chunk", arguments);
 		return true;
 	}
 	if (p_message == "snapshot:snapshot_chunk") {
@@ -101,8 +101,8 @@ bool ObjectDBProfilerPanel::handle_debug_message(const String &p_message, const 
 		chunk.data.append_array(p_data[1]);
 		take_snapshot->set_text(vformat(TTR("Receiving Snapshot (%s/%s MiB)"), _to_mb(chunk.data.size()), _to_mb(chunk.total_size)));
 		if (chunk.data.size() != chunk.total_size) {
-			Array args = { request_id, chunk.data.size(), chunk.data.size() + SNAPSHOT_CHUNK_SIZE };
-			EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_snapshot_chunk", args);
+			Array arguments = { request_id, chunk.data.size(), chunk.data.size() + SNAPSHOT_CHUNK_SIZE };
+			EditorDebuggerNode::get_singleton()->get_current_debugger()->send_message("snapshot:request_snapshot_chunk", arguments);
 			return true;
 		}
 
