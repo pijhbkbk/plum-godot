@@ -1059,7 +1059,7 @@ void *GodotSpace3D::_broadphase_pair(GodotCollisionObject3D *A, int p_subindex_A
 	return nullptr;
 }
 
-void GodotSpace3D::_broadphase_unpair(GodotCollisionObject3D *p_a, int p_subindex_a, GodotCollisionObject3D *p_b, int p_subindex_b, void *p_data, void *p_self) {
+void GodotSpace3D::_broadphase_unpair(GodotCollisionObject3D *p_collision_object_a, int p_subindex_a, GodotCollisionObject3D *p_collision_object_b, int p_subindex_b, void *p_data, void *p_self) {
 	if (!p_data) {
 		return;
 	}

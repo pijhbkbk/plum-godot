@@ -252,12 +252,12 @@ bool GodotBodyPair3D::_test_ccd(real_t p_step, GodotBody3D *p_body_a, int p_shap
 	return true;
 }
 
-real_t combine_bounce(GodotBody3D *p_a, GodotBody3D *p_b) {
-	return CLAMP(p_a->get_bounce() + p_b->get_bounce(), 0, 1);
+real_t combine_bounce(GodotBody3D *p_body_a, GodotBody3D *p_body_b) {
+	return CLAMP(p_body_a->get_bounce() + p_body_b->get_bounce(), 0, 1);
 }
 
-real_t combine_friction(GodotBody3D *p_a, GodotBody3D *p_b) {
-	return Math::abs(MIN(p_a->get_friction(), p_b->get_friction()));
+real_t combine_friction(GodotBody3D *p_body_a, GodotBody3D *p_body_b) {
+	return Math::abs(MIN(p_body_a->get_friction(), p_body_b->get_friction()));
 }
 
 bool GodotBodyPair3D::setup(real_t p_step) {
