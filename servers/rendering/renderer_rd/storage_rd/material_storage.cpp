@@ -51,64 +51,64 @@ using namespace RendererRD;
 ///////////////////////////////////////////////////////////////////////////
 // UBI helper functions
 
-static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int p_array_size, const Variant &value, uint8_t *data, bool p_linear_color) {
+static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int p_array_size, const Variant &p_value, uint8_t *r_data, bool p_linear_color) {
 	switch (p_type) {
 		case ShaderLanguage::TYPE_BOOL: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				PackedInt32Array ba = value;
+				PackedInt32Array ba = p_value;
 				for (int i = 0; i < ba.size(); i++) {
 					ba.set(i, ba[i] ? 1 : 0);
 				}
 				write_array_std140<int32_t>(ba, gui, p_array_size, 4);
 			} else {
-				bool v = value;
+				bool v = p_value;
 				gui[0] = v ? 1 : 0;
 			}
 		} break;
 		case ShaderLanguage::TYPE_BVEC2: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				PackedInt32Array ba = convert_array_std140<Vector2i, int32_t>(value);
+				PackedInt32Array ba = convert_array_std140<Vector2i, int32_t>(p_value);
 				for (int i = 0; i < ba.size(); i++) {
 					ba.set(i, ba[i] ? 1 : 0);
 				}
 				write_array_std140<Vector2i>(ba, gui, p_array_size, 4);
 			} else {
-				uint32_t v = value;
+				uint32_t v = p_value;
 				gui[0] = v & 1 ? 1 : 0;
 				gui[1] = v & 2 ? 1 : 0;
 			}
 		} break;
 		case ShaderLanguage::TYPE_BVEC3: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				PackedInt32Array ba = convert_array_std140<Vector3i, int32_t>(value);
+				PackedInt32Array ba = convert_array_std140<Vector3i, int32_t>(p_value);
 				for (int i = 0; i < ba.size(); i++) {
 					ba.set(i, ba[i] ? 1 : 0);
 				}
 				write_array_std140<Vector3i>(ba, gui, p_array_size, 4);
 			} else {
-				uint32_t v = value;
+				uint32_t v = p_value;
 				gui[0] = (v & 1) ? 1 : 0;
 				gui[1] = (v & 2) ? 1 : 0;
 				gui[2] = (v & 4) ? 1 : 0;
 			}
 		} break;
 		case ShaderLanguage::TYPE_BVEC4: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				PackedInt32Array ba = convert_array_std140<Vector4i, int32_t>(value);
+				PackedInt32Array ba = convert_array_std140<Vector4i, int32_t>(p_value);
 				for (int i = 0; i < ba.size(); i++) {
 					ba.set(i, ba[i] ? 1 : 0);
 				}
 				write_array_std140<Vector4i>(ba, gui, p_array_size, 4);
 			} else {
-				uint32_t v = value;
+				uint32_t v = p_value;
 				gui[0] = (v & 1) ? 1 : 0;
 				gui[1] = (v & 2) ? 1 : 0;
 				gui[2] = (v & 4) ? 1 : 0;
@@ -116,49 +116,49 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 			}
 		} break;
 		case ShaderLanguage::TYPE_INT: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = value;
+				const PackedInt32Array &iv = p_value;
 				write_array_std140<int32_t>(iv, gui, p_array_size, 4);
 			} else {
-				int v = value;
+				int v = p_value;
 				gui[0] = v;
 			}
 		} break;
 		case ShaderLanguage::TYPE_IVEC2: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector2i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector2i, int32_t>(p_value);
 				write_array_std140<Vector2i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector2i v = convert_to_vector<Vector2i>(value);
+				Vector2i v = convert_to_vector<Vector2i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 			}
 		} break;
 		case ShaderLanguage::TYPE_IVEC3: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector3i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector3i, int32_t>(p_value);
 				write_array_std140<Vector3i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector3i v = convert_to_vector<Vector3i>(value);
+				Vector3i v = convert_to_vector<Vector3i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
 			}
 		} break;
 		case ShaderLanguage::TYPE_IVEC4: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector4i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector4i, int32_t>(p_value);
 				write_array_std140<Vector4i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector4i v = convert_to_vector<Vector4i>(value);
+				Vector4i v = convert_to_vector<Vector4i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
@@ -166,49 +166,49 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 			}
 		} break;
 		case ShaderLanguage::TYPE_UINT: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = value;
+				const PackedInt32Array &iv = p_value;
 				write_array_std140<uint32_t>(iv, gui, p_array_size, 4);
 			} else {
-				int v = value;
+				int v = p_value;
 				gui[0] = v;
 			}
 		} break;
 		case ShaderLanguage::TYPE_UVEC2: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector2i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector2i, int32_t>(p_value);
 				write_array_std140<Vector2i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector2i v = convert_to_vector<Vector2i>(value);
+				Vector2i v = convert_to_vector<Vector2i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 			}
 		} break;
 		case ShaderLanguage::TYPE_UVEC3: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector3i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector3i, int32_t>(p_value);
 				write_array_std140<Vector3i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector3i v = convert_to_vector<Vector3i>(value);
+				Vector3i v = convert_to_vector<Vector3i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
 			}
 		} break;
 		case ShaderLanguage::TYPE_UVEC4: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 
 			if (p_array_size > 0) {
-				const PackedInt32Array &iv = convert_array_std140<Vector4i, int32_t>(value);
+				const PackedInt32Array &iv = convert_array_std140<Vector4i, int32_t>(p_value);
 				write_array_std140<Vector4i>(iv, gui, p_array_size, 4);
 			} else {
-				Vector4i v = convert_to_vector<Vector4i>(value);
+				Vector4i v = convert_to_vector<Vector4i>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
@@ -216,49 +216,49 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 			}
 		} break;
 		case ShaderLanguage::TYPE_FLOAT: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = value;
+				const PackedFloat32Array &a = p_value;
 				write_array_std140<float>(a, gui, p_array_size, 4);
 			} else {
-				float v = value;
+				float v = p_value;
 				gui[0] = v;
 			}
 		} break;
 		case ShaderLanguage::TYPE_VEC2: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = convert_array_std140<Vector2, float>(value);
+				const PackedFloat32Array &a = convert_array_std140<Vector2, float>(p_value);
 				write_array_std140<Vector2>(a, gui, p_array_size, 4);
 			} else {
-				Vector2 v = convert_to_vector<Vector2>(value);
+				Vector2 v = convert_to_vector<Vector2>(p_value);
 				gui[0] = v.x;
 				gui[1] = v.y;
 			}
 		} break;
 		case ShaderLanguage::TYPE_VEC3: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = convert_array_std140<Vector3, float>(value, p_linear_color);
+				const PackedFloat32Array &a = convert_array_std140<Vector3, float>(p_value, p_linear_color);
 				write_array_std140<Vector3>(a, gui, p_array_size, 4);
 			} else {
-				Vector3 v = convert_to_vector<Vector3>(value, p_linear_color);
+				Vector3 v = convert_to_vector<Vector3>(p_value, p_linear_color);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
 			}
 		} break;
 		case ShaderLanguage::TYPE_VEC4: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = convert_array_std140<Vector4, float>(value, p_linear_color);
+				const PackedFloat32Array &a = convert_array_std140<Vector4, float>(p_value, p_linear_color);
 				write_array_std140<Vector4>(a, gui, p_array_size, 4);
 			} else {
-				Vector4 v = convert_to_vector<Vector4>(value, p_linear_color);
+				Vector4 v = convert_to_vector<Vector4>(p_value, p_linear_color);
 				gui[0] = v.x;
 				gui[1] = v.y;
 				gui[2] = v.z;
@@ -266,10 +266,10 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 			}
 		} break;
 		case ShaderLanguage::TYPE_MAT2: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = value;
+				const PackedFloat32Array &a = p_value;
 				int s = a.size();
 
 				for (int i = 0, j = 0; i < p_array_size * 4; i += 4, j += 8) {
@@ -292,7 +292,7 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 					gui[j + 7] = 0; // ignored
 				}
 			} else {
-				Transform2D v = value;
+				Transform2D v = p_value;
 
 				//in std140 members of mat2 are treated as vec4s
 				gui[0] = v.columns[0][0];
@@ -307,10 +307,10 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 			}
 		} break;
 		case ShaderLanguage::TYPE_MAT3: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = convert_array_std140<Basis, float>(value);
+				const PackedFloat32Array &a = convert_array_std140<Basis, float>(p_value);
 				const Basis default_basis;
 				const int s = a.size();
 
@@ -335,17 +335,17 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 					}
 				}
 			} else {
-				convert_item_std140<Basis>(value, gui);
+				convert_item_std140<Basis>(p_value, gui);
 			}
 		} break;
 		case ShaderLanguage::TYPE_MAT4: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			if (p_array_size > 0) {
-				const PackedFloat32Array &a = convert_array_std140<Projection, float>(value);
+				const PackedFloat32Array &a = convert_array_std140<Projection, float>(p_value);
 				write_array_std140<Projection>(a, gui, p_array_size, 16);
 			} else {
-				convert_item_std140<Projection>(value, gui);
+				convert_item_std140<Projection>(p_value, gui);
 			}
 		} break;
 		default: {
@@ -353,27 +353,27 @@ static void _fill_std140_variant_ubo_value(ShaderLanguage::DataType p_type, int 
 	}
 }
 
-_FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_type, const Vector<ShaderLanguage::Scalar> &p_value, uint8_t *data, bool p_use_linear_color) {
+_FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_type, const Vector<ShaderLanguage::Scalar> &p_value, uint8_t *r_data, bool p_use_linear_color) {
 	switch (p_type) {
 		case ShaderLanguage::TYPE_BOOL: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 			gui[0] = p_value[0].boolean ? 1 : 0;
 		} break;
 		case ShaderLanguage::TYPE_BVEC2: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 			gui[0] = p_value[0].boolean ? 1 : 0;
 			gui[1] = p_value[1].boolean ? 1 : 0;
 
 		} break;
 		case ShaderLanguage::TYPE_BVEC3: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 			gui[0] = p_value[0].boolean ? 1 : 0;
 			gui[1] = p_value[1].boolean ? 1 : 0;
 			gui[2] = p_value[2].boolean ? 1 : 0;
 
 		} break;
 		case ShaderLanguage::TYPE_BVEC4: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 			gui[0] = p_value[0].boolean ? 1 : 0;
 			gui[1] = p_value[1].boolean ? 1 : 0;
 			gui[2] = p_value[2].boolean ? 1 : 0;
@@ -381,12 +381,12 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 
 		} break;
 		case ShaderLanguage::TYPE_INT: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 			gui[0] = p_value[0].sint;
 
 		} break;
 		case ShaderLanguage::TYPE_IVEC2: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 2; i++) {
 				gui[i] = p_value[i].sint;
@@ -394,7 +394,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 
 		} break;
 		case ShaderLanguage::TYPE_IVEC3: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 3; i++) {
 				gui[i] = p_value[i].sint;
@@ -402,7 +402,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 
 		} break;
 		case ShaderLanguage::TYPE_IVEC4: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 4; i++) {
 				gui[i] = p_value[i].sint;
@@ -410,19 +410,19 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 
 		} break;
 		case ShaderLanguage::TYPE_UINT: {
-			uint32_t *gui = (uint32_t *)data;
+			uint32_t *gui = (uint32_t *)r_data;
 			gui[0] = p_value[0].uint;
 
 		} break;
 		case ShaderLanguage::TYPE_UVEC2: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 2; i++) {
 				gui[i] = p_value[i].uint;
 			}
 		} break;
 		case ShaderLanguage::TYPE_UVEC3: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 3; i++) {
 				gui[i] = p_value[i].uint;
@@ -430,19 +430,19 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 
 		} break;
 		case ShaderLanguage::TYPE_UVEC4: {
-			int32_t *gui = (int32_t *)data;
+			int32_t *gui = (int32_t *)r_data;
 
 			for (int i = 0; i < 4; i++) {
 				gui[i] = p_value[i].uint;
 			}
 		} break;
 		case ShaderLanguage::TYPE_FLOAT: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 			gui[0] = p_value[0].real;
 
 		} break;
 		case ShaderLanguage::TYPE_VEC2: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			for (int i = 0; i < 2; i++) {
 				gui[i] = p_value[i].real;
@@ -455,7 +455,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 				c = c.srgb_to_linear();
 			}
 
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			for (int i = 0; i < 3; i++) {
 				gui[i] = c[i];
@@ -468,14 +468,14 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 				c = c.srgb_to_linear();
 			}
 
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			for (int i = 0; i < 4; i++) {
 				gui[i] = c[i];
 			}
 		} break;
 		case ShaderLanguage::TYPE_MAT2: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			//in std140 members of mat2 are treated as vec4s
 			gui[0] = p_value[0].real;
@@ -488,7 +488,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 			gui[7] = 0;
 		} break;
 		case ShaderLanguage::TYPE_MAT3: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			gui[0] = p_value[0].real;
 			gui[1] = p_value[1].real;
@@ -504,7 +504,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 			gui[11] = 0;
 		} break;
 		case ShaderLanguage::TYPE_MAT4: {
-			float *gui = reinterpret_cast<float *>(data);
+			float *gui = reinterpret_cast<float *>(r_data);
 
 			for (int i = 0; i < 16; i++) {
 				gui[i] = p_value[i].real;
@@ -515,7 +515,7 @@ _FORCE_INLINE_ static void _fill_std140_ubo_value(ShaderLanguage::DataType p_typ
 	}
 }
 
-_FORCE_INLINE_ static void _fill_std140_ubo_empty(ShaderLanguage::DataType p_type, int p_array_size, uint8_t *data) {
+_FORCE_INLINE_ static void _fill_std140_ubo_empty(ShaderLanguage::DataType p_type, int p_array_size, uint8_t *r_data) {
 	if (p_array_size <= 0) {
 		p_array_size = 1;
 	}
@@ -525,34 +525,34 @@ _FORCE_INLINE_ static void _fill_std140_ubo_empty(ShaderLanguage::DataType p_typ
 		case ShaderLanguage::TYPE_INT:
 		case ShaderLanguage::TYPE_UINT:
 		case ShaderLanguage::TYPE_FLOAT: {
-			memset(data, 0, 4 * p_array_size);
+			memset(r_data, 0, 4 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_BVEC2:
 		case ShaderLanguage::TYPE_IVEC2:
 		case ShaderLanguage::TYPE_UVEC2:
 		case ShaderLanguage::TYPE_VEC2: {
-			memset(data, 0, 8 * p_array_size);
+			memset(r_data, 0, 8 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_BVEC3:
 		case ShaderLanguage::TYPE_IVEC3:
 		case ShaderLanguage::TYPE_UVEC3:
 		case ShaderLanguage::TYPE_VEC3: {
-			memset(data, 0, 12 * p_array_size);
+			memset(r_data, 0, 12 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_BVEC4:
 		case ShaderLanguage::TYPE_IVEC4:
 		case ShaderLanguage::TYPE_UVEC4:
 		case ShaderLanguage::TYPE_VEC4: {
-			memset(data, 0, 16 * p_array_size);
+			memset(r_data, 0, 16 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_MAT2: {
-			memset(data, 0, 32 * p_array_size);
+			memset(r_data, 0, 32 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_MAT3: {
-			memset(data, 0, 48 * p_array_size);
+			memset(r_data, 0, 48 * p_array_size);
 		} break;
 		case ShaderLanguage::TYPE_MAT4: {
-			memset(data, 0, 64 * p_array_size);
+			memset(r_data, 0, 64 * p_array_size);
 		} break;
 
 		default: {
@@ -1178,7 +1178,7 @@ void MaterialStorage::MaterialData::free_parameters_uniform_set(RID p_uniform_se
 	}
 }
 
-bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<StringName, Variant> &p_parameters, bool p_uniform_dirty, bool p_textures_dirty, const HashMap<StringName, ShaderLanguage::ShaderNode::Uniform> &p_uniforms, const uint32_t *p_uniform_offsets, const Vector<ShaderCompiler::GeneratedCode::Texture> &p_texture_uniforms, const HashMap<StringName, HashMap<int, RID>> &p_default_texture_params, uint32_t p_ubo_size, RID &uniform_set, RID p_shader, uint32_t p_shader_uniform_set, bool p_use_linear_color, bool p_3d_material) {
+bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<StringName, Variant> &p_parameters, bool p_uniform_dirty, bool p_textures_dirty, const HashMap<StringName, ShaderLanguage::ShaderNode::Uniform> &p_uniforms, const uint32_t *p_uniform_offsets, const Vector<ShaderCompiler::GeneratedCode::Texture> &p_texture_uniforms, const HashMap<StringName, HashMap<int, RID>> &p_default_texture_params, uint32_t p_ubo_size, RID &r_uniform_set, RID p_shader, uint32_t p_shader_uniform_set, bool p_use_linear_color, bool p_3d_material) {
 	if ((uint32_t)ubo_data[p_use_linear_color].size() != p_ubo_size) {
 		p_uniform_dirty = true;
 		if (uniform_buffer[p_use_linear_color].is_valid()) {
@@ -1193,10 +1193,10 @@ bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<
 		}
 
 		//clear previous uniform set
-		if (uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(uniform_set)) {
-			RD::get_singleton()->uniform_set_set_invalidation_callback(uniform_set, nullptr, nullptr);
-			RD::get_singleton()->free_rid(uniform_set);
-			uniform_set = RID();
+		if (r_uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(r_uniform_set)) {
+			RD::get_singleton()->uniform_set_set_invalidation_callback(r_uniform_set, nullptr, nullptr);
+			RD::get_singleton()->free_rid(r_uniform_set);
+			r_uniform_set = RID();
 		}
 	}
 
@@ -1217,10 +1217,10 @@ bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<
 		p_textures_dirty = true;
 
 		//clear previous uniform set
-		if (uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(uniform_set)) {
-			RD::get_singleton()->uniform_set_set_invalidation_callback(uniform_set, nullptr, nullptr);
-			RD::get_singleton()->free_rid(uniform_set);
-			uniform_set = RID();
+		if (r_uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(r_uniform_set)) {
+			RD::get_singleton()->uniform_set_set_invalidation_callback(r_uniform_set, nullptr, nullptr);
+			RD::get_singleton()->free_rid(r_uniform_set);
+			r_uniform_set = RID();
 		}
 	}
 
@@ -1233,7 +1233,7 @@ bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<
 		return false;
 	}
 
-	if (!p_textures_dirty && uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(uniform_set)) {
+	if (!p_textures_dirty && r_uniform_set.is_valid() && RD::get_singleton()->uniform_set_is_valid(r_uniform_set)) {
 		//no reason to update uniform set, only UBO (or nothing) was needed to update
 		return false;
 	}
@@ -1267,9 +1267,9 @@ bool MaterialStorage::MaterialData::update_parameters_uniform_set(const HashMap<
 		}
 	}
 
-	uniform_set = RD::get_singleton()->uniform_set_create(uniforms, p_shader, p_shader_uniform_set);
+	r_uniform_set = RD::get_singleton()->uniform_set_create(uniforms, p_shader, p_shader_uniform_set);
 
-	RD::get_singleton()->uniform_set_set_invalidation_callback(uniform_set, MaterialStorage::_material_uniform_set_erased, &self);
+	RD::get_singleton()->uniform_set_set_invalidation_callback(r_uniform_set, MaterialStorage::_material_uniform_set_erased, &self);
 
 	return true;
 }
