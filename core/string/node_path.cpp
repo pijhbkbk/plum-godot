@@ -196,19 +196,19 @@ NodePath::operator String() const {
 		return String();
 	}
 
-	String ret;
+	String assembled_text;
 	if (data->absolute) {
-		ret = "/";
+		assembled_text = "/";
 	}
 
-	ret += get_concatenated_names();
+	assembled_text += get_concatenated_names();
 
 	String subpath = get_concatenated_subnames();
 	if (!subpath.is_empty()) {
-		ret += ":" + subpath;
+		assembled_text += ":" + subpath;
 	}
 
-	return ret;
+	return assembled_text;
 }
 
 Vector<StringName> NodePath::get_names() const {

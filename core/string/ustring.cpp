@@ -264,9 +264,9 @@ String String::operator+(char32_t p_char) const {
 }
 
 String operator+(const char *p_chr, const String &p_str) {
-	String tmp = p_chr;
-	tmp += p_str;
-	return tmp;
+	String character_string = p_chr;
+	character_string += p_str;
+	return character_string;
 }
 
 String operator+(const wchar_t *p_chr, const String &p_str) {
@@ -760,23 +760,23 @@ String String::_separate_compound_words() const {
 
 String String::capitalize() const {
 	String words = _separate_compound_words().strip_edges();
-	String ret;
+	String assembled_text;
 	for (int i = 0; i < words.get_slice_count(" "); i++) {
 		String slice = words.get_slicec(' ', i);
 		if (slice.length() > 0) {
 			slice[0] = _find_upper(slice[0]);
 			if (i > 0) {
-				ret += " ";
+				assembled_text += " ";
 			}
-			ret += slice;
+			assembled_text += slice;
 		}
 	}
-	return ret;
+	return assembled_text;
 }
 
 String String::to_camel_case() const {
 	String words = _separate_compound_words().strip_edges();
-	String ret;
+	String assembled_text;
 	for (int i = 0; i < words.get_slice_count(" "); i++) {
 		String slice = words.get_slicec(' ', i);
 		if (slice.length() > 0) {
@@ -785,23 +785,23 @@ String String::to_camel_case() const {
 			} else {
 				slice[0] = _find_upper(slice[0]);
 			}
-			ret += slice;
+			assembled_text += slice;
 		}
 	}
-	return ret;
+	return assembled_text;
 }
 
 String String::to_pascal_case() const {
 	String words = _separate_compound_words().strip_edges();
-	String ret;
+	String assembled_text;
 	for (int i = 0; i < words.get_slice_count(" "); i++) {
 		String slice = words.get_slicec(' ', i);
 		if (slice.length() > 0) {
 			slice[0] = _find_upper(slice[0]);
-			ret += slice;
+			assembled_text += slice;
 		}
 	}
-	return ret;
+	return assembled_text;
 }
 
 String String::to_snake_case() const {
@@ -814,14 +814,14 @@ String String::to_kebab_case() const {
 
 String String::get_with_code_lines() const {
 	const Vector<String> lines = split("\n");
-	String ret;
+	String numbered_lines;
 	for (int i = 0; i < lines.size(); i++) {
 		if (i > 0) {
-			ret += "\n";
+			numbered_lines += "\n";
 		}
-		ret += vformat("%4d | %s", i + 1, lines[i]);
+		numbered_lines += vformat("%4d | %s", i + 1, lines[i]);
 	}
-	return ret;
+	return numbered_lines;
 }
 
 int String::get_slice_count(const String &p_splitter) const {
@@ -5636,13 +5636,13 @@ Vector<uint8_t> String::to_ascii_buffer() const {
 	}
 	CharString charstr = s->ascii();
 
-	Vector<uint8_t> retval;
+	Vector<uint8_t> ascii_buffer_bytes;
 	size_t len = charstr.length();
-	retval.resize_uninitialized(len);
-	uint8_t *w = retval.ptrw();
+	ascii_buffer_bytes.resize_uninitialized(len);
+	uint8_t *w = ascii_buffer_bytes.ptrw();
 	memcpy(w, charstr.ptr(), len);
 
-	return retval;
+	return ascii_buffer_bytes;
 }
 
 Vector<uint8_t> String::to_utf8_buffer() const {
@@ -5652,13 +5652,13 @@ Vector<uint8_t> String::to_utf8_buffer() const {
 	}
 	CharString charstr = s->utf8();
 
-	Vector<uint8_t> retval;
+	Vector<uint8_t> utf8_buffer_bytes;
 	size_t len = charstr.length();
-	retval.resize_uninitialized(len);
-	uint8_t *w = retval.ptrw();
+	utf8_buffer_bytes.resize_uninitialized(len);
+	uint8_t *w = utf8_buffer_bytes.ptrw();
 	memcpy(w, charstr.ptr(), len);
 
-	return retval;
+	return utf8_buffer_bytes;
 }
 
 Vector<uint8_t> String::to_utf16_buffer() const {
@@ -5668,13 +5668,13 @@ Vector<uint8_t> String::to_utf16_buffer() const {
 	}
 	Char16String charstr = s->utf16();
 
-	Vector<uint8_t> retval;
+	Vector<uint8_t> utf16_buffer_bytes;
 	size_t len = charstr.length() * sizeof(char16_t);
-	retval.resize_uninitialized(len);
-	uint8_t *w = retval.ptrw();
+	utf16_buffer_bytes.resize_uninitialized(len);
+	uint8_t *w = utf16_buffer_bytes.ptrw();
 	memcpy(w, (const void *)charstr.ptr(), len);
 
-	return retval;
+	return utf16_buffer_bytes;
 }
 
 Vector<uint8_t> String::to_utf32_buffer() const {
@@ -5683,13 +5683,13 @@ Vector<uint8_t> String::to_utf32_buffer() const {
 		return Vector<uint8_t>();
 	}
 
-	Vector<uint8_t> retval;
+	Vector<uint8_t> utf32_buffer_bytes;
 	size_t len = s->length() * sizeof(char32_t);
-	retval.resize_uninitialized(len);
-	uint8_t *w = retval.ptrw();
+	utf32_buffer_bytes.resize_uninitialized(len);
+	uint8_t *w = utf32_buffer_bytes.ptrw();
 	memcpy(w, (const void *)s->ptr(), len);
 
-	return retval;
+	return utf32_buffer_bytes;
 }
 
 Vector<uint8_t> String::to_wchar_buffer() const {
