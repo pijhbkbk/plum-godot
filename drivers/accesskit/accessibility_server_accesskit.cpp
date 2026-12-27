@@ -55,33 +55,33 @@ _FORCE_INLINE_ accesskit_action AccessibilityServerAccessKit::_accessibility_act
 bool AccessibilityServerAccessKit::window_create(DisplayServerEnums::WindowID p_window_id, void *p_handle) {
 	ERR_FAIL_COND_V(windows.has(p_window_id), false);
 
-	WindowData &wd = windows[p_window_id];
+	WindowData &window_data = windows[p_window_id];
 
 	AccessibilityElement *ae = memnew(AccessibilityElement);
 	ae->role = ACCESSKIT_ROLE_WINDOW;
 	ae->window_id = p_window_id;
-	wd.root_id = rid_owner.make_rid(ae);
+	window_data.root_id = rid_owner.make_rid(ae);
 
 #ifdef ANDROID_ENABLED
-	wd.adapter = accesskit_android_adapter_new();
+	window_data.adapter = accesskit_android_adapter_new();
 #endif
 #ifdef WINDOWS_ENABLED
-	wd.adapter = accesskit_windows_subclassing_adapter_new(static_cast<HWND>(p_handle), &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id);
+	window_data.adapter = accesskit_windows_subclassing_adapter_new(static_cast<HWND>(p_handle), &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id);
 #endif
 #ifdef MACOS_ENABLED
-	wd.adapter = accesskit_macos_subclassing_adapter_for_window(p_handle, &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id);
+	window_data.adapter = accesskit_macos_subclassing_adapter_for_window(p_handle, &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id);
 #endif
 #ifdef LINUXBSD_ENABLED
-	wd.adapter = accesskit_unix_adapter_new(&_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id, &_accessibility_deactivation_callback, (void *)(size_t)p_window_id);
+	window_data.adapter = accesskit_unix_adapter_new(&_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id, &_accessibility_deactivation_callback, (void *)(size_t)p_window_id);
 #endif
 #ifdef APPLE_EMBEDDED_ENABLED
-	wd.adapter = accesskit_ios_subclassing_adapter_new(p_handle, &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id, &_accessibility_deactivation_callback, (void *)(size_t)p_window_id);
+	window_data.adapter = accesskit_ios_subclassing_adapter_new(p_handle, &_accessibility_initial_tree_update_callback, (void *)(size_t)p_window_id, &_accessibility_action_callback, (void *)(size_t)p_window_id, &_accessibility_deactivation_callback, (void *)(size_t)p_window_id);
 #endif
 	print_verbose(vformat("Accessibility: window %d adapter created.", p_window_id));
 
-	if (wd.adapter == nullptr) {
+	if (window_data.adapter == nullptr) {
 		memdelete(ae);
-		rid_owner.free(wd.root_id);
+		rid_owner.free(window_data.root_id);
 		windows.erase(p_window_id);
 
 		return false;
@@ -251,8 +251,8 @@ void AccessibilityServerAccessKit::_accessibility_action_callback(struct accessk
 	}
 
 	if (ae->actions.has(p_request->action)) {
-		Callable &cb = ae->actions[p_request->action];
-		if (cb.is_valid()) {
+		Callable &action_callback = ae->actions[p_request->action];
+		if (action_callback.is_valid()) {
 			if (p_request->data.has_value) {
 				switch (p_request->data.value.tag) {
 					case ACCESSKIT_ACTION_DATA_CUSTOM_ACTION: {
@@ -321,7 +321,7 @@ void AccessibilityServerAccessKit::_accessibility_action_callback(struct accessk
 				}
 			}
 
-			cb.call_deferred(rq_data);
+			action_callback.call_deferred(rq_data);
 		}
 	}
 }
@@ -362,19 +362,19 @@ void AccessibilityServerAccessKit::set_window_callbacks(DisplayServerEnums::Wind
 }
 
 void AccessibilityServerAccessKit::window_activation_completed(DisplayServerEnums::WindowID p_window_id) {
-	WindowData *wd = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows.getptr(p_window_id);
-	if (!wd) {
+	WindowData *window_data = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows.getptr(p_window_id);
+	if (!window_data) {
 		return;
 	}
 
 	print_verbose(vformat("Accessibility: window %d adapter initial update completed.", p_window_id));
 
-	wd->initial_update_completed = true;
+	window_data->initial_update_completed = true;
 }
 
 void AccessibilityServerAccessKit::window_deactivation_completed(DisplayServerEnums::WindowID p_window_id) {
-	WindowData *wd = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows.getptr(p_window_id);
-	if (!wd) {
+	WindowData *window_data = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows.getptr(p_window_id);
+	if (!window_data) {
 		return;
 	}
 
@@ -384,16 +384,16 @@ void AccessibilityServerAccessKit::window_deactivation_completed(DisplayServerEn
 	LocalVector<RID> to_delete;
 	for (const RID &rid : rid_owner.get_owned_list()) {
 		AccessibilityElement *ae = rid_owner.get_or_null(rid);
-		if (rid != wd->root_id && ae && ae->window_id == p_window_id) {
+		if (rid != window_data->root_id && ae && ae->window_id == p_window_id) {
 			ERR_PRINT(vformat("Accessibility/BUG: Accessibility element %d was not deleted on window %d adapter deactivation.", rid.get_id(), p_window_id));
 			to_delete.push_back(rid);
 		}
 	}
 	for (const RID &rid : to_delete) {
-		_free_recursive(wd, rid);
+		_free_recursive(window_data, rid);
 	}
 #endif
-	wd->initial_update_completed = false;
+	window_data->initial_update_completed = false;
 }
 
 RID AccessibilityServerAccessKit::create_element(DisplayServerEnums::WindowID p_window_id, AccessibilityServerEnums::AccessibilityRole p_role) {
@@ -714,12 +714,12 @@ void AccessibilityServerAccessKit::free_element(const RID &p_id) {
 
 	AccessibilityElement *ae = rid_owner.get_or_null(p_id);
 	if (ae) {
-		WindowData *wd = windows.getptr(ae->window_id);
+		WindowData *window_data = windows.getptr(ae->window_id);
 		AccessibilityElement *parent_ae = rid_owner.get_or_null(ae->parent);
 		if (parent_ae) {
 			parent_ae->children.erase(p_id);
 		}
-		_free_recursive(wd, p_id);
+		_free_recursive(window_data, p_id);
 	}
 }
 
@@ -758,7 +758,7 @@ accesskit_tree_update *AccessibilityServerAccessKit::_accessibility_build_tree_u
 	DisplayServerEnums::WindowID window_id = (DisplayServerEnums::WindowID)(size_t)p_user_data;
 
 	ERR_FAIL_COND_V(!static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows.has(window_id), nullptr);
-	WindowData &wd = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows[window_id];
+	WindowData &window_data = static_cast<AccessibilityServerAccessKit *>(get_singleton())->windows[window_id];
 
 	static_cast<AccessibilityServerAccessKit *>(get_singleton())->in_accessibility_update = true;
 	if (static_cast<AccessibilityServerAccessKit *>(get_singleton())->update_cb.is_valid()) {
@@ -767,14 +767,14 @@ accesskit_tree_update *AccessibilityServerAccessKit::_accessibility_build_tree_u
 	static_cast<AccessibilityServerAccessKit *>(get_singleton())->in_accessibility_update = false;
 
 	AccessibilityElement *focus_ae = static_cast<AccessibilityServerAccessKit *>(get_singleton())->rid_owner.get_or_null(static_cast<AccessibilityServerAccessKit *>(get_singleton())->focus);
-	uint32_t update_size = wd.update.size();
+	uint32_t update_size = window_data.update.size();
 
-	accesskit_node_id ac_focus = (accesskit_node_id)wd.root_id.get_id();
+	accesskit_node_id ac_focus = (accesskit_node_id)window_data.root_id.get_id();
 	if (focus_ae && focus_ae->window_id == window_id) {
 		ac_focus = (accesskit_node_id) static_cast<AccessibilityServerAccessKit *>(get_singleton())->focus.get_id();
 	}
 	accesskit_tree_update *tree_update = (update_size > 0) ? accesskit_tree_update_with_capacity_and_focus(update_size, ac_focus) : accesskit_tree_update_with_focus(ac_focus);
-	for (const RID &rid : wd.update) {
+	for (const RID &rid : window_data.update) {
 		AccessibilityElement *ae = static_cast<AccessibilityServerAccessKit *>(get_singleton())->rid_owner.get_or_null(rid);
 		if (ae && ae->node) {
 			for (const RID &child_rid : ae->children) {
@@ -784,7 +784,7 @@ accesskit_tree_update *AccessibilityServerAccessKit::_accessibility_build_tree_u
 			ae->node = nullptr;
 		}
 	}
-	wd.update.clear();
+	window_data.update.clear();
 
 	return tree_update;
 }
