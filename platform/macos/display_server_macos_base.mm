@@ -495,9 +495,9 @@ float DisplayServerMacOSBase::screen_get_refresh_rate(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, SCREEN_REFRESH_RATE_FALLBACK);
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
-		NSScreen *screen = [screenArray objectAtIndex:p_screen];
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
+		NSScreen *screen = [available_screens objectAtIndex:p_screen];
 		const CGDisplayModeRef display_mode = CGDisplayCopyDisplayMode(_get_display_id_for_screen(screen));
 		const double display_refresh_rate_hz = CGDisplayModeGetRefreshRate(display_mode);
 		CGDisplayModeRelease(display_mode);

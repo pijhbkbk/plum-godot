@@ -242,9 +242,9 @@ DisplayServerEnums::WindowID DisplayServerMacOS::_create_window(DisplayServerEnu
 #endif
 		[wd.window_view updateLayerDelegate];
 
-		const NSRect contentRect = [wd.window_view frame];
+		const NSRect content_rect = [wd.window_view frame];
 		const NSRect window_rect = [wd.window_object frame];
-		const NSRect nsrect = [wd.window_object convertRectToScreen:contentRect];
+		const NSRect nsrect = [wd.window_object convertRectToScreen:content_rect];
 		Point2i offset;
 		offset.x = (nsrect.origin.x - window_rect.origin.x);
 		offset.y = (nsrect.origin.y + nsrect.size.height);
@@ -256,9 +256,9 @@ DisplayServerEnums::WindowID DisplayServerMacOS::_create_window(DisplayServerEnu
 	WindowData &wd = windows[id];
 	window_set_mode(p_mode, id);
 
-	const NSRect contentRect = [wd.window_view frame];
-	wd.size.width = contentRect.size.width * scale;
-	wd.size.height = contentRect.size.height * scale;
+	const NSRect content_rect = [wd.window_view frame];
+	wd.size.width = content_rect.size.width * scale;
+	wd.size.height = content_rect.size.height * scale;
 
 	CALayer *layer = [(NSView *)wd.window_view layer];
 	if (layer) {
@@ -407,9 +407,9 @@ Point2i DisplayServerMacOS::_get_screens_origin() const {
 }
 
 Point2i DisplayServerMacOS::_get_native_screen_position(int p_screen) const {
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
-		NSRect nsrect = [[screenArray objectAtIndex:p_screen] frame];
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
+		NSRect nsrect = [[available_screens objectAtIndex:p_screen] frame];
 		// Return the top-left corner of the screen, for macOS the y starts at the bottom.
 		return Point2i(nsrect.origin.x, nsrect.origin.y + nsrect.size.height) * screen_get_max_scale();
 	}
@@ -1456,8 +1456,8 @@ BitField<MouseButtonMask> DisplayServerMacOS::mouse_get_button_state() const {
 int DisplayServerMacOS::get_screen_count() const {
 	_THREAD_SAFE_METHOD_
 
-	NSArray *screenArray = [NSScreen screens];
-	return [screenArray count];
+	NSArray *available_screens = [NSScreen screens];
+	return [available_screens count];
 }
 
 int DisplayServerMacOS::get_keyboard_focus_screen() const {
@@ -1486,10 +1486,10 @@ Size2i DisplayServerMacOS::screen_get_size(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, Size2i());
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
 		// Note: Use frame to get the whole screen size.
-		NSRect nsrect = [[screenArray objectAtIndex:p_screen] frame];
+		NSRect nsrect = [[available_screens objectAtIndex:p_screen] frame];
 		return Size2i(nsrect.size.width, nsrect.size.height) * screen_get_max_scale();
 	}
 
@@ -1503,9 +1503,9 @@ int DisplayServerMacOS::screen_get_dpi(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, 72);
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
-		NSScreen *screen = [screenArray objectAtIndex:p_screen];
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
+		NSScreen *screen = [available_screens objectAtIndex:p_screen];
 		NSDictionary *description = [screen deviceDescription];
 
 		const NSSize display_pixel_size = [[description objectForKey:NSDeviceSize] sizeValue];
@@ -1553,10 +1553,10 @@ Rect2i DisplayServerMacOS::screen_get_usable_rect(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, Rect2i());
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
 		const float scale = screen_get_max_scale();
-		NSRect nsrect = [[screenArray objectAtIndex:p_screen] visibleFrame];
+		NSRect nsrect = [[available_screens objectAtIndex:p_screen] visibleFrame];
 
 		Point2i position = Point2i(nsrect.origin.x, nsrect.origin.y + nsrect.size.height) * scale - _get_screens_origin();
 		position.y *= -1;
@@ -1577,11 +1577,11 @@ TypedArray<Rect2> DisplayServerMacOS::get_display_cutouts(int p_screen) const {
 
 	ERR_FAIL_INDEX_V(p_screen, screen_count, ret);
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
 		const float scale = screen_get_max_scale();
-		NSRect nsrect = [[screenArray objectAtIndex:p_screen] frame];
-		NSEdgeInsets safeAreaInsets = [[screenArray objectAtIndex:p_screen] safeAreaInsets];
+		NSRect nsrect = [[available_screens objectAtIndex:p_screen] frame];
+		NSEdgeInsets safeAreaInsets = [[available_screens objectAtIndex:p_screen] safeAreaInsets];
 
 		float inset_left = safeAreaInsets.left * scale;
 		float inset_top = safeAreaInsets.top * scale;
@@ -1622,11 +1622,11 @@ Rect2i DisplayServerMacOS::get_display_safe_area(int p_screen) const {
 	int screen_count = get_screen_count();
 	ERR_FAIL_INDEX_V(p_screen, screen_count, Rect2i());
 
-	NSArray *screenArray = [NSScreen screens];
-	if ((NSUInteger)p_screen < [screenArray count]) {
+	NSArray *available_screens = [NSScreen screens];
+	if ((NSUInteger)p_screen < [available_screens count]) {
 		const float scale = screen_get_max_scale();
-		NSRect nsrect = [[screenArray objectAtIndex:p_screen] frame];
-		NSEdgeInsets safeAreaInsets = [[screenArray objectAtIndex:p_screen] safeAreaInsets];
+		NSRect nsrect = [[available_screens objectAtIndex:p_screen] frame];
+		NSEdgeInsets safeAreaInsets = [[available_screens objectAtIndex:p_screen] safeAreaInsets];
 
 		int inset_left = safeAreaInsets.left * scale;
 		int inset_top = safeAreaInsets.top * scale;

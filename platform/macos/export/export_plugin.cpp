@@ -715,21 +715,21 @@ void EditorExportPlatformMacOS::_make_icon(const Ref<EditorExportPreset> &p_pres
 			Vector<uint8_t> png_buffer;
 			Error error = PNGDriverCommon::image_to_png(copy, png_buffer);
 			if (error == OK) {
-				int ofs = data.size();
+				int offset = data.size();
 				uint64_t len = png_buffer.size();
 				data.resize(data.size() + len + 8);
-				memcpy(&data.write[ofs + 8], png_buffer.ptr(), len);
+				memcpy(&data.write[offset + 8], png_buffer.ptr(), len);
 				len += 8;
 				len = BSWAP32(len);
-				memcpy(&data.write[ofs], icon_infos[i].name, 4);
-				encode_uint32(len, &data.write[ofs + 4]);
+				memcpy(&data.write[offset], icon_infos[i].name, 4);
+				encode_uint32(len, &data.write[offset + 4]);
 			}
 		} else {
 			Vector<uint8_t> src_data = copy->get_data();
 
 			// Encode 24-bit RGB RLE icon.
 			{
-				int ofs = data.size();
+				int offset = data.size();
 				data.resize(data.size() + 8);
 
 				_rgba8_to_packbits_encode(0, icon_infos[i].size, src_data, data); // Encode R.
@@ -739,25 +739,25 @@ void EditorExportPlatformMacOS::_make_icon(const Ref<EditorExportPreset> &p_pres
 				// Note: workaround for macOS icon decoder bug corrupting last RLE encoded value.
 				data.push_back(0x00);
 
-				int len = data.size() - ofs;
+				int len = data.size() - offset;
 				len = BSWAP32(len);
-				memcpy(&data.write[ofs], icon_infos[i].name, 4);
-				encode_uint32(len, &data.write[ofs + 4]);
+				memcpy(&data.write[offset], icon_infos[i].name, 4);
+				encode_uint32(len, &data.write[offset + 4]);
 			}
 
 			// Encode 8-bit mask uncompressed icon.
 			{
-				int ofs = data.size();
+				int offset = data.size();
 				int len = copy->get_width() * copy->get_height();
 				data.resize(data.size() + len + 8);
 
 				for (int j = 0; j < len; j++) {
-					data.write[ofs + 8 + j] = src_data.ptr()[j * 4 + 3];
+					data.write[offset + 8 + j] = src_data.ptr()[j * 4 + 3];
 				}
 				len += 8;
 				len = BSWAP32(len);
-				memcpy(&data.write[ofs], icon_infos[i].mask_name, 4);
-				encode_uint32(len, &data.write[ofs + 4]);
+				memcpy(&data.write[offset], icon_infos[i].mask_name, 4);
+				encode_uint32(len, &data.write[offset + 4]);
 			}
 		}
 	}
@@ -1078,9 +1078,9 @@ Error EditorExportPlatformMacOS::_notarize(const Ref<EditorExportPreset> &p_pres
 				return Error::FAILED;
 			}
 
-			List<String> args;
+			List<String> arguments;
 
-			args.push_back("notary-submit");
+			arguments.push_back("notary-submit");
 
 			if (p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID) == "") {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Notarization"), TTR("App Store Connect issuer ID name not specified."));
@@ -1091,26 +1091,26 @@ Error EditorExportPlatformMacOS::_notarize(const Ref<EditorExportPreset> &p_pres
 				return Error::FAILED;
 			}
 
-			args.push_back("--api-issuer");
-			args.push_back(p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID));
+			arguments.push_back("--api-issuer");
+			arguments.push_back(p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID));
 
-			args.push_back("--api-key");
-			args.push_back(p_preset->get_or_env("notarization/api_key_id", ENV_MAC_NOTARIZATION_KEY_ID));
+			arguments.push_back("--api-key");
+			arguments.push_back(p_preset->get_or_env("notarization/api_key_id", ENV_MAC_NOTARIZATION_KEY_ID));
 
 			if (!p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY).operator String().is_empty()) {
-				args.push_back("--api-key-path");
-				args.push_back(p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY));
+				arguments.push_back("--api-key-path");
+				arguments.push_back(p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY));
 			}
 
-			args.push_back(p_path);
+			arguments.push_back(p_path);
 
 			String str;
 			int exitcode = 0;
 
-			Error err = OS::get_singleton()->execute(rcodesign, args, &str, &exitcode, true);
-			if (err != OK) {
+			Error error = OS::get_singleton()->execute(rcodesign, arguments, &str, &exitcode, true);
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Notarization"), TTR("Could not start rcodesign executable."));
-				return err;
+				return error;
 			}
 
 			int rq_offset = str.find("created submission ID:");
@@ -1139,12 +1139,12 @@ Error EditorExportPlatformMacOS::_notarize(const Ref<EditorExportPreset> &p_pres
 				return Error::FAILED;
 			}
 
-			List<String> args;
+			List<String> arguments;
 
-			args.push_back("notarytool");
-			args.push_back("submit");
+			arguments.push_back("notarytool");
+			arguments.push_back("submit");
 
-			args.push_back(p_path);
+			arguments.push_back(p_path);
 
 			if (p_preset->get_or_env("notarization/apple_id_name", ENV_MAC_NOTARIZATION_APPLE_ID) == "" && p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID) == "") {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Notarization"), TTR("Neither Apple ID name nor App Store Connect issuer ID name not specified."));
@@ -1160,41 +1160,41 @@ Error EditorExportPlatformMacOS::_notarize(const Ref<EditorExportPreset> &p_pres
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Notarization"), TTR("Apple ID password not specified."));
 					return Error::FAILED;
 				}
-				args.push_back("--apple-id");
-				args.push_back(p_preset->get_or_env("notarization/apple_id_name", ENV_MAC_NOTARIZATION_APPLE_ID));
+				arguments.push_back("--apple-id");
+				arguments.push_back(p_preset->get_or_env("notarization/apple_id_name", ENV_MAC_NOTARIZATION_APPLE_ID));
 
-				args.push_back("--password");
-				args.push_back(p_preset->get_or_env("notarization/apple_id_password", ENV_MAC_NOTARIZATION_APPLE_PASS));
+				arguments.push_back("--password");
+				arguments.push_back(p_preset->get_or_env("notarization/apple_id_password", ENV_MAC_NOTARIZATION_APPLE_PASS));
 			} else {
 				if (p_preset->get_or_env("notarization/api_key_id", ENV_MAC_NOTARIZATION_KEY_ID) == "") {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Notarization"), TTR("App Store Connect API key ID not specified."));
 					return Error::FAILED;
 				}
-				args.push_back("--issuer");
-				args.push_back(p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID));
+				arguments.push_back("--issuer");
+				arguments.push_back(p_preset->get_or_env("notarization/api_uuid", ENV_MAC_NOTARIZATION_UUID));
 
 				if (!p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY).operator String().is_empty()) {
-					args.push_back("--key");
-					args.push_back(p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY));
+					arguments.push_back("--key");
+					arguments.push_back(p_preset->get_or_env("notarization/api_key", ENV_MAC_NOTARIZATION_KEY));
 				}
 
-				args.push_back("--key-id");
-				args.push_back(p_preset->get_or_env("notarization/api_key_id", ENV_MAC_NOTARIZATION_KEY_ID));
+				arguments.push_back("--key-id");
+				arguments.push_back(p_preset->get_or_env("notarization/api_key_id", ENV_MAC_NOTARIZATION_KEY_ID));
 			}
 
-			args.push_back("--no-progress");
+			arguments.push_back("--no-progress");
 
 			if (p_preset->get("codesign/apple_team_id")) {
-				args.push_back("--team-id");
-				args.push_back(p_preset->get("codesign/apple_team_id"));
+				arguments.push_back("--team-id");
+				arguments.push_back(p_preset->get("codesign/apple_team_id"));
 			}
 
 			String str;
 			int exitcode = 0;
-			Error err = OS::get_singleton()->execute("xcrun", args, &str, &exitcode, true);
-			if (err != OK) {
+			Error error = OS::get_singleton()->execute("xcrun", arguments, &str, &exitcode, true);
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Notarization"), TTR("Could not start xcrun executable."));
-				return err;
+				return error;
 			}
 
 			int rq_offset = str.find("id:");
@@ -1229,8 +1229,8 @@ void EditorExportPlatformMacOS::_code_sign(const Ref<EditorExportPreset> &p_pres
 		case 1: { // built-in ad-hoc
 			print_verbose("using built-in codesign...");
 			String error_msg;
-			Error err = CodeSign::codesign(false, true, p_path, p_ent_path, error_msg);
-			if (err != OK) {
+			Error error = CodeSign::codesign(false, true, p_path, p_ent_path, error_msg);
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), vformat(TTR("Built-in CodeSign failed with error \"%s\"."), error_msg));
 				return;
 			}
@@ -1244,40 +1244,40 @@ void EditorExportPlatformMacOS::_code_sign(const Ref<EditorExportPreset> &p_pres
 				return;
 			}
 
-			List<String> args;
-			args.push_back("sign");
+			List<String> arguments;
+			arguments.push_back("sign");
 
 			if (!p_ent_path.is_empty()) {
-				args.push_back("--entitlements-xml-path");
-				args.push_back(p_ent_path);
+				arguments.push_back("--entitlements-xml-path");
+				arguments.push_back(p_ent_path);
 			}
 
 			String certificate_file = p_preset->get_or_env("codesign/certificate_file", ENV_MAC_CODESIGN_CERT_FILE);
 			String certificate_pass = p_preset->get_or_env("codesign/certificate_password", ENV_MAC_CODESIGN_CERT_PASS);
 			if (!certificate_file.is_empty() && !certificate_pass.is_empty()) {
-				args.push_back("--p12-file");
-				args.push_back(certificate_file);
-				args.push_back("--p12-password");
-				args.push_back(certificate_pass);
+				arguments.push_back("--p12-file");
+				arguments.push_back(certificate_file);
+				arguments.push_back("--p12-password");
+				arguments.push_back(certificate_pass);
 			}
-			args.push_back("--code-signature-flags");
-			args.push_back("runtime");
+			arguments.push_back("--code-signature-flags");
+			arguments.push_back("runtime");
 
 			if (p_set_id) {
 				String app_id = p_preset->get("application/bundle_identifier");
-				args.push_back("--binary-identifier");
-				args.push_back(app_id);
+				arguments.push_back("--binary-identifier");
+				arguments.push_back(app_id);
 			}
 
-			args.push_back("-v"); /* provide some more feedback */
+			arguments.push_back("-v"); /* provide some more feedback */
 
-			args.push_back(p_path);
+			arguments.push_back(p_path);
 
 			String str;
 			int exitcode = 0;
 
-			Error err = OS::get_singleton()->execute(rcodesign, args, &str, &exitcode, true);
-			if (err != OK) {
+			Error error = OS::get_singleton()->execute(rcodesign, arguments, &str, &exitcode, true);
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start rcodesign executable."));
 				return;
 			}
@@ -1301,49 +1301,49 @@ void EditorExportPlatformMacOS::_code_sign(const Ref<EditorExportPreset> &p_pres
 
 			bool ad_hoc = (p_preset->get("codesign/identity") == "" || p_preset->get("codesign/identity") == "-");
 
-			List<String> args;
+			List<String> arguments;
 			if (!ad_hoc) {
-				args.push_back("--timestamp");
-				args.push_back("--options");
-				args.push_back("runtime");
+				arguments.push_back("--timestamp");
+				arguments.push_back("--options");
+				arguments.push_back("runtime");
 			}
 
 			if (!p_ent_path.is_empty()) {
-				args.push_back("--entitlements");
-				args.push_back(p_ent_path);
+				arguments.push_back("--entitlements");
+				arguments.push_back(p_ent_path);
 			}
 
 			PackedStringArray user_args = p_preset->get("codesign/custom_options");
 			for (int i = 0; i < user_args.size(); i++) {
 				String user_arg = user_args[i].strip_edges();
 				if (!user_arg.is_empty()) {
-					args.push_back(user_arg);
+					arguments.push_back(user_arg);
 				}
 			}
 
-			args.push_back("-s");
+			arguments.push_back("-s");
 			if (ad_hoc) {
-				args.push_back("-");
+				arguments.push_back("-");
 			} else {
-				args.push_back(p_preset->get("codesign/identity"));
+				arguments.push_back(p_preset->get("codesign/identity"));
 			}
 
 			if (p_set_id) {
 				String app_id = p_preset->get("application/bundle_identifier");
-				args.push_back("-i");
-				args.push_back(app_id);
+				arguments.push_back("-i");
+				arguments.push_back(app_id);
 			}
 
-			args.push_back("-v"); /* provide some more feedback */
-			args.push_back("-f");
+			arguments.push_back("-v"); /* provide some more feedback */
+			arguments.push_back("-f");
 
-			args.push_back(p_path);
+			arguments.push_back(p_path);
 
 			String str;
 			int exitcode = 0;
 
-			Error err = OS::get_singleton()->execute("codesign", args, &str, &exitcode, true);
-			if (err != OK) {
+			Error error = OS::get_singleton()->execute("codesign", arguments, &str, &exitcode, true);
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_WARNING, TTR("Code Signing"), TTR("Could not start codesign executable, make sure Xcode command line tools are installed."));
 				return;
 			}
@@ -1901,17 +1901,17 @@ Error EditorExportPlatformMacOS::_copy_debugsymbols_recursively(Ref<DirAccess> &
 
 	Ref<DirAccess> src_da = DirAccess::create_for_path(p_src_path);
 	if (!p_da->dir_exists(p_path)) {
-		Error err = p_da->make_dir(p_path);
-		if (err != OK) {
+		Error error = p_da->make_dir(p_path);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("Cannot create directory \"%s\"."), p_path));
-			return err;
+			return error;
 		}
 	}
 
-	Error err = src_da->change_dir(p_src_path);
-	if (err != OK) {
+	Error error = src_da->change_dir(p_src_path);
+	if (error != OK) {
 		add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("Cannot change current directory to \"%s\"."), p_src_path));
-		return err;
+		return error;
 	}
 
 	String template_file_name = get_template_file_name(p_debug ? "debug" : "release", p_arch);
@@ -1925,19 +1925,19 @@ Error EditorExportPlatformMacOS::_copy_debugsymbols_recursively(Ref<DirAccess> &
 				const String &rel_path = n.replace("godot_" + template_file_name, p_app_name);
 				if (!n.is_relative_path()) {
 					src_da->list_dir_end();
-					if (err != OK) {
+					if (error != OK) {
 						add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("\"%s\" is not a relative path."), n));
-						return err;
+						return error;
 					}
 				}
 				print_verbose("ADDING: " + rel_path);
 
-				err = p_da->copy(src_da->get_current_dir().path_join(n), p_path.path_join(rel_path));
-				if (err) {
+				error = p_da->copy(src_da->get_current_dir().path_join(n), p_path.path_join(rel_path));
+				if (error) {
 					src_da->list_dir_end();
-					if (err != OK) {
+					if (error != OK) {
 						add_message(EXPORT_MESSAGE_WARNING, TTR("Export"), vformat(TTR("Failed to copy file \"%s\"."), n));
-						return err;
+						return error;
 					}
 				}
 			}
@@ -1949,9 +1949,9 @@ Error EditorExportPlatformMacOS::_copy_debugsymbols_recursively(Ref<DirAccess> &
 	src_da->list_dir_end();
 
 	for (const String &rel_path : dirs) {
-		err = _copy_debugsymbols_recursively(p_da, p_path.path_join(rel_path), p_src_path.path_join(rel_path), p_app_name, p_arch, p_debug);
-		if (err != OK) {
-			return err;
+		error = _copy_debugsymbols_recursively(p_da, p_path.path_join(rel_path), p_src_path.path_join(rel_path), p_app_name, p_arch, p_debug);
+		if (error != OK) {
+			return error;
 		}
 	}
 
@@ -2082,12 +2082,12 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 
 	print_verbose("Exporting to " + tmp_app_path_name);
 
-	Error err = OK;
+	Error error = OK;
 
 	Ref<DirAccess> tmp_app_dir = DirAccess::create_for_path(tmp_base_path_name);
 	if (tmp_app_dir.is_null()) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory: \"%s\"."), tmp_base_path_name));
-		err = ERR_CANT_CREATE;
+		error = ERR_CANT_CREATE;
 	}
 
 	if (FileAccess::exists(scr_path)) {
@@ -2107,34 +2107,34 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	Array helpers = p_preset->get("codesign/entitlements/app_sandbox/helper_executables");
 
 	// Create our folder structure.
-	if (err == OK) {
+	if (error == OK) {
 		print_verbose("Creating " + tmp_app_path_name + "/Contents/MacOS");
-		err = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/MacOS");
-		if (err != OK) {
+		error = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/MacOS");
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), tmp_app_path_name + "/Contents/MacOS"));
 		}
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		print_verbose("Creating " + tmp_app_path_name + "/Contents/Frameworks");
-		err = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Frameworks");
-		if (err != OK) {
+		error = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Frameworks");
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), tmp_app_path_name + "/Contents/Frameworks"));
 		}
 	}
 
-	if ((err == OK) && helpers.size() > 0) {
+	if ((error == OK) && helpers.size() > 0) {
 		print_verbose("Creating " + tmp_app_path_name + "/Contents/Helpers");
-		err = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Helpers");
-		if (err != OK) {
+		error = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Helpers");
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), tmp_app_path_name + "/Contents/Helpers"));
 		}
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		print_verbose("Creating " + tmp_app_path_name + "/Contents/Resources");
-		err = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Resources");
-		if (err != OK) {
+		error = tmp_app_dir->make_dir_recursive(tmp_app_path_name + "/Contents/Resources");
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), tmp_app_path_name + "/Contents/Resources"));
 		}
 	}
@@ -2277,7 +2277,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	}
 
 	HashMap<String, Vector<PackedByteArray>> universal_binaries;
-	while (ret == UNZ_OK && err == OK) {
+	while (ret == UNZ_OK && error == OK) {
 		// Get filename.
 		unz_file_info info;
 		char fname[16384];
@@ -2306,16 +2306,16 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 #endif
 			// Handle symlinks in the archive.
 			file = tmp_app_path_name.path_join(file);
-			if (err == OK) {
-				err = tmp_app_dir->make_dir_recursive(file.get_base_dir());
-				if (err != OK) {
+			if (error == OK) {
+				error = tmp_app_dir->make_dir_recursive(file.get_base_dir());
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), file.get_base_dir()));
 				}
 			}
-			if (err == OK) {
+			if (error == OK) {
 				String lnk_data = String::utf8((const char *)data.ptr(), data.size());
-				err = tmp_app_dir->create_link(lnk_data, file);
-				if (err != OK) {
+				error = tmp_app_dir->create_link(lnk_data, file);
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not created symlink \"%s\" -> \"%s\"."), lnk_data, file));
 				}
 				print_verbose(vformat("ADDING SYMLINK %s => %s\n", file, lnk_data));
@@ -2391,8 +2391,8 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 						icon->get_buffer(&data.write[0], icon->get_length());
 					}
 				} else {
-					Ref<Image> icon = _load_icon_or_splash_image(icon_path, &err);
-					if (err == OK && icon.is_valid() && !icon->is_empty()) {
+					Ref<Image> icon = _load_icon_or_splash_image(icon_path, &error);
+					if (error == OK && icon.is_valid() && !icon->is_empty()) {
 						_make_icon(p_preset, icon, data);
 					}
 				}
@@ -2404,13 +2404,13 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 
 			// Write it into our application bundle.
 			file = tmp_app_path_name.path_join(file);
-			if (err == OK) {
-				err = tmp_app_dir->make_dir_recursive(file.get_base_dir());
-				if (err != OK) {
+			if (error == OK) {
+				error = tmp_app_dir->make_dir_recursive(file.get_base_dir());
+				if (error != OK) {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not create directory \"%s\"."), file.get_base_dir()));
 				}
 			}
-			if (err == OK) {
+			if (error == OK) {
 				if (architecture == "universal" && MachO::is_macho(data)) {
 					universal_binaries[file].push_back(data);
 				} else if (architecture != "universal" && LipO::is_lipo(data)) {
@@ -2429,7 +2429,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 					}
 					if (arch_idx == -1) {
 						add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not find binary for architecture \"%s\" in universal binary \"%s\"."), architecture, ofile));
-						err = ERR_CANT_CREATE;
+						error = ERR_CANT_CREATE;
 					}
 					if (lip.extract_arch(arch_idx, file)) {
 						print_verbose(vformat("Extracted binary for architecture \"%s\" from universal binary \"%s\" to \"%s\".", architecture, ofile, file));
@@ -2442,7 +2442,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 #endif
 					} else {
 						add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not open \"%s\"."), file));
-						err = ERR_CANT_CREATE;
+						error = ERR_CANT_CREATE;
 					}
 				} else {
 					if (architecture != "universal" && MachO::is_macho(data)) {
@@ -2465,7 +2465,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 						}
 					} else {
 						add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Could not open \"%s\"."), file));
-						err = ERR_CANT_CREATE;
+						error = ERR_CANT_CREATE;
 					}
 				}
 			}
@@ -2480,7 +2480,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	for (const KeyValue<String, Vector<PackedByteArray>> &E : universal_binaries) {
 		if (!LipO::create_file(E.key, E.value)) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Unable to create universal binary \"%s\""), E.key));
-			err = ERR_CANT_CREATE;
+			error = ERR_CANT_CREATE;
 		}
 		// chmod with 0755 if the file is executable.
 		FileAccess::set_unix_permissions(E.key, 0755);
@@ -2494,7 +2494,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 
 	if (!found_binary) {
 		add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), vformat(TTR("Requested template binary \"%s\" not found. It might be missing from your template archive."), binary_to_use));
-		err = ERR_FILE_NOT_FOUND;
+		error = ERR_FILE_NOT_FOUND;
 	}
 
 	// Copy debug symbols.
@@ -2503,15 +2503,15 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		Vector<String> exec_debug_ids = OS::get_singleton()->get_debug_build_id(tmp_app_path_name.path_join("Contents").path_join("MacOS").path_join(pkg_name));
 		Vector<String> symb_debug_ids;
 		if (architecture == "universal") {
-			bool found = _copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, "universal", p_debug, exec_debug_ids, &symb_debug_ids, err);
+			bool found = _copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, "universal", p_debug, exec_debug_ids, &symb_debug_ids, error);
 			if (!found) {
-				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".arm64.dSYM", src_pkg_name.get_base_dir(), pkg_name, "arm64", p_debug, exec_debug_ids, &symb_debug_ids, err);
-				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".x86_64.dSYM", src_pkg_name.get_base_dir(), pkg_name, "x86_64", p_debug, exec_debug_ids, &symb_debug_ids, err);
+				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".arm64.dSYM", src_pkg_name.get_base_dir(), pkg_name, "arm64", p_debug, exec_debug_ids, &symb_debug_ids, error);
+				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".x86_64.dSYM", src_pkg_name.get_base_dir(), pkg_name, "x86_64", p_debug, exec_debug_ids, &symb_debug_ids, error);
 			}
 		} else {
-			bool found = _copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, architecture, p_debug, exec_debug_ids, &symb_debug_ids, err);
+			bool found = _copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, architecture, p_debug, exec_debug_ids, &symb_debug_ids, error);
 			if (!found) {
-				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, "universal", p_debug, exec_debug_ids, &symb_debug_ids, err);
+				_copy_debugsymbols(tmp_app_dir, tmp_app_path_name + ".dSYM", src_pkg_name.get_base_dir(), pkg_name, "universal", p_debug, exec_debug_ids, &symb_debug_ids, error);
 			}
 		}
 		print_verbose(vformat("Executable debug IDs: %s", exec_debug_ids));
@@ -2528,23 +2528,23 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	}
 
 	// Save console wrapper.
-	if (err == OK) {
+	if (error == OK) {
 		int con_scr = p_preset->get("debug/export_console_wrapper");
 		if ((con_scr == 1 && p_debug) || (con_scr == 2)) {
-			err = _export_debug_script(p_preset, pkg_name, tmp_app_path_name.get_file() + "/Contents/MacOS/" + pkg_name, scr_path);
+			error = _export_debug_script(p_preset, pkg_name, tmp_app_path_name.get_file() + "/Contents/MacOS/" + pkg_name, scr_path);
 			FileAccess::set_unix_permissions(scr_path, 0755);
 #ifndef UNIX_ENABLED
 			if (export_format == "app") {
 				add_message(EXPORT_MESSAGE_INFO, TTR("Export"), vformat(TTR("Unable to set Unix permissions for executable \"%s\". Use \"chmod +x\" to set it after transferring the exported .app to macOS or Linux."), scr_path.get_file()));
 			}
 #endif
-			if (err != OK) {
+			if (error != OK) {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Export"), TTR("Could not create console wrapper."));
 			}
 		}
 	}
 
-	if (err == OK) {
+	if (error == OK) {
 		if (ep.step(TTR("Making PKG"), 1)) {
 			return ERR_SKIP;
 		}
@@ -2571,7 +2571,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 
 		String pack_path = tmp_app_path_name + "/Contents/Resources/" + pkg_name + ".pck";
 		Vector<SharedObject> shared_objects;
-		err = save_pack(p_preset, p_debug, pack_path, &shared_objects);
+		error = save_pack(p_preset, p_debug, pack_path, &shared_objects);
 
 		bool lib_validation = p_preset->get("codesign/entitlements/disable_library_validation");
 		if (!shared_objects.is_empty() && sign_enabled && ad_hoc && !lib_validation) {
@@ -2739,10 +2739,10 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 				ent_f->store_line("</plist>");
 			} else {
 				add_message(EXPORT_MESSAGE_ERROR, TTR("Code Signing"), TTR("Could not create entitlements file."));
-				err = ERR_CANT_CREATE;
+				error = ERR_CANT_CREATE;
 			}
 
-			if ((err == OK) && sandbox && (helpers.size() > 0 || shared_objects.size() > 0)) {
+			if ((error == OK) && sandbox && (helpers.size() > 0 || shared_objects.size() > 0)) {
 				ent_f = FileAccess::open(hlp_ent_path, FileAccess::WRITE);
 				if (ent_f.is_valid()) {
 					ent_f->store_line("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -2757,17 +2757,17 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 					ent_f->store_line("</plist>");
 				} else {
 					add_message(EXPORT_MESSAGE_ERROR, TTR("Code Signing"), TTR("Could not create helper entitlements file."));
-					err = ERR_CANT_CREATE;
+					error = ERR_CANT_CREATE;
 				}
 			}
 		}
 
-		if ((err == OK) && helpers.size() > 0) {
+		if ((error == OK) && helpers.size() > 0) {
 			Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 			for (int i = 0; i < helpers.size(); i++) {
 				String hlp_path = helpers[i];
-				err = da->copy(hlp_path, tmp_app_path_name + "/Contents/Helpers/" + hlp_path.get_file());
-				if (err == OK && sign_enabled) {
+				error = da->copy(hlp_path, tmp_app_path_name + "/Contents/Helpers/" + hlp_path.get_file());
+				if (error == OK && sign_enabled) {
 					_code_sign(p_preset, tmp_app_path_name + "/Contents/Helpers/" + hlp_path.get_file(), hlp_ent_path, false, true);
 				}
 				FileAccess::set_unix_permissions(tmp_app_path_name + "/Contents/Helpers/" + hlp_path.get_file(), 0755);
@@ -2779,39 +2779,39 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 			}
 		}
 
-		if (err == OK) {
+		if (error == OK) {
 			Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 			for (int i = 0; i < shared_objects.size(); i++) {
 				String src_path = ProjectSettings::get_singleton()->globalize_path(shared_objects[i].path);
 				if (shared_objects[i].target.is_empty()) {
 					String path_in_app = tmp_app_path_name + "/Contents/Frameworks/" + src_path.get_file();
-					err = _copy_and_sign_files(da, src_path, path_in_app, sign_enabled, p_preset, ent_path, hlp_ent_path, true, sandbox);
+					error = _copy_and_sign_files(da, src_path, path_in_app, sign_enabled, p_preset, ent_path, hlp_ent_path, true, sandbox);
 				} else {
 					String path_in_app = tmp_app_path_name.path_join(shared_objects[i].target);
 					tmp_app_dir->make_dir_recursive(path_in_app);
-					err = _copy_and_sign_files(da, src_path, path_in_app.path_join(src_path.get_file()), sign_enabled, p_preset, ent_path, hlp_ent_path, false, sandbox);
+					error = _copy_and_sign_files(da, src_path, path_in_app.path_join(src_path.get_file()), sign_enabled, p_preset, ent_path, hlp_ent_path, false, sandbox);
 				}
-				if (err != OK) {
+				if (error != OK) {
 					break;
 				}
 			}
 
 			Vector<Ref<EditorExportPlugin>> export_plugins{ EditorExport::get_singleton()->get_export_plugins() };
 			for (int i = 0; i < export_plugins.size(); ++i) {
-				err = _export_macos_plugins_for(export_plugins[i], tmp_app_path_name, da, sign_enabled, p_preset, ent_path, hlp_ent_path, sandbox);
-				if (err != OK) {
+				error = _export_macos_plugins_for(export_plugins[i], tmp_app_path_name, da, sign_enabled, p_preset, ent_path, hlp_ent_path, sandbox);
+				if (error != OK) {
 					break;
 				}
 			}
 		}
 
-		if (err == OK && sign_enabled) {
+		if (error == OK && sign_enabled) {
 			int dist_type = p_preset->get("export/distribution_type");
 			if (dist_type == 2) {
 				String pprof = p_preset->get_or_env("codesign/provisioning_profile", ENV_MAC_CODESIGN_PROFILE).operator String();
 				if (!pprof.is_empty()) {
 					Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-					err = da->copy(pprof, tmp_app_path_name + "/Contents/embedded.provisionprofile");
+					error = da->copy(pprof, tmp_app_path_name + "/Contents/embedded.provisionprofile");
 				}
 			}
 
@@ -2825,14 +2825,14 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		bool noto_enabled = (p_preset->get("notarization/notarization").operator int() > 0);
 		if (export_format == "dmg") {
 			// Create a DMG.
-			if (err == OK) {
+			if (error == OK) {
 				if (ep.step(TTR("Making DMG"), 3)) {
 					return ERR_SKIP;
 				}
-				err = _create_dmg(p_path, pkg_name, tmp_base_path_name);
+				error = _create_dmg(p_path, pkg_name, tmp_base_path_name);
 			}
 			// Sign DMG.
-			if (err == OK && sign_enabled && !ad_hoc) {
+			if (error == OK && sign_enabled && !ad_hoc) {
 				if (ep.step(TTR("Code signing DMG"), 3)) {
 					return ERR_SKIP;
 				}
@@ -2840,15 +2840,15 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 			}
 		} else if (export_format == "pkg") {
 			// Create a Installer.
-			if (err == OK) {
+			if (error == OK) {
 				if (ep.step(TTR("Making PKG installer"), 3)) {
 					return ERR_SKIP;
 				}
-				err = _create_pkg(p_preset, p_path, tmp_app_path_name);
+				error = _create_pkg(p_preset, p_path, tmp_app_path_name);
 			}
 		} else if (export_format == "zip") {
 			// Create ZIP.
-			if (err == OK) {
+			if (error == OK) {
 				if (ep.step(TTR("Making ZIP"), 3)) {
 					return ERR_SKIP;
 				}
@@ -2866,7 +2866,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 			}
 		} else if (export_format == "app" && noto_enabled) {
 			// Create temporary ZIP.
-			if (err == OK) {
+			if (error == OK) {
 				noto_path = EditorPaths::get_singleton()->get_temp_dir().path_join(pkg_name + ".zip");
 
 				if (ep.step(TTR("Making ZIP"), 3)) {
@@ -2886,14 +2886,14 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 			}
 		}
 
-		if (err == OK && noto_enabled) {
+		if (error == OK && noto_enabled) {
 			if (export_format == "pkg") {
 				add_message(EXPORT_MESSAGE_INFO, TTR("Notarization"), TTR("Notarization requires the app to be archived first, select the DMG or ZIP export format instead."));
 			} else {
 				if (ep.step(TTR("Sending archive for notarization"), 4)) {
 					return ERR_SKIP;
 				}
-				err = _notarize(p_preset, noto_path);
+				error = _notarize(p_preset, noto_path);
 			}
 		}
 
@@ -2927,7 +2927,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		}
 	}
 
-	return err;
+	return error;
 }
 
 bool EditorExportPlatformMacOS::has_valid_export_configuration(const Ref<EditorExportPreset> &p_preset, String &r_error, bool &r_missing_templates, bool p_debug) const {
