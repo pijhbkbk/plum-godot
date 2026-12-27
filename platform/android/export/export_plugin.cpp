@@ -346,10 +346,10 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *p_user_da
 		// to regenerate the doc cache.
 		if (ea->has_runnable_preset.is_set() && FileAccess::exists(adb) && EditorNode::get_singleton()->is_editor_ready()) {
 			String devices;
-			List<String> args;
-			args.push_back("devices");
+			List<String> arguments;
+			arguments.push_back("devices");
 			int ec;
-			OS::get_singleton()->execute(adb, args, &devices, &ec);
+			OS::get_singleton()->execute(adb, arguments, &devices, &ec);
 
 			Vector<String> ds = devices.split("\n");
 			Vector<String> ldevices;
@@ -394,15 +394,15 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *p_user_da
 
 					if (d.description.is_empty()) {
 						//in the oven, request!
-						args.clear();
-						args.push_back("-s");
-						args.push_back(d.id);
-						args.push_back("shell");
-						args.push_back("getprop");
+						arguments.clear();
+						arguments.push_back("-s");
+						arguments.push_back(d.id);
+						arguments.push_back("shell");
+						arguments.push_back("getprop");
 						int ec2;
 						String dp;
 
-						OS::get_singleton()->execute(adb, args, &dp, &ec2);
+						OS::get_singleton()->execute(adb, arguments, &dp, &ec2);
 
 						Vector<String> props = dp.split("\n");
 						String vendor;
@@ -471,9 +471,9 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *p_user_da
 			return; //adb not configured
 		}
 
-		List<String> args;
-		args.push_back("kill-server");
-		OS::get_singleton()->execute(adb, args);
+		List<String> arguments;
+		arguments.push_back("kill-server");
+		OS::get_singleton()->execute(adb, arguments);
 	}
 }
 
@@ -1858,7 +1858,7 @@ void EditorExportPlatformAndroid::_process_launcher_icons(const String &p_file_n
 	memcpy(p_data.ptrw(), buffer.ptr(), p_data.size());
 }
 
-void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &splash_icon, Ref<Image> &splash_branding_image) {
+void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &p_preset, Ref<Image> &icon, Ref<Image> &foreground, Ref<Image> &background, Ref<Image> &monochrome, Ref<Image> &r_splash_icon, Ref<Image> &r_splash_branding_image) {
 	String project_icon_path = get_project_setting(p_preset, "application/config/icon");
 
 	Error error = OK;
@@ -1910,12 +1910,12 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 		print_verbose("Loading splash screen icon from " + path);
 		bool loaded_ok = false;
 		if (!path.is_empty()) {
-			splash_icon = _load_icon_or_splash_image(path, &error);
-			loaded_ok = (error == OK && splash_icon.is_valid() && !splash_icon->is_empty());
+			r_splash_icon = _load_icon_or_splash_image(path, &error);
+			loaded_ok = (error == OK && r_splash_icon.is_valid() && !r_splash_icon->is_empty());
 		}
 		if (!loaded_ok) {
 			print_verbose("- falling back to using the adaptive foreground icon");
-			splash_icon = foreground;
+			r_splash_icon = foreground;
 		}
 	}
 
@@ -1925,7 +1925,7 @@ void EditorExportPlatformAndroid::load_icon_refs(const Ref<EditorExportPreset> &
 	path = static_cast<String>(p_preset->get(ANDROID_SPLASH_BRANDING_IMAGE_OPTION)).strip_edges();
 	if (!path.is_empty()) {
 		print_verbose("Loading splash screen branding image from " + path);
-		splash_branding_image = _load_icon_or_splash_image(path, &error);
+		r_splash_branding_image = _load_icon_or_splash_image(path, &error);
 	}
 }
 
@@ -2467,9 +2467,9 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 
 	if (use_remote) {
 		if (use_reverse) {
-			static const char *const msg = "--- Debugging over USB ---";
-			EditorNode::get_singleton()->get_log()->add_message(msg, EditorLog::MSG_TYPE_EDITOR);
-			print_line(String(msg).to_upper());
+			static const char *const message = "--- Debugging over USB ---";
+			EditorNode::get_singleton()->get_log()->add_message(message, EditorLog::MSG_TYPE_EDITOR);
+			print_line(String(message).to_upper());
 
 			arguments.clear();
 			arguments.push_back("-s");
@@ -2514,9 +2514,9 @@ Error EditorExportPlatformAndroid::run(const Ref<EditorExportPreset> &p_preset, 
 			static const char *const api_version_msg = "--- Debugging over Wi-Fi ---";
 			static const char *const manual_override_msg = "--- Wi-Fi remote debug enabled in project settings; debugging over Wi-Fi ---";
 
-			const char *const msg = use_wifi_for_remote_debug ? manual_override_msg : api_version_msg;
-			EditorNode::get_singleton()->get_log()->add_message(msg, EditorLog::MSG_TYPE_EDITOR);
-			print_line(String(msg).to_upper());
+			const char *const message = use_wifi_for_remote_debug ? manual_override_msg : api_version_msg;
+			EditorNode::get_singleton()->get_log()->add_message(message, EditorLog::MSG_TYPE_EDITOR);
+			print_line(String(message).to_upper());
 		}
 	}
 
