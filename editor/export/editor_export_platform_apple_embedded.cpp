@@ -393,10 +393,10 @@ void EditorExportPlatformAppleEmbedded::get_export_options(List<ExportOption> *r
 	}
 }
 
-void EditorExportPlatformAppleEmbedded::_fix_config_file(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &p_file, const AppleEmbeddedConfigData &p_config, bool p_debug) {
+void EditorExportPlatformAppleEmbedded::_fix_config_file(const Ref<EditorExportPreset> &p_preset, Vector<uint8_t> &r_file, const AppleEmbeddedConfigData &p_config, bool p_debug) {
 	CodeSigningDetails code_signing(p_preset);
 
-	String str = String::utf8((const char *)p_file.ptr(), p_file.size());
+	String str = String::utf8((const char *)r_file.ptr(), r_file.size());
 	String strnew;
 	Vector<String> lines = str.split("\n");
 	for (const String &line : lines) {
@@ -405,8 +405,8 @@ void EditorExportPlatformAppleEmbedded::_fix_config_file(const Ref<EditorExportP
 
 	// Write (size - 1) to avoid outputting the null terminator.
 	CharString cs = strnew.utf8();
-	p_file.resize(cs.size() - 1);
-	uint8_t *p_file_ptrw = p_file.ptrw();
+	r_file.resize(cs.size() - 1);
+	uint8_t *p_file_ptrw = r_file.ptrw();
 	for (int i = 0; i < cs.size() - 1; i++) {
 		p_file_ptrw[i] = cs[i];
 	}

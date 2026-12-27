@@ -1114,23 +1114,23 @@ void ProjectList::set_project_version(const String &p_project_path, int p_versio
 	}
 }
 
-int ProjectList::refresh_project(const String &dir_path) {
+int ProjectList::refresh_project(const String &p_dir_path) {
 	// Reloads information about a specific project.
 	// If it wasn't loaded and should be in the list, it is added (i.e new project).
 	// If it isn't in the list anymore, it is removed.
 	// If it is in the list but doesn't exist anymore, it is marked as missing.
 
-	bool should_be_in_list = _config.has_section(dir_path);
-	bool is_favorite = _config.get_value(dir_path, "favorite", false);
+	bool should_be_in_list = _config.has_section(p_dir_path);
+	bool is_favorite = _config.get_value(p_dir_path, "favorite", false);
 
-	bool was_selected = _selected_project_paths.has(dir_path);
+	bool was_selected = _selected_project_paths.has(p_dir_path);
 
 	int temp_title_index = -1;
 
 	// Remove item in any case
 	for (int i = 0; i < _projects.size(); ++i) {
 		const Item &existing_item = _projects[i];
-		if (existing_item.path == dir_path) {
+		if (existing_item.path == p_dir_path) {
 			temp_title_index = existing_item.project_title_index;
 
 			_remove_project(i, false);
@@ -1142,7 +1142,7 @@ int ProjectList::refresh_project(const String &dir_path) {
 	if (should_be_in_list) {
 		// Recreate it with updated info
 
-		Item item = load_project_data(dir_path, is_favorite);
+		Item item = load_project_data(p_dir_path, is_favorite);
 
 		item.project_title_index = temp_title_index;
 		_projects.push_back(item);
@@ -1151,7 +1151,7 @@ int ProjectList::refresh_project(const String &dir_path) {
 		sort_projects();
 
 		for (int i = 0; i < _projects.size(); ++i) {
-			if (_projects[i].path == dir_path) {
+			if (_projects[i].path == p_dir_path) {
 				if (was_selected) {
 					ensure_project_visible(i);
 				}
@@ -1444,11 +1444,11 @@ void ProjectList::_deselect_project_nocheck(int p_index) {
 	queue_accessibility_update();
 }
 
-inline void _sort_project_range(int &a, int &b) {
-	if (a > b) {
-		int temp = a;
-		a = b;
-		b = temp;
+inline void _sort_project_range(int &r_first_index, int &r_last_index) {
+	if (r_first_index > r_last_index) {
+		int temp = r_first_index;
+		r_first_index = r_last_index;
+		r_last_index = temp;
 	}
 }
 

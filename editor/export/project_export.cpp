@@ -1147,7 +1147,7 @@ void ProjectExportDialog::_setup_item_for_file_mode(TreeItem *p_item, EditorExpo
 	p_item->set_metadata(1, p_mode);
 }
 
-bool ProjectExportDialog::_fill_tree(EditorFileSystemDirectory *p_dir, TreeItem *p_item, Ref<EditorExportPreset> &current, EditorExportPreset::ExportFilter p_export_filter) {
+bool ProjectExportDialog::_fill_tree(EditorFileSystemDirectory *p_dir, TreeItem *p_item, Ref<EditorExportPreset> &p_current_preset, EditorExportPreset::ExportFilter p_export_filter) {
 	p_item->set_cell_mode(0, TreeItem::CELL_MODE_CHECK);
 	p_item->set_icon(0, presets->get_theme_icon(SNAME("folder"), SNAME("FileDialog")));
 	p_item->set_text(0, p_dir->get_name() + "/");
@@ -1155,13 +1155,13 @@ bool ProjectExportDialog::_fill_tree(EditorFileSystemDirectory *p_dir, TreeItem 
 	p_item->set_metadata(0, p_dir->get_path());
 
 	if (p_export_filter == EditorExportPreset::EXPORT_CUSTOMIZED) {
-		_setup_item_for_file_mode(p_item, current->get_file_export_mode(p_dir->get_path()));
+		_setup_item_for_file_mode(p_item, p_current_preset->get_file_export_mode(p_dir->get_path()));
 	}
 
 	bool used = false;
 	for (int i = 0; i < p_dir->get_subdir_count(); i++) {
 		TreeItem *subdir = include_files->create_item(p_item);
-		if (_fill_tree(p_dir->get_subdir(i), subdir, current, p_export_filter)) {
+		if (_fill_tree(p_dir->get_subdir(i), subdir, p_current_preset, p_export_filter)) {
 			used = true;
 		} else {
 			memdelete(subdir);
@@ -1195,9 +1195,9 @@ bool ProjectExportDialog::_fill_tree(EditorFileSystemDirectory *p_dir, TreeItem 
 		file->set_metadata(0, path);
 
 		if (p_export_filter == EditorExportPreset::EXPORT_CUSTOMIZED) {
-			_setup_item_for_file_mode(file, current->get_file_export_mode(path));
+			_setup_item_for_file_mode(file, p_current_preset->get_file_export_mode(path));
 		} else {
-			file->set_checked(0, current->has_export_file(path));
+			file->set_checked(0, p_current_preset->has_export_file(path));
 			file->propagate_check(0);
 		}
 

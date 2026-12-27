@@ -99,11 +99,11 @@ Vector<String> PluginConfigAppleEmbedded::resolve_system_dependencies(Vector<Str
 	return paths;
 }
 
-bool PluginConfigAppleEmbedded::validate_plugin(PluginConfigAppleEmbedded &plugin_config) {
-	bool valid_name = !plugin_config.name.is_empty();
-	bool valid_binary_name = !plugin_config.binary.is_empty();
-	bool valid_initialize = !plugin_config.initialization_method.is_empty();
-	bool valid_deinitialize = !plugin_config.deinitialization_method.is_empty();
+bool PluginConfigAppleEmbedded::validate_plugin(PluginConfigAppleEmbedded &r_plugin_config) {
+	bool valid_name = !r_plugin_config.name.is_empty();
+	bool valid_binary_name = !r_plugin_config.binary.is_empty();
+	bool valid_initialize = !r_plugin_config.initialization_method.is_empty();
+	bool valid_deinitialize = !r_plugin_config.deinitialization_method.is_empty();
 
 	bool fields_value = valid_name && valid_binary_name && valid_initialize && valid_deinitialize;
 
@@ -111,37 +111,37 @@ bool PluginConfigAppleEmbedded::validate_plugin(PluginConfigAppleEmbedded &plugi
 		return false;
 	}
 
-	String plugin_extension = plugin_config.binary.get_extension().to_lower();
+	String plugin_extension = r_plugin_config.binary.get_extension().to_lower();
 
-	if ((plugin_extension == "a" && FileAccess::exists(plugin_config.binary)) ||
-			(plugin_extension == "xcframework" && DirAccess::exists(plugin_config.binary))) {
-		plugin_config.valid_config = true;
-		plugin_config.supports_targets = false;
+	if ((plugin_extension == "a" && FileAccess::exists(r_plugin_config.binary)) ||
+			(plugin_extension == "xcframework" && DirAccess::exists(r_plugin_config.binary))) {
+		r_plugin_config.valid_config = true;
+		r_plugin_config.supports_targets = false;
 	} else {
-		String file_path = plugin_config.binary.get_base_dir();
-		String file_name = plugin_config.binary.get_basename().get_file();
-		String file_extension = plugin_config.binary.get_extension();
+		String file_path = r_plugin_config.binary.get_base_dir();
+		String file_name = r_plugin_config.binary.get_basename().get_file();
+		String file_extension = r_plugin_config.binary.get_extension();
 		String release_file_name = file_path.path_join(file_name + ".release." + file_extension);
 		String debug_file_name = file_path.path_join(file_name + ".debug." + file_extension);
 
 		if ((plugin_extension == "a" && FileAccess::exists(release_file_name) && FileAccess::exists(debug_file_name)) ||
 				(plugin_extension == "xcframework" && DirAccess::exists(release_file_name) && DirAccess::exists(debug_file_name))) {
-			plugin_config.valid_config = true;
-			plugin_config.supports_targets = true;
+			r_plugin_config.valid_config = true;
+			r_plugin_config.supports_targets = true;
 		}
 	}
 
-	return plugin_config.valid_config;
+	return r_plugin_config.valid_config;
 }
 
-String PluginConfigAppleEmbedded::get_plugin_main_binary(PluginConfigAppleEmbedded &plugin_config, bool p_debug) {
-	if (!plugin_config.supports_targets) {
-		return plugin_config.binary;
+String PluginConfigAppleEmbedded::get_plugin_main_binary(PluginConfigAppleEmbedded &p_plugin_config, bool p_debug) {
+	if (!p_plugin_config.supports_targets) {
+		return p_plugin_config.binary;
 	}
 
-	String plugin_binary_dir = plugin_config.binary.get_base_dir();
-	String plugin_name_prefix = plugin_config.binary.get_basename().get_file();
-	String plugin_extension = plugin_config.binary.get_extension();
+	String plugin_binary_dir = p_plugin_config.binary.get_base_dir();
+	String plugin_name_prefix = p_plugin_config.binary.get_basename().get_file();
+	String plugin_extension = p_plugin_config.binary.get_extension();
 	String plugin_file = plugin_name_prefix + "." + (p_debug ? "debug" : "release") + "." + plugin_extension;
 
 	return plugin_binary_dir.path_join(plugin_file);
@@ -166,16 +166,16 @@ uint64_t PluginConfigAppleEmbedded::get_plugin_modification_time(const PluginCon
 	return last_updated;
 }
 
-PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<ConfigFile> config_file, const String &p_path) {
+PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<ConfigFile> p_config_file, const String &p_path) {
 	PluginConfigAppleEmbedded plugin_config = {};
 
-	if (config_file.is_null()) {
+	if (p_config_file.is_null()) {
 		return plugin_config;
 	}
 
-	config_file->clear();
+	p_config_file->clear();
 
-	Error error = config_file->load(p_path);
+	Error error = p_config_file->load(p_path);
 
 	if (error != OK) {
 		return plugin_config;
@@ -183,18 +183,18 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 
 	String config_base_dir = p_path.get_base_dir();
 
-	plugin_config.name = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_NAME_KEY, String());
-	plugin_config.initialization_method = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_INITIALIZE_KEY, String());
-	plugin_config.deinitialization_method = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_DEINITIALIZE_KEY, String());
+	plugin_config.name = p_config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_NAME_KEY, String());
+	plugin_config.initialization_method = p_config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_INITIALIZE_KEY, String());
+	plugin_config.deinitialization_method = p_config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_DEINITIALIZE_KEY, String());
 
-	String binary_path = config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_BINARY_KEY, String());
+	String binary_path = p_config_file->get_value(PluginConfigAppleEmbedded::CONFIG_SECTION, PluginConfigAppleEmbedded::CONFIG_BINARY_KEY, String());
 	plugin_config.binary = resolve_local_dependency_path(config_base_dir, binary_path);
 
-	if (config_file->has_section(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION)) {
-		Vector<String> linked_dependencies = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_LINKED_KEY, Vector<String>());
-		Vector<String> embedded_dependencies = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_EMBEDDED_KEY, Vector<String>());
-		Vector<String> system_dependencies = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_SYSTEM_KEY, Vector<String>());
-		Vector<String> files = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_FILES_KEY, Vector<String>());
+	if (p_config_file->has_section(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION)) {
+		Vector<String> linked_dependencies = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_LINKED_KEY, Vector<String>());
+		Vector<String> embedded_dependencies = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_EMBEDDED_KEY, Vector<String>());
+		Vector<String> system_dependencies = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_SYSTEM_KEY, Vector<String>());
+		Vector<String> files = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_FILES_KEY, Vector<String>());
 
 		plugin_config.linked_dependencies = resolve_local_dependencies(config_base_dir, linked_dependencies);
 		plugin_config.embedded_dependencies = resolve_local_dependencies(config_base_dir, embedded_dependencies);
@@ -202,11 +202,11 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 
 		plugin_config.files_to_copy = resolve_local_dependencies(config_base_dir, files);
 
-		plugin_config.capabilities = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_CAPABILITIES_KEY, Vector<String>());
+		plugin_config.capabilities = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_CAPABILITIES_KEY, Vector<String>());
 
-		plugin_config.linker_flags = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_LINKER_FLAGS, Vector<String>());
+		plugin_config.linker_flags = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_LINKER_FLAGS, Vector<String>());
 
-		Array spm_packages = config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_SPM_PACKAGES_KEY, Array());
+		Array spm_packages = p_config_file->get_value(PluginConfigAppleEmbedded::DEPENDENCIES_SECTION, PluginConfigAppleEmbedded::DEPENDENCIES_SPM_PACKAGES_KEY, Array());
 		for (int i = 0; i < spm_packages.size(); i++) {
 			Dictionary package_config = spm_packages[i];
 			PluginConfigAppleEmbedded::SPMPackage package;
@@ -221,8 +221,8 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 		}
 	}
 
-	if (config_file->has_section(PluginConfigAppleEmbedded::PLIST_SECTION)) {
-		Vector<String> keys = config_file->get_section_keys(PluginConfigAppleEmbedded::PLIST_SECTION);
+	if (p_config_file->has_section(PluginConfigAppleEmbedded::PLIST_SECTION)) {
+		Vector<String> keys = p_config_file->get_section_keys(PluginConfigAppleEmbedded::PLIST_SECTION);
 
 		for (const String &key : keys) {
 			Vector<String> key_components = key.split(":");
@@ -257,29 +257,29 @@ PluginConfigAppleEmbedded PluginConfigAppleEmbedded::load_plugin_config(Ref<Conf
 
 			switch (key_type) {
 				case PluginConfigAppleEmbedded::PlistItemType::STRING: {
-					String raw_value = config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
+					String raw_value = p_config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
 					value = "<string>" + raw_value + "</string>";
 				} break;
 				case PluginConfigAppleEmbedded::PlistItemType::INTEGER: {
-					int raw_value = config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, 0);
+					int raw_value = p_config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, 0);
 					Dictionary value_dictionary;
 					String value_format = "<integer>$value</integer>";
 					value_dictionary["value"] = raw_value;
 					value = value_format.format(value_dictionary, "$_");
 				} break;
 				case PluginConfigAppleEmbedded::PlistItemType::BOOLEAN:
-					if (config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, false)) {
+					if (p_config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, false)) {
 						value = "<true/>";
 					} else {
 						value = "<false/>";
 					}
 					break;
 				case PluginConfigAppleEmbedded::PlistItemType::RAW: {
-					String raw_value = config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
+					String raw_value = p_config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
 					value = raw_value;
 				} break;
 				case PluginConfigAppleEmbedded::PlistItemType::STRING_INPUT: {
-					String raw_value = config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
+					String raw_value = p_config_file->get_value(PluginConfigAppleEmbedded::PLIST_SECTION, key, String());
 					value = raw_value;
 				} break;
 				default:

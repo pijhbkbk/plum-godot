@@ -129,9 +129,9 @@ struct PluginConfigAppleEmbedded {
 
 	static Vector<String> resolve_system_dependencies(Vector<String> p_paths);
 
-	static bool validate_plugin(PluginConfigAppleEmbedded &plugin_config);
+	static bool validate_plugin(PluginConfigAppleEmbedded &r_plugin_config);
 
-	static String get_plugin_main_binary(PluginConfigAppleEmbedded &plugin_config, bool p_debug);
+	static String get_plugin_main_binary(PluginConfigAppleEmbedded &p_plugin_config, bool p_debug);
 
 	static uint64_t get_plugin_modification_time(const PluginConfigAppleEmbedded &p_plugin_config, const String &p_config_path);
 
