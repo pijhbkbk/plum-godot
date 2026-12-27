@@ -178,11 +178,11 @@ private:
 	void _ensure_material();
 	void _init_clear_mesh();
 	void _process_trail();
-	void _encode_vertex(const Vector3 &p_vertex, int p_index, uint8_t *buffer);
+	void _encode_vertex(const Vector3 &p_vertex, int p_index, uint8_t *r_buffer);
 	uint32_t _encode_normal(const Vector3 &p_normal);
-	void _write_normal(const uint32_t p_normal, int p_index, uint8_t *buffer);
+	void _write_normal(const uint32_t p_normal, int p_index, uint8_t *r_buffer);
 	void _write_custom(const Vector4 p_custom, int p_index, uint8_t *r_buffer);
-	void _encode_uv(const Vector2 &p_uv, int p_index, uint8_t *buffer);
+	void _encode_uv(const Vector2 &p_uv, int p_index, uint8_t *r_buffer);
 	void _encode_color(const Color &p_color, uint8_t *r_color);
 	void _write_color(uint8_t *p_color, int p_index, uint8_t *r_buffer);
 

@@ -333,10 +333,10 @@ void AcceptDialog::_custom_action(const String &p_action) {
 	custom_action(p_action);
 }
 
-void AcceptDialog::_button_visibility_changed(Button *button) {
-	Control *bound_spacer = Object::cast_to<Control>(button->get_meta("__bound_spacer"));
+void AcceptDialog::_button_visibility_changed(Button *p_button) {
+	Control *bound_spacer = Object::cast_to<Control>(p_button->get_meta("__bound_spacer"));
 	if (bound_spacer) {
-		bound_spacer->set_visible(button->is_visible());
+		bound_spacer->set_visible(p_button->is_visible());
 	}
 }
 

@@ -110,7 +110,7 @@ private:
 	Error _get_redirect_headers(Vector<String> *r_headers);
 	bool _is_automatic_redirect() const;
 
-	bool _handle_response(bool *ret_value);
+	bool _handle_response(bool *r_update_result);
 
 	Error _parse_url(const String &p_url);
 	Error _request();

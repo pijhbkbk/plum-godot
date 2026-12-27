@@ -828,7 +828,7 @@ Vector<int> Voxelizer::get_voxel_gi_level_cell_count() const {
 #define BIG_VAL 1e20
 
 /* dt of 1d function using squared distance */
-static void edt(float *f, int p_stride, int n) {
+static void edt(float *r_distances, int p_stride, int n) {
 	float *d = (float *)alloca(sizeof(float) * n + sizeof(int) * n + sizeof(float) * (n + 1));
 	int *v = reinterpret_cast<int *>(&(d[n]));
 	float *z = reinterpret_cast<float *>(&v[n]);
@@ -838,10 +838,10 @@ static void edt(float *f, int p_stride, int n) {
 	z[0] = -BIG_VAL;
 	z[1] = +BIG_VAL;
 	for (int q = 1; q <= n - 1; q++) {
-		float s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+		float s = ((r_distances[q * p_stride] + square(q)) - (r_distances[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		while (s <= z[k]) {
 			k--;
-			s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+			s = ((r_distances[q * p_stride] + square(q)) - (r_distances[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		}
 		k++;
 		v[k] = q;
@@ -855,11 +855,11 @@ static void edt(float *f, int p_stride, int n) {
 		while (z[k + 1] < q) {
 			k++;
 		}
-		d[q] = square(q - v[k]) + f[v[k] * p_stride];
+		d[q] = square(q - v[k]) + r_distances[v[k] * p_stride];
 	}
 
 	for (int i = 0; i < n; i++) {
-		f[i * p_stride] = d[i];
+		r_distances[i * p_stride] = d[i];
 	}
 }
 

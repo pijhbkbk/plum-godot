@@ -1602,20 +1602,20 @@ String increase_numeric_string(const String &p_string) {
 	return res;
 }
 
-void Node::_generate_serial_child_name(const Node *p_child, StringName &name) const {
-	if (name == StringName()) {
+void Node::_generate_serial_child_name(const Node *p_child, StringName &r_name) const {
+	if (r_name == StringName()) {
 		// No name and a new name is needed, create one.
 
-		name = p_child->get_class();
+		r_name = p_child->get_class();
 	}
 
-	const Node *const *existing = data.children.getptr(name);
+	const Node *const *existing = data.children.getptr(r_name);
 	if (!existing || *existing == p_child) { // Unused, or is current node.
 		return;
 	}
 
 	// Extract trailing number
-	String name_string = name;
+	String name_string = r_name;
 	String nums;
 	for (int i = name_string.length() - 1; i >= 0; i--) {
 		char32_t n = name_string[i];
@@ -1643,7 +1643,7 @@ void Node::_generate_serial_child_name(const Node *p_child, StringName &name) co
 		bool exists = existing != nullptr && *existing != p_child;
 
 		if (!exists) {
-			name = attempt;
+			r_name = attempt;
 			return;
 		} else {
 			if (nums.length() == 0) {

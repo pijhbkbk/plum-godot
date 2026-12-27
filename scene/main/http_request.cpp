@@ -256,10 +256,10 @@ bool HTTPRequest::_is_automatic_redirect() const {
 	}
 }
 
-bool HTTPRequest::_handle_response(bool *ret_value) {
+bool HTTPRequest::_handle_response(bool *r_update_result) {
 	if (!client->has_response()) {
 		_defer_done(RESULT_NO_RESPONSE, 0, PackedStringArray(), PackedByteArray());
-		*ret_value = true;
+		*r_update_result = true;
 		return true;
 	}
 
@@ -281,7 +281,7 @@ bool HTTPRequest::_handle_response(bool *ret_value) {
 
 		if (max_redirects >= 0 && redirections >= max_redirects) {
 			_defer_done(RESULT_REDIRECT_LIMIT_REACHED, response_code, response_headers, PackedByteArray());
-			*ret_value = true;
+			*r_update_result = true;
 			return true;
 		}
 
@@ -314,7 +314,7 @@ bool HTTPRequest::_handle_response(bool *ret_value) {
 				downloaded.set(0);
 				final_body_size.set(0);
 				redirections = new_redirs;
-				*ret_value = false;
+				*r_update_result = false;
 				if (!_is_method_safe()) {
 					// 301, 302, and 303 are changed to GET for unsafe methods.
 					// See: https://www.rfc-editor.org/rfc/rfc9110#section-15.4-3.1

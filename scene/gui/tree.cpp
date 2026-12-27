@@ -3169,7 +3169,7 @@ void Tree::_range_click_timeout() {
 	}
 }
 
-int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, const Size2 p_limit, bool p_double_click, TreeItem *p_item, MouseButton p_button, const Ref<InputEventWithModifiers> &p_mod, bool p_first_call, bool p_skip_children) {
+int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int p_y_ofs, const Size2 p_limit, bool p_double_click, TreeItem *p_item, MouseButton p_button, const Ref<InputEventWithModifiers> &p_mod, bool p_first_call, bool p_skip_children) {
 	if (p_first_call) {
 		// Handle sticky item input first
 		for (TreeItem *item : sticky_list) {
@@ -3372,7 +3372,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, co
 					} else {
 						pos_x = col_ofs + panel_ofs.x;
 					}
-					popup_menu->set_position(get_screen_position() + Point2i(pos_x, _get_title_button_height() + y_ofs + item_h + panel_ofs.y) - theme_cache.offset);
+					popup_menu->set_position(get_screen_position() + Point2i(pos_x, _get_title_button_height() + p_y_ofs + item_h + panel_ofs.y) - theme_cache.offset);
 
 					popup_menu->popup();
 					popup_edited_item = p_item;
@@ -3430,7 +3430,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, co
 				edited_col = col;
 				bool on_arrow = x > col_width - theme_cache.select_arrow->get_width();
 
-				custom_popup_rect = Rect2i(get_global_position() + Point2i(col_ofs, _get_title_button_height() + y_ofs + item_h - theme_cache.offset.y), Size2(get_column_width(col), item_h));
+				custom_popup_rect = Rect2i(get_global_position() + Point2i(col_ofs, _get_title_button_height() + p_y_ofs + item_h - theme_cache.offset.y), Size2(get_column_width(col), item_h));
 
 				if (on_arrow || !p_item->cells[col].custom_button) {
 					emit_signal(SNAME("custom_popup_edited"), ((bool)(x >= (col_width - item_h / 2))));
@@ -3459,7 +3459,7 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, co
 
 		if (!skip) {
 			p_x_ofs += theme_cache.item_margin;
-			y_ofs += item_h;
+			p_y_ofs += item_h;
 			new_pos.y -= item_h;
 		}
 
@@ -3468,14 +3468,14 @@ int Tree::propagate_mouse_event(const Point2i &p_pos, int p_x_ofs, int y_ofs, co
 			TreeItem *c = p_item->first_child;
 
 			while (c) {
-				int child_h = propagate_mouse_event(new_pos, p_x_ofs, y_ofs, p_limit, p_double_click, c, p_button, p_mod, false, false);
+				int child_h = propagate_mouse_event(new_pos, p_x_ofs, p_y_ofs, p_limit, p_double_click, c, p_button, p_mod, false, false);
 
 				if (child_h < 0) {
 					return -1; // Break, stop propagating, no need to anymore.
 				}
 
 				new_pos.y -= child_h;
-				y_ofs += child_h;
+				p_y_ofs += child_h;
 				c = c->next;
 				item_h += child_h;
 			}
