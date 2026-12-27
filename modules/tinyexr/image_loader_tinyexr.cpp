@@ -36,15 +36,15 @@
 // zlib should come before including tinyexr.
 #include <thirdparty/tinyexr/tinyexr.h>
 
-Error ImageLoaderTinyEXR::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
+Error ImageLoaderTinyEXR::load_image(Ref<Image> p_image, Ref<FileAccess> p_file, BitField<ImageFormatLoader::LoaderFlags> p_flags, float p_scale) {
 	Vector<uint8_t> src_image;
-	uint64_t src_image_len = f->get_length();
+	uint64_t src_image_len = p_file->get_length();
 	ERR_FAIL_COND_V(src_image_len == 0, ERR_FILE_CORRUPT);
 	src_image.resize(src_image_len);
 
 	uint8_t *w = src_image.ptrw();
 
-	f->get_buffer(&w[0], src_image_len);
+	p_file->get_buffer(&w[0], src_image_len);
 
 	// Re-implementation of tinyexr's LoadEXRFromMemory using Godot types to store the Image data
 	// and Godot's error codes.
@@ -94,21 +94,21 @@ Error ImageLoaderTinyEXR::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitF
 	// RGBA
 	int idxR = -1;
 	int idxG = -1;
-	int idxB = -1;
-	int idxA = -1;
+	int idx_b = -1;
+	int idx_a = -1;
 	for (int c = 0; c < exr_header.num_channels; c++) {
 		if (strcmp(exr_header.channels[c].name, "R") == 0) {
 			idxR = c;
 		} else if (strcmp(exr_header.channels[c].name, "G") == 0) {
 			idxG = c;
 		} else if (strcmp(exr_header.channels[c].name, "B") == 0) {
-			idxB = c;
+			idx_b = c;
 		} else if (strcmp(exr_header.channels[c].name, "A") == 0) {
-			idxA = c;
+			idx_a = c;
 		} else if (strcmp(exr_header.channels[c].name, "Y") == 0) {
 			idxR = c;
 			idxG = c;
-			idxB = c;
+			idx_b = c;
 		}
 	}
 
@@ -119,11 +119,11 @@ Error ImageLoaderTinyEXR::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitF
 	int output_channels = 0;
 
 	int channel_size = use_float16 ? 2 : 4;
-	if (idxA != -1) {
+	if (idx_a != -1) {
 		imgdata.resize(exr_image.width * exr_image.height * 4 * channel_size); //RGBA
 		format = use_float16 ? Image::FORMAT_RGBAH : Image::FORMAT_RGBAF;
 		output_channels = 4;
-	} else if (idxB != -1) {
+	} else if (idx_b != -1) {
 		ERR_FAIL_COND_V(idxG == -1, ERR_FILE_CORRUPT);
 		ERR_FAIL_COND_V(idxR == -1, ERR_FILE_CORRUPT);
 		imgdata.resize(exr_image.width * exr_image.height * 3 * channel_size); //RGB
@@ -189,11 +189,11 @@ Error ImageLoaderTinyEXR::load_image(Ref<Image> p_image, Ref<FileAccess> f, BitF
 			if (idxG != -1) {
 				g_channel_start = reinterpret_cast<const float *>(tile.images[idxG]);
 			}
-			if (idxB != -1) {
-				b_channel_start = reinterpret_cast<const float *>(tile.images[idxB]);
+			if (idx_b != -1) {
+				b_channel_start = reinterpret_cast<const float *>(tile.images[idx_b]);
 			}
-			if (idxA != -1) {
-				a_channel_start = reinterpret_cast<const float *>(tile.images[idxA]);
+			if (idx_a != -1) {
+				a_channel_start = reinterpret_cast<const float *>(tile.images[idx_a]);
 			}
 
 			uint16_t *first_row_w16 = iw16 + (tile.offset_y * tile_height * exr_image.width + tile.offset_x * tile_width) * output_channels;
