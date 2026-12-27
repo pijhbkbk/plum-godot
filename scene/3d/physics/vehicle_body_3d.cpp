@@ -45,23 +45,23 @@ public:
 	//Optimization: can be stored in the w/last component of one of the vectors
 	real_t jacobian_diagonal = 0.0;
 
-	real_t getDiagonal() const { return jacobian_diagonal; }
+	real_t get_diagonal() const { return jacobian_diagonal; }
 
 	btVehicleJacobianEntry() {}
 	//constraint between two different rigidbodies
 	btVehicleJacobianEntry(
-			const Basis &p_world2_a,
-			const Basis &p_world2_b,
-			const Vector3 &p_rel_pos1,
-			const Vector3 &p_rel_pos2,
+			const Basis &p_world_to_a,
+			const Basis &p_world_to_b,
+			const Vector3 &p_relative_position_a,
+			const Vector3 &p_relative_position_b,
 			const Vector3 &p_joint_axis,
 			const Vector3 &p_inverse_inertia_a,
 			const real_t p_inverse_mass_a,
 			const Vector3 &p_inverse_inertia_b,
 			const real_t p_inverse_mass_b) :
 			linear_joint_axis(p_joint_axis) {
-		angular_jacobian_a = p_world2_a.xform(p_rel_pos1.cross(linear_joint_axis));
-		angular_jacobian_b = p_world2_b.xform(p_rel_pos2.cross(-linear_joint_axis));
+		angular_jacobian_a = p_world_to_a.xform(p_relative_position_a.cross(linear_joint_axis));
+		angular_jacobian_b = p_world_to_b.xform(p_relative_position_b.cross(-linear_joint_axis));
 		inverse_inertia_jacobian_a = p_inverse_inertia_a * angular_jacobian_a;
 		inverse_inertia_jacobian_b = p_inverse_inertia_b * angular_jacobian_b;
 		jacobian_diagonal = p_inverse_mass_a + inverse_inertia_jacobian_a.dot(angular_jacobian_a) + p_inverse_mass_b + inverse_inertia_jacobian_b.dot(angular_jacobian_b);
@@ -69,15 +69,15 @@ public:
 		//btAssert(jacobian_diagonal > real_t(0.0));
 	}
 
-	real_t getRelativeVelocity(const Vector3 &p_linear_velocity_a, const Vector3 &p_angular_velocity_a, const Vector3 &p_linear_velocity_b, const Vector3 &p_angular_velocity_b) {
-		Vector3 linrel = p_linear_velocity_a - p_linear_velocity_b;
-		Vector3 angvela = p_angular_velocity_a * angular_jacobian_a;
-		Vector3 angvelb = p_angular_velocity_b * angular_jacobian_b;
-		linrel *= linear_joint_axis;
-		angvela += angvelb;
-		angvela += linrel;
-		real_t rel_vel2 = angvela[0] + angvela[1] + angvela[2];
-		return rel_vel2 + CMP_EPSILON;
+	real_t get_relative_velocity(const Vector3 &p_linear_velocity_a, const Vector3 &p_angular_velocity_a, const Vector3 &p_linear_velocity_b, const Vector3 &p_angular_velocity_b) {
+		Vector3 relative_linear_velocity = p_linear_velocity_a - p_linear_velocity_b;
+		Vector3 angular_contribution_a = p_angular_velocity_a * angular_jacobian_a;
+		Vector3 angular_contribution_b = p_angular_velocity_b * angular_jacobian_b;
+		relative_linear_velocity *= linear_joint_axis;
+		angular_contribution_a += angular_contribution_b;
+		angular_contribution_a += relative_linear_velocity;
+		real_t projected_velocity = angular_contribution_a[0] + angular_contribution_a[1] + angular_contribution_a[2];
+		return projected_velocity + CMP_EPSILON;
 	}
 };
 
@@ -638,7 +638,7 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_s
 	// FIXME: rel_vel assignment here is overwritten by the following assignment.
 	// What seems to be intended in the next assignment is: rel_vel = normal.dot(rel_vel);
 	// Investigate why.
-	real_t rel_vel = jac.getRelativeVelocity(
+	real_t rel_vel = jac.get_relative_velocity(
 			p_body_state->get_linear_velocity(),
 			p_body_state->get_transform().basis.transposed().xform(p_body_state->get_angular_velocity()),
 			b2lv,
