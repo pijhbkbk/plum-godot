@@ -188,7 +188,7 @@ XrUuid OpenXRUtil::xruuid_from_string(const String &p_uuid) {
 //              "Tightening the Precision of Perspective Rendering"
 //              Paul Upchurch, Mathieu Desbrun
 //              Journal of Graphics Tools, Volume 16, Issue 1, 2012
-void OpenXRUtil::XrMatrix4x4f_CreateProjection(XrMatrix4x4f *result, const float p_tan_angle_left, const float p_tan_angle_right,
+void OpenXRUtil::XrMatrix4x4f_CreateProjection(XrMatrix4x4f *r_matrix, const float p_tan_angle_left, const float p_tan_angle_right,
 		const float p_tan_angle_up, const float p_tan_angle_down, const float p_near_z, const float p_far_z) {
 	const float tan_angle_width = p_tan_angle_right - p_tan_angle_left;
 
@@ -200,56 +200,56 @@ void OpenXRUtil::XrMatrix4x4f_CreateProjection(XrMatrix4x4f *result, const float
 
 	if (p_far_z <= p_near_z) {
 		// place the far plane at infinity
-		result->m[0] = 2.0f / tan_angle_width;
-		result->m[4] = 0.0f;
-		result->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
-		result->m[12] = 0.0f;
+		r_matrix->m[0] = 2.0f / tan_angle_width;
+		r_matrix->m[4] = 0.0f;
+		r_matrix->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
+		r_matrix->m[12] = 0.0f;
 
-		result->m[1] = 0.0f;
-		result->m[5] = 2.0f / tan_angle_height;
-		result->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
-		result->m[13] = 0.0f;
+		r_matrix->m[1] = 0.0f;
+		r_matrix->m[5] = 2.0f / tan_angle_height;
+		r_matrix->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
+		r_matrix->m[13] = 0.0f;
 
-		result->m[2] = 0.0f;
-		result->m[6] = 0.0f;
-		result->m[10] = -1.0f;
-		result->m[14] = -(p_near_z + offset_z);
+		r_matrix->m[2] = 0.0f;
+		r_matrix->m[6] = 0.0f;
+		r_matrix->m[10] = -1.0f;
+		r_matrix->m[14] = -(p_near_z + offset_z);
 
-		result->m[3] = 0.0f;
-		result->m[7] = 0.0f;
-		result->m[11] = -1.0f;
-		result->m[15] = 0.0f;
+		r_matrix->m[3] = 0.0f;
+		r_matrix->m[7] = 0.0f;
+		r_matrix->m[11] = -1.0f;
+		r_matrix->m[15] = 0.0f;
 	} else {
 		// normal projection
-		result->m[0] = 2.0f / tan_angle_width;
-		result->m[4] = 0.0f;
-		result->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
-		result->m[12] = 0.0f;
+		r_matrix->m[0] = 2.0f / tan_angle_width;
+		r_matrix->m[4] = 0.0f;
+		r_matrix->m[8] = (p_tan_angle_right + p_tan_angle_left) / tan_angle_width;
+		r_matrix->m[12] = 0.0f;
 
-		result->m[1] = 0.0f;
-		result->m[5] = 2.0f / tan_angle_height;
-		result->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
-		result->m[13] = 0.0f;
+		r_matrix->m[1] = 0.0f;
+		r_matrix->m[5] = 2.0f / tan_angle_height;
+		r_matrix->m[9] = (p_tan_angle_up + p_tan_angle_down) / tan_angle_height;
+		r_matrix->m[13] = 0.0f;
 
-		result->m[2] = 0.0f;
-		result->m[6] = 0.0f;
-		result->m[10] = -(p_far_z + offset_z) / (p_far_z - p_near_z);
-		result->m[14] = -(p_far_z * (p_near_z + offset_z)) / (p_far_z - p_near_z);
+		r_matrix->m[2] = 0.0f;
+		r_matrix->m[6] = 0.0f;
+		r_matrix->m[10] = -(p_far_z + offset_z) / (p_far_z - p_near_z);
+		r_matrix->m[14] = -(p_far_z * (p_near_z + offset_z)) / (p_far_z - p_near_z);
 
-		result->m[3] = 0.0f;
-		result->m[7] = 0.0f;
-		result->m[11] = -1.0f;
-		result->m[15] = 0.0f;
+		r_matrix->m[3] = 0.0f;
+		r_matrix->m[7] = 0.0f;
+		r_matrix->m[11] = -1.0f;
+		r_matrix->m[15] = 0.0f;
 	}
 }
 
 // Creates a projection matrix based on the specified FOV.
-void OpenXRUtil::XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *result, const XrFovf p_fov, const float p_near_z, const float p_far_z) {
+void OpenXRUtil::XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *r_matrix, const XrFovf p_fov, const float p_near_z, const float p_far_z) {
 	const float tan_left = Math::tan(p_fov.angleLeft);
 	const float tan_right = Math::tan(p_fov.angleRight);
 
 	const float tan_down = Math::tan(p_fov.angleDown);
 	const float tan_up = Math::tan(p_fov.angleUp);
 
-	XrMatrix4x4f_CreateProjection(result, tan_left, tan_right, tan_up, tan_down, p_near_z, p_far_z);
+	XrMatrix4x4f_CreateProjection(r_matrix, tan_left, tan_right, tan_up, tan_down, p_near_z, p_far_z);
 }

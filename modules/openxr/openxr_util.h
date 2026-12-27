@@ -65,7 +65,7 @@ public:
 		float m[16];
 	} XrMatrix4x4f;
 
-	static void XrMatrix4x4f_CreateProjection(XrMatrix4x4f *result, const float p_tan_angle_left, const float p_tan_angle_right,
+	static void XrMatrix4x4f_CreateProjection(XrMatrix4x4f *r_matrix, const float p_tan_angle_left, const float p_tan_angle_right,
 			const float p_tan_angle_up, const float p_tan_angle_down, const float p_near_z, const float p_far_z);
-	static void XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *result, const XrFovf p_fov, const float p_near_z, const float p_far_z);
+	static void XrMatrix4x4f_CreateProjectionFov(XrMatrix4x4f *r_matrix, const XrFovf p_fov, const float p_near_z, const float p_far_z);
 };
