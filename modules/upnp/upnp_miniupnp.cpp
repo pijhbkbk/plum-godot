@@ -49,15 +49,15 @@ void UPNPMiniUPNP::make_default() {
 	UPNP::_create = UPNPMiniUPNP::_create;
 }
 
-bool UPNPMiniUPNP::is_common_device(const String &dev) const {
-	return dev.is_empty() ||
-			dev.contains("InternetGatewayDevice") ||
-			dev.contains("WANIPConnection") ||
-			dev.contains("WANPPPConnection") ||
-			dev.contains("rootdevice");
+bool UPNPMiniUPNP::is_common_device(const String &p_dev) const {
+	return p_dev.is_empty() ||
+			p_dev.contains("InternetGatewayDevice") ||
+			p_dev.contains("WANIPConnection") ||
+			p_dev.contains("WANPPPConnection") ||
+			p_dev.contains("rootdevice");
 }
 
-int UPNPMiniUPNP::discover(int timeout, int ttl, const String &device_filter) {
+int UPNPMiniUPNP::discover(int timeout, int ttl, const String &p_device_filter) {
 	ERR_FAIL_COND_V_MSG(timeout < 0, UPNP_RESULT_INVALID_PARAM, "The response's wait time can't be negative.");
 	ERR_FAIL_COND_V_MSG(ttl < 0 || ttl > 255, UPNP_RESULT_INVALID_PARAM, "The time-to-live must be set between 0 and 255 (inclusive).");
 
@@ -68,7 +68,7 @@ int UPNPMiniUPNP::discover(int timeout, int ttl, const String &device_filter) {
 
 	CharString cs = discover_multicast_if.utf8();
 	const char *m_if = cs.length() ? cs.get_data() : nullptr;
-	if (is_common_device(device_filter)) {
+	if (is_common_device(p_device_filter)) {
 		devlist = upnpDiscover(timeout, m_if, nullptr, discover_local_port, discover_ipv6, ttl, &error);
 	} else {
 		devlist = upnpDiscoverAll(timeout, m_if, nullptr, discover_local_port, discover_ipv6, ttl, &error);
@@ -92,7 +92,7 @@ int UPNPMiniUPNP::discover(int timeout, int ttl, const String &device_filter) {
 	struct UPNPDev *dev = devlist;
 
 	while (dev) {
-		if (device_filter.is_empty() || strstr(dev->st, device_filter.utf8().get_data())) {
+		if (p_device_filter.is_empty() || strstr(dev->st, p_device_filter.utf8().get_data())) {
 			add_device_to_list(dev, devlist);
 		}
 
@@ -104,34 +104,34 @@ int UPNPMiniUPNP::discover(int timeout, int ttl, const String &device_filter) {
 	return UPNP_RESULT_SUCCESS;
 }
 
-void UPNPMiniUPNP::add_device_to_list(UPNPDev *dev, UPNPDev *devlist) {
+void UPNPMiniUPNP::add_device_to_list(UPNPDev *p_dev, UPNPDev *p_devlist) {
 	Ref<UPNPDeviceMiniUPNP> new_device;
 	new_device.instantiate();
 
-	new_device->set_description_url(dev->descURL);
-	new_device->set_service_type(dev->st);
+	new_device->set_description_url(p_dev->descURL);
+	new_device->set_service_type(p_dev->st);
 
-	parse_igd(new_device, devlist);
+	parse_igd(new_device, p_devlist);
 
 	devices.push_back(new_device);
 }
 
-char *UPNPMiniUPNP::load_description(const String &url, int *size, int *status_code) const {
-	return (char *)miniwget(url.utf8().get_data(), size, 0, status_code);
+char *UPNPMiniUPNP::load_description(const String &p_url, int *size, int *status_code) const {
+	return (char *)miniwget(p_url.utf8().get_data(), size, 0, status_code);
 }
 
-void UPNPMiniUPNP::parse_igd(Ref<UPNPDevice> dev, UPNPDev *devlist) {
+void UPNPMiniUPNP::parse_igd(Ref<UPNPDevice> p_dev, UPNPDev *devlist) {
 	int size = 0;
 	int status_code = -1;
-	char *xml = load_description(dev->get_description_url(), &size, &status_code);
+	char *xml = load_description(p_dev->get_description_url(), &size, &status_code);
 
 	if (status_code != 200) {
-		dev->set_igd_status(UPNPDevice::IGD_STATUS_HTTP_ERROR);
+		p_dev->set_igd_status(UPNPDevice::IGD_STATUS_HTTP_ERROR);
 		return;
 	}
 
 	if (!xml || size < 1) {
-		dev->set_igd_status(UPNPDevice::IGD_STATUS_HTTP_EMPTY);
+		p_dev->set_igd_status(UPNPDevice::IGD_STATUS_HTTP_EMPTY);
 		return;
 	}
 
@@ -142,7 +142,7 @@ void UPNPMiniUPNP::parse_igd(Ref<UPNPDevice> dev, UPNPDev *devlist) {
 	free(xml);
 	xml = nullptr;
 
-	GetUPNPUrls(&urls, &data, dev->get_description_url().utf8().get_data(), 0);
+	GetUPNPUrls(&urls, &data, p_dev->get_description_url().utf8().get_data(), 0);
 
 	char addr[16];
 #if MINIUPNPC_API_VERSION >= 18
@@ -156,36 +156,36 @@ void UPNPMiniUPNP::parse_igd(Ref<UPNPDevice> dev, UPNPDev *devlist) {
 
 		switch (i) {
 			case 0:
-				dev->set_igd_status(UPNPDevice::IGD_STATUS_NO_IGD);
+				p_dev->set_igd_status(UPNPDevice::IGD_STATUS_NO_IGD);
 				return;
 			case 2:
-				dev->set_igd_status(UPNPDevice::IGD_STATUS_DISCONNECTED);
+				p_dev->set_igd_status(UPNPDevice::IGD_STATUS_DISCONNECTED);
 				return;
 			case 3:
-				dev->set_igd_status(UPNPDevice::IGD_STATUS_UNKNOWN_DEVICE);
+				p_dev->set_igd_status(UPNPDevice::IGD_STATUS_UNKNOWN_DEVICE);
 				return;
 			default:
-				dev->set_igd_status(UPNPDevice::IGD_STATUS_UNKNOWN_ERROR);
+				p_dev->set_igd_status(UPNPDevice::IGD_STATUS_UNKNOWN_ERROR);
 				return;
 		}
 	}
 
 	if (urls.controlURL[0] == '\0') {
 		FreeUPNPUrls(&urls);
-		dev->set_igd_status(UPNPDevice::IGD_STATUS_INVALID_CONTROL);
+		p_dev->set_igd_status(UPNPDevice::IGD_STATUS_INVALID_CONTROL);
 		return;
 	}
 
-	dev->set_igd_control_url(urls.controlURL);
-	dev->set_igd_service_type(data.first.servicetype);
-	dev->set_igd_our_addr(addr);
-	dev->set_igd_status(UPNPDevice::IGD_STATUS_OK);
+	p_dev->set_igd_control_url(urls.controlURL);
+	p_dev->set_igd_service_type(data.first.servicetype);
+	p_dev->set_igd_our_addr(addr);
+	p_dev->set_igd_status(UPNPDevice::IGD_STATUS_OK);
 
 	FreeUPNPUrls(&urls);
 }
 
-int UPNPMiniUPNP::upnp_result(int in) {
-	switch (in) {
+int UPNPMiniUPNP::upnp_result(int p_in) {
+	switch (p_in) {
 		case UPNPCOMMAND_SUCCESS:
 			return UPNP_RESULT_SUCCESS;
 		case UPNPCOMMAND_UNKNOWN_ERROR:
@@ -283,24 +283,24 @@ Ref<UPNPDevice> UPNPMiniUPNP::get_gateway() const {
 	return nullptr;
 }
 
-void UPNPMiniUPNP::set_discover_multicast_if(const String &m_if) {
-	discover_multicast_if = m_if;
+void UPNPMiniUPNP::set_discover_multicast_if(const String &p_m_if) {
+	discover_multicast_if = p_m_if;
 }
 
 String UPNPMiniUPNP::get_discover_multicast_if() const {
 	return discover_multicast_if;
 }
 
-void UPNPMiniUPNP::set_discover_local_port(int port) {
-	discover_local_port = port;
+void UPNPMiniUPNP::set_discover_local_port(int p_port) {
+	discover_local_port = p_port;
 }
 
 int UPNPMiniUPNP::get_discover_local_port() const {
 	return discover_local_port;
 }
 
-void UPNPMiniUPNP::set_discover_ipv6(bool ipv6) {
-	discover_ipv6 = ipv6;
+void UPNPMiniUPNP::set_discover_ipv6(bool p_ipv6) {
+	discover_ipv6 = p_ipv6;
 }
 
 bool UPNPMiniUPNP::is_discover_ipv6() const {
@@ -317,24 +317,24 @@ String UPNPMiniUPNP::query_external_address() const {
 	return dev->query_external_address();
 }
 
-int UPNPMiniUPNP::add_port_mapping(int port, int port_internal, String desc, String proto, int duration) const {
+int UPNPMiniUPNP::add_port_mapping(int p_port, int p_port_internal, String p_description, String p_proto, int p_duration) const {
 	Ref<UPNPDevice> dev = get_gateway();
 
 	if (dev.is_null()) {
 		return UPNP_RESULT_NO_GATEWAY;
 	}
 
-	return dev->add_port_mapping(port, port_internal, desc, proto, duration);
+	return dev->add_port_mapping(p_port, p_port_internal, p_description, p_proto, p_duration);
 }
 
-int UPNPMiniUPNP::delete_port_mapping(int port, String proto) const {
+int UPNPMiniUPNP::delete_port_mapping(int p_port, String p_proto) const {
 	Ref<UPNPDevice> dev = get_gateway();
 
 	if (dev.is_null()) {
 		return UPNP_RESULT_NO_GATEWAY;
 	}
 
-	return dev->delete_port_mapping(port, proto);
+	return dev->delete_port_mapping(p_port, p_proto);
 }
 
 #endif // WEB_ENABLED

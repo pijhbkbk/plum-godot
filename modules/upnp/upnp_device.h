@@ -62,28 +62,28 @@ public:
 		return _create(p_notify_postinitialize);
 	}
 
-	virtual void set_description_url(const String &url) = 0;
+	virtual void set_description_url(const String &p_url) = 0;
 	virtual String get_description_url() const = 0;
 
-	virtual void set_service_type(const String &type) = 0;
+	virtual void set_service_type(const String &p_type) = 0;
 	virtual String get_service_type() const = 0;
 
-	virtual void set_igd_control_url(const String &url) = 0;
+	virtual void set_igd_control_url(const String &p_url) = 0;
 	virtual String get_igd_control_url() const = 0;
 
-	virtual void set_igd_service_type(const String &type) = 0;
+	virtual void set_igd_service_type(const String &p_type) = 0;
 	virtual String get_igd_service_type() const = 0;
 
-	virtual void set_igd_our_addr(const String &addr) = 0;
+	virtual void set_igd_our_addr(const String &p_addr) = 0;
 	virtual String get_igd_our_addr() const = 0;
 
-	virtual void set_igd_status(IGDStatus status) = 0;
+	virtual void set_igd_status(IGDStatus p_status) = 0;
 	virtual IGDStatus get_igd_status() const = 0;
 
 	virtual bool is_valid_gateway() const = 0;
 	virtual String query_external_address() const = 0;
-	virtual int add_port_mapping(int port, int port_internal = 0, String desc = "", String proto = "UDP", int duration = 0) const = 0;
-	virtual int delete_port_mapping(int port, String proto = "UDP") const = 0;
+	virtual int add_port_mapping(int p_port, int p_port_internal = 0, String p_description = "", String p_proto = "UDP", int p_duration = 0) const = 0;
+	virtual int delete_port_mapping(int p_port, String p_proto = "UDP") const = 0;
 
 	UPNPDevice() {}
 	virtual ~UPNPDevice() {}

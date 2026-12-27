@@ -60,7 +60,7 @@ String UPNPDeviceMiniUPNP::query_external_address() const {
 	return String(addr);
 }
 
-int UPNPDeviceMiniUPNP::add_port_mapping(int port, int port_internal, String desc, String proto, int duration) const {
+int UPNPDeviceMiniUPNP::add_port_mapping(int port, int port_internal, String p_description, String proto, int duration) const {
 	ERR_FAIL_COND_V_MSG(!is_valid_gateway(), UPNP::UPNP_RESULT_INVALID_GATEWAY, "The Internet Gateway Device must be valid.");
 	ERR_FAIL_COND_V_MSG(port < 1 || port > 65535, UPNP::UPNP_RESULT_INVALID_PORT, "The port number must be set between 1 and 65535 (inclusive).");
 	ERR_FAIL_COND_V_MSG(port_internal < 0 || port_internal > 65535, UPNP::UPNP_RESULT_INVALID_PORT, "The port number must be set between 0 and 65535 (inclusive)."); // Needs to allow 0 because 0 signifies "use external port as internal port"
@@ -77,7 +77,7 @@ int UPNPDeviceMiniUPNP::add_port_mapping(int port, int port_internal, String des
 			itos(port).utf8().get_data(),
 			itos(port_internal).utf8().get_data(),
 			igd_our_addr.utf8().get_data(),
-			desc.is_empty() ? nullptr : desc.utf8().get_data(),
+			p_description.is_empty() ? nullptr : p_description.utf8().get_data(),
 			proto.utf8().get_data(),
 			nullptr, // Remote host, always nullptr as IGDs don't support it
 			duration > 0 ? itos(duration).utf8().get_data() : nullptr);
@@ -104,48 +104,48 @@ int UPNPDeviceMiniUPNP::delete_port_mapping(int port, String proto) const {
 	return UPNP::UPNP_RESULT_SUCCESS;
 }
 
-void UPNPDeviceMiniUPNP::set_description_url(const String &url) {
-	description_url = url;
+void UPNPDeviceMiniUPNP::set_description_url(const String &p_url) {
+	description_url = p_url;
 }
 
 String UPNPDeviceMiniUPNP::get_description_url() const {
 	return description_url;
 }
 
-void UPNPDeviceMiniUPNP::set_service_type(const String &type) {
-	service_type = type;
+void UPNPDeviceMiniUPNP::set_service_type(const String &p_type) {
+	service_type = p_type;
 }
 
 String UPNPDeviceMiniUPNP::get_service_type() const {
 	return service_type;
 }
 
-void UPNPDeviceMiniUPNP::set_igd_control_url(const String &url) {
-	igd_control_url = url;
+void UPNPDeviceMiniUPNP::set_igd_control_url(const String &p_url) {
+	igd_control_url = p_url;
 }
 
 String UPNPDeviceMiniUPNP::get_igd_control_url() const {
 	return igd_control_url;
 }
 
-void UPNPDeviceMiniUPNP::set_igd_service_type(const String &type) {
-	igd_service_type = type;
+void UPNPDeviceMiniUPNP::set_igd_service_type(const String &p_type) {
+	igd_service_type = p_type;
 }
 
 String UPNPDeviceMiniUPNP::get_igd_service_type() const {
 	return igd_service_type;
 }
 
-void UPNPDeviceMiniUPNP::set_igd_our_addr(const String &addr) {
-	igd_our_addr = addr;
+void UPNPDeviceMiniUPNP::set_igd_our_addr(const String &p_addr) {
+	igd_our_addr = p_addr;
 }
 
 String UPNPDeviceMiniUPNP::get_igd_our_addr() const {
 	return igd_our_addr;
 }
 
-void UPNPDeviceMiniUPNP::set_igd_status(IGDStatus status) {
-	igd_status = status;
+void UPNPDeviceMiniUPNP::set_igd_status(IGDStatus p_status) {
+	igd_status = p_status;
 }
 
 UPNPDeviceMiniUPNP::IGDStatus UPNPDeviceMiniUPNP::get_igd_status() const {

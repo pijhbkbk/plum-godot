@@ -50,28 +50,28 @@ private:
 public:
 	static void make_default();
 
-	virtual void set_description_url(const String &url) override;
+	virtual void set_description_url(const String &p_url) override;
 	virtual String get_description_url() const override;
 
-	virtual void set_service_type(const String &type) override;
+	virtual void set_service_type(const String &p_type) override;
 	virtual String get_service_type() const override;
 
-	virtual void set_igd_control_url(const String &url) override;
+	virtual void set_igd_control_url(const String &p_url) override;
 	virtual String get_igd_control_url() const override;
 
-	virtual void set_igd_service_type(const String &type) override;
+	virtual void set_igd_service_type(const String &p_type) override;
 	virtual String get_igd_service_type() const override;
 
-	virtual void set_igd_our_addr(const String &addr) override;
+	virtual void set_igd_our_addr(const String &p_addr) override;
 	virtual String get_igd_our_addr() const override;
 
-	virtual void set_igd_status(IGDStatus status) override;
+	virtual void set_igd_status(IGDStatus p_status) override;
 	virtual IGDStatus get_igd_status() const override;
 
 	virtual bool is_valid_gateway() const override;
 	virtual String query_external_address() const override;
-	virtual int add_port_mapping(int port, int port_internal = 0, String desc = "", String proto = "UDP", int duration = 0) const override;
-	virtual int delete_port_mapping(int port, String proto = "UDP") const override;
+	virtual int add_port_mapping(int p_port, int p_port_internal = 0, String p_description = "", String p_proto = "UDP", int p_duration = 0) const override;
+	virtual int delete_port_mapping(int p_port, String p_proto = "UDP") const override;
 
 	UPNPDeviceMiniUPNP() {}
 	virtual ~UPNPDeviceMiniUPNP() {}
