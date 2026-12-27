@@ -106,13 +106,13 @@ protected:
 	TypedArray<StringName> _get_animation_library_list() const;
 	// TODO: This needs to be a TypedArray<StringName> see this PR for rationale https://github.com/godotengine/godot/pull/110767/
 	Vector<String> _get_animation_list() const {
-		Vector<String> ret;
+		Vector<String> animation_list;
 		LocalVector<StringName> animations = get_sorted_animation_list();
-		ret.resize(animations.size());
+		animation_list.resize(animations.size());
 		for (uint32_t i = 0; i < animations.size(); ++i) {
-			ret.write[i] = animations[i];
+			animation_list.write[i] = animations[i];
 		}
-		return ret;
+		return animation_list;
 	}
 
 	// For caches.

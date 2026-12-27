@@ -1147,8 +1147,8 @@ bool AnimationNodeStateMachinePlayback::_check_advance_condition(AnimationNode::
 
 		if (expression_base) {
 			Ref<Expression> exp = p_transition->expression;
-			bool ret = exp->execute(Array(), expression_base, false, Engine::get_singleton()->is_editor_hint()); // Avoids allowing the user to crash the system with an expression by only allowing const calls.
-			if (exp->has_execute_failed() || !ret) {
+			bool condition_met = exp->execute(Array(), expression_base, false, Engine::get_singleton()->is_editor_hint()); // Avoids allowing the user to crash the system with an expression by only allowing const calls.
+			if (exp->has_execute_failed() || !condition_met) {
 				return false;
 			}
 		} else {
@@ -1275,9 +1275,9 @@ void AnimationNodeStateMachine::get_parameter_list(LocalVector<PropertyInfo> *r_
 }
 
 Variant AnimationNodeStateMachine::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	if (p_parameter == playback) {

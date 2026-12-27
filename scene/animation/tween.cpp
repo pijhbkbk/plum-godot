@@ -474,12 +474,12 @@ Variant Tween::interpolate_variant(const Variant &p_initial_val, const Variant &
 }
 
 String Tween::_to_string() {
-	String ret = Object::_to_string();
+	String formatted_text = Object::_to_string();
 	Node *node = get_bound_node();
 	if (node) {
-		ret += vformat(" (bound to %s)", node->get_name());
+		formatted_text += vformat(" (bound to %s)", node->get_name());
 	}
-	return ret;
+	return formatted_text;
 }
 
 void Tween::_bind_methods() {

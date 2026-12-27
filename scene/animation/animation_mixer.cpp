@@ -250,11 +250,11 @@ void AnimationMixer::_rename_animation(const StringName &p_from_name, const Stri
 }
 
 TypedArray<StringName> AnimationMixer::_get_animation_library_list() const {
-	TypedArray<StringName> ret;
+	TypedArray<StringName> animation_library_list;
 	for (const AnimationLibraryData &lib : animation_libraries) {
-		ret.push_back(lib.name);
+		animation_library_list.push_back(lib.name);
 	}
-	return ret;
+	return animation_library_list;
 }
 
 void AnimationMixer::get_animation_library_list(LocalVector<StringName> *p_libraries) const {

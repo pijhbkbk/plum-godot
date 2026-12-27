@@ -42,9 +42,9 @@ void AnimationNodeBlendSpace1D::get_parameter_list(LocalVector<PropertyInfo> *r_
 }
 
 Variant AnimationNodeBlendSpace1D::get_parameter_default_value(const StringName &p_parameter) const {
-	Variant ret = AnimationNode::get_parameter_default_value(p_parameter);
-	if (ret != Variant()) {
-		return ret;
+	Variant default_value = AnimationNode::get_parameter_default_value(p_parameter);
+	if (default_value != Variant()) {
+		return default_value;
 	}
 
 	if (p_parameter == closest) {
