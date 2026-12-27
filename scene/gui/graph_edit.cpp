@@ -2565,16 +2565,16 @@ TypedArray<Dictionary> GraphEdit::_get_connection_list() const {
 }
 
 Dictionary GraphEdit::_get_closest_connection_at_point(const Vector2 &p_point, float p_max_distance) const {
-	Dictionary ret;
+	Dictionary closest_connection_at_point;
 	Ref<Connection> c = get_closest_connection_at_point(p_point, p_max_distance);
 	if (c.is_valid()) {
-		ret["from_node"] = c->from_node;
-		ret["from_port"] = c->from_port;
-		ret["to_node"] = c->to_node;
-		ret["to_port"] = c->to_port;
-		ret["keep_alive"] = c->keep_alive;
+		closest_connection_at_point["from_node"] = c->from_node;
+		closest_connection_at_point["from_port"] = c->from_port;
+		closest_connection_at_point["to_node"] = c->to_node;
+		closest_connection_at_point["to_port"] = c->to_port;
+		closest_connection_at_point["keep_alive"] = c->keep_alive;
 	}
-	return ret;
+	return closest_connection_at_point;
 }
 
 TypedArray<Dictionary> GraphEdit::_get_connections_intersecting_with_rect(const Rect2 &p_rect) const {

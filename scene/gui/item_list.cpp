@@ -342,13 +342,13 @@ Color ItemList::get_item_custom_fg_color(int p_idx) const {
 Rect2 ItemList::get_item_rect(int p_idx, bool p_expand) const {
 	ERR_FAIL_INDEX_V(p_idx, items.size(), Rect2());
 
-	Rect2 ret = items[p_idx].rect_cache;
+	Rect2 item_rect = items[p_idx].rect_cache;
 	if (p_expand && p_idx % current_columns == current_columns - 1) {
-		ret.size.width = _get_available_item_width() - ret.position.x;
+		item_rect.size.width = _get_available_item_width() - item_rect.position.x;
 	}
 
-	ret.position += theme_cache.panel_style->get_offset();
-	return ret;
+	item_rect.position += theme_cache.panel_style->get_offset();
+	return item_rect;
 }
 
 void ItemList::set_item_tag_icon(int p_idx, const Ref<Texture2D> &p_tag_icon) {

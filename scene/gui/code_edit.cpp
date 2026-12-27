@@ -1670,13 +1670,13 @@ void CodeEdit::clear_breakpointed_lines() {
 }
 
 PackedInt32Array CodeEdit::get_breakpointed_lines() const {
-	PackedInt32Array ret;
+	PackedInt32Array breakpointed_lines;
 	for (int i = 0; i < get_line_count(); i++) {
 		if (is_line_breakpointed(i)) {
-			ret.append(i);
+			breakpointed_lines.append(i);
 		}
 	}
-	return ret;
+	return breakpointed_lines;
 }
 
 // Bookmarks
@@ -1699,13 +1699,13 @@ void CodeEdit::clear_bookmarked_lines() {
 }
 
 PackedInt32Array CodeEdit::get_bookmarked_lines() const {
-	PackedInt32Array ret;
+	PackedInt32Array bookmarked_lines;
 	for (int i = 0; i < get_line_count(); i++) {
 		if (is_line_bookmarked(i)) {
-			ret.append(i);
+			bookmarked_lines.append(i);
 		}
 	}
-	return ret;
+	return bookmarked_lines;
 }
 
 // Executing lines
@@ -1728,13 +1728,13 @@ void CodeEdit::clear_executing_lines() {
 }
 
 PackedInt32Array CodeEdit::get_executing_lines() const {
-	PackedInt32Array ret;
+	PackedInt32Array executing_lines;
 	for (int i = 0; i < get_line_count(); i++) {
 		if (is_line_executing(i)) {
-			ret.append(i);
+			executing_lines.append(i);
 		}
 	}
-	return ret;
+	return executing_lines;
 }
 
 /* Line numbers */

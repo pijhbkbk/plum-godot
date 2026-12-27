@@ -4136,9 +4136,9 @@ bool TextEdit::is_text_field() const {
 }
 
 Variant TextEdit::get_drag_data(const Point2 &p_point) {
-	Variant ret = Control::get_drag_data(p_point);
-	if (ret != Variant()) {
-		return ret;
+	Variant drag_data = Control::get_drag_data(p_point);
+	if (drag_data != Variant()) {
+		return drag_data;
 	}
 
 	if (has_selection() && selection_drag_attempt) {
@@ -4290,10 +4290,10 @@ String TextEdit::get_tooltip(const Point2 &p_pos) const {
 			Variant arguments[1] = { text_line.substr(words[i], words[i + 1] - words[i]) };
 			const Variant *argp[] = { &arguments[0] };
 			Callable::CallError ce;
-			Variant ret;
-			tooltip_callback.callp(argp, 1, ret, ce);
+			Variant tooltip;
+			tooltip_callback.callp(argp, 1, tooltip, ce);
 			ERR_FAIL_COND_V_MSG(ce.error != Callable::CallError::CALL_OK, "", "Failed to call custom tooltip.");
-			return ret;
+			return tooltip;
 		}
 	}
 
@@ -6822,7 +6822,7 @@ int TextEdit::get_selection_at_line_column(int p_line, int p_column, bool p_incl
 Vector<Point2i> TextEdit::get_line_ranges_from_carets(bool p_only_selections, bool p_merge_adjacent) const {
 	// Get a series of line ranges that cover all lines that have a caret or selection.
 	// For each Point2i range, x is the first line and y is the last line.
-	Vector<Point2i> ret;
+	Vector<Point2i> line_ranges_from_carets;
 	int last_to_line = INT_MIN;
 
 	Vector<int> sorted_carets = get_sorted_carets();
@@ -6838,23 +6838,23 @@ Vector<Point2i> TextEdit::get_line_ranges_from_carets(bool p_only_selections, bo
 		}
 		if (range.x == last_to_line || (p_merge_adjacent && range.x - 1 == last_to_line)) {
 			// Merge if starts on the same line or adjacent line.
-			ret.write[ret.size() - 1].y = range.y;
+			line_ranges_from_carets.write[line_ranges_from_carets.size() - 1].y = range.y;
 		} else {
-			ret.append(range);
+			line_ranges_from_carets.append(range);
 		}
 		last_to_line = range.y;
 	}
-	return ret;
+	return line_ranges_from_carets;
 }
 
 TypedArray<Vector2i> TextEdit::get_line_ranges_from_carets_typed_array(bool p_only_selections, bool p_merge_adjacent) const {
 	// Wrapper for `get_line_ranges_from_carets` to return a datatype that can be exposed.
-	TypedArray<Vector2i> ret;
+	TypedArray<Vector2i> line_ranges_from_carets_typed_array;
 	Vector<Point2i> ranges = get_line_ranges_from_carets(p_only_selections, p_merge_adjacent);
 	for (const Point2i &range : ranges) {
-		ret.push_back(range);
+		line_ranges_from_carets_typed_array.push_back(range);
 	}
-	return ret;
+	return line_ranges_from_carets_typed_array;
 }
 
 void TextEdit::set_selection_origin_line(int p_line, bool p_can_be_hidden, int p_wrap_index, int p_caret) {

@@ -1127,9 +1127,9 @@ HorizontalAlignment LineEdit::get_horizontal_alignment() const {
 }
 
 Variant LineEdit::get_drag_data(const Point2 &p_point) {
-	Variant ret = Control::get_drag_data(p_point);
-	if (ret != Variant()) {
-		return ret;
+	Variant drag_data = Control::get_drag_data(p_point);
+	if (drag_data != Variant()) {
+		return drag_data;
 	}
 
 	if (selection.drag_attempt && selection.enabled) {
@@ -2029,7 +2029,7 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 		}
 	}
 
-	Vector2 ret;
+	Vector2 caret_pixel_pos;
 	CaretInfo caret;
 	// Get position of the start of caret.
 	if (!ime_text.is_empty() && ime_selection.x != 0) {
@@ -2039,9 +2039,9 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 	}
 
 	if ((caret.l_caret != Rect2() && (caret.l_dir == TextServer::DIRECTION_AUTO || caret.l_dir == (TextServer::Direction)input_direction)) || (caret.t_caret == Rect2())) {
-		ret.x = x_ofs + caret.l_caret.position.x + scroll_offset;
+		caret_pixel_pos.x = x_ofs + caret.l_caret.position.x + scroll_offset;
 	} else {
-		ret.x = x_ofs + caret.t_caret.position.x + scroll_offset;
+		caret_pixel_pos.x = x_ofs + caret.t_caret.position.x + scroll_offset;
 	}
 
 	// Get position of the end of caret.
@@ -2052,15 +2052,15 @@ Vector2 LineEdit::get_caret_pixel_pos() {
 			caret = TS->shaped_text_get_carets(text_rid, caret_column + ime_text.size());
 		}
 		if ((caret.l_caret != Rect2() && (caret.l_dir == TextServer::DIRECTION_AUTO || caret.l_dir == (TextServer::Direction)input_direction)) || (caret.t_caret == Rect2())) {
-			ret.y = x_ofs + caret.l_caret.position.x + scroll_offset;
+			caret_pixel_pos.y = x_ofs + caret.l_caret.position.x + scroll_offset;
 		} else {
-			ret.y = x_ofs + caret.t_caret.position.x + scroll_offset;
+			caret_pixel_pos.y = x_ofs + caret.t_caret.position.x + scroll_offset;
 		}
 	} else {
-		ret.y = ret.x;
+		caret_pixel_pos.y = caret_pixel_pos.x;
 	}
 
-	return ret;
+	return caret_pixel_pos;
 }
 
 void LineEdit::set_caret_mid_grapheme_enabled(const bool p_enabled) {

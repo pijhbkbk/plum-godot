@@ -4475,42 +4475,42 @@ void RichTextLabel::_add_item(Item *p_item, bool p_enter, bool p_ensure_newline)
 }
 
 Size2 RichTextLabel::_get_image_size(const Ref<Texture2D> &p_image, float p_width, float p_height, const Rect2 &p_region) {
-	Size2 ret;
+	Size2 image_size;
 	if (p_width > 0) {
 		// custom width
-		ret.width = p_width;
+		image_size.width = p_width;
 		if (p_height > 0) {
 			// custom height
-			ret.height = p_height;
+			image_size.height = p_height;
 		} else {
 			// calculate height to keep aspect ratio
 			if (p_region.has_area()) {
-				ret.height = p_region.get_size().height * p_width / p_region.get_size().width;
+				image_size.height = p_region.get_size().height * p_width / p_region.get_size().width;
 			} else {
-				ret.height = p_image->get_height() * p_width / p_image->get_width();
+				image_size.height = p_image->get_height() * p_width / p_image->get_width();
 			}
 		}
 	} else {
 		if (p_height > 0) {
 			// custom height
-			ret.height = p_height;
+			image_size.height = p_height;
 			// calculate width to keep aspect ratio
 			if (p_region.has_area()) {
-				ret.width = p_region.get_size().width * p_height / p_region.get_size().height;
+				image_size.width = p_region.get_size().width * p_height / p_region.get_size().height;
 			} else {
-				ret.width = p_image->get_width() * p_height / p_image->get_height();
+				image_size.width = p_image->get_width() * p_height / p_image->get_height();
 			}
 		} else {
 			if (p_region.has_area()) {
 				// if the image has a region, keep the region size
-				ret = p_region.get_size();
+				image_size = p_region.get_size();
 			} else {
 				// keep original width and height
-				ret = p_image->get_size();
+				image_size = p_image->get_size();
 			}
 		}
 	}
-	return ret;
+	return image_size;
 }
 
 void RichTextLabel::add_hr(int p_width, int p_height, const Color &p_color, HorizontalAlignment p_alignment, bool p_width_in_percent, bool p_height_in_percent) {
@@ -7098,9 +7098,9 @@ void RichTextLabel::set_deselect_on_focus_loss_enabled(const bool p_enabled) {
 }
 
 Variant RichTextLabel::get_drag_data(const Point2 &p_point) {
-	Variant ret = Control::get_drag_data(p_point);
-	if (ret != Variant()) {
-		return ret;
+	Variant drag_data = Control::get_drag_data(p_point);
+	if (drag_data != Variant()) {
+		return drag_data;
 	}
 
 	if (selection.drag_attempt && selection.enabled) {

@@ -2684,8 +2684,8 @@ int Tree::draw_item(const Point2i &p_pos, const Point2 &p_draw_ofs, const Size2 
 						const Variant *argptrs[] = { &arguments[0], &arguments[1] };
 
 						Callable::CallError ce;
-						Variant ret;
-						p_item->cells[i].custom_draw_callback.callp(argptrs, 2, ret, ce);
+						Variant call_result;
+						p_item->cells[i].custom_draw_callback.callp(argptrs, 2, call_result, ce);
 						if (ce.error != Callable::CallError::CALL_OK) {
 							ERR_PRINT("Error calling custom draw method: " + Variant::get_callable_error_text(p_item->cells[i].custom_draw_callback, argptrs, 2, ce) + ".");
 						}
