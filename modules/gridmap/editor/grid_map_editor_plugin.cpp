@@ -339,7 +339,7 @@ bool GridMapEditor::_has_selection() const {
 }
 
 Array GridMapEditor::_get_selected_cells() const {
-	Array ret;
+	Array selected_cells;
 	if (node != nullptr && selection.active) {
 		for (int i = selection.begin.x; i <= selection.end.x; i++) {
 			for (int j = selection.begin.y; j <= selection.end.y; j++) {
@@ -349,12 +349,12 @@ Array GridMapEditor::_get_selected_cells() const {
 					if (itm == GridMap::INVALID_CELL_ITEM) {
 						continue;
 					}
-					ret.append(selected);
+					selected_cells.append(selected);
 				}
 			}
 		}
 	}
-	return ret;
+	return selected_cells;
 }
 
 void GridMapEditor::_update_edit_axis() {
