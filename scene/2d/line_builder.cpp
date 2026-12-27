@@ -33,10 +33,10 @@
 #include "core/math/geometry_2d.h"
 
 // Utility method.
-static inline Vector2 interpolate(const Rect2 &r, const Vector2 &v) {
+static inline Vector2 interpolate(const Rect2 &p_r, const Vector2 &p_v) {
 	return Vector2(
-			Math::lerp(r.position.x, r.position.x + r.get_size().x, v.x),
-			Math::lerp(r.position.y, r.position.y + r.get_size().y, v.y));
+			Math::lerp(p_r.position.x, p_r.position.x + p_r.get_size().x, p_v.x),
+			Math::lerp(p_r.position.y, p_r.position.y + p_r.get_size().y, p_v.y));
 }
 
 LineBuilder::LineBuilder() {
@@ -431,40 +431,40 @@ void LineBuilder::build() {
 	}
 }
 
-void LineBuilder::strip_begin(Vector2 up, Vector2 down, Color color, float uvx) {
+void LineBuilder::strip_begin(Vector2 p_up, Vector2 p_down, Color p_color, float p_uv_x) {
 	int vi = vertices.size();
 
-	vertices.push_back(up);
-	vertices.push_back(down);
+	vertices.push_back(p_up);
+	vertices.push_back(p_down);
 
 	if (_interpolate_color) {
-		colors.push_back(color);
-		colors.push_back(color);
+		colors.push_back(p_color);
+		colors.push_back(p_color);
 	}
 
 	if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
-		uvs.push_back(Vector2(uvx, 0.f));
-		uvs.push_back(Vector2(uvx, 1.f));
+		uvs.push_back(Vector2(p_uv_x, 0.f));
+		uvs.push_back(Vector2(p_uv_x, 1.f));
 	}
 
 	_last_index[UP] = vi;
 	_last_index[DOWN] = vi + 1;
 }
 
-void LineBuilder::strip_add_quad(Vector2 up, Vector2 down, Color color, float uvx) {
+void LineBuilder::strip_add_quad(Vector2 p_up, Vector2 p_down, Color p_color, float p_uv_x) {
 	int vi = vertices.size();
 
-	vertices.push_back(up);
-	vertices.push_back(down);
+	vertices.push_back(p_up);
+	vertices.push_back(p_down);
 
 	if (_interpolate_color) {
-		colors.push_back(color);
-		colors.push_back(color);
+		colors.push_back(p_color);
+		colors.push_back(p_color);
 	}
 
 	if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
-		uvs.push_back(Vector2(uvx, 0.f));
-		uvs.push_back(Vector2(uvx, 1.f));
+		uvs.push_back(Vector2(p_uv_x, 0.f));
+		uvs.push_back(Vector2(p_uv_x, 1.f));
 	}
 
 	indices.push_back(_last_index[UP]);
@@ -478,16 +478,16 @@ void LineBuilder::strip_add_quad(Vector2 up, Vector2 down, Color color, float uv
 	_last_index[DOWN] = vi + 1;
 }
 
-void LineBuilder::strip_add_tri(Vector2 up, Orientation orientation) {
+void LineBuilder::strip_add_tri(Vector2 p_up, Orientation p_orientation) {
 	int vi = vertices.size();
 
-	vertices.push_back(up);
+	vertices.push_back(p_up);
 
 	if (_interpolate_color) {
 		colors.push_back(colors[colors.size() - 1]);
 	}
 
-	Orientation opposite_orientation = orientation == UP ? DOWN : UP;
+	Orientation opposite_orientation = p_orientation == UP ? DOWN : UP;
 
 	if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
 		// UVs are just one slice of the texture all along
@@ -497,95 +497,95 @@ void LineBuilder::strip_add_tri(Vector2 up, Orientation orientation) {
 
 	indices.push_back(_last_index[opposite_orientation]);
 	indices.push_back(vi);
-	indices.push_back(_last_index[orientation]);
+	indices.push_back(_last_index[p_orientation]);
 
 	_last_index[opposite_orientation] = vi;
 }
 
-void LineBuilder::strip_add_arc(Vector2 center, float angle_delta, Orientation orientation) {
+void LineBuilder::strip_add_arc(Vector2 p_center, float p_angle_delta, Orientation p_orientation) {
 	// Take the two last vertices and extrude an arc made of triangles
 	// that all share one of the initial vertices
 
-	Orientation opposite_orientation = orientation == UP ? DOWN : UP;
-	Vector2 vbegin = vertices[_last_index[opposite_orientation]] - center;
+	Orientation opposite_orientation = p_orientation == UP ? DOWN : UP;
+	Vector2 vbegin = vertices[_last_index[opposite_orientation]] - p_center;
 	float radius = vbegin.length();
 	float angle_step = Math::PI / static_cast<float>(round_precision);
-	float steps = Math::abs(angle_delta) / angle_step;
+	float steps = Math::abs(p_angle_delta) / angle_step;
 
-	if (angle_delta < 0.f) {
+	if (p_angle_delta < 0.f) {
 		angle_step = -angle_step;
 	}
 
 	float t = Vector2(1, 0).angle_to(vbegin);
-	float end_angle = t + angle_delta;
+	float end_angle = t + p_angle_delta;
 	Vector2 rpos(0, 0);
 
 	// Arc vertices
 	for (int ti = 0; ti < steps; ++ti, t += angle_step) {
-		rpos = center + Vector2(Math::cos(t), Math::sin(t)) * radius;
-		strip_add_tri(rpos, orientation);
+		rpos = p_center + Vector2(Math::cos(t), Math::sin(t)) * radius;
+		strip_add_tri(rpos, p_orientation);
 	}
 
 	// Last arc vertex
-	rpos = center + Vector2(Math::cos(end_angle), Math::sin(end_angle)) * radius;
-	strip_add_tri(rpos, orientation);
+	rpos = p_center + Vector2(Math::cos(end_angle), Math::sin(end_angle)) * radius;
+	strip_add_tri(rpos, p_orientation);
 }
 
-void LineBuilder::new_arc(Vector2 center, Vector2 vbegin, float angle_delta, Color color, Rect2 uv_rect) {
+void LineBuilder::new_arc(Vector2 p_center, Vector2 p_vbegin, float p_angle_delta, Color p_color, Rect2 p_uv_rect) {
 	// Make a standalone arc that doesn't use existing vertices,
 	// with undistorted UVs from within a square section
 
-	float radius = vbegin.length();
+	float radius = p_vbegin.length();
 	float angle_step = Math::PI / static_cast<float>(round_precision);
-	float steps = Math::abs(angle_delta) / angle_step;
+	float steps = Math::abs(p_angle_delta) / angle_step;
 
-	if (angle_delta < 0.f) {
+	if (p_angle_delta < 0.f) {
 		angle_step = -angle_step;
 	}
 
-	float t = Vector2(1, 0).angle_to(vbegin);
-	float end_angle = t + angle_delta;
+	float t = Vector2(1, 0).angle_to(p_vbegin);
+	float end_angle = t + p_angle_delta;
 	Vector2 rpos(0, 0);
 	float tt_begin = -Math::PI / 2.0f;
 	float tt = tt_begin;
 
 	// Center vertice
 	int vi = vertices.size();
-	vertices.push_back(center);
+	vertices.push_back(p_center);
 	if (_interpolate_color) {
-		colors.push_back(color);
+		colors.push_back(p_color);
 	}
 	if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
-		uvs.push_back(interpolate(uv_rect, Vector2(0.5f, 0.5f)));
+		uvs.push_back(interpolate(p_uv_rect, Vector2(0.5f, 0.5f)));
 	}
 
 	// Arc vertices
 	for (int ti = 0; ti < steps; ++ti, t += angle_step) {
 		Vector2 sc = Vector2(Math::cos(t), Math::sin(t));
-		rpos = center + sc * radius;
+		rpos = p_center + sc * radius;
 
 		vertices.push_back(rpos);
 		if (_interpolate_color) {
-			colors.push_back(color);
+			colors.push_back(p_color);
 		}
 		if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
 			Vector2 tsc = Vector2(Math::cos(tt), Math::sin(tt));
-			uvs.push_back(interpolate(uv_rect, 0.5f * (tsc + Vector2(1.f, 1.f))));
+			uvs.push_back(interpolate(p_uv_rect, 0.5f * (tsc + Vector2(1.f, 1.f))));
 			tt += angle_step;
 		}
 	}
 
 	// Last arc vertex
 	Vector2 sc = Vector2(Math::cos(end_angle), Math::sin(end_angle));
-	rpos = center + sc * radius;
+	rpos = p_center + sc * radius;
 	vertices.push_back(rpos);
 	if (_interpolate_color) {
-		colors.push_back(color);
+		colors.push_back(p_color);
 	}
 	if (texture_mode != Line2D::LINE_TEXTURE_NONE) {
-		tt = tt_begin + angle_delta;
+		tt = tt_begin + p_angle_delta;
 		Vector2 tsc = Vector2(Math::cos(tt), Math::sin(tt));
-		uvs.push_back(interpolate(uv_rect, 0.5f * (tsc + Vector2(1.f, 1.f))));
+		uvs.push_back(interpolate(p_uv_rect, 0.5f * (tsc + Vector2(1.f, 1.f))));
 	}
 
 	// Make up triangles

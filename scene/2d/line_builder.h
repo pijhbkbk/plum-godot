@@ -69,13 +69,13 @@ private:
 	};
 
 	// Triangle-strip methods
-	void strip_begin(Vector2 up, Vector2 down, Color color, float uvx);
-	void strip_new_quad(Vector2 up, Vector2 down, Color color, float uvx);
-	void strip_add_quad(Vector2 up, Vector2 down, Color color, float uvx);
-	void strip_add_tri(Vector2 up, Orientation orientation);
-	void strip_add_arc(Vector2 center, float angle_delta, Orientation orientation);
+	void strip_begin(Vector2 p_up, Vector2 p_down, Color p_color, float p_uv_x);
+	void strip_new_quad(Vector2 p_up, Vector2 p_down, Color p_color, float p_uv_x);
+	void strip_add_quad(Vector2 p_up, Vector2 p_down, Color p_color, float p_uv_x);
+	void strip_add_tri(Vector2 p_up, Orientation p_orientation);
+	void strip_add_arc(Vector2 p_center, float p_angle_delta, Orientation p_orientation);
 
-	void new_arc(Vector2 center, Vector2 vbegin, float angle_delta, Color color, Rect2 uv_rect);
+	void new_arc(Vector2 p_center, Vector2 p_vbegin, float p_angle_delta, Color p_color, Rect2 p_uv_rect);
 
 private:
 	bool _interpolate_color = false;

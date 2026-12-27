@@ -158,8 +158,8 @@ void Line2D::add_point(Vector2 p_pos, int p_atpos) {
 	queue_redraw();
 }
 
-void Line2D::remove_point(int i) {
-	_points.remove_at(i);
+void Line2D::remove_point(int p_i) {
+	_points.remove_at(p_i);
 	queue_redraw();
 }
 
@@ -274,8 +274,8 @@ bool Line2D::get_antialiased() const {
 }
 
 void Line2D::_draw() {
-	int len = _points.size();
-	if (len <= 1 || _width == 0.f) {
+	int length = _points.size();
+	if (length <= 1 || _width == 0.f) {
 		return;
 	}
 
