@@ -1520,83 +1520,83 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 	r_valid = true;
 	switch (type) {
 		case INT: {
-			int64_t idx = r_iter;
-			idx++;
-			if (idx >= _data._int) {
+			int64_t index = r_iter;
+			index++;
+			if (index >= _data._int) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case FLOAT: {
-			double idx = r_iter;
-			idx++;
-			if (idx >= _data._float) {
+			double index = r_iter;
+			index++;
+			if (index >= _data._float) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR2: {
 			double to = reinterpret_cast<const Vector2 *>(_data._mem)->y;
 
-			double idx = r_iter;
-			idx++;
+			double index = r_iter;
+			index++;
 
-			if (idx >= to) {
+			if (index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR2I: {
 			int64_t to = reinterpret_cast<const Vector2i *>(_data._mem)->y;
 
-			int64_t idx = r_iter;
-			idx++;
+			int64_t index = r_iter;
+			index++;
 
-			if (idx >= to) {
+			if (index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR3: {
 			double to = reinterpret_cast<const Vector3 *>(_data._mem)->y;
 			double step = reinterpret_cast<const Vector3 *>(_data._mem)->z;
 
-			double idx = r_iter;
-			idx += step;
+			double index = r_iter;
+			index += step;
 
-			if (step < 0 && idx <= to) {
+			if (step < 0 && index <= to) {
 				return false;
 			}
 
-			if (step > 0 && idx >= to) {
+			if (step > 0 && index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case VECTOR3I: {
 			int64_t to = reinterpret_cast<const Vector3i *>(_data._mem)->y;
 			int64_t step = reinterpret_cast<const Vector3i *>(_data._mem)->z;
 
-			int64_t idx = r_iter;
-			idx += step;
+			int64_t index = r_iter;
+			index += step;
 
-			if (step < 0 && idx <= to) {
+			if (step < 0 && index <= to) {
 				return false;
 			}
 
-			if (step > 0 && idx >= to) {
+			if (step > 0 && index >= to) {
 				return false;
 			}
 
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case OBJECT: {
@@ -1632,12 +1632,12 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 
 		case STRING: {
 			const String *str = reinterpret_cast<const String *>(_data._mem);
-			int idx = r_iter;
-			idx++;
-			if (idx >= str->length()) {
+			int index = r_iter;
+			index++;
+			if (index >= str->length()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case DICTIONARY: {
@@ -1653,117 +1653,117 @@ bool Variant::iter_next(Variant &r_iter, bool &r_valid) const {
 		} break;
 		case ARRAY: {
 			const Array *arr = reinterpret_cast<const Array *>(_data._mem);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_BYTE_ARRAY: {
 			const Vector<uint8_t> *arr = &PackedArrayRef<uint8_t>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_INT32_ARRAY: {
 			const Vector<int32_t> *arr = &PackedArrayRef<int32_t>::get_array(_data.packed_array);
-			int32_t idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int32_t index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_INT64_ARRAY: {
 			const Vector<int64_t> *arr = &PackedArrayRef<int64_t>::get_array(_data.packed_array);
-			int64_t idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int64_t index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_FLOAT32_ARRAY: {
 			const Vector<float> *arr = &PackedArrayRef<float>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_FLOAT64_ARRAY: {
 			const Vector<double> *arr = &PackedArrayRef<double>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 
 		} break;
 		case PACKED_STRING_ARRAY: {
 			const Vector<String> *arr = &PackedArrayRef<String>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR2_ARRAY: {
 			const Vector<Vector2> *arr = &PackedArrayRef<Vector2>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR3_ARRAY: {
 			const Vector<Vector3> *arr = &PackedArrayRef<Vector3>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_COLOR_ARRAY: {
 			const Vector<Color> *arr = &PackedArrayRef<Color>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		case PACKED_VECTOR4_ARRAY: {
 			const Vector<Vector4> *arr = &PackedArrayRef<Vector4>::get_array(_data.packed_array);
-			int idx = r_iter;
-			idx++;
-			if (idx >= arr->size()) {
+			int index = r_iter;
+			index++;
+			if (index >= arr->size()) {
 				return false;
 			}
-			r_iter = idx;
+			r_iter = index;
 			return true;
 		} break;
 		default: {
