@@ -36,41 +36,41 @@
 // - https://stackoverflow.com/a/9467305
 // - https://en.wikipedia.org/wiki/YCbCr#Approximate_8-bit_matrices_for_BT.601
 
-static void _rgb2yuv420(uint8_t *y, uint8_t *u, uint8_t *v, uint8_t *rgb, size_t p_width, size_t p_height, size_t p_pixel_size) {
+static void _rgb2yuv420(uint8_t *r_y_plane, uint8_t *r_u_plane, uint8_t *r_v_plane, uint8_t *p_pixels, size_t p_width, size_t p_height, size_t p_pixel_size) {
 	size_t uvpos = 0;
 	size_t i = 0;
 	for (size_t line = 0; line < p_height; line += 2) {
 		for (size_t x = 0; x < p_width; x += 2) {
-			uint8_t r = rgb[p_pixel_size * i];
-			uint8_t g = rgb[p_pixel_size * i + 1];
-			uint8_t b = rgb[p_pixel_size * i + 2];
+			uint8_t r = p_pixels[p_pixel_size * i];
+			uint8_t g = p_pixels[p_pixel_size * i + 1];
+			uint8_t b = p_pixels[p_pixel_size * i + 2];
 
-			y[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
+			r_y_plane[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
 
-			u[uvpos] = ((-38 * r + -74 * g + 112 * b) >> 8) + 128;
-			v[uvpos] = ((112 * r + -94 * g + -18 * b) >> 8) + 128;
+			r_u_plane[uvpos] = ((-38 * r + -74 * g + 112 * b) >> 8) + 128;
+			r_v_plane[uvpos] = ((112 * r + -94 * g + -18 * b) >> 8) + 128;
 			uvpos++;
 
-			r = rgb[p_pixel_size * i];
-			g = rgb[p_pixel_size * i + 1];
-			b = rgb[p_pixel_size * i + 2];
+			r = p_pixels[p_pixel_size * i];
+			g = p_pixels[p_pixel_size * i + 1];
+			b = p_pixels[p_pixel_size * i + 2];
 
-			y[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
+			r_y_plane[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
 		}
 		for (size_t x = 0; x < p_width; x += 1) {
-			uint8_t r = rgb[p_pixel_size * i];
-			uint8_t g = rgb[p_pixel_size * i + 1];
-			uint8_t b = rgb[p_pixel_size * i + 2];
+			uint8_t r = p_pixels[p_pixel_size * i];
+			uint8_t g = p_pixels[p_pixel_size * i + 1];
+			uint8_t b = p_pixels[p_pixel_size * i + 2];
 
-			y[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
+			r_y_plane[i++] = ((66 * r + 129 * g + 25 * b) >> 8) + 16;
 		}
 	}
 }
 
-static void rgb2yuv420(uint8_t *y, uint8_t *u, uint8_t *v, uint8_t *rgb, size_t p_width, size_t p_height) {
-	_rgb2yuv420(y, u, v, rgb, p_width, p_height, 3);
+static void rgb2yuv420(uint8_t *r_y_plane, uint8_t *r_u_plane, uint8_t *r_v_plane, uint8_t *p_rgb_pixels, size_t p_width, size_t p_height) {
+	_rgb2yuv420(r_y_plane, r_u_plane, r_v_plane, p_rgb_pixels, p_width, p_height, 3);
 }
 
-static void rgba2yuv420(uint8_t *y, uint8_t *u, uint8_t *v, uint8_t *rgba, size_t p_width, size_t p_height) {
-	_rgb2yuv420(y, u, v, rgba, p_width, p_height, 4);
+static void rgba2yuv420(uint8_t *r_y_plane, uint8_t *r_u_plane, uint8_t *r_v_plane, uint8_t *p_rgba_pixels, size_t p_width, size_t p_height) {
+	_rgb2yuv420(r_y_plane, r_u_plane, r_v_plane, p_rgba_pixels, p_width, p_height, 4);
 }
