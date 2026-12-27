@@ -842,8 +842,8 @@ String InputEventMouseButton::as_text() const {
 	String full_string = mods_text.is_empty() ? "" : mods_text + "+";
 
 	// Button
-	MouseButton idx = get_button_index();
-	switch (idx) {
+	MouseButton index = get_button_index();
+	switch (index) {
 		case MouseButton::LEFT:
 		case MouseButton::RIGHT:
 		case MouseButton::MIDDLE:
@@ -853,10 +853,10 @@ String InputEventMouseButton::as_text() const {
 		case MouseButton::WHEEL_RIGHT:
 		case MouseButton::MB_XBUTTON1:
 		case MouseButton::MB_XBUTTON2:
-			full_string += RTR(_mouse_button_descriptions[(size_t)idx - 1]); // button index starts from 1, array index starts from 0, so subtract 1
+			full_string += RTR(_mouse_button_descriptions[(size_t)index - 1]); // button index starts from 1, array index starts from 0, so subtract 1
 			break;
 		default:
-			full_string += RTR("Button") + " #" + itos((int64_t)idx);
+			full_string += RTR("Button") + " #" + itos((int64_t)index);
 			break;
 	}
 
@@ -873,10 +873,10 @@ String InputEventMouseButton::_to_string() {
 	String canceled_state = is_canceled() ? "true" : "false";
 	String d = double_click ? "true" : "false";
 
-	MouseButton idx = get_button_index();
-	String button_string = itos((int64_t)idx);
+	MouseButton index = get_button_index();
+	String button_string = itos((int64_t)index);
 
-	switch (idx) {
+	switch (index) {
 		case MouseButton::LEFT:
 		case MouseButton::RIGHT:
 		case MouseButton::MIDDLE:
@@ -886,7 +886,7 @@ String InputEventMouseButton::_to_string() {
 		case MouseButton::WHEEL_RIGHT:
 		case MouseButton::MB_XBUTTON1:
 		case MouseButton::MB_XBUTTON2:
-			button_string += vformat(" (%s)", RTR(_mouse_button_descriptions[(size_t)idx - 1])); // button index starts from 1, array index starts from 0, so subtract 1
+			button_string += vformat(" (%s)", RTR(_mouse_button_descriptions[(size_t)index - 1])); // button index starts from 1, array index starts from 0, so subtract 1
 			break;
 		default:
 			break;
