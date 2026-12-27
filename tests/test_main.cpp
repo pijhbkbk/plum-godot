@@ -370,7 +370,7 @@ struct GodotTestCaseListener : public doctest::IReporter {
 	void test_case_exception(const doctest::TestCaseException &) override {}
 	void subcase_end() override {}
 
-	void log_assert(const doctest::AssertData &p_in) override {}
+	void log_assert(const doctest::AssertData &p_assertion) override {}
 	void log_message(const doctest::MessageData &) override {}
 	void test_case_skipped(const doctest::TestCaseData &) override {}
 
