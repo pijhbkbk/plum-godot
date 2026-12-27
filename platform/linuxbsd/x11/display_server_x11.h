@@ -233,18 +233,18 @@ class DisplayServerX11 : public DisplayServer {
 	::XIMStyle xim_style = 0;
 	bool warn_xim_just_stopped = true;
 
-	static int _xim_preedit_start_callback(::XIM xim, ::XPointer client_data,
-			::XPointer call_data);
-	static void _xim_preedit_done_callback(::XIM xim, ::XPointer client_data,
-			::XPointer call_data);
-	static void _xim_preedit_draw_callback(::XIM xim, ::XPointer client_data,
-			::XIMPreeditDrawCallbackStruct *call_data);
-	static void _xim_preedit_caret_callback(::XIM xim, ::XPointer client_data,
-			::XIMPreeditCaretCallbackStruct *call_data);
-	static void _xim_destroy_callback(::XIM im, ::XPointer client_data,
-			::XPointer call_data);
-	static void _xim_instantiate_callback(::Display *display, ::XPointer client_data,
-			::XPointer call_data);
+	static int _xim_preedit_start_callback(::XIM p_input_method, ::XPointer p_client_data,
+			::XPointer p_call_data);
+	static void _xim_preedit_done_callback(::XIM p_input_method, ::XPointer p_client_data,
+			::XPointer p_call_data);
+	static void _xim_preedit_draw_callback(::XIM p_input_method, ::XPointer p_client_data,
+			::XIMPreeditDrawCallbackStruct *p_call_data);
+	static void _xim_preedit_caret_callback(::XIM p_input_method, ::XPointer p_client_data,
+			::XIMPreeditCaretCallbackStruct *p_call_data);
+	static void _xim_destroy_callback(::XIM p_input_method, ::XPointer p_client_data,
+			::XPointer p_call_data);
+	static void _xim_instantiate_callback(::Display *p_display, ::XPointer p_client_data,
+			::XPointer p_call_data);
 
 	Point2i last_mouse_pos;
 	bool last_mouse_pos_valid = false;
@@ -278,13 +278,13 @@ class DisplayServerX11 : public DisplayServer {
 	void _update_window_icon(WindowData &p_wd);
 
 	static bool g_set_icon_error;
-	static int set_icon_errorhandler(Display *dpy, XErrorEvent *ev);
+	static int set_icon_errorhandler(Display *p_display, XErrorEvent *p_event);
 
 	bool _refresh_device_info();
 
 	Rect2i _screen_get_rect(int p_screen) const;
 
-	void _get_key_modifier_state(unsigned int p_x11_state, Ref<InputEventWithModifiers> state);
+	void _get_key_modifier_state(unsigned int p_x11_state, Ref<InputEventWithModifiers> p_state);
 	void _flush_mouse_motion();
 
 	DisplayServerEnums::MouseMode mouse_mode = DisplayServerEnums::MOUSE_MODE_VISIBLE;
@@ -301,10 +301,10 @@ class DisplayServerX11 : public DisplayServer {
 	void _handle_selection_request_event(XSelectionRequestEvent *p_event) const;
 	void _update_window_mouse_passthrough(DisplayServerEnums::WindowID p_window);
 
-	String _clipboard_get_impl(Atom p_source, Window x11_window, Atom target) const;
-	String _clipboard_get(Atom p_source, Window x11_window) const;
-	Atom _clipboard_get_image_target(Atom p_source, Window x11_window) const;
-	void _clipboard_transfer_ownership(Atom p_source, Window x11_window) const;
+	String _clipboard_get_impl(Atom p_source, Window p_x11_window, Atom p_target) const;
+	String _clipboard_get(Atom p_source, Window p_x11_window) const;
+	Atom _clipboard_get_image_target(Atom p_source, Window p_x11_window) const;
+	void _clipboard_transfer_ownership(Atom p_source, Window p_x11_window) const;
 
 	bool do_mouse_warp = false;
 
@@ -339,7 +339,7 @@ class DisplayServerX11 : public DisplayServer {
 	};
 	static Property _read_property(Display *p_display, Window p_window, Atom p_property);
 
-	void _update_real_mouse_position(const WindowData &wd);
+	void _update_real_mouse_position(const WindowData &p_window_data);
 	bool _window_maximize_check(DisplayServerEnums::WindowID p_window, const char *p_atom_name) const;
 	bool _window_fullscreen_check(DisplayServerEnums::WindowID p_window) const;
 	bool _window_minimize_check(DisplayServerEnums::WindowID p_window) const;
@@ -351,7 +351,7 @@ class DisplayServerX11 : public DisplayServer {
 	void _set_wm_maximized(DisplayServerEnums::WindowID p_window, bool p_enabled);
 	void _set_wm_minimized(DisplayServerEnums::WindowID p_window, bool p_enabled);
 
-	void _update_context(WindowData &wd);
+	void _update_context(WindowData &p_window_data);
 
 	DisplayServerEnums::Context context = DisplayServerEnums::CONTEXT_ENGINE;
 	bool swap_cancel_ok = false;
@@ -359,7 +359,7 @@ class DisplayServerX11 : public DisplayServer {
 	DisplayServerEnums::WindowID _get_focused_window_or_popup() const;
 	bool _window_focus_check();
 
-	void _send_window_event(const WindowData &wd, DisplayServerEnums::WindowEvent p_event);
+	void _send_window_event(const WindowData &p_window_data, DisplayServerEnums::WindowEvent p_event);
 	static void _dispatch_input_events(const Ref<InputEvent> &p_event);
 	void _dispatch_input_event(const Ref<InputEvent> &p_event);
 	void _set_input_focus(Window p_window, int p_revert_to);
@@ -368,15 +368,15 @@ class DisplayServerX11 : public DisplayServer {
 	Thread events_thread;
 	SafeFlag events_thread_done;
 	LocalVector<XEvent> polled_events;
-	static void _poll_events_thread(void *ud);
-	bool _wait_for_events(int timeout_seconds = 1, int timeout_microseconds = 0) const;
+	static void _poll_events_thread(void *p_user_data);
+	bool _wait_for_events(int p_timeout_seconds = 1, int p_timeout_microseconds = 0) const;
 	void _poll_events();
 	void _check_pending_events(LocalVector<XEvent> &r_events);
 
-	static Bool _predicate_all_events(Display *display, XEvent *event, XPointer arg);
-	static Bool _predicate_clipboard_selection(Display *display, XEvent *event, XPointer arg);
-	static Bool _predicate_clipboard_incr(Display *display, XEvent *event, XPointer arg);
-	static Bool _predicate_clipboard_save_targets(Display *display, XEvent *event, XPointer arg);
+	static Bool _predicate_all_events(Display *p_display, XEvent *p_event, XPointer p_argument);
+	static Bool _predicate_clipboard_selection(Display *p_display, XEvent *p_event, XPointer p_argument);
+	static Bool _predicate_clipboard_incr(Display *p_display, XEvent *p_event, XPointer p_argument);
+	static Bool _predicate_clipboard_save_targets(Display *p_display, XEvent *p_event, XPointer p_argument);
 
 	struct EmbeddedProcessData {
 		Window process_window = 0;
@@ -393,7 +393,7 @@ class DisplayServerX11 : public DisplayServer {
 	void initialize_tts() const;
 
 protected:
-	void _window_changed(XEvent *event);
+	void _window_changed(XEvent *p_event);
 
 public:
 	bool mouse_process_popups();

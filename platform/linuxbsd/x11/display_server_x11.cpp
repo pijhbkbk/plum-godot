@@ -245,16 +245,16 @@ String DisplayServerX11::get_name() const {
 	return "X11";
 }
 
-void DisplayServerX11::_update_real_mouse_position(const WindowData &wd) {
+void DisplayServerX11::_update_real_mouse_position(const WindowData &p_window_data) {
 	Window root_return, child_return;
 	int root_x, root_y, win_x, win_y;
 	unsigned int mask_return;
 
-	Bool xquerypointer_result = XQueryPointer(x11_display, wd.x11_window, &root_return, &child_return, &root_x, &root_y,
+	Bool xquerypointer_result = XQueryPointer(x11_display, p_window_data.x11_window, &root_return, &child_return, &root_x, &root_y,
 			&win_x, &win_y, &mask_return);
 
 	if (xquerypointer_result) {
-		if (win_x > 0 && win_y > 0 && win_x <= wd.size.width && win_y <= wd.size.height) {
+		if (win_x > 0 && win_y > 0 && win_x <= p_window_data.size.width && win_y <= p_window_data.size.height) {
 			last_mouse_pos.x = win_x;
 			last_mouse_pos.y = win_y;
 			last_mouse_pos_valid = true;
@@ -732,27 +732,27 @@ void DisplayServerX11::clipboard_set_primary(const String &p_text) {
 	}
 }
 
-Bool DisplayServerX11::_predicate_clipboard_selection(Display *display, XEvent *event, XPointer arg) {
-	if (event->type == SelectionNotify && event->xselection.requestor == *(Window *)arg) {
+Bool DisplayServerX11::_predicate_clipboard_selection(Display *p_display, XEvent *p_event, XPointer p_argument) {
+	if (p_event->type == SelectionNotify && p_event->xselection.requestor == *(Window *)p_argument) {
 		return True;
 	} else {
 		return False;
 	}
 }
 
-Bool DisplayServerX11::_predicate_clipboard_incr(Display *display, XEvent *event, XPointer arg) {
-	if (event->type == PropertyNotify && event->xproperty.state == PropertyNewValue && event->xproperty.atom == *(Atom *)arg) {
+Bool DisplayServerX11::_predicate_clipboard_incr(Display *p_display, XEvent *p_event, XPointer p_argument) {
+	if (p_event->type == PropertyNotify && p_event->xproperty.state == PropertyNewValue && p_event->xproperty.atom == *(Atom *)p_argument) {
 		return True;
 	} else {
 		return False;
 	}
 }
 
-String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, Atom target) const {
+String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window p_x11_window, Atom p_target) const {
 	String ret;
 
 	Window selection_owner = XGetSelectionOwner(x11_display, p_source);
-	if (selection_owner == x11_window) {
+	if (selection_owner == p_x11_window) {
 		static const char *target_type = "PRIMARY";
 		if (p_source != None && get_atom_name(x11_display, p_source) == target_type) {
 			return internal_clipboard_primary;
@@ -766,21 +766,21 @@ String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, A
 		MutexLock mutex_lock(events_mutex);
 
 		Atom selection = XA_PRIMARY;
-		XConvertSelection(x11_display, p_source, target, selection,
-				x11_window, CurrentTime);
+		XConvertSelection(x11_display, p_source, p_target, selection,
+				p_x11_window, CurrentTime);
 
 		XFlush(x11_display);
 
 		// Blocking wait for predicate to be True and remove the event from the queue.
 		XEvent event;
-		XIfEvent(x11_display, &event, _predicate_clipboard_selection, (XPointer)&x11_window);
+		XIfEvent(x11_display, &event, _predicate_clipboard_selection, (XPointer)&p_x11_window);
 
 		// Do not get any data, see how much data is there.
 		Atom type;
 		int format, result;
 		unsigned long len, bytes_left, dummy;
 		unsigned char *data;
-		XGetWindowProperty(x11_display, x11_window,
+		XGetWindowProperty(x11_display, p_x11_window,
 				selection, // Tricky..
 				0, 0, // offset - len
 				0, // Delete 0==FALSE
@@ -803,7 +803,7 @@ String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, A
 			bool success = false;
 
 			// Delete INCR property to notify the owner.
-			XDeleteProperty(x11_display, x11_window, type);
+			XDeleteProperty(x11_display, p_x11_window, type);
 
 			// Process events from the queue.
 			bool done = false;
@@ -816,7 +816,7 @@ String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, A
 				// Non-blocking wait for next event and remove it from the queue.
 				XEvent ev;
 				while (XCheckIfEvent(x11_display, &ev, _predicate_clipboard_incr, (XPointer)&selection)) {
-					result = XGetWindowProperty(x11_display, x11_window,
+					result = XGetWindowProperty(x11_display, p_x11_window,
 							selection, // selection type
 							0, LONG_MAX, // offset - len
 							True, // delete property to notify the owner
@@ -866,7 +866,7 @@ String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, A
 			}
 		} else if (bytes_left > 0) {
 			// Data is ready and can be processed all at once.
-			result = XGetWindowProperty(x11_display, x11_window,
+			result = XGetWindowProperty(x11_display, p_x11_window,
 					selection, 0, bytes_left, 0,
 					AnyPropertyType, &type, &format,
 					&len, &dummy, &data);
@@ -886,30 +886,30 @@ String DisplayServerX11::_clipboard_get_impl(Atom p_source, Window x11_window, A
 	return ret;
 }
 
-Atom DisplayServerX11::_clipboard_get_image_target(Atom p_source, Window x11_window) const {
+Atom DisplayServerX11::_clipboard_get_image_target(Atom p_source, Window p_x11_window) const {
 	Atom target = XInternAtom(x11_display, "TARGETS", 0);
 	Atom png = XInternAtom(x11_display, "image/png", 0);
 	Atom *valid_targets = nullptr;
 	unsigned long atom_count = 0;
 
 	Window selection_owner = XGetSelectionOwner(x11_display, p_source);
-	if (selection_owner != None && selection_owner != x11_window) {
+	if (selection_owner != None && selection_owner != p_x11_window) {
 		// Block events polling while processing selection events.
 		MutexLock mutex_lock(events_mutex);
 
 		Atom selection = XA_PRIMARY;
-		XConvertSelection(x11_display, p_source, target, selection, x11_window, CurrentTime);
+		XConvertSelection(x11_display, p_source, target, selection, p_x11_window, CurrentTime);
 
 		XFlush(x11_display);
 
 		// Blocking wait for predicate to be True and remove the event from the queue.
 		XEvent event;
-		XIfEvent(x11_display, &event, _predicate_clipboard_selection, (XPointer)&x11_window);
+		XIfEvent(x11_display, &event, _predicate_clipboard_selection, (XPointer)&p_x11_window);
 		// Do not get any data, see how much data is there.
 		Atom type;
 		int format, result;
 		unsigned long len, bytes_left, dummy;
-		XGetWindowProperty(x11_display, x11_window,
+		XGetWindowProperty(x11_display, p_x11_window,
 				selection, // Tricky..
 				0, 0, // offset - len
 				0, // Delete 0==FALSE
@@ -926,7 +926,7 @@ Atom DisplayServerX11::_clipboard_get_image_target(Atom p_source, Window x11_win
 
 		if (type == XA_ATOM && bytes_left > 0) {
 			// Data is ready and can be processed all at once.
-			result = XGetWindowProperty(x11_display, x11_window,
+			result = XGetWindowProperty(x11_display, p_x11_window,
 					selection, 0, bytes_left / 4, 0,
 					XA_ATOM, &type, &format,
 					&len, &dummy, (unsigned char **)&valid_targets);
@@ -954,14 +954,14 @@ Atom DisplayServerX11::_clipboard_get_image_target(Atom p_source, Window x11_win
 	return None;
 }
 
-String DisplayServerX11::_clipboard_get(Atom p_source, Window x11_window) const {
+String DisplayServerX11::_clipboard_get(Atom p_source, Window p_x11_window) const {
 	String ret;
 	Atom utf8_atom = XInternAtom(x11_display, "UTF8_STRING", True);
 	if (utf8_atom != None) {
-		ret = _clipboard_get_impl(p_source, x11_window, utf8_atom);
+		ret = _clipboard_get_impl(p_source, p_x11_window, utf8_atom);
 	}
 	if (ret.is_empty()) {
-		ret = _clipboard_get_impl(p_source, x11_window, XA_STRING);
+		ret = _clipboard_get_impl(p_source, p_x11_window, XA_STRING);
 	}
 	return ret;
 }
@@ -1144,21 +1144,21 @@ bool DisplayServerX11::clipboard_has_image() const {
 	return target != None;
 }
 
-Bool DisplayServerX11::_predicate_clipboard_save_targets(Display *display, XEvent *event, XPointer arg) {
-	if (event->xany.window == *(Window *)arg) {
-		return (event->type == SelectionRequest) ||
-				(event->type == SelectionNotify);
+Bool DisplayServerX11::_predicate_clipboard_save_targets(Display *p_display, XEvent *p_event, XPointer p_argument) {
+	if (p_event->xany.window == *(Window *)p_argument) {
+		return (p_event->type == SelectionRequest) ||
+				(p_event->type == SelectionNotify);
 	} else {
 		return False;
 	}
 }
 
-void DisplayServerX11::_clipboard_transfer_ownership(Atom p_source, Window x11_window) const {
+void DisplayServerX11::_clipboard_transfer_ownership(Atom p_source, Window p_x11_window) const {
 	_THREAD_SAFE_METHOD_
 
 	Window selection_owner = XGetSelectionOwner(x11_display, p_source);
 
-	if (selection_owner != x11_window) {
+	if (selection_owner != p_x11_window) {
 		return;
 	}
 
@@ -1168,7 +1168,7 @@ void DisplayServerX11::_clipboard_transfer_ownership(Atom p_source, Window x11_w
 	Atom clipboard_manager = XInternAtom(x11_display, "CLIPBOARD_MANAGER", False);
 	Atom save_targets = XInternAtom(x11_display, "SAVE_TARGETS", False);
 	XConvertSelection(x11_display, clipboard_manager, save_targets, None,
-			x11_window, CurrentTime);
+			p_x11_window, CurrentTime);
 
 	// Process events from the queue.
 	while (true) {
@@ -1179,7 +1179,7 @@ void DisplayServerX11::_clipboard_transfer_ownership(Atom p_source, Window x11_w
 
 		// Non-blocking wait for next event and remove it from the queue.
 		XEvent ev;
-		while (XCheckIfEvent(x11_display, &ev, _predicate_clipboard_save_targets, (XPointer)&x11_window)) {
+		while (XCheckIfEvent(x11_display, &ev, _predicate_clipboard_save_targets, (XPointer)&p_x11_window)) {
 			switch (ev.type) {
 				case SelectionRequest:
 					_handle_selection_request_event(&(ev.xselectionrequest));
@@ -1328,24 +1328,24 @@ Size2i DisplayServerX11::screen_get_size(int p_screen) const {
 // https://gitlab.freedesktop.org/xorg/lib/libx11/-/blob/e45ca7b41dcd3ace7681d6897505f85d374640f2/src/XlibInt.c#L1322
 // It is not exposed through the API, accesses X11 internals,
 // and is much more complex, so this is a less complete simplified error X11 printer.
-int default_window_error_handler(Display *display, XErrorEvent *error) {
+int default_window_error_handler(Display *p_display, XErrorEvent *p_error) {
 	static char message[1024];
-	XGetErrorText(display, error->error_code, message, sizeof(message));
+	XGetErrorText(p_display, p_error->error_code, message, sizeof(message));
 
 	ERR_PRINT(vformat("Unhandled XServer error: %s"
 					  "\n   Major opcode of failed request: %d"
 					  "\n   Serial number of failed request: %d"
 					  "\n   Current serial number in output stream: %d",
-			String::utf8(message), (uint64_t)error->request_code, (uint64_t)error->minor_code, (uint64_t)error->serial));
+			String::utf8(message), (uint64_t)p_error->request_code, (uint64_t)p_error->minor_code, (uint64_t)p_error->serial));
 	return 0;
 }
 
 bool g_bad_window = false;
-int bad_window_error_handler(Display *display, XErrorEvent *error) {
-	if (error->error_code == BadWindow) {
+int bad_window_error_handler(Display *p_display, XErrorEvent *p_error) {
+	if (p_error->error_code == BadWindow) {
 		g_bad_window = true;
 	} else {
-		return default_window_error_handler(display, error);
+		return default_window_error_handler(p_display, p_error);
 	}
 	return 0;
 }
@@ -1745,7 +1745,7 @@ float DisplayServerX11::screen_get_scale(int p_screen) const {
 	return 1.0;
 }
 
-int get_image_errorhandler(Display *dpy, XErrorEvent *ev) {
+int get_image_errorhandler(Display *p_display, XErrorEvent *p_event) {
 	return 0;
 }
 
@@ -2013,26 +2013,26 @@ DisplayServerEnums::WindowID DisplayServerX11::create_sub_window(DisplayServerEn
 void DisplayServerX11::show_window(DisplayServerEnums::WindowID p_id) {
 	_THREAD_SAFE_METHOD_
 
-	WindowData &wd = windows[p_id];
+	WindowData &window_data = windows[p_id];
 	popup_open(p_id);
 
-	DEBUG_LOG_X11("show_window: %lu (%u) \n", wd.x11_window, p_id);
+	DEBUG_LOG_X11("show_window: %lu (%u) \n", window_data.x11_window, p_id);
 
 	// Setup initial minimize/maximize state.
 	// `_NET_WM_STATE` can be set directly when the window is unmapped.
 	LocalVector<Atom> hints;
-	if (wd.maximized) {
+	if (window_data.maximized) {
 		hints.push_back(XInternAtom(x11_display, "_NET_WM_STATE_MAXIMIZED_VERT", False));
 		hints.push_back(XInternAtom(x11_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False));
 	}
-	if (wd.minimized) {
+	if (window_data.minimized) {
 		hints.push_back(XInternAtom(x11_display, "_NET_WM_STATE_HIDDEN", False));
 	}
-	XChangeProperty(x11_display, wd.x11_window, XInternAtom(x11_display, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace, (unsigned char *)hints.ptr(), hints.size());
+	XChangeProperty(x11_display, window_data.x11_window, XInternAtom(x11_display, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace, (unsigned char *)hints.ptr(), hints.size());
 
 	_update_motif_wm_hints(p_id);
 
-	XMapWindow(x11_display, wd.x11_window);
+	XMapWindow(x11_display, window_data.x11_window);
 	XSync(x11_display, False);
 
 	_validate_fullscreen_on_map(p_id);
@@ -2060,12 +2060,12 @@ void DisplayServerX11::show_window(DisplayServerEnums::WindowID p_id) {
 		}
 
 		// Estimate maximize/full screen window size, ConfigureNotify may arrive only after maximize animation is finished.
-		if (!get_config_event && (wd.maximized || wd.fullscreen)) {
+		if (!get_config_event && (window_data.maximized || window_data.fullscreen)) {
 			int screen = window_get_current_screen(p_id);
 			Size2i sz;
-			if (wd.maximized) {
+			if (window_data.maximized) {
 				sz = screen_get_usable_rect(screen).size;
-				if (!wd.borderless) {
+				if (!window_data.borderless) {
 					Atom prop = XInternAtom(x11_display, "_NET_FRAME_EXTENTS", True);
 					if (prop != None) {
 						Atom type;
@@ -2073,7 +2073,7 @@ void DisplayServerX11::show_window(DisplayServerEnums::WindowID p_id) {
 						unsigned long len;
 						unsigned long remaining;
 						unsigned char *data = nullptr;
-						if (XGetWindowProperty(x11_display, wd.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
+						if (XGetWindowProperty(x11_display, window_data.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
 							if (format == 32 && len == 4 && data) {
 								long *extents = (long *)data;
 								sz.width -= extents[0] + extents[1]; // left, right
@@ -2090,7 +2090,7 @@ void DisplayServerX11::show_window(DisplayServerEnums::WindowID p_id) {
 				return;
 			}
 
-			wd.size = sz;
+			window_data.size = sz;
 #if defined(RD_ENABLED)
 			if (rendering_context) {
 				rendering_context->window_set_size(p_id, sz.width, sz.height);
@@ -2116,20 +2116,20 @@ void DisplayServerX11::delete_sub_window(DisplayServerEnums::WindowID p_id) {
 
 	popup_close(p_id);
 
-	WindowData &wd = windows[p_id];
+	WindowData &window_data = windows[p_id];
 
-	DEBUG_LOG_X11("delete_sub_window: %lu (%u) \n", wd.x11_window, p_id);
+	DEBUG_LOG_X11("delete_sub_window: %lu (%u) \n", window_data.x11_window, p_id);
 
 	if (window_mouseover_id == p_id) {
 		window_mouseover_id = DisplayServerEnums::INVALID_WINDOW_ID;
 		_send_window_event(windows[p_id], DisplayServerEnums::WINDOW_EVENT_MOUSE_EXIT);
 	}
 
-	while (wd.transient_children.size()) {
-		window_set_transient(*wd.transient_children.begin(), DisplayServerEnums::INVALID_WINDOW_ID);
+	while (window_data.transient_children.size()) {
+		window_set_transient(*window_data.transient_children.begin(), DisplayServerEnums::INVALID_WINDOW_ID);
 	}
 
-	if (wd.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
+	if (window_data.transient_parent != DisplayServerEnums::INVALID_WINDOW_ID) {
 		window_set_transient(p_id, DisplayServerEnums::INVALID_WINDOW_ID);
 	}
 
@@ -2153,22 +2153,22 @@ void DisplayServerX11::delete_sub_window(DisplayServerEnums::WindowID p_id) {
 
 	AccessibilityServer::get_singleton()->window_destroy(p_id);
 
-	if (wd.xic) {
-		XDestroyIC(wd.xic);
-		wd.xic = nullptr;
+	if (window_data.xic) {
+		XDestroyIC(window_data.xic);
+		window_data.xic = nullptr;
 	}
-	XDestroyWindow(x11_display, wd.x11_xim_window);
+	XDestroyWindow(x11_display, window_data.x11_xim_window);
 #ifdef XKB_ENABLED
 	if (xkb_loaded_v05p) {
-		if (wd.xkb_state) {
-			xkb_compose_state_unref(wd.xkb_state);
-			wd.xkb_state = nullptr;
+		if (window_data.xkb_state) {
+			xkb_compose_state_unref(window_data.xkb_state);
+			window_data.xkb_state = nullptr;
 		}
 	}
 #endif
 
-	XUnmapWindow(x11_display, wd.x11_window);
-	XDestroyWindow(x11_display, wd.x11_window);
+	XUnmapWindow(x11_display, window_data.x11_window);
+	XDestroyWindow(x11_display, window_data.x11_window);
 
 	window_set_rect_changed_callback(Callable(), p_id);
 	window_set_window_event_callback(Callable(), p_id);
@@ -2238,15 +2238,15 @@ int64_t DisplayServerX11::window_get_native_handle(DisplayServerEnums::HandleTyp
 
 void DisplayServerX11::window_attach_instance_id(ObjectID p_instance, DisplayServerEnums::WindowID p_window) {
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	wd.instance_id = p_instance;
+	window_data.instance_id = p_instance;
 }
 
 ObjectID DisplayServerX11::window_get_attached_instance_id(DisplayServerEnums::WindowID p_window) const {
 	ERR_FAIL_COND_V(!windows.has(p_window), ObjectID());
-	const WindowData &wd = windows[p_window];
-	return wd.instance_id;
+	const WindowData &window_data = windows[p_window];
+	return window_data.instance_id;
 }
 
 DisplayServerEnums::WindowID DisplayServerX11::get_window_at_screen_position(const Point2i &p_position) const {
@@ -2254,10 +2254,10 @@ DisplayServerEnums::WindowID DisplayServerX11::get_window_at_screen_position(con
 	DisplayServerEnums::WindowID parent_window = DisplayServerEnums::INVALID_WINDOW_ID;
 	unsigned int focus_order = 0;
 	for (const KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
-		const WindowData &wd = E.value;
+		const WindowData &window_data = E.value;
 
 		// Discard windows with no focus.
-		if (wd.focus_order == 0) {
+		if (window_data.focus_order == 0) {
 			continue;
 		}
 
@@ -2266,10 +2266,10 @@ DisplayServerEnums::WindowID DisplayServerX11::get_window_at_screen_position(con
 		Rect2i win_rect = Rect2i(window_get_position(window_id), window_get_size(window_id));
 		if (win_rect.has_point(p_position)) {
 			// For siblings, pick the window which was focused last.
-			if ((parent_window != wd.transient_parent) || (wd.focus_order > focus_order)) {
+			if ((parent_window != window_data.transient_parent) || (window_data.focus_order > focus_order)) {
 				found_window = window_id;
-				parent_window = wd.transient_parent;
-				focus_order = wd.focus_order;
+				parent_window = window_data.transient_parent;
+				focus_order = window_data.focus_order;
 			}
 		}
 	}
@@ -2281,15 +2281,15 @@ void DisplayServerX11::window_set_title(const String &p_title, DisplayServerEnum
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	XStoreName(x11_display, wd.x11_window, p_title.utf8().get_data());
+	XStoreName(x11_display, window_data.x11_window, p_title.utf8().get_data());
 
 	Atom _net_wm_name = XInternAtom(x11_display, "_NET_WM_NAME", false);
 	Atom utf8_string = XInternAtom(x11_display, "UTF8_STRING", false);
 	if (_net_wm_name != None && utf8_string != None) {
 		CharString utf8_title = p_title.utf8();
-		XChangeProperty(x11_display, wd.x11_window, _net_wm_name, utf8_string, 8, PropModeReplace, (unsigned char *)utf8_title.get_data(), utf8_title.length());
+		XChangeProperty(x11_display, window_data.x11_window, _net_wm_name, utf8_string, 8, PropModeReplace, (unsigned char *)utf8_title.get_data(), utf8_title.length());
 	}
 }
 
@@ -2334,40 +2334,40 @@ void DisplayServerX11::window_set_rect_changed_callback(const Callable &p_callab
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.rect_changed_callback = p_callable;
+	WindowData &window_data = windows[p_window];
+	window_data.rect_changed_callback = p_callable;
 }
 
 void DisplayServerX11::window_set_window_event_callback(const Callable &p_callable, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.event_callback = p_callable;
+	WindowData &window_data = windows[p_window];
+	window_data.event_callback = p_callable;
 }
 
 void DisplayServerX11::window_set_input_event_callback(const Callable &p_callable, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.input_event_callback = p_callable;
+	WindowData &window_data = windows[p_window];
+	window_data.input_event_callback = p_callable;
 }
 
 void DisplayServerX11::window_set_input_text_callback(const Callable &p_callable, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.input_text_callback = p_callable;
+	WindowData &window_data = windows[p_window];
+	window_data.input_text_callback = p_callable;
 }
 
 void DisplayServerX11::window_set_drop_files_callback(const Callable &p_callable, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.drop_files_callback = p_callable;
+	WindowData &window_data = windows[p_window];
+	window_data.drop_files_callback = p_callable;
 }
 
 int DisplayServerX11::window_get_current_screen(DisplayServerEnums::WindowID p_window) const {
@@ -2380,9 +2380,9 @@ int DisplayServerX11::window_get_current_screen(DisplayServerEnums::WindowID p_w
 	}
 
 	ERR_FAIL_COND_V(!windows.has(p_window), DisplayServerEnums::INVALID_SCREEN);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	const Rect2i window_rect(wd.position, wd.size);
+	const Rect2i window_rect(window_data.position, window_data.size);
 
 	// Find which monitor has the largest overlap with the given window.
 	int screen_index = 0;
@@ -2423,9 +2423,9 @@ void DisplayServerX11::window_set_current_screen(int p_screen, DisplayServerEnum
 	if (window_get_current_screen(p_window) == p_screen) {
 		return;
 	}
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		print_line("Embedded window can't be moved to another screen.");
 		return;
 	}
@@ -2435,7 +2435,7 @@ void DisplayServerX11::window_set_current_screen(int p_screen, DisplayServerEnum
 		window_set_mode(DisplayServerEnums::WINDOW_MODE_WINDOWED, p_window);
 		Point2i position = screen_get_position(p_screen);
 		Size2i size = screen_get_size(p_screen);
-		XMoveResizeWindow(x11_display, wd.x11_window, position.x, position.y, size.x, size.y);
+		XMoveResizeWindow(x11_display, window_data.x11_window, position.x, position.y, size.x, size.y);
 		window_set_mode(current_mode, p_window);
 	} else {
 		Rect2i srect = screen_get_usable_rect(p_screen);
@@ -2505,16 +2505,16 @@ void DisplayServerX11::window_set_transient(DisplayServerEnums::WindowID p_windo
 
 // Helper method. Assumes that the window id has already been checked and exists.
 void DisplayServerX11::_update_size_hints(DisplayServerEnums::WindowID p_window) {
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 	DisplayServerEnums::WindowMode window_mode = window_get_mode(p_window);
 	XSizeHints *xsh = XAllocSizeHints();
 
 	// Always set the position and size hints - they should be synchronized with the actual values after the window is mapped anyway
 	xsh->flags |= PPosition | PSize | PWinGravity;
-	xsh->x = wd.position.x;
-	xsh->y = wd.position.y;
-	xsh->width = wd.size.width;
-	xsh->height = wd.size.height;
+	xsh->x = window_data.position.x;
+	xsh->y = window_data.position.y;
+	xsh->width = window_data.size.width;
+	xsh->height = window_data.size.height;
 	xsh->win_gravity = StaticGravity;
 
 	if (window_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || window_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
@@ -2522,25 +2522,25 @@ void DisplayServerX11::_update_size_hints(DisplayServerEnums::WindowID p_window)
 	} else if (window_get_flag(DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED, p_window)) {
 		// If resizing is disabled, use the forced size
 		xsh->flags |= PMinSize | PMaxSize;
-		xsh->min_width = wd.size.x;
-		xsh->max_width = wd.size.x;
-		xsh->min_height = wd.size.y;
-		xsh->max_height = wd.size.y;
+		xsh->min_width = window_data.size.x;
+		xsh->max_width = window_data.size.x;
+		xsh->min_height = window_data.size.y;
+		xsh->max_height = window_data.size.y;
 	} else {
 		// Otherwise, just respect min_size and max_size
-		if (wd.min_size != Size2i()) {
+		if (window_data.min_size != Size2i()) {
 			xsh->flags |= PMinSize;
-			xsh->min_width = wd.min_size.x;
-			xsh->min_height = wd.min_size.y;
+			xsh->min_width = window_data.min_size.x;
+			xsh->min_height = window_data.min_size.y;
 		}
-		if (wd.max_size != Size2i()) {
+		if (window_data.max_size != Size2i()) {
 			xsh->flags |= PMaxSize;
-			xsh->max_width = wd.max_size.x;
-			xsh->max_height = wd.max_size.y;
+			xsh->max_width = window_data.max_size.x;
+			xsh->max_height = window_data.max_size.y;
 		}
 	}
 
-	XSetWMNormalHints(x11_display, wd.x11_window, xsh);
+	XSetWMNormalHints(x11_display, window_data.x11_window, xsh);
 	XFree(xsh);
 }
 
@@ -2550,36 +2550,36 @@ void DisplayServerX11::_update_motif_wm_hints(DisplayServerEnums::WindowID p_win
 		return;
 	}
 
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	MotifWmHints hints = {};
 	hints.flags = MWM_HINTS_DECORATIONS;
 
-	if (!wd.borderless) {
+	if (!window_data.borderless) {
 		hints.flags |= MWM_HINTS_FUNCTIONS;
 
 		hints.decorations = MWM_DECOR_BORDER | MWM_DECOR_MENU | MWM_DECOR_TITLE;
 		hints.functions = MWM_FUNC_MOVE | MWM_FUNC_CLOSE;
 
-		if (!wd.no_min_btn) {
+		if (!window_data.no_min_btn) {
 			hints.decorations |= MWM_DECOR_MINIMIZE;
 			hints.functions |= MWM_FUNC_MINIMIZE;
 		}
-		if (!wd.no_max_btn) {
+		if (!window_data.no_max_btn) {
 			hints.decorations |= MWM_DECOR_MAXIMIZE;
 			hints.functions |= MWM_FUNC_MAXIMIZE;
 		}
-		if (!wd.resize_disabled) {
+		if (!window_data.resize_disabled) {
 			hints.decorations |= MWM_DECOR_RESIZEH;
 			hints.functions |= MWM_FUNC_RESIZE;
 		}
 	}
 
-	XChangeProperty(x11_display, wd.x11_window, motif_wm_hints, motif_wm_hints, 32, PropModeReplace, (unsigned char *)&hints, 5);
+	XChangeProperty(x11_display, window_data.x11_window, motif_wm_hints, motif_wm_hints, 32, PropModeReplace, (unsigned char *)&hints, 5);
 }
 
 void DisplayServerX11::_update_wm_state_hints(DisplayServerEnums::WindowID p_window) {
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	Atom type;
 	int format;
@@ -2589,7 +2589,7 @@ void DisplayServerX11::_update_wm_state_hints(DisplayServerEnums::WindowID p_win
 
 	int result = XGetWindowProperty(
 			x11_display,
-			wd.x11_window,
+			window_data.x11_window,
 			XInternAtom(x11_display, "_NET_WM_STATE", False),
 			0,
 			1024,
@@ -2619,35 +2619,35 @@ void DisplayServerX11::_update_wm_state_hints(DisplayServerEnums::WindowID p_win
 	Atom maximized_vert_atom = XInternAtom(x11_display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
 	Atom hidden_atom = XInternAtom(x11_display, "_NET_WM_STATE_HIDDEN", False);
 
-	wd.fullscreen = hints.has(fullscreen_atom);
-	wd.maximized = hints.has(maximized_horz_atom) && hints.has(maximized_vert_atom);
-	wd.minimized = hints.has(hidden_atom);
+	window_data.fullscreen = hints.has(fullscreen_atom);
+	window_data.maximized = hints.has(maximized_horz_atom) && hints.has(maximized_vert_atom);
+	window_data.minimized = hints.has(hidden_atom);
 }
 
 Point2i DisplayServerX11::window_get_position(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Point2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	return wd.position;
+	return window_data.position;
 }
 
 Point2i DisplayServerX11::window_get_position_with_decorations(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.fullscreen) {
-		return wd.position;
+	if (window_data.fullscreen) {
+		return window_data.position;
 	}
 
 	XWindowAttributes xwa;
 	XSync(x11_display, False);
-	XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
-	int x = wd.position.x;
-	int y = wd.position.y;
+	XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
+	int x = window_data.position.x;
+	int y = window_data.position.y;
 	Atom prop = XInternAtom(x11_display, "_NET_FRAME_EXTENTS", True);
 	if (prop != None) {
 		Atom type;
@@ -2655,7 +2655,7 @@ Point2i DisplayServerX11::window_get_position_with_decorations(DisplayServerEnum
 		unsigned long len;
 		unsigned long remaining;
 		unsigned char *data = nullptr;
-		if (XGetWindowProperty(x11_display, wd.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
+		if (XGetWindowProperty(x11_display, window_data.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
 			if (format == 32 && len == 4 && data) {
 				long *extents = (long *)data;
 				x -= extents[0]; // left
@@ -2671,34 +2671,34 @@ void DisplayServerX11::window_set_position(const Point2i &p_position, DisplaySer
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		print_line("Embedded window can't be moved.");
 		return;
 	}
 
-	wd.position = p_position;
-	XMoveWindow(x11_display, wd.x11_window, p_position.x, p_position.y);
-	_update_real_mouse_position(wd);
+	window_data.position = p_position;
+	XMoveWindow(x11_display, window_data.x11_window, p_position.x, p_position.y);
+	_update_real_mouse_position(window_data);
 }
 
 void DisplayServerX11::window_set_max_size(const Size2i p_size, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		print_line("Embedded windows can't have a maximum size.");
 		return;
 	}
 
-	if ((p_size != Size2i()) && ((p_size.x < wd.min_size.x) || (p_size.y < wd.min_size.y))) {
+	if ((p_size != Size2i()) && ((p_size.x < window_data.min_size.x) || (p_size.y < window_data.min_size.y))) {
 		ERR_PRINT("Maximum window size can't be smaller than minimum window size!");
 		return;
 	}
-	wd.max_size = p_size;
+	window_data.max_size = p_size;
 
 	_update_size_hints(p_window);
 	XFlush(x11_display);
@@ -2708,27 +2708,27 @@ Size2i DisplayServerX11::window_get_max_size(DisplayServerEnums::WindowID p_wind
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	return wd.max_size;
+	return window_data.max_size;
 }
 
 void DisplayServerX11::window_set_min_size(const Size2i p_size, DisplayServerEnums::WindowID p_window) {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		print_line("Embedded windows can't have a minimum size.");
 		return;
 	}
 
-	if ((p_size != Size2i()) && (wd.max_size != Size2i()) && ((p_size.x > wd.max_size.x) || (p_size.y > wd.max_size.y))) {
+	if ((p_size != Size2i()) && (window_data.max_size != Size2i()) && ((p_size.x > window_data.max_size.x) || (p_size.y > window_data.max_size.y))) {
 		ERR_PRINT("Minimum window size can't be larger than maximum window size!");
 		return;
 	}
-	wd.min_size = p_size;
+	window_data.min_size = p_size;
 
 	_update_size_hints(p_window);
 	XFlush(x11_display);
@@ -2738,9 +2738,9 @@ Size2i DisplayServerX11::window_get_min_size(DisplayServerEnums::WindowID p_wind
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	return wd.min_size;
+	return window_data.min_size;
 }
 
 void DisplayServerX11::window_set_size(const Size2i p_size, DisplayServerEnums::WindowID p_window) {
@@ -2751,36 +2751,36 @@ void DisplayServerX11::window_set_size(const Size2i p_size, DisplayServerEnums::
 	Size2i size = p_size;
 	size = size.maxi(1);
 
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		print_line("Embedded window can't be resized.");
 		return;
 	}
 
-	if (wd.size.width == size.width && wd.size.height == size.height) {
+	if (window_data.size.width == size.width && window_data.size.height == size.height) {
 		return;
 	}
 
 	XWindowAttributes xwa;
 	XSync(x11_display, False);
-	XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
+	XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
 	int old_w = xwa.width;
 	int old_h = xwa.height;
 
 	// Update our videomode width and height
-	wd.size = size;
+	window_data.size = size;
 
 	// Update the size hints first to make sure the window size can be set
 	_update_size_hints(p_window);
 
 	// Resize the window
-	XResizeWindow(x11_display, wd.x11_window, size.x, size.y);
+	XResizeWindow(x11_display, window_data.x11_window, size.x, size.y);
 
 	XSync(x11_display, False);
-	XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
+	XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
 
-	wd.size = Vector2i(xwa.width, xwa.height);
+	window_data.size = Vector2i(xwa.width, xwa.height);
 	if (old_w == xwa.width && old_h == xwa.height) {
 		return;
 	}
@@ -2805,23 +2805,23 @@ Size2i DisplayServerX11::window_get_size(DisplayServerEnums::WindowID p_window) 
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
-	return wd.size;
+	const WindowData &window_data = windows[p_window];
+	return window_data.size;
 }
 
 Size2i DisplayServerX11::window_get_size_with_decorations(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Size2i());
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	if (wd.fullscreen) {
-		return wd.size;
+	if (window_data.fullscreen) {
+		return window_data.size;
 	}
 
 	XWindowAttributes xwa;
 	XSync(x11_display, False);
-	XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
+	XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
 	int w = xwa.width;
 	int h = xwa.height;
 	Atom prop = XInternAtom(x11_display, "_NET_FRAME_EXTENTS", True);
@@ -2831,7 +2831,7 @@ Size2i DisplayServerX11::window_get_size_with_decorations(DisplayServerEnums::Wi
 		unsigned long len;
 		unsigned long remaining;
 		unsigned char *data = nullptr;
-		if (XGetWindowProperty(x11_display, wd.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
+		if (XGetWindowProperty(x11_display, window_data.x11_window, prop, 0, 4, False, AnyPropertyType, &type, &format, &len, &remaining, &data) == Success) {
 			if (format == 32 && len == 4 && data) {
 				long *extents = (long *)data;
 				w += extents[0] + extents[1]; // left, right
@@ -2847,7 +2847,7 @@ Size2i DisplayServerX11::window_get_size_with_decorations(DisplayServerEnums::Wi
 // and `_set_wm_maximized`.
 bool DisplayServerX11::_window_maximize_check(DisplayServerEnums::WindowID p_window, const char *p_atom_name) const {
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	Atom property = XInternAtom(x11_display, p_atom_name, False);
 	Atom type;
@@ -2863,7 +2863,7 @@ bool DisplayServerX11::_window_maximize_check(DisplayServerEnums::WindowID p_win
 
 	int result = XGetWindowProperty(
 			x11_display,
-			wd.x11_window,
+			window_data.x11_window,
 			property,
 			0,
 			1024,
@@ -2918,7 +2918,7 @@ bool DisplayServerX11::_window_maximize_check(DisplayServerEnums::WindowID p_win
 }
 
 bool DisplayServerX11::_window_minimize_check(DisplayServerEnums::WindowID p_window) const {
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	// Using EWMH instead of ICCCM, might work better for Wayland users.
 	Atom property = XInternAtom(x11_display, "_NET_WM_STATE", True);
@@ -2935,7 +2935,7 @@ bool DisplayServerX11::_window_minimize_check(DisplayServerEnums::WindowID p_win
 
 	int result = XGetWindowProperty(
 			x11_display,
-			wd.x11_window,
+			window_data.x11_window,
 			property,
 			0,
 			32,
@@ -2962,7 +2962,7 @@ bool DisplayServerX11::_window_minimize_check(DisplayServerEnums::WindowID p_win
 
 bool DisplayServerX11::_window_fullscreen_check(DisplayServerEnums::WindowID p_window) const {
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	// Using EWMH -- Extended Window Manager Hints
 	Atom property = XInternAtom(x11_display, "_NET_WM_STATE", False);
@@ -2979,7 +2979,7 @@ bool DisplayServerX11::_window_fullscreen_check(DisplayServerEnums::WindowID p_w
 
 	int result = XGetWindowProperty(
 			x11_display,
-			wd.x11_window,
+			window_data.x11_window,
 			property,
 			0,
 			1024,
@@ -3008,19 +3008,19 @@ bool DisplayServerX11::_window_fullscreen_check(DisplayServerEnums::WindowID p_w
 
 void DisplayServerX11::_validate_fullscreen_on_map(DisplayServerEnums::WindowID p_window) {
 	// Check if we applied any window modes that didn't take effect while unmapped
-	const WindowData &wd = windows[p_window];
-	if (wd.fullscreen && !_window_fullscreen_check(p_window)) {
-		_set_wm_fullscreen(p_window, true, wd.exclusive_fullscreen);
+	const WindowData &window_data = windows[p_window];
+	if (window_data.fullscreen && !_window_fullscreen_check(p_window)) {
+		_set_wm_fullscreen(p_window, true, window_data.exclusive_fullscreen);
 	}
 
-	if (wd.on_top) {
+	if (window_data.on_top) {
 		Atom wm_state = XInternAtom(x11_display, "_NET_WM_STATE", False);
 		Atom wm_above = XInternAtom(x11_display, "_NET_WM_STATE_ABOVE", False);
 
 		XClientMessageEvent xev;
 		memset(&xev, 0, sizeof(xev));
 		xev.type = ClientMessage;
-		xev.window = wd.x11_window;
+		xev.window = window_data.x11_window;
 		xev.message_type = wm_state;
 		xev.format = 32;
 		xev.data.l[0] = _NET_WM_STATE_ADD;
@@ -3037,7 +3037,7 @@ bool DisplayServerX11::window_is_maximize_allowed(DisplayServerEnums::WindowID p
 
 void DisplayServerX11::_set_wm_maximized(DisplayServerEnums::WindowID p_window, bool p_enabled) {
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	// Using EWMH -- Extended Window Manager Hints
 	XEvent xev;
@@ -3047,7 +3047,7 @@ void DisplayServerX11::_set_wm_maximized(DisplayServerEnums::WindowID p_window, 
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = wm_state;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = p_enabled ? _NET_WM_STATE_ADD : _NET_WM_STATE_REMOVE;
@@ -3064,18 +3064,18 @@ void DisplayServerX11::_set_wm_maximized(DisplayServerEnums::WindowID p_window, 
 			OS::get_singleton()->delay_usec(10'000);
 		}
 	}
-	wd.maximized = p_enabled;
+	window_data.maximized = p_enabled;
 }
 
 void DisplayServerX11::_set_wm_minimized(DisplayServerEnums::WindowID p_window, bool p_enabled) {
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 	// Using ICCCM -- Inter-Client Communication Conventions Manual
 	XEvent xev;
 	Atom wm_change = XInternAtom(x11_display, "WM_CHANGE_STATE", False);
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = wm_change;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = p_enabled ? WM_IconicState : WM_NormalState;
@@ -3087,19 +3087,19 @@ void DisplayServerX11::_set_wm_minimized(DisplayServerEnums::WindowID p_window, 
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = wm_state;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = p_enabled ? _NET_WM_STATE_ADD : _NET_WM_STATE_REMOVE;
 	xev.xclient.data.l[1] = wm_hidden;
 
 	XSendEvent(x11_display, DefaultRootWindow(x11_display), False, SubstructureRedirectMask | SubstructureNotifyMask, &xev);
-	wd.minimized = p_enabled;
+	window_data.minimized = p_enabled;
 }
 
 void DisplayServerX11::_set_wm_fullscreen(DisplayServerEnums::WindowID p_window, bool p_enabled, bool p_exclusive) {
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	if (p_enabled) {
 		// Set the window as resizable to prevent window managers to ignore the fullscreen state flag.
@@ -3113,7 +3113,7 @@ void DisplayServerX11::_set_wm_fullscreen(DisplayServerEnums::WindowID p_window,
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = wm_state;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = p_enabled ? _NET_WM_STATE_ADD : _NET_WM_STATE_REMOVE;
@@ -3133,7 +3133,7 @@ void DisplayServerX11::_set_wm_fullscreen(DisplayServerEnums::WindowID p_window,
 		}
 	}
 	if (bypass_compositor != None) {
-		XChangeProperty(x11_display, wd.x11_window, bypass_compositor, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&compositing_disable_on, 1);
+		XChangeProperty(x11_display, window_data.x11_window, bypass_compositor, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&compositing_disable_on, 1);
 	}
 
 	XFlush(x11_display);
@@ -3148,14 +3148,14 @@ void DisplayServerX11::window_set_mode(DisplayServerEnums::WindowMode p_mode, Di
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
 	DisplayServerEnums::WindowMode old_mode = window_get_mode(p_window);
 	if (old_mode == p_mode) {
 		return; // do nothing
 	}
 
-	if (p_mode != DisplayServerEnums::WINDOW_MODE_WINDOWED && wd.embed_parent) {
+	if (p_mode != DisplayServerEnums::WINDOW_MODE_WINDOWED && window_data.embed_parent) {
 		print_line("Embedded window only supports Windowed mode.");
 		return;
 	}
@@ -3172,8 +3172,8 @@ void DisplayServerX11::window_set_mode(DisplayServerEnums::WindowMode p_mode, Di
 		case DisplayServerEnums::WINDOW_MODE_FULLSCREEN: {
 			// Only remove fullscreen when necessary.
 			if (p_mode == DisplayServerEnums::WINDOW_MODE_WINDOWED || p_mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED) {
-				wd.fullscreen = false;
-				wd.exclusive_fullscreen = false;
+				window_data.fullscreen = false;
+				window_data.exclusive_fullscreen = false;
 				_set_wm_fullscreen(p_window, false, false);
 			}
 		} break;
@@ -3184,7 +3184,7 @@ void DisplayServerX11::window_set_mode(DisplayServerEnums::WindowMode p_mode, Di
 
 	switch (p_mode) {
 		case DisplayServerEnums::WINDOW_MODE_WINDOWED: {
-			if (wd.maximized) {
+			if (window_data.maximized) {
 				_set_wm_maximized(p_window, false);
 			}
 		} break;
@@ -3197,12 +3197,12 @@ void DisplayServerX11::window_set_mode(DisplayServerEnums::WindowMode p_mode, Di
 				_set_wm_maximized(p_window, true);
 			}
 
-			wd.fullscreen = true;
+			window_data.fullscreen = true;
 			if (p_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
-				wd.exclusive_fullscreen = true;
+				window_data.exclusive_fullscreen = true;
 				_set_wm_fullscreen(p_window, true, true);
 			} else {
-				wd.exclusive_fullscreen = false;
+				window_data.exclusive_fullscreen = false;
 				_set_wm_fullscreen(p_window, true, false);
 			}
 		} break;
@@ -3216,8 +3216,8 @@ void DisplayServerX11::window_set_icon(const Ref<Image> &p_icon, DisplayServerEn
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.icon_set = true;
+	WindowData &window_data = windows[p_window];
+	window_data.icon_set = true;
 
 	Ref<Image> img;
 	if (p_icon.is_valid()) {
@@ -3225,13 +3225,13 @@ void DisplayServerX11::window_set_icon(const Ref<Image> &p_icon, DisplayServerEn
 		img = p_icon->duplicate();
 		img->convert(Image::FORMAT_RGBA8);
 	}
-	wd.icon = img;
-	_update_window_icon(wd);
+	window_data.icon = img;
+	_update_window_icon(window_data);
 }
 
 bool DisplayServerX11::g_set_icon_error = false;
 
-int DisplayServerX11::set_icon_errorhandler(Display *dpy, XErrorEvent *ev) {
+int DisplayServerX11::set_icon_errorhandler(Display *p_display, XErrorEvent *p_event) {
 	g_set_icon_error = true;
 	return 0;
 }
@@ -3319,14 +3319,14 @@ DisplayServerEnums::WindowMode DisplayServerX11::window_get_mode(DisplayServerEn
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), DisplayServerEnums::WINDOW_MODE_WINDOWED);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	if (_window_minimize_check(p_window)) {
 		return DisplayServerEnums::WINDOW_MODE_MINIMIZED;
 	}
 
-	if (wd.fullscreen) {
-		if (wd.exclusive_fullscreen) {
+	if (window_data.fullscreen) {
+		if (window_data.exclusive_fullscreen) {
 			return DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN;
 		}
 		return DisplayServerEnums::WINDOW_MODE_FULLSCREEN;
@@ -3437,35 +3437,35 @@ bool DisplayServerX11::window_get_flag(DisplayServerEnums::WindowFlags p_flag, D
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	switch (p_flag) {
 		case DisplayServerEnums::WINDOW_FLAG_MAXIMIZE_DISABLED: {
-			return wd.no_max_btn;
+			return window_data.no_max_btn;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_MINIMIZE_DISABLED: {
-			return wd.no_min_btn;
+			return window_data.no_min_btn;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_RESIZE_DISABLED: {
-			return wd.resize_disabled;
+			return window_data.resize_disabled;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_BORDERLESS: {
-			return wd.borderless;
+			return window_data.borderless;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_ALWAYS_ON_TOP: {
-			return wd.on_top;
+			return window_data.on_top;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_TRANSPARENT: {
-			return wd.layered_window;
+			return window_data.layered_window;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_NO_FOCUS: {
-			return wd.no_focus;
+			return window_data.no_focus;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH: {
-			return wd.mpass;
+			return window_data.mpass;
 		} break;
 		case DisplayServerEnums::WINDOW_FLAG_POPUP: {
-			return wd.is_popup;
+			return window_data.is_popup;
 		} break;
 		default: {
 		}
@@ -3478,7 +3478,7 @@ void DisplayServerX11::window_request_attention(DisplayServerEnums::WindowID p_w
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 	// Using EWMH -- Extended Window Manager Hints
 	//
 	// Sets the _NET_WM_STATE_DEMANDS_ATTENTION atom for WM_STATE
@@ -3490,7 +3490,7 @@ void DisplayServerX11::window_request_attention(DisplayServerEnums::WindowID p_w
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = wm_state;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = _NET_WM_STATE_ADD;
@@ -3504,14 +3504,14 @@ void DisplayServerX11::window_move_to_foreground(DisplayServerEnums::WindowID p_
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
 	XEvent xev;
 	Atom net_active_window = XInternAtom(x11_display, "_NET_ACTIVE_WINDOW", False);
 
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
-	xev.xclient.window = wd.x11_window;
+	xev.xclient.window = window_data.x11_window;
 	xev.xclient.message_type = net_active_window;
 	xev.xclient.format = 32;
 	xev.xclient.data.l[0] = 1;
@@ -3530,9 +3530,9 @@ bool DisplayServerX11::window_is_focused(DisplayServerEnums::WindowID p_window) 
 
 	ERR_FAIL_COND_V(!windows.has(p_window), false);
 
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	return wd.focused;
+	return window_data.focused;
 }
 
 bool DisplayServerX11::window_can_draw(DisplayServerEnums::WindowID p_window) const {
@@ -3556,13 +3556,13 @@ void DisplayServerX11::window_set_ime_active(const bool p_active, DisplayServerE
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (!wd.xic) {
+	if (!window_data.xic) {
 		return;
 	}
-	if (!wd.focused) {
-		wd.ime_active = false;
+	if (!window_data.focused) {
+		window_data.ime_active = false;
 		im_text = String();
 		im_selection = Vector2i();
 		return;
@@ -3573,22 +3573,22 @@ void DisplayServerX11::window_set_ime_active(const bool p_active, DisplayServerE
 	if (p_active) {
 		MutexLock mutex_lock(events_mutex);
 
-		wd.ime_active = true;
+		window_data.ime_active = true;
 
-		XMapWindow(x11_display, wd.x11_xim_window);
+		XMapWindow(x11_display, window_data.x11_xim_window);
 
 		XWindowAttributes xwa;
 		XSync(x11_display, False);
-		XGetWindowAttributes(x11_display, wd.x11_xim_window, &xwa);
+		XGetWindowAttributes(x11_display, window_data.x11_xim_window, &xwa);
 		if (xwa.map_state == IsViewable && _window_focus_check()) {
-			_set_input_focus(wd.x11_xim_window, RevertToParent);
+			_set_input_focus(window_data.x11_xim_window, RevertToParent);
 		}
-		XSetICFocus(wd.xic);
+		XSetICFocus(window_data.xic);
 	} else {
 		MutexLock mutex_lock(events_mutex);
-		XUnsetICFocus(wd.xic);
-		XUnmapWindow(x11_display, wd.x11_xim_window);
-		wd.ime_active = false;
+		XUnsetICFocus(window_data.xic);
+		XUnmapWindow(x11_display, window_data.x11_xim_window);
+		window_data.ime_active = false;
 
 		im_text = String();
 		im_selection = Vector2i();
@@ -3599,21 +3599,21 @@ void DisplayServerX11::window_set_ime_position(const Point2i &p_pos, DisplayServ
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (!wd.xic) {
+	if (!window_data.xic) {
 		return;
 	}
-	if (!wd.focused) {
+	if (!window_data.focused) {
 		return;
 	}
 
-	if (wd.ime_active) {
+	if (window_data.ime_active) {
 		XWindowAttributes xwa;
 		XSync(x11_display, False);
-		XGetWindowAttributes(x11_display, wd.x11_xim_window, &xwa);
+		XGetWindowAttributes(x11_display, window_data.x11_xim_window, &xwa);
 		if (xwa.map_state == IsViewable) {
-			XMoveWindow(x11_display, wd.x11_xim_window, p_pos.x, p_pos.y);
+			XMoveWindow(x11_display, window_data.x11_xim_window, p_pos.x, p_pos.y);
 		}
 	}
 }
@@ -3987,11 +3987,11 @@ static Atom pick_target_from_atoms(Display *p_disp, Atom p_t1, Atom p_t2, Atom p
 	return None;
 }
 
-void DisplayServerX11::_get_key_modifier_state(unsigned int p_x11_state, Ref<InputEventWithModifiers> state) {
-	state->set_shift_pressed((p_x11_state & ShiftMask));
-	state->set_ctrl_pressed((p_x11_state & ControlMask));
-	state->set_alt_pressed((p_x11_state & Mod1Mask /*|| p_x11_state&Mod5Mask*/)); //altgr should not count as alt
-	state->set_meta_pressed((p_x11_state & Mod4Mask));
+void DisplayServerX11::_get_key_modifier_state(unsigned int p_x11_state, Ref<InputEventWithModifiers> p_state) {
+	p_state->set_shift_pressed((p_x11_state & ShiftMask));
+	p_state->set_ctrl_pressed((p_x11_state & ControlMask));
+	p_state->set_alt_pressed((p_x11_state & Mod1Mask /*|| p_x11_state&Mod5Mask*/)); //altgr should not count as alt
+	p_state->set_meta_pressed((p_x11_state & Mod4Mask));
 }
 
 void DisplayServerX11::_handle_key_event(DisplayServerEnums::WindowID p_window, XKeyEvent *p_event, LocalVector<XEvent> &p_events, uint32_t &p_event_index, bool p_echo) {
@@ -4497,37 +4497,37 @@ void DisplayServerX11::_handle_selection_request_event(XSelectionRequestEvent *p
 	XFlush(x11_display);
 }
 
-int DisplayServerX11::_xim_preedit_start_callback(::XIM xim, ::XPointer client_data,
-		::XPointer call_data) {
-	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(client_data);
+int DisplayServerX11::_xim_preedit_start_callback(::XIM p_input_method, ::XPointer p_client_data,
+		::XPointer p_call_data) {
+	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(p_client_data);
 	DisplayServerEnums::WindowID window_id = ds->_get_focused_window_or_popup();
-	WindowData &wd = ds->windows[window_id];
-	if (wd.ime_active) {
-		wd.ime_in_progress = true;
+	WindowData &window_data = ds->windows[window_id];
+	if (window_data.ime_active) {
+		window_data.ime_in_progress = true;
 	}
 
 	return -1; // Allow preedit strings of any length (no limit).
 }
 
-void DisplayServerX11::_xim_preedit_done_callback(::XIM xim, ::XPointer client_data,
-		::XPointer call_data) {
-	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(client_data);
+void DisplayServerX11::_xim_preedit_done_callback(::XIM p_input_method, ::XPointer p_client_data,
+		::XPointer p_call_data) {
+	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(p_client_data);
 	DisplayServerEnums::WindowID window_id = ds->_get_focused_window_or_popup();
-	WindowData &wd = ds->windows[window_id];
-	if (wd.ime_active) {
-		wd.ime_in_progress = false;
-		wd.ime_suppress_next_keyup = true;
+	WindowData &window_data = ds->windows[window_id];
+	if (window_data.ime_active) {
+		window_data.ime_in_progress = false;
+		window_data.ime_suppress_next_keyup = true;
 	}
 }
 
-void DisplayServerX11::_xim_preedit_draw_callback(::XIM xim, ::XPointer client_data,
-		::XIMPreeditDrawCallbackStruct *call_data) {
-	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(client_data);
+void DisplayServerX11::_xim_preedit_draw_callback(::XIM p_input_method, ::XPointer p_client_data,
+		::XIMPreeditDrawCallbackStruct *p_call_data) {
+	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(p_client_data);
 	DisplayServerEnums::WindowID window_id = ds->_get_focused_window_or_popup();
-	WindowData &wd = ds->windows[window_id];
+	WindowData &window_data = ds->windows[window_id];
 
-	XIMText *xim_text = call_data->text;
-	if (wd.ime_active) {
+	XIMText *xim_text = p_call_data->text;
+	if (window_data.ime_active) {
 		if (xim_text != nullptr) {
 			String changed_text;
 			if (xim_text->encoding_is_wchar) {
@@ -4536,10 +4536,10 @@ void DisplayServerX11::_xim_preedit_draw_callback(::XIM xim, ::XPointer client_d
 				changed_text.append_utf8(xim_text->string.multi_byte);
 			}
 
-			if (call_data->chg_length < 0) {
-				ds->im_text = ds->im_text.substr(0, call_data->chg_first) + changed_text;
+			if (p_call_data->chg_length < 0) {
+				ds->im_text = ds->im_text.substr(0, p_call_data->chg_first) + changed_text;
 			} else {
-				ds->im_text = ds->im_text.substr(0, call_data->chg_first) + changed_text + ds->im_text.substr(call_data->chg_length);
+				ds->im_text = ds->im_text.substr(0, p_call_data->chg_first) + changed_text + ds->im_text.substr(p_call_data->chg_length);
 			}
 
 			// Find the start and end of the selection.
@@ -4555,9 +4555,9 @@ void DisplayServerX11::_xim_preedit_draw_callback(::XIM xim, ::XPointer client_d
 				}
 			}
 			if (count > 0) {
-				ds->im_selection = Point2i(start + call_data->chg_first, count);
+				ds->im_selection = Point2i(start + p_call_data->chg_first, count);
 			} else {
-				ds->im_selection = Point2i(call_data->caret, 0);
+				ds->im_selection = Point2i(p_call_data->caret, 0);
 			}
 		} else {
 			ds->im_text = String();
@@ -4568,15 +4568,15 @@ void DisplayServerX11::_xim_preedit_draw_callback(::XIM xim, ::XPointer client_d
 	}
 }
 
-void DisplayServerX11::_xim_preedit_caret_callback(::XIM xim, ::XPointer client_data,
-		::XIMPreeditCaretCallbackStruct *call_data) {
+void DisplayServerX11::_xim_preedit_caret_callback(::XIM p_input_method, ::XPointer p_client_data,
+		::XIMPreeditCaretCallbackStruct *p_call_data) {
 }
 
-void DisplayServerX11::_xim_destroy_callback(::XIM im, ::XPointer client_data,
-		::XPointer call_data) {
+void DisplayServerX11::_xim_destroy_callback(::XIM p_input_method, ::XPointer p_client_data,
+		::XPointer p_call_data) {
 	print_verbose("Input method stopped.");
 
-	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(client_data);
+	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(p_client_data);
 	ds->xim = nullptr;
 	ds->warn_xim_just_stopped = true;
 
@@ -4586,12 +4586,12 @@ void DisplayServerX11::_xim_destroy_callback(::XIM im, ::XPointer client_data,
 	}
 }
 
-void DisplayServerX11::_window_changed(XEvent *event) {
+void DisplayServerX11::_window_changed(XEvent *p_event) {
 	DisplayServerEnums::WindowID window_id = DisplayServerEnums::MAIN_WINDOW_ID;
 
 	// Assign the event to the relevant window
 	for (const KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
-		if (event->xany.window == E.value.x11_window) {
+		if (p_event->xany.window == E.value.x11_window) {
 			window_id = E.key;
 			break;
 		}
@@ -4599,8 +4599,8 @@ void DisplayServerX11::_window_changed(XEvent *event) {
 
 	Rect2i new_rect;
 
-	WindowData &wd = windows[window_id];
-	if (wd.x11_window != event->xany.window) { // Check if the correct window, in case it was not main window or anything else
+	WindowData &window_data = windows[window_id];
+	if (window_data.x11_window != p_event->xany.window) { // Check if the correct window, in case it was not main window or anything else
 		return;
 	}
 
@@ -4608,37 +4608,37 @@ void DisplayServerX11::_window_changed(XEvent *event) {
 		//the position in xconfigure is not useful here, obtain it manually
 		int x = 0, y = 0;
 		Window child;
-		XTranslateCoordinates(x11_display, wd.x11_window, DefaultRootWindow(x11_display), 0, 0, &x, &y, &child);
+		XTranslateCoordinates(x11_display, window_data.x11_window, DefaultRootWindow(x11_display), 0, 0, &x, &y, &child);
 		new_rect.position.x = x;
 		new_rect.position.y = y;
 
-		new_rect.size.width = event->xconfigure.width;
-		new_rect.size.height = event->xconfigure.height;
+		new_rect.size.width = p_event->xconfigure.width;
+		new_rect.size.height = p_event->xconfigure.height;
 	}
 
-	if (new_rect == Rect2i(wd.position, wd.size)) {
+	if (new_rect == Rect2i(window_data.position, window_data.size)) {
 		return;
 	}
 
-	wd.position = new_rect.position;
-	wd.size = new_rect.size;
+	window_data.position = new_rect.position;
+	window_data.size = new_rect.size;
 
 #if defined(RD_ENABLED)
 	if (rendering_context) {
-		rendering_context->window_set_size(window_id, wd.size.width, wd.size.height);
+		rendering_context->window_set_size(window_id, window_data.size.width, window_data.size.height);
 	}
 #endif
 #if defined(GLES3_ENABLED)
 	if (gl_manager) {
-		gl_manager->window_resize(window_id, wd.size.width, wd.size.height);
+		gl_manager->window_resize(window_id, window_data.size.width, window_data.size.height);
 	}
 	if (gl_manager_egl) {
-		gl_manager_egl->window_resize(window_id, wd.size.width, wd.size.height);
+		gl_manager_egl->window_resize(window_id, window_data.size.width, window_data.size.height);
 	}
 #endif
 
-	if (wd.rect_changed_callback.is_valid()) {
-		wd.rect_changed_callback.call(new_rect);
+	if (window_data.rect_changed_callback.is_valid()) {
+		window_data.rect_changed_callback.call(new_rect);
 	}
 }
 
@@ -4694,10 +4694,10 @@ void DisplayServerX11::_dispatch_input_event(const Ref<InputEvent> &p_event) {
 	}
 }
 
-void DisplayServerX11::_send_window_event(const WindowData &wd, DisplayServerEnums::WindowEvent p_event) {
-	if (wd.event_callback.is_valid()) {
+void DisplayServerX11::_send_window_event(const WindowData &p_window_data, DisplayServerEnums::WindowEvent p_event) {
+	if (p_window_data.event_callback.is_valid()) {
 		Variant event = int(p_event);
-		wd.event_callback.call(event);
+		p_window_data.event_callback.call(event);
 	}
 }
 
@@ -4713,17 +4713,17 @@ void DisplayServerX11::_set_input_focus(Window p_window, int p_revert_to) {
 	}
 }
 
-void DisplayServerX11::_poll_events_thread(void *ud) {
-	DisplayServerX11 *display_server = static_cast<DisplayServerX11 *>(ud);
+void DisplayServerX11::_poll_events_thread(void *p_user_data) {
+	DisplayServerX11 *display_server = static_cast<DisplayServerX11 *>(p_user_data);
 	display_server->_poll_events();
 }
 
-Bool DisplayServerX11::_predicate_all_events(Display *display, XEvent *event, XPointer arg) {
+Bool DisplayServerX11::_predicate_all_events(Display *p_display, XEvent *p_event, XPointer p_argument) {
 	// Just accept all events.
 	return True;
 }
 
-bool DisplayServerX11::_wait_for_events(int timeout_seconds, int timeout_microseconds) const {
+bool DisplayServerX11::_wait_for_events(int p_timeout_seconds, int p_timeout_microseconds) const {
 	int x11_fd = ConnectionNumber(x11_display);
 	fd_set in_fds;
 
@@ -4733,8 +4733,8 @@ bool DisplayServerX11::_wait_for_events(int timeout_seconds, int timeout_microse
 	FD_SET(x11_fd, &in_fds);
 
 	struct timeval tv;
-	tv.tv_sec = timeout_seconds;
-	tv.tv_usec = timeout_microseconds;
+	tv.tv_sec = p_timeout_seconds;
+	tv.tv_usec = p_timeout_microseconds;
 
 	// Wait for next event or timeout.
 	int num_ready_fds = select(x11_fd + 1, &in_fds, nullptr, nullptr, &tv);
@@ -4804,16 +4804,16 @@ void DisplayServerX11::window_set_popup_safe_rect(DisplayServerEnums::WindowID p
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
-	wd.parent_safe_rect = p_rect;
+	WindowData &window_data = windows[p_window];
+	window_data.parent_safe_rect = p_rect;
 }
 
 Rect2i DisplayServerX11::window_get_popup_safe_rect(DisplayServerEnums::WindowID p_window) const {
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND_V(!windows.has(p_window), Rect2i());
-	const WindowData &wd = windows[p_window];
-	return wd.parent_safe_rect;
+	const WindowData &window_data = windows[p_window];
+	return window_data.parent_safe_rect;
 }
 
 void DisplayServerX11::popup_open(DisplayServerEnums::WindowID p_window) {
@@ -4837,13 +4837,13 @@ void DisplayServerX11::popup_open(DisplayServerEnums::WindowID p_window) {
 	// Detect tooltips and other similar popups that shouldn't block input to their parent.
 	bool ignores_input = window_get_flag(DisplayServerEnums::WINDOW_FLAG_NO_FOCUS, p_window) && window_get_flag(DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH, p_window);
 
-	WindowData &wd = windows[p_window];
-	if (wd.is_popup || (has_popup_ancestor && !ignores_input)) {
+	WindowData &window_data = windows[p_window];
+	if (window_data.is_popup || (has_popup_ancestor && !ignores_input)) {
 		// Find current popup parent, or root popup if new window is not transient.
 		List<DisplayServerEnums::WindowID>::Element *C = nullptr;
 		List<DisplayServerEnums::WindowID>::Element *E = popup_list.back();
 		while (E) {
-			if (wd.transient_parent != E->get() || wd.transient_parent == DisplayServerEnums::INVALID_WINDOW_ID) {
+			if (window_data.transient_parent != E->get() || window_data.transient_parent == DisplayServerEnums::INVALID_WINDOW_ID) {
 				C = E;
 				E = E->prev();
 			} else {
@@ -5210,19 +5210,19 @@ void DisplayServerX11::process_events() {
 					break;
 				}
 
-				const WindowData &wd = windows[window_id];
+				const WindowData &window_data = windows[window_id];
 
 				XWindowAttributes xwa;
 				XSync(x11_display, False);
-				XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
+				XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
 
 				XFlush(x11_display);
 
 				// Set focus when menu window is started.
 				// RevertToPointerRoot is used to make sure we don't lose all focus in case
 				// a subwindow and its parent are both destroyed.
-				if ((xwa.map_state == IsViewable) && !wd.no_focus && !wd.is_popup && _window_focus_check()) {
-					_set_input_focus(wd.x11_window, RevertToPointerRoot);
+				if ((xwa.map_state == IsViewable) && !window_data.no_focus && !window_data.is_popup && _window_focus_check()) {
+					_set_input_focus(window_data.x11_window, RevertToPointerRoot);
 				}
 
 				// Have we failed to set fullscreen while the window was unmapped?
@@ -5231,8 +5231,8 @@ void DisplayServerX11::process_events() {
 				// On KDE Plasma, when the parent window of an embedded process is restored after being minimized,
 				// only the embedded window receives the Map notification, causing it to
 				// appear without its parent.
-				if (wd.embed_parent) {
-					XMapWindow(x11_display, wd.embed_parent);
+				if (window_data.embed_parent) {
+					XMapWindow(x11_display, window_data.embed_parent);
 				}
 			} break;
 
@@ -5281,16 +5281,16 @@ void DisplayServerX11::process_events() {
 					break;
 				}
 
-				WindowData &wd = windows[window_id];
+				WindowData &window_data = windows[window_id];
 				last_focused_window = window_id;
-				wd.focused = true;
+				window_data.focused = true;
 
 				// Keep track of focus order for overlapping windows.
 				static unsigned int focus_order = 0;
-				wd.focus_order = ++focus_order;
+				window_data.focus_order = ++focus_order;
 
 				AccessibilityServer::get_singleton()->set_window_focused(window_id, true);
-				_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_IN);
+				_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_FOCUS_IN);
 
 				if (mouse_mode_grab) {
 					// Show and update the cursor if confined and the window regained focus.
@@ -5325,23 +5325,23 @@ void DisplayServerX11::process_events() {
 
 			case FocusOut: {
 				DEBUG_LOG_X11("[%u] FocusOut window=%lu (%u), mode='%u' \n", frame, event.xfocus.window, window_id, event.xfocus.mode);
-				WindowData &wd = windows[window_id];
+				WindowData &window_data = windows[window_id];
 				if (ime_window_event || (event.xfocus.detail == NotifyInferior)) {
 					break;
 				}
-				if (wd.ime_active) {
+				if (window_data.ime_active) {
 					MutexLock mutex_lock(events_mutex);
-					XUnsetICFocus(wd.xic);
-					XUnmapWindow(x11_display, wd.x11_xim_window);
-					wd.ime_active = false;
+					XUnsetICFocus(window_data.xic);
+					XUnmapWindow(x11_display, window_data.x11_xim_window);
+					window_data.ime_active = false;
 					im_text = String();
 					im_selection = Vector2i();
 					OS_Unix::get_singleton()->get_main_loop()->notification(MainLoop::NOTIFICATION_OS_IME_UPDATE);
 				}
-				wd.focused = false;
+				window_data.focused = false;
 
 				AccessibilityServer::get_singleton()->set_window_focused(window_id, false);
-				_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
+				_send_window_event(window_data, DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
 
 				if (mouse_mode_grab) {
 					for (const KeyValue<DisplayServerEnums::WindowID, WindowData> &E : windows) {
@@ -5424,7 +5424,7 @@ void DisplayServerX11::process_events() {
 					mb->set_button_mask(mouse_get_button_state());
 				}
 
-				const WindowData &wd = windows[window_id];
+				const WindowData &window_data = windows[window_id];
 
 				if (event.type == ButtonPress) {
 					DEBUG_LOG_X11("[%u] ButtonPress window=%lu (%u), button_index=%u \n", frame, event.xbutton.window, window_id, mb->get_button_index());
@@ -5432,8 +5432,8 @@ void DisplayServerX11::process_events() {
 					// Ensure window focus on click.
 					// RevertToPointerRoot is used to make sure we don't lose all focus in case
 					// a subwindow and its parent are both destroyed.
-					if (!wd.no_focus && !wd.is_popup) {
-						_set_input_focus(wd.x11_window, RevertToPointerRoot);
+					if (!window_data.no_focus && !window_data.is_popup) {
+						_set_input_focus(window_data.x11_window, RevertToPointerRoot);
 					}
 
 					uint64_t diff = OS::get_singleton()->get_ticks_usec() / 1000 - last_click_ms;
@@ -5459,7 +5459,7 @@ void DisplayServerX11::process_events() {
 
 					DisplayServerEnums::WindowID window_id_other = DisplayServerEnums::INVALID_WINDOW_ID;
 					Window wd_other_x11_window;
-					if (!wd.focused) {
+					if (!window_data.focused) {
 						// Propagate the event to the focused window,
 						// because it's received only on the topmost window.
 						// Note: This is needed for drag & drop to work between windows,
@@ -5479,7 +5479,7 @@ void DisplayServerX11::process_events() {
 					if (window_id_other != DisplayServerEnums::INVALID_WINDOW_ID) {
 						int x, y;
 						Window child;
-						XTranslateCoordinates(x11_display, wd.x11_window, wd_other_x11_window, event.xbutton.x, event.xbutton.y, &x, &y, &child);
+						XTranslateCoordinates(x11_display, window_data.x11_window, wd_other_x11_window, event.xbutton.x, event.xbutton.y, &x, &y, &child);
 
 						mb->set_window_id(window_id_other);
 						mb->set_position(Vector2(x, y));
@@ -5541,8 +5541,8 @@ void DisplayServerX11::process_events() {
 					break;
 				}
 
-				const WindowData &wd = windows[window_id];
-				bool focused = wd.focused;
+				const WindowData &window_data = windows[window_id];
+				bool focused = window_data.focused;
 
 				if (mouse_mode == DisplayServerEnums::MOUSE_MODE_CAPTURED) {
 					if (xi.relative_motion.x == 0 && xi.relative_motion.y == 0) {
@@ -5640,7 +5640,7 @@ void DisplayServerX11::process_events() {
 						if (wd_other.focused) {
 							int x, y;
 							Window child;
-							XTranslateCoordinates(x11_display, wd.x11_window, wd_other.x11_window, event.xmotion.x, event.xmotion.y, &x, &y, &child);
+							XTranslateCoordinates(x11_display, window_data.x11_window, wd_other.x11_window, event.xmotion.x, event.xmotion.y, &x, &y, &child);
 
 							Point2i pos_focused(x, y);
 
@@ -5834,10 +5834,10 @@ void DisplayServerX11::swap_buffers() {
 #endif
 }
 
-void DisplayServerX11::_update_context(WindowData &wd) {
-	XClassHint *classHint = XAllocClassHint();
+void DisplayServerX11::_update_context(WindowData &p_window_data) {
+	XClassHint *class_hint = XAllocClassHint();
 
-	if (classHint) {
+	if (class_hint) {
 		CharString name_str;
 		switch (context) {
 			case DisplayServerEnums::CONTEXT_EDITOR:
@@ -5863,11 +5863,11 @@ void DisplayServerX11::_update_context(WindowData &wd) {
 			class_str = "Godot";
 		}
 
-		classHint->res_class = class_str.ptrw();
-		classHint->res_name = name_str.ptrw();
+		class_hint->res_class = class_str.ptrw();
+		class_hint->res_name = name_str.ptrw();
 
-		XSetClassHint(x11_display, wd.x11_window, classHint);
-		XFree(classHint);
+		XSetClassHint(x11_display, p_window_data.x11_window, class_hint);
+		XFree(class_hint);
 	}
 }
 
@@ -5956,9 +5956,9 @@ void DisplayServerX11::window_start_drag(DisplayServerEnums::WindowID p_window) 
 	_THREAD_SAFE_METHOD_
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		return; // Embedded window.
 	}
 
@@ -5971,10 +5971,10 @@ void DisplayServerX11::window_start_drag(DisplayServerEnums::WindowID p_window) 
 	int root_x, root_y, win_x, win_y;
 	unsigned int mask_return;
 
-	Bool xquerypointer_result = XQueryPointer(x11_display, wd.x11_window, &root_return, &child_return, &root_x, &root_y, &win_x, &win_y, &mask_return);
+	Bool xquerypointer_result = XQueryPointer(x11_display, window_data.x11_window, &root_return, &child_return, &root_x, &root_y, &win_x, &win_y, &mask_return);
 
 	m.type = ClientMessage;
-	m.window = wd.x11_window;
+	m.window = window_data.x11_window;
 	m.message_type = XInternAtom(x11_display, "_NET_WM_MOVERESIZE", True);
 	m.format = 32;
 	if (xquerypointer_result) {
@@ -5996,9 +5996,9 @@ void DisplayServerX11::window_start_resize(DisplayServerEnums::WindowResizeEdge 
 	ERR_FAIL_INDEX(int(p_edge), DisplayServerEnums::WINDOW_EDGE_MAX);
 
 	ERR_FAIL_COND(!windows.has(p_window));
-	WindowData &wd = windows[p_window];
+	WindowData &window_data = windows[p_window];
 
-	if (wd.embed_parent) {
+	if (window_data.embed_parent) {
 		return; // Embedded window.
 	}
 
@@ -6011,10 +6011,10 @@ void DisplayServerX11::window_start_resize(DisplayServerEnums::WindowResizeEdge 
 	int root_x, root_y, win_x, win_y;
 	unsigned int mask_return;
 
-	Bool xquerypointer_result = XQueryPointer(x11_display, wd.x11_window, &root_return, &child_return, &root_x, &root_y, &win_x, &win_y, &mask_return);
+	Bool xquerypointer_result = XQueryPointer(x11_display, window_data.x11_window, &root_return, &child_return, &root_x, &root_y, &win_x, &win_y, &mask_return);
 
 	m.type = ClientMessage;
-	m.window = wd.x11_window;
+	m.window = window_data.x11_window;
 	m.message_type = XInternAtom(x11_display, "_NET_WM_MOVERESIZE", True);
 	m.format = 32;
 	if (xquerypointer_result) {
@@ -6060,13 +6060,13 @@ void DisplayServerX11::window_start_resize(DisplayServerEnums::WindowResizeEdge 
 
 pid_t get_window_pid(Display *p_display, Window p_window) {
 	Atom atom = XInternAtom(p_display, "_NET_WM_PID", False);
-	Atom actualType;
-	int actualFormat;
-	unsigned long nItems, bytesAfter;
+	Atom actual_type;
+	int actual_format;
+	unsigned long item_count, bytes_after;
 	unsigned char *prop = nullptr;
 	if (XGetWindowProperty(p_display, p_window, atom, 0, sizeof(pid_t), False, AnyPropertyType,
-				&actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success) {
-		if (nItems > 0) {
+				&actual_type, &actual_format, &item_count, &bytes_after, &prop) == Success) {
+		if (item_count > 0) {
 			pid_t pid = *(pid_t *)prop;
 			XFree(prop);
 			return pid;
@@ -6151,19 +6151,19 @@ Rect2i DisplayServerX11::_get_window_rect(Window p_window) const {
 }
 
 void DisplayServerX11::_set_window_taskbar_pager_enabled(Window p_window, bool p_enabled) {
-	Atom wmState = XInternAtom(x11_display, "_NET_WM_STATE", False);
-	Atom skipTaskbar = XInternAtom(x11_display, "_NET_WM_STATE_SKIP_TASKBAR", False);
-	Atom skipPager = XInternAtom(x11_display, "_NET_WM_STATE_SKIP_PAGER", False);
+	Atom window_state_atom = XInternAtom(x11_display, "_NET_WM_STATE", False);
+	Atom skip_taskbar_atom = XInternAtom(x11_display, "_NET_WM_STATE_SKIP_TASKBAR", False);
+	Atom skip_pager_atom = XInternAtom(x11_display, "_NET_WM_STATE_SKIP_PAGER", False);
 
 	XClientMessageEvent xev;
 	memset(&xev, 0, sizeof(xev));
 	xev.type = ClientMessage;
 	xev.window = p_window;
-	xev.message_type = wmState;
+	xev.message_type = window_state_atom;
 	xev.format = 32;
 	xev.data.l[0] = p_enabled ? _NET_WM_STATE_REMOVE : _NET_WM_STATE_ADD; // When enabled, we must remove the skip.
-	xev.data.l[1] = skipTaskbar;
-	xev.data.l[2] = skipPager;
+	xev.data.l[1] = skip_taskbar_atom;
+	xev.data.l[2] = skip_pager_atom;
 	xev.data.l[3] = 0;
 	xev.data.l[4] = 0;
 
@@ -6176,9 +6176,9 @@ Error DisplayServerX11::embed_process(DisplayServerEnums::WindowID p_window, Pro
 
 	ERR_FAIL_COND_V(!windows.has(p_window), FAILED);
 
-	const WindowData &wd = windows[p_window];
+	const WindowData &window_data = windows[p_window];
 
-	DEBUG_LOG_X11("Starting embedding %ld to window %lu \n", p_pid, wd.x11_window);
+	DEBUG_LOG_X11("Starting embedding %ld to window %lu \n", p_pid, window_data.x11_window);
 
 	// Handle bad window errors silently because the embedded window may be closed at any time.
 	int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(&bad_window_error_handler);
@@ -6198,7 +6198,7 @@ Error DisplayServerX11::embed_process(DisplayServerEnums::WindowID p_window, Pro
 		ep = memnew(EmbeddedProcessData);
 		ep->process_window = process_window;
 		ep->visible = true;
-		XSetTransientForHint(x11_display, process_window, wd.x11_window);
+		XSetTransientForHint(x11_display, process_window, window_data.x11_window);
 		_set_window_taskbar_pager_enabled(process_window, false);
 		embedded_processes.insert(p_pid, ep);
 	}
@@ -6276,7 +6276,7 @@ Error DisplayServerX11::embed_process(DisplayServerEnums::WindowID p_window, Pro
 		if (p_visible) {
 			Rect2i current_process_window_rect = _get_window_rect(ep->process_window);
 			if (current_process_window_rect != desired_rect) {
-				DEBUG_LOG_X11("Embedding XMoveResizeWindow process %ld, window %lu to %d, %d, %d, %d \n", p_pid, wd.x11_window, desired_rect.position.x, desired_rect.position.y, desired_rect.size.x, desired_rect.size.y);
+				DEBUG_LOG_X11("Embedding XMoveResizeWindow process %ld, window %lu to %d, %d, %d, %d \n", p_pid, window_data.x11_window, desired_rect.position.x, desired_rect.position.y, desired_rect.size.x, desired_rect.size.y);
 				XMoveResizeWindow(x11_display, ep->process_window, desired_rect.position.x, desired_rect.position.y, desired_rect.size.x, desired_rect.size.y);
 			}
 		}
@@ -6482,13 +6482,13 @@ void DisplayServerX11::_create_xic(WindowData &wd) {
 DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums::WindowMode p_mode, DisplayServerEnums::VSyncMode p_vsync_mode, uint32_t p_flags, const Rect2i &p_rect, Window p_parent_window) {
 	//Create window
 
-	XVisualInfo visualInfo;
+	XVisualInfo visual_info;
 	bool vi_selected = false;
 
 #ifdef GLES3_ENABLED
 	if (gl_manager) {
 		Error err;
-		visualInfo = gl_manager->get_vi(x11_display, err);
+		visual_info = gl_manager->get_vi(x11_display, err);
 		ERR_FAIL_COND_V_MSG(err != OK, DisplayServerEnums::INVALID_WINDOW_ID, "Can't acquire visual info from display.");
 		vi_selected = true;
 	}
@@ -6503,28 +6503,28 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 		XVisualInfo *vi_list = XGetVisualInfo(x11_display, VisualIDMask, &visual_info_template, &number_of_visuals);
 		ERR_FAIL_COND_V(number_of_visuals <= 0, DisplayServerEnums::INVALID_WINDOW_ID);
 
-		visualInfo = vi_list[0];
+		visual_info = vi_list[0];
 
 		XFree(vi_list);
 	}
 #endif
 
 	if (!vi_selected) {
-		long visualMask = VisualScreenMask;
-		int numberOfVisuals;
+		long visual_mask = VisualScreenMask;
+		int visual_count;
 		XVisualInfo vInfoTemplate = {};
 		vInfoTemplate.screen = DefaultScreen(x11_display);
-		XVisualInfo *vi_list = XGetVisualInfo(x11_display, visualMask, &vInfoTemplate, &numberOfVisuals);
+		XVisualInfo *vi_list = XGetVisualInfo(x11_display, visual_mask, &vInfoTemplate, &visual_count);
 		ERR_FAIL_NULL_V(vi_list, DisplayServerEnums::INVALID_WINDOW_ID);
 
-		visualInfo = vi_list[0];
+		visual_info = vi_list[0];
 		if (OS::get_singleton()->is_layered_allowed()) {
-			for (int i = 0; i < numberOfVisuals; i++) {
+			for (int i = 0; i < visual_count; i++) {
 				XRenderPictFormat *pict_format = XRenderFindVisualFormat(x11_display, vi_list[i].visual);
 				if (!pict_format) {
 					continue;
 				}
-				visualInfo = vi_list[i];
+				visual_info = vi_list[i];
 				if (pict_format->direct.alphaMask > 0) {
 					break;
 				}
@@ -6533,32 +6533,32 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 		XFree(vi_list);
 	}
 
-	Colormap colormap = XCreateColormap(x11_display, RootWindow(x11_display, visualInfo.screen), visualInfo.visual, AllocNone);
+	Colormap colormap = XCreateColormap(x11_display, RootWindow(x11_display, visual_info.screen), visual_info.visual, AllocNone);
 
-	XSetWindowAttributes windowAttributes = {};
-	windowAttributes.colormap = colormap;
-	windowAttributes.background_pixel = 0xFFFFFFFF;
-	windowAttributes.border_pixel = 0;
-	windowAttributes.event_mask = KeyPressMask | KeyReleaseMask | StructureNotifyMask | ExposureMask;
+	XSetWindowAttributes window_attributes = {};
+	window_attributes.colormap = colormap;
+	window_attributes.background_pixel = 0xFFFFFFFF;
+	window_attributes.border_pixel = 0;
+	window_attributes.event_mask = KeyPressMask | KeyReleaseMask | StructureNotifyMask | ExposureMask;
 
 	unsigned long valuemask = CWBorderPixel | CWColormap | CWEventMask;
 
 	if (OS::get_singleton()->is_layered_allowed()) {
-		windowAttributes.background_pixmap = None;
-		windowAttributes.background_pixel = 0;
-		windowAttributes.border_pixmap = None;
+		window_attributes.background_pixmap = None;
+		window_attributes.background_pixel = 0;
+		window_attributes.border_pixmap = None;
 		valuemask |= CWBackPixel;
 	}
 
 	DisplayServerEnums::WindowID id = window_id_counter++;
-	WindowData &wd = windows[id];
+	WindowData &window_data = windows[id];
 
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_NO_FOCUS_BIT) {
-		wd.no_focus = true;
+		window_data.no_focus = true;
 	}
 
 	if (p_flags & DisplayServerEnums::WINDOW_FLAG_POPUP_BIT) {
-		wd.is_popup = true;
+		window_data.is_popup = true;
 	}
 
 	// Setup for menu subwindows:
@@ -6566,9 +6566,9 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 	//   handling decorations and placement.
 	//   On the other hand, focus changes need to be handled manually when this is set.
 	// - save_under is a hint for the WM to keep the content of windows behind to avoid repaint.
-	if (wd.no_focus) {
-		windowAttributes.override_redirect = True;
-		windowAttributes.save_under = True;
+	if (window_data.no_focus) {
+		window_attributes.override_redirect = True;
+		window_attributes.save_under = True;
 		valuemask |= CWOverrideRedirect | CWSaveUnder;
 	}
 
@@ -6595,26 +6595,26 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 
 	// Position and size hints are set from these values before they are updated to the actual
 	// window size, so we need to initialize them here.
-	wd.position = win_rect.position;
-	wd.size = win_rect.size;
+	window_data.position = win_rect.position;
+	window_data.size = win_rect.size;
 
 	{
-		wd.x11_window = XCreateWindow(x11_display, RootWindow(x11_display, visualInfo.screen), win_rect.position.x, win_rect.position.y, win_rect.size.width > 0 ? win_rect.size.width : 1, win_rect.size.height > 0 ? win_rect.size.height : 1, 0, visualInfo.depth, InputOutput, visualInfo.visual, valuemask, &windowAttributes);
+		window_data.x11_window = XCreateWindow(x11_display, RootWindow(x11_display, visual_info.screen), win_rect.position.x, win_rect.position.y, win_rect.size.width > 0 ? win_rect.size.width : 1, win_rect.size.height > 0 ? win_rect.size.height : 1, 0, visual_info.depth, InputOutput, visual_info.visual, valuemask, &window_attributes);
 
-		DEBUG_LOG_X11("CreateWindow window=%lu, parent: %lu \n", wd.x11_window, wd.parent);
+		DEBUG_LOG_X11("CreateWindow window=%lu, parent: %lu \n", window_data.x11_window, window_data.parent);
 
 		if (p_parent_window) {
-			wd.embed_parent = p_parent_window;
-			XSetTransientForHint(x11_display, wd.x11_window, p_parent_window);
+			window_data.embed_parent = p_parent_window;
+			XSetTransientForHint(x11_display, window_data.x11_window, p_parent_window);
 		}
 
 		XSetWindowAttributes window_attributes_ime = {};
 		window_attributes_ime.event_mask = KeyPressMask | KeyReleaseMask | StructureNotifyMask | ExposureMask;
 
-		wd.x11_xim_window = XCreateWindow(x11_display, wd.x11_window, 0, 0, 1, 1, 0, CopyFromParent, InputOnly, CopyFromParent, CWEventMask, &window_attributes_ime);
+		window_data.x11_xim_window = XCreateWindow(x11_display, window_data.x11_window, 0, 0, 1, 1, 0, CopyFromParent, InputOnly, CopyFromParent, CWEventMask, &window_attributes_ime);
 #ifdef XKB_ENABLED
 		if (dead_tbl && xkb_loaded_v05p) {
-			wd.xkb_state = xkb_compose_state_new(dead_tbl, XKB_COMPOSE_STATE_NO_FLAGS);
+			window_data.xkb_state = xkb_compose_state_new(dead_tbl, XKB_COMPOSE_STATE_NO_FLAGS);
 		}
 #endif
 		if (!AccessibilityServer::get_singleton()->window_create(id, nullptr)) {
@@ -6624,8 +6624,8 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 		}
 		// Enable receiving notification when the window is initialized (MapNotify)
 		// so the focus can be set at the right time.
-		if (!wd.no_focus && !wd.is_popup) {
-			XSelectInput(x11_display, wd.x11_window, StructureNotifyMask);
+		if (!window_data.no_focus && !window_data.is_popup) {
+			XSelectInput(x11_display, window_data.x11_window, StructureNotifyMask);
 		}
 
 		//associate PID
@@ -6634,7 +6634,7 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 			const long pid = OS::get_singleton()->get_process_id();
 			Atom net_wm_pid = XInternAtom(x11_display, "_NET_WM_PID", False);
 			if (net_wm_pid != None) {
-				XChangeProperty(x11_display, wd.x11_window, net_wm_pid, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
+				XChangeProperty(x11_display, window_data.x11_window, net_wm_pid, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
 			}
 		}
 
@@ -6658,7 +6658,7 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 					ColormapChangeMask | OwnerGrabButtonMask |
 					im_event_mask;
 
-			XChangeWindowAttributes(x11_display, wd.x11_window, CWEventMask, &new_attr);
+			XChangeWindowAttributes(x11_display, window_data.x11_window, CWEventMask, &new_attr);
 
 			static unsigned char all_mask_data[XIMaskLen(XI_LASTEVENT)] = {};
 
@@ -6677,38 +6677,38 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 			}
 #endif
 
-			XISelectEvents(x11_display, wd.x11_window, &all_event_mask, 1);
+			XISelectEvents(x11_display, window_data.x11_window, &all_event_mask, 1);
 		}
 
 		/* set the titlebar name */
-		XStoreName(x11_display, wd.x11_window, "Godot");
-		XSetWMProtocols(x11_display, wd.x11_window, &wm_delete, 1);
+		XStoreName(x11_display, window_data.x11_window, "Godot");
+		XSetWMProtocols(x11_display, window_data.x11_window, &wm_delete, 1);
 		if (xdnd_aware != None) {
-			XChangeProperty(x11_display, wd.x11_window, xdnd_aware, XA_ATOM, 32, PropModeReplace, (unsigned char *)&xdnd_version, 1);
+			XChangeProperty(x11_display, window_data.x11_window, xdnd_aware, XA_ATOM, 32, PropModeReplace, (unsigned char *)&xdnd_version, 1);
 		}
 
-		_create_xic(wd);
-		_update_context(wd);
+		_create_xic(window_data);
+		_update_context(window_data);
 
-		if (wd.is_popup || wd.no_focus || (wd.embed_parent && !kde5_embed_workaround)) {
+		if (window_data.is_popup || window_data.no_focus || (window_data.embed_parent && !kde5_embed_workaround)) {
 			// Set Utility type to disable fade animations.
 			Atom type_atom = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_UTILITY", False);
 			Atom wt_atom = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE", False);
 			if (wt_atom != None && type_atom != None) {
-				XChangeProperty(x11_display, wd.x11_window, wt_atom, XA_ATOM, 32, PropModeReplace, (unsigned char *)&type_atom, 1);
+				XChangeProperty(x11_display, window_data.x11_window, wt_atom, XA_ATOM, 32, PropModeReplace, (unsigned char *)&type_atom, 1);
 			}
 		} else {
 			Atom type_atom = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_NORMAL", False);
 			Atom wt_atom = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE", False);
 
 			if (wt_atom != None && type_atom != None) {
-				XChangeProperty(x11_display, wd.x11_window, wt_atom, XA_ATOM, 32, PropModeReplace, (unsigned char *)&type_atom, 1);
+				XChangeProperty(x11_display, window_data.x11_window, wt_atom, XA_ATOM, 32, PropModeReplace, (unsigned char *)&type_atom, 1);
 			}
 		}
 
 		if (p_parent_window) {
 			// Disable the window in the taskbar and alt-tab.
-			_set_window_taskbar_pager_enabled(wd.x11_window, false);
+			_set_window_taskbar_pager_enabled(window_data.x11_window, false);
 		}
 
 		_update_size_hints(id);
@@ -6722,7 +6722,7 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 			} wpd;
 #ifdef VULKAN_ENABLED
 			if (rendering_driver == "vulkan") {
-				wpd.vulkan.window = wd.x11_window;
+				wpd.vulkan.window = window_data.x11_window;
 				wpd.vulkan.display = x11_display;
 			}
 #endif
@@ -6735,11 +6735,11 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 #endif
 #ifdef GLES3_ENABLED
 		if (gl_manager) {
-			Error err = gl_manager->window_create(id, wd.x11_window, x11_display, win_rect.size.width, win_rect.size.height);
+			Error err = gl_manager->window_create(id, window_data.x11_window, x11_display, win_rect.size.width, win_rect.size.height);
 			ERR_FAIL_COND_V_MSG(err != OK, DisplayServerEnums::INVALID_WINDOW_ID, "Can't create an OpenGL window");
 		}
 		if (gl_manager_egl) {
-			Error err = gl_manager_egl->window_create(id, x11_display, &wd.x11_window, win_rect.size.width, win_rect.size.height);
+			Error err = gl_manager_egl->window_create(id, x11_display, &window_data.x11_window, win_rect.size.width, win_rect.size.height);
 			ERR_FAIL_COND_V_MSG(err != OK, DisplayServerEnums::INVALID_WINDOW_ID, "Failed to create an OpenGLES window.");
 		}
 		window_set_vsync_mode(p_vsync_mode, id);
@@ -6759,20 +6759,20 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 		XWindowAttributes xwa;
 
 		XSync(x11_display, False);
-		XGetWindowAttributes(x11_display, wd.x11_window, &xwa);
+		XGetWindowAttributes(x11_display, window_data.x11_window, &xwa);
 
-		wd.position.x = xwa.x;
-		wd.position.y = xwa.y;
-		wd.size.width = xwa.width;
-		wd.size.height = xwa.height;
+		window_data.position.x = xwa.x;
+		window_data.position.y = xwa.y;
+		window_data.size.width = xwa.width;
+		window_data.size.height = xwa.height;
 	}
 
 	//set cursor
 	if (cursors[current_cursor] != None) {
-		XDefineCursor(x11_display, wd.x11_window, cursors[current_cursor]);
+		XDefineCursor(x11_display, window_data.x11_window, cursors[current_cursor]);
 	}
 
-	_update_window_icon(wd);
+	_update_window_icon(window_data);
 
 	return id;
 }
@@ -6834,13 +6834,13 @@ static ::XIMStyle _get_best_xim_style(const ::XIMStyle &p_style_a, const ::XIMSt
 	return p_style_a;
 }
 
-void DisplayServerX11::_xim_instantiate_callback(::Display *display, ::XPointer client_data,
-		::XPointer call_data) {
+void DisplayServerX11::_xim_instantiate_callback(::Display *p_display, ::XPointer p_client_data,
+		::XPointer p_call_data) {
 	print_verbose("Input method started.");
 
-	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(client_data);
+	DisplayServerX11 *ds = reinterpret_cast<DisplayServerX11 *>(p_client_data);
 
-	ds->xim = XOpenIM(display, nullptr, nullptr, nullptr);
+	ds->xim = XOpenIM(p_display, nullptr, nullptr, nullptr);
 
 	if (ds->xim == nullptr) {
 		WARN_PRINT("XOpenIM failed.");
@@ -6849,7 +6849,7 @@ void DisplayServerX11::_xim_instantiate_callback(::Display *display, ::XPointer 
 	}
 
 	::XIMCallback im_destroy_callback;
-	im_destroy_callback.client_data = client_data;
+	im_destroy_callback.client_data = p_client_data;
 	im_destroy_callback.callback = (::XIMProc)(_xim_destroy_callback);
 	if (XSetIMValues(ds->xim, XNDestroyCallback, &im_destroy_callback,
 				nullptr) != nullptr) {

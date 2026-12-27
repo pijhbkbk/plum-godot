@@ -62,14 +62,14 @@ typedef GLXContext (*GLXCREATECONTEXTATTRIBSARBPROC)(Display *, GLXFBConfig, GLX
 // To prevent shadowing warnings
 #undef glGetString
 
-int silent_error_handler(Display *display, XErrorEvent *error) {
+int silent_error_handler(Display *p_display, XErrorEvent *p_error) {
 	static char message[1024];
-	XGetErrorText(display, error->error_code, message, sizeof(message));
+	XGetErrorText(p_display, p_error->error_code, message, sizeof(message));
 	print_verbose(vformat("XServer error: %s"
 						  "\n   Major opcode of failed request: %d"
 						  "\n   Serial number of failed request: %d"
 						  "\n   Current serial number in output stream: %d",
-			String::utf8(message), (uint64_t)error->request_code, (uint64_t)error->minor_code, (uint64_t)error->serial));
+			String::utf8(message), (uint64_t)p_error->request_code, (uint64_t)p_error->minor_code, (uint64_t)p_error->serial));
 
 	quick_exit(1);
 	return 0;
@@ -200,14 +200,14 @@ int DetectPrimeX11::detect_prime() {
 
 			create_context();
 
-			PFNGLGETSTRINGPROC glGetString = (PFNGLGETSTRINGPROC)glXGetProcAddressARB((GLubyte *)"glGetString");
-			if (!glGetString) {
+			PFNGLGETSTRINGPROC gl_get_string = (PFNGLGETSTRINGPROC)glXGetProcAddressARB((GLubyte *)"glGetString");
+			if (!gl_get_string) {
 				print_verbose("Unable to get glGetString, GPU detection skipped.");
 				quick_exit(1);
 			}
 
-			const char *vendor = (const char *)glGetString(GL_VENDOR);
-			const char *renderer = (const char *)glGetString(GL_RENDERER);
+			const char *vendor = (const char *)gl_get_string(GL_VENDOR);
+			const char *renderer = (const char *)gl_get_string(GL_RENDERER);
 
 			unsigned int vendor_len = strlen(vendor) + 1;
 			unsigned int renderer_len = strlen(renderer) + 1;

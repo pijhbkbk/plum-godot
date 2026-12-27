@@ -67,7 +67,7 @@ GLManager_X11::GLDisplay::~GLDisplay() {
 }
 
 static bool ctxErrorOccurred = false;
-static int ctxErrorHandler(Display *dpy, XErrorEvent *ev) {
+static int ctxErrorHandler(Display *p_display, XErrorEvent *p_event) {
 	ctxErrorOccurred = true;
 	return 0;
 }
@@ -92,9 +92,9 @@ int GLManager_X11::_find_or_create_display(Display *p_x11_display) {
 	d.context = memnew(GLManager_X11_Private);
 	d.context->glx_context = nullptr;
 
-	Error err = _create_context(d);
+	Error error = _create_context(d);
 
-	if (err != OK) {
+	if (error != OK) {
 		_displays.remove_at(new_display_id);
 		return -1;
 	}
