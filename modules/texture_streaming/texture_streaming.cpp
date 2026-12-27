@@ -297,8 +297,8 @@ void TextureStreaming::_start_streaming() {
 	texture_reload_thread.start(_texture_reload_thread_func, this);
 
 	// Use frame_post_draw for continuous per-frame feedback submission.
-	Error err = RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TextureStreaming::_feedback_frame_done_callback));
-	if (err != OK) {
+	Error error = RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TextureStreaming::_feedback_frame_done_callback));
+	if (error != OK) {
 		ERR_PRINT("Failed to connect frame post draw signal.");
 	}
 
@@ -359,10 +359,10 @@ void TextureStreaming::_render_thread_specific_initialization() {
 		MutexLock lock(buffer_pool_mutex);
 		while (buffer_pool.size() < 3) {
 			RID buffer = feedback_buffer_owner.allocate_rid();
-			MaterialFeedbackBuffer materialFeedbackBuffer;
-			materialFeedbackBuffer.buffer_size = 0;
-			materialFeedbackBuffer.self = buffer;
-			feedback_buffer_owner.initialize_rid(buffer, materialFeedbackBuffer);
+			MaterialFeedbackBuffer material_feedback_buffer;
+			material_feedback_buffer.buffer_size = 0;
+			material_feedback_buffer.self = buffer;
+			feedback_buffer_owner.initialize_rid(buffer, material_feedback_buffer);
 			buffer_pool.push_back(buffer);
 
 			MaterialFeedbackBuffer *mb = feedback_buffer_owner.get_or_null(buffer);
