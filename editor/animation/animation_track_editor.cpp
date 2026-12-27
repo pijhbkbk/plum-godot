@@ -82,8 +82,8 @@ void AnimationTrackKeyEdit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_is_read_only"), &AnimationTrackKeyEdit::_is_read_only);
 }
 
-void AnimationTrackKeyEdit::_fix_node_path(Variant &value) {
-	NodePath np = value;
+void AnimationTrackKeyEdit::_fix_node_path(Variant &r_value) {
+	NodePath np = r_value;
 
 	if (np == NodePath()) {
 		return;
@@ -97,7 +97,7 @@ void AnimationTrackKeyEdit::_fix_node_path(Variant &value) {
 	Node *edited_node = root->get_node_or_null(base);
 	ERR_FAIL_NULL(edited_node);
 
-	value = edited_node->get_path_to(np_node);
+	r_value = edited_node->get_path_to(np_node);
 }
 
 void AnimationTrackKeyEdit::_update_obj(const Ref<Animation> &p_anim) {
@@ -698,8 +698,8 @@ void AnimationMultiTrackKeyEdit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_is_read_only"), &AnimationMultiTrackKeyEdit::_is_read_only);
 }
 
-void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &value, NodePath &p_base) {
-	NodePath np = value;
+void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &r_value, NodePath &p_base) {
+	NodePath np = r_value;
 
 	if (np == NodePath()) {
 		return;
@@ -713,7 +713,7 @@ void AnimationMultiTrackKeyEdit::_fix_node_path(Variant &value, NodePath &p_base
 	Node *edited_node = root->get_node_or_null(p_base);
 	ERR_FAIL_NULL(edited_node);
 
-	value = edited_node->get_path_to(np_node);
+	r_value = edited_node->get_path_to(np_node);
 }
 
 void AnimationMultiTrackKeyEdit::_update_obj(const Ref<Animation> &p_anim) {

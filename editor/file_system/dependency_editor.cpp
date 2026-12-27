@@ -505,17 +505,17 @@ void DependencyEditorOwners::_file_option(int p_option) {
 	}
 }
 
-void DependencyEditorOwners::_fill_owners(EditorFileSystemDirectory *efsd) {
-	if (!efsd) {
+void DependencyEditorOwners::_fill_owners(EditorFileSystemDirectory *p_directory) {
+	if (!p_directory) {
 		return;
 	}
 
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
-		_fill_owners(efsd->get_subdir(i));
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_fill_owners(p_directory->get_subdir(i));
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		Vector<String> deps = efsd->get_file_deps(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		Vector<String> deps = p_directory->get_file_deps(i);
 		bool found = false;
 		for (int j = 0; j < deps.size(); j++) {
 			if (deps[j] == editing) {
@@ -527,9 +527,9 @@ void DependencyEditorOwners::_fill_owners(EditorFileSystemDirectory *efsd) {
 			continue;
 		}
 
-		Ref<Texture2D> icon = EditorNode::get_singleton()->get_class_icon(efsd->get_file_type(i));
+		Ref<Texture2D> icon = EditorNode::get_singleton()->get_class_icon(p_directory->get_file_type(i));
 
-		owners->add_item(efsd->get_file_path(i), icon);
+		owners->add_item(p_directory->get_file_path(i), icon);
 	}
 }
 
@@ -621,29 +621,29 @@ void DependencyRemoveDialog::_find_files_in_removed_folder(EditorFileSystemDirec
 	}
 }
 
-void DependencyRemoveDialog::_find_all_removed_dependencies(EditorFileSystemDirectory *efsd, Vector<RemovedDependency> &p_removed) {
-	if (!efsd) {
+void DependencyRemoveDialog::_find_all_removed_dependencies(EditorFileSystemDirectory *p_directory, Vector<RemovedDependency> &p_removed) {
+	if (!p_directory) {
 		return;
 	}
 
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
-		_find_all_removed_dependencies(efsd->get_subdir(i), p_removed);
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
+		_find_all_removed_dependencies(p_directory->get_subdir(i), p_removed);
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
-		const String path = efsd->get_file_path(i);
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
+		const String path = p_directory->get_file_path(i);
 
 		//It doesn't matter if a file we are about to delete will have some of its dependencies removed too
 		if (all_remove_files.has(path)) {
 			continue;
 		}
 
-		Vector<String> all_deps = efsd->get_file_deps(i);
+		Vector<String> all_deps = p_directory->get_file_deps(i);
 		for (int j = 0; j < all_deps.size(); ++j) {
 			if (all_remove_files.has(all_deps[j])) {
 				RemovedDependency dep;
 				dep.file = path;
-				dep.file_type = efsd->get_file_type(i);
+				dep.file_type = p_directory->get_file_type(i);
 				dep.dependency = all_deps[j];
 				dep.dependency_folder = all_remove_files[all_deps[j]];
 				p_removed.push_back(dep);
@@ -1113,21 +1113,21 @@ void OrphanResourcesDialog::ok_pressed() {
 	delete_confirm->popup_centered();
 }
 
-bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMap<String, int> &r_references, TreeItem *p_parent) {
-	if (!efsd) {
+bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *p_directory, HashMap<String, int> &r_references, TreeItem *p_parent) {
+	if (!p_directory) {
 		return false;
 	}
 
 	bool has_children = false;
 
-	for (int i = 0; i < efsd->get_subdir_count(); i++) {
+	for (int i = 0; i < p_directory->get_subdir_count(); i++) {
 		TreeItem *dir_item = nullptr;
 		if (p_parent) {
 			dir_item = files->create_item(p_parent);
-			dir_item->set_text(0, efsd->get_subdir(i)->get_name());
+			dir_item->set_text(0, p_directory->get_subdir(i)->get_name());
 			dir_item->set_icon(0, files->get_theme_icon(SNAME("folder"), SNAME("FileDialog")));
 		}
-		bool children = _fill_owners(efsd->get_subdir(i), r_references, dir_item);
+		bool children = _fill_owners(p_directory->get_subdir(i), r_references, dir_item);
 
 		if (p_parent) {
 			if (!children) {
@@ -1138,27 +1138,27 @@ bool OrphanResourcesDialog::_fill_owners(EditorFileSystemDirectory *efsd, HashMa
 		}
 	}
 
-	for (int i = 0; i < efsd->get_file_count(); i++) {
+	for (int i = 0; i < p_directory->get_file_count(); i++) {
 		if (!p_parent) {
-			Vector<String> deps = efsd->get_file_deps(i);
+			Vector<String> deps = p_directory->get_file_deps(i);
 			for (int j = 0; j < deps.size(); j++) {
 				if (!r_references.has(deps[j])) {
 					r_references[deps[j]] = 1;
 				}
 			}
 		} else {
-			String path = efsd->get_file_path(i);
+			String path = p_directory->get_file_path(i);
 			if (!r_references.has(path)) {
 				TreeItem *ti = files->create_item(p_parent);
 				ti->set_cell_mode(0, TreeItem::CELL_MODE_CHECK);
-				ti->set_text(0, efsd->get_file(i));
+				ti->set_text(0, p_directory->get_file(i));
 				ti->set_editable(0, true);
 
-				String type = efsd->get_file_type(i);
+				String type = p_directory->get_file_type(i);
 
 				Ref<Texture2D> icon = EditorNode::get_singleton()->get_class_icon(type);
 				ti->set_icon(0, icon);
-				int ds = efsd->get_file_deps(i).size();
+				int ds = p_directory->get_file_deps(i).size();
 				ti->set_text(1, itos(ds));
 				if (ds) {
 					ti->add_button(1, files->get_editor_theme_icon(SNAME("GuiVisibilityVisible")), -1, false, TTR("Show Dependencies"));

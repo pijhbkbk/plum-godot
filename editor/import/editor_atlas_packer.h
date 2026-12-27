@@ -65,5 +65,5 @@ private:
 	};
 
 public:
-	static void chart_pack(Vector<Chart> &charts, int &r_width, int &r_height, int p_atlas_max_size = 2048, int p_cell_resolution = 4);
+	static void chart_pack(Vector<Chart> &r_charts, int &r_width, int &r_height, int p_atlas_max_size = 2048, int p_cell_resolution = 4);
 };

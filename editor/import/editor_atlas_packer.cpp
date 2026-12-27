@@ -36,14 +36,14 @@
 #include "core/math/vector2i.h"
 #include "scene/resources/bit_map.h"
 
-void EditorAtlasPacker::chart_pack(Vector<Chart> &charts, int &r_width, int &r_height, int p_atlas_max_size, int p_cell_resolution) {
+void EditorAtlasPacker::chart_pack(Vector<Chart> &r_charts, int &r_width, int &r_height, int p_atlas_max_size, int p_cell_resolution) {
 	int divide_by = MIN(64, p_cell_resolution);
 	Vector<PlottedBitmap> bitmaps;
 
 	int max_w = 0;
 
-	for (int i = 0; i < charts.size(); i++) {
-		const Chart &chart = charts[i];
+	for (int i = 0; i < r_charts.size(); i++) {
+		const Chart &chart = r_charts[i];
 
 		//generate aabb
 
@@ -232,8 +232,8 @@ void EditorAtlasPacker::chart_pack(Vector<Chart> &charts, int &r_width, int &r_h
 			}
 
 			Vector2 final_pos = Vector2(best_height_offset * divide_by, best_height * divide_by) + Vector2(divide_by, divide_by) - offset;
-			charts.write[bitmaps[i].chart_index].final_offset = final_pos;
-			charts.write[bitmaps[i].chart_index].transposed = bitmaps[i].transposed;
+			r_charts.write[bitmaps[i].chart_index].final_offset = final_pos;
+			r_charts.write[bitmaps[i].chart_index].transposed = bitmaps[i].transposed;
 		}
 
 		if (atlas_h <= atlas_w * 2 || atlas_w >= atlas_max_width) {

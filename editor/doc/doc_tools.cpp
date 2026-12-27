@@ -1196,7 +1196,7 @@ void DocTools::generate(BitField<GenerateFlags> p_flags) {
 	}
 }
 
-static Error _parse_methods(Ref<XMLParser> &parser, Vector<DocData::MethodDoc> &methods) {
+static Error _parse_methods(Ref<XMLParser> &parser, Vector<DocData::MethodDoc> &r_methods) {
 	String section = parser->get_node_name();
 	String element = section.substr(0, section.length() - 1);
 
@@ -1271,7 +1271,7 @@ static Error _parse_methods(Ref<XMLParser> &parser, Vector<DocData::MethodDoc> &
 					}
 				}
 
-				methods.push_back(method);
+				r_methods.push_back(method);
 
 			} else {
 				ERR_FAIL_V_MSG(ERR_FILE_CORRUPT, "Invalid tag in doc file: " + parser->get_node_name() + ", expected " + element + ".");

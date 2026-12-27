@@ -2251,10 +2251,10 @@ bool EditorNode::_find_and_save_resource(Ref<Resource> p_res, HashMap<Ref<Resour
 	}
 }
 
-bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
+bool EditorNode::_find_and_save_edited_subresources(Object *p_object, HashMap<Ref<Resource>, bool> &r_processed_resources, int32_t p_flags) {
 	bool ret_changed = false;
 	List<PropertyInfo> pi;
-	obj->get_property_list(&pi);
+	p_object->get_property_list(&pi);
 	for (const PropertyInfo &E : pi) {
 		if (!(E.usage & PROPERTY_USAGE_STORAGE)) {
 			continue;
@@ -2262,7 +2262,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 
 		switch (E.type) {
 			case Variant::OBJECT: {
-				Ref<Resource> res = obj->get(E.name);
+				Ref<Resource> res = p_object->get(E.name);
 
 				if (_find_and_save_resource(res, r_processed_resources, p_flags)) {
 					ret_changed = true;
@@ -2270,7 +2270,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 
 			} break;
 			case Variant::ARRAY: {
-				Array varray = obj->get(E.name);
+				Array varray = p_object->get(E.name);
 				int length = varray.size();
 				for (int i = 0; i < length; i++) {
 					const Variant &v = varray.get(i);
@@ -2282,7 +2282,7 @@ bool EditorNode::_find_and_save_edited_subresources(Object *obj, HashMap<Ref<Res
 
 			} break;
 			case Variant::DICTIONARY: {
-				Dictionary d = obj->get(E.name);
+				Dictionary d = p_object->get(E.name);
 				for (const KeyValue<Variant, Variant> &kv : d) {
 					Ref<Resource> res = kv.value;
 					if (_find_and_save_resource(res, r_processed_resources, p_flags)) {

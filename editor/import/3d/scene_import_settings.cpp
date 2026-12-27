@@ -710,7 +710,7 @@ void SceneImportSettingsDialog::_update_camera() {
 	camera->set_transform(xf);
 }
 
-void SceneImportSettingsDialog::_load_default_subresource_settings(HashMap<StringName, Variant> &settings, const String &p_type, const String &p_import_id, ResourceImporterScene::InternalImportCategory p_category) {
+void SceneImportSettingsDialog::_load_default_subresource_settings(HashMap<StringName, Variant> &r_settings, const String &p_type, const String &p_import_id, ResourceImporterScene::InternalImportCategory p_category) {
 	if (base_subresource_settings.has(p_type)) {
 		Dictionary d = base_subresource_settings[p_type];
 		if (d.has(p_import_id)) {
@@ -720,7 +720,7 @@ void SceneImportSettingsDialog::_load_default_subresource_settings(HashMap<Strin
 			for (const ResourceImporterScene::ImportOption &E : options) {
 				String key = E.option.name;
 				if (d.has(key)) {
-					settings[key] = d[key];
+					r_settings[key] = d[key];
 				}
 			}
 		}
