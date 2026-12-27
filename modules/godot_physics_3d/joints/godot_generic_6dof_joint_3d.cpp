@@ -81,7 +81,7 @@ int GodotG6DOFRotationalLimitMotor3D::testLimitValue(real_t p_test_value) {
 }
 
 real_t GodotG6DOFRotationalLimitMotor3D::solveAngularLimits(
-		real_t p_time_step, Vector3 &axis, real_t p_jac_diag_ab_inv,
+		real_t p_time_step, Vector3 &p_axis, real_t p_jac_diag_ab_inv,
 		GodotBody3D *p_body0, GodotBody3D *p_body1, bool p_body0_dynamic, bool p_body1_dynamic) {
 	if (!needApplyTorques()) {
 		return 0.0f;
@@ -104,7 +104,7 @@ real_t GodotG6DOFRotationalLimitMotor3D::solveAngularLimits(
 		vel_diff -= p_body1->get_angular_velocity();
 	}
 
-	real_t rel_vel = axis.dot(vel_diff);
+	real_t rel_vel = p_axis.dot(vel_diff);
 
 	// correction velocity
 	real_t motor_relvel = limit_softness * (target_velocity - damping * rel_vel);
@@ -136,7 +136,7 @@ real_t GodotG6DOFRotationalLimitMotor3D::solveAngularLimits(
 
 	clipped_motor_impulse = accumulated_impulse - oldaccum_impulse;
 
-	Vector3 motor_impulse = clipped_motor_impulse * axis;
+	Vector3 motor_impulse = clipped_motor_impulse * p_axis;
 
 	if (p_body0_dynamic) {
 		p_body0->apply_torque_impulse(motor_impulse);

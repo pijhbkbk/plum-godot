@@ -102,7 +102,7 @@ public:
 	int testLimitValue(real_t p_test_value);
 
 	// Apply the correction impulses for two bodies.
-	real_t solveAngularLimits(real_t p_time_step, Vector3 &axis, real_t p_jac_diag_ab_inv, GodotBody3D *p_body0, GodotBody3D *p_body1, bool p_body0_dynamic, bool p_body1_dynamic);
+	real_t solveAngularLimits(real_t p_time_step, Vector3 &p_axis, real_t p_jac_diag_ab_inv, GodotBody3D *p_body0, GodotBody3D *p_body1, bool p_body0_dynamic, bool p_body1_dynamic);
 };
 
 class GodotG6DOFTranslationalLimitMotor3D {
