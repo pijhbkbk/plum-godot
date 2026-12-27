@@ -712,7 +712,7 @@ private:
 	bool _find_hint(Item *p_item, String *r_description);
 	Color _find_bgcolor(Item *p_item);
 	Color _find_fgcolor(Item *p_item);
-	bool _find_layout_subitem(Item *p_source, Item *p_destination);
+	bool _find_layout_subitem(Item *p_item, Item *p_excluded_item);
 	void _fetch_item_fx_stack(Item *p_item, Vector<ItemFX *> &r_stack);
 	void _normalize_subtags(Vector<String> &r_subtags);
 

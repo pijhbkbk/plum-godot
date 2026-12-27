@@ -228,7 +228,7 @@ private:
 
 	// The custom comparer which will sort completion options.
 	struct CodeCompletionOptionCompare {
-		_FORCE_INLINE_ bool operator()(const CodeCompletionOption &p_other, const CodeCompletionOption &p_r) const;
+		_FORCE_INLINE_ bool operator()(const CodeCompletionOption &p_other, const CodeCompletionOption &p_right) const;
 	};
 
 	bool code_completion_enabled = false;

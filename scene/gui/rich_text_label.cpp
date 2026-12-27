@@ -4020,14 +4020,14 @@ Color RichTextLabel::_find_fgcolor(Item *p_item) {
 	return Color(0, 0, 0, 0);
 }
 
-bool RichTextLabel::_find_layout_subitem(Item *p_source, Item *p_destination) {
-	if (p_source && p_source != p_destination) {
-		if (p_source->type != ITEM_FONT && p_source->type != ITEM_FONT_SIZE && p_source->type != ITEM_COLOR && p_source->type != ITEM_UNDERLINE && p_source->type != ITEM_STRIKETHROUGH && p_source->type != ITEM_INDENT) {
+bool RichTextLabel::_find_layout_subitem(Item *p_item, Item *p_excluded_item) {
+	if (p_item && p_item != p_excluded_item) {
+		if (p_item->type != ITEM_FONT && p_item->type != ITEM_FONT_SIZE && p_item->type != ITEM_COLOR && p_item->type != ITEM_UNDERLINE && p_item->type != ITEM_STRIKETHROUGH && p_item->type != ITEM_INDENT) {
 			return true;
 		}
 
-		for (Item *E : p_source->subitems) {
-			bool layout = _find_layout_subitem(E, p_destination);
+		for (Item *E : p_item->subitems) {
+			bool layout = _find_layout_subitem(E, p_excluded_item);
 
 			if (layout) {
 				return true;
