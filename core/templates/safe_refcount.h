@@ -122,13 +122,13 @@ public:
 	}
 
 	_ALWAYS_INLINE_ T exchange_if_greater(T p_value) {
-		T tmp = value.load(std::memory_order_acquire);
+		T observed_value = value.load(std::memory_order_acquire);
 		while (true) {
-			if (tmp >= p_value) {
-				return tmp; // already greater, or equal
+			if (observed_value >= p_value) {
+				return observed_value; // already greater, or equal
 			}
 
-			if (value.compare_exchange_weak(tmp, p_value, std::memory_order_acq_rel)) {
+			if (value.compare_exchange_weak(observed_value, p_value, std::memory_order_acq_rel)) {
 				return p_value;
 			}
 		}

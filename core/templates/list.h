@@ -444,14 +444,14 @@ public:
 	 */
 	bool erase(Element *p_element) {
 		if (_data && p_element) {
-			bool ret = _data->erase(p_element);
+			bool was_erased = _data->erase(p_element);
 
 			if (_data->size_cache == 0) {
 				memdelete_allocator<_Data, A>(_data);
 				_data = nullptr;
 			}
 
-			return ret;
+			return was_erased;
 		}
 
 		return false;
