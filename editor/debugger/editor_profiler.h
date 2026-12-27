@@ -148,7 +148,7 @@ private:
 
 	String _get_time_as_text(const Metric &p_m, float p_time, int p_calls);
 
-	void _make_metric_ptrs(Metric &m);
+	void _make_metric_ptrs(Metric &p_metric);
 	void _item_edited();
 	void _item_collapsed(TreeItem *p_item);
 

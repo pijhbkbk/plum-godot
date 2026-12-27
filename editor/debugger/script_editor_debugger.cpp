@@ -193,10 +193,10 @@ void ScriptEditorDebugger::save_node(ObjectID p_id, const String &p_file) {
 void ScriptEditorDebugger::_file_selected(const String &p_file) {
 	switch (file_dialog_purpose) {
 		case SAVE_MONITORS_CSV: {
-			Error err;
-			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
+			Error error;
+			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &error);
 
-			if (err != OK) {
+			if (error != OK) {
 				ERR_PRINT("Failed to open " + p_file);
 				return;
 			}
@@ -238,10 +238,10 @@ void ScriptEditorDebugger::_file_selected(const String &p_file) {
 			}
 		} break;
 		case SAVE_VRAM_CSV: {
-			Error err;
-			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
+			Error error;
+			Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &error);
 
-			if (err != OK) {
+			if (error != OK) {
 				ERR_PRINT("Failed to open " + p_file);
 				return;
 			}
@@ -1205,8 +1205,8 @@ void ScriptEditorDebugger::_notification(int p_what) {
 						transform.scale_basis(Size2(zoom, zoom));
 						transform.columns[2] = -offset * zoom;
 
-						Array msg = { transform };
-						_put_msg("scene:transform_camera_2d", msg);
+						Array message = { transform };
+						_put_msg("scene:transform_camera_2d", message);
 					}
 
 					// Node3D Editor
@@ -1214,17 +1214,17 @@ void ScriptEditorDebugger::_notification(int p_what) {
 						Node3DEditorViewport *viewport = Node3DEditor::get_singleton()->get_last_used_viewport();
 						const Camera3D *cam = viewport->get_camera_3d();
 
-						Array msg = { cam->get_camera_transform() };
+						Array message = { cam->get_camera_transform() };
 						if (cam->get_projection() == Camera3D::PROJECTION_ORTHOGONAL) {
-							msg.push_back(false);
-							msg.push_back(cam->get_size());
+							message.push_back(false);
+							message.push_back(cam->get_size());
 						} else {
-							msg.push_back(true);
-							msg.push_back(cam->get_fov());
+							message.push_back(true);
+							message.push_back(cam->get_fov());
 						}
-						msg.push_back(cam->get_near());
-						msg.push_back(cam->get_far());
-						_put_msg("scene:transform_camera_3d", msg);
+						message.push_back(cam->get_near());
+						message.push_back(cam->get_far());
+						_put_msg("scene:transform_camera_3d", message);
 					}
 				}
 
@@ -1511,12 +1511,12 @@ void ScriptEditorDebugger::_method_changed(Object *p_base, const StringName &p_n
 		NodePath path = EditorNode::get_singleton()->get_edited_scene()->get_path_to(node);
 		int pathid = _get_node_path_cache(path);
 
-		Array msg = { pathid, p_name };
+		Array message = { pathid, p_name };
 		for (int i = 0; i < p_argcount; i++) {
 			//no pointers, sorry
-			msg.push_back(*p_args[i]);
+			message.push_back(*p_args[i]);
 		}
-		_put_msg("scene:live_node_call", msg);
+		_put_msg("scene:live_node_call", message);
 
 		return;
 	}
@@ -1527,12 +1527,12 @@ void ScriptEditorDebugger::_method_changed(Object *p_base, const StringName &p_n
 		String respath = res->get_path();
 		int pathid = _get_res_path_cache(respath);
 
-		Array msg = { pathid, p_name };
+		Array message = { pathid, p_name };
 		for (int i = 0; i < p_argcount; i++) {
 			//no pointers, sorry
-			msg.push_back(*p_args[i]);
+			message.push_back(*p_args[i]);
 		}
-		_put_msg("scene:live_res_call", msg);
+		_put_msg("scene:live_res_call", message);
 
 		return;
 	}
@@ -1552,12 +1552,12 @@ void ScriptEditorDebugger::_property_changed(Object *p_base, const StringName &p
 		if (p_value.is_ref_counted()) {
 			Ref<Resource> res = p_value;
 			if (res.is_valid() && !res->get_path().is_empty()) {
-				Array msg = { pathid, p_property, res->get_path() };
-				_put_msg("scene:live_node_prop_res", msg);
+				Array message = { pathid, p_property, res->get_path() };
+				_put_msg("scene:live_node_prop_res", message);
 			}
 		} else {
-			Array msg = { pathid, p_property, p_value };
-			_put_msg("scene:live_node_prop", msg);
+			Array message = { pathid, p_property, p_value };
+			_put_msg("scene:live_node_prop", message);
 		}
 
 		return;
@@ -1572,12 +1572,12 @@ void ScriptEditorDebugger::_property_changed(Object *p_base, const StringName &p
 		if (p_value.is_ref_counted()) {
 			Ref<Resource> res2 = p_value;
 			if (res2.is_valid() && !res2->get_path().is_empty()) {
-				Array msg = { pathid, p_property, res2->get_path() };
-				_put_msg("scene:live_res_prop_res", msg);
+				Array message = { pathid, p_property, res2->get_path() };
+				_put_msg("scene:live_res_prop_res", message);
 			}
 		} else {
-			Array msg = { pathid, p_property, p_value };
-			_put_msg("scene:live_res_prop", msg);
+			Array message = { pathid, p_property, p_value };
+			_put_msg("scene:live_res_prop", message);
 		}
 
 		return;

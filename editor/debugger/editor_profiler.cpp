@@ -43,11 +43,11 @@
 #include "scene/gui/label.h"
 #include "scene/resources/image_texture.h"
 
-void EditorProfiler::_make_metric_ptrs(Metric &m) {
-	for (int i = 0; i < m.categories.size(); i++) {
-		m.category_ptrs[m.categories[i].signature] = &m.categories.write[i];
-		for (int j = 0; j < m.categories[i].items.size(); j++) {
-			m.item_ptrs[m.categories[i].items[j].signature] = &m.categories.write[i].items.write[j];
+void EditorProfiler::_make_metric_ptrs(Metric &p_metric) {
+	for (int i = 0; i < p_metric.categories.size(); i++) {
+		p_metric.category_ptrs[p_metric.categories[i].signature] = &p_metric.categories.write[i];
+		for (int j = 0; j < p_metric.categories[i].items.size(); j++) {
+			p_metric.item_ptrs[p_metric.categories[i].items[j].signature] = &p_metric.categories.write[i].items.write[j];
 		}
 	}
 }
