@@ -200,11 +200,11 @@ Error EditorExportPlatformWeb::_add_manifest_icon(const Ref<EditorExportPreset> 
 
 	Ref<Image> icon;
 	if (!p_icon.is_empty()) {
-		Error err = OK;
-		icon = _load_icon_or_splash_image(p_icon, &err);
-		if (err != OK || icon.is_null() || icon->is_empty()) {
+		Error error = OK;
+		icon = _load_icon_or_splash_image(p_icon, &error);
+		if (error != OK || icon.is_null() || icon->is_empty()) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Icon Creation"), vformat(TTR("Could not read file: \"%s\"."), p_icon));
-			return err;
+			return error;
 		}
 		if (icon->get_width() != p_size || icon->get_height() != p_size) {
 			icon->resize(p_size, p_size);
@@ -843,16 +843,16 @@ Error EditorExportPlatformWeb::_export_project(const Ref<EditorExportPreset> &p_
 	const String dest = EditorPaths::get_singleton()->get_temp_dir().path_join("web");
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	if (!da->dir_exists(dest)) {
-		Error err = da->make_dir_recursive(dest);
-		if (err != OK) {
+		Error error = da->make_dir_recursive(dest);
+		if (error != OK) {
 			add_message(EXPORT_MESSAGE_ERROR, TTR("Run"), vformat(TTR("Could not create HTTP server directory: %s."), dest));
-			return err;
+			return error;
 		}
 	}
 
 	const String basepath = dest.path_join("tmp_js_export");
-	Error err = export_project(p_preset, true, basepath + ".html", p_debug_flags);
-	if (err != OK) {
+	Error error = export_project(p_preset, true, basepath + ".html", p_debug_flags);
+	if (error != OK) {
 		// Export generates several files, clean them up on failure.
 		DirAccess::remove_file_or_error(basepath + ".html");
 		DirAccess::remove_file_or_error(basepath + ".offline.html");
@@ -867,7 +867,7 @@ Error EditorExportPlatformWeb::_export_project(const Ref<EditorExportPreset> &p_
 		DirAccess::remove_file_or_error(basepath + ".icon.png");
 		DirAccess::remove_file_or_error(basepath + ".apple-touch-icon.png");
 	}
-	return err;
+	return error;
 }
 
 Error EditorExportPlatformWeb::_launch_browser(const String &p_bind_host, const uint16_t p_bind_port, const bool p_use_tls) {
