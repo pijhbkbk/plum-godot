@@ -2151,66 +2151,66 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 	TypedArray<Vector3i> ret;
 	switch (p_parser_type) {
 		case STRUCTURED_TEXT_URI: {
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '\\') || (p_text[i] == '/') || (p_text[i] == '.') || (p_text[i] == ':') || (p_text[i] == '&') || (p_text[i] == '=') || (p_text[i] == '@') || (p_text[i] == '?') || (p_text[i] == '#')) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_FILE: {
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '\\') || (p_text[i] == '/') || (p_text[i] == ':')) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_EMAIL: {
 			bool local = true;
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				if ((p_text[i] == '@') && local) { // Add full "local" as single context.
 					local = false;
-					ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				} else if (!local && (p_text[i] == '.')) { // Add each dot separated "domain" part as context.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
-					prev = i + 1;
+					previous = i + 1;
 				}
 			}
-			if (prev != p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous != p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_LIST: {
 			if (p_args.size() == 1 && p_args[0].is_string()) {
 				Vector<String> tags = p_text.split(String(p_args[0]));
-				int prev = 0;
+				int previous = 0;
 				for (int i = 0; i < tags.size(); i++) {
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, prev + tags[i].length(), TextServer::DIRECTION_INHERITED));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, previous + tags[i].length(), TextServer::DIRECTION_INHERITED));
 					}
-					ret.push_back(Vector3i(prev + tags[i].length(), prev + tags[i].length() + 1, TextServer::DIRECTION_INHERITED));
-					prev = prev + tags[i].length() + 1;
+					ret.push_back(Vector3i(previous + tags[i].length(), previous + tags[i].length() + 1, TextServer::DIRECTION_INHERITED));
+					previous = previous + tags[i].length() + 1;
 				}
 			}
 		} break;
@@ -2219,7 +2219,7 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 			bool in_string_literal_single = false;
 			bool in_id = false;
 
-			int prev = 0;
+			int previous = 0;
 			for (int i = 0; i < p_text.length(); i++) {
 				char32_t c = p_text[i];
 				if (in_string_literal) {
@@ -2228,10 +2228,10 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 						continue; // Skip escaped chars.
 					} else if (c == '\"') {
 						// String literal end, push string and ".
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i + 1;
+						previous = i + 1;
 						ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 						in_string_literal = false;
 					}
@@ -2241,57 +2241,57 @@ TypedArray<Vector3i> TextServer::parse_structured_text(StructuredTextParser p_pa
 						continue; // Skip escaped chars.
 					} else if (c == '\'') {
 						// String literal end, push string and '.
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i + 1;
+						previous = i + 1;
 						ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 						in_string_literal_single = false;
 					}
 				} else if (in_id) {
 					if (!is_unicode_identifier_continue(c)) {
 						// End of id, push id.
-						if (prev != i) {
-							ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+						if (previous != i) {
+							ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 						}
-						prev = i;
+						previous = i;
 						in_id = false;
 					}
 				} else if (is_unicode_identifier_start(c)) {
 					// Start of new id, push prev element.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i;
+					previous = i;
 					in_id = true;
 				} else if (c == '\"') {
 					// String literal start, push prev element and ".
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i + 1;
+					previous = i + 1;
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 					in_string_literal = true;
 				} else if (c == '\'') {
 					// String literal start, push prev element and '.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = i + 1;
+					previous = i + 1;
 					ret.push_back(Vector3i(i, i + 1, TextServer::DIRECTION_LTR));
 					in_string_literal_single = true;
 				} else if (c == '#') {
 					// Start of comment, push prev element and #, skip the rest of the text.
-					if (prev != i) {
-						ret.push_back(Vector3i(prev, i, TextServer::DIRECTION_AUTO));
+					if (previous != i) {
+						ret.push_back(Vector3i(previous, i, TextServer::DIRECTION_AUTO));
 					}
-					prev = p_text.length();
+					previous = p_text.length();
 					ret.push_back(Vector3i(i, p_text.length(), TextServer::DIRECTION_AUTO));
 					break;
 				}
 			}
-			if (prev < p_text.length()) {
-				ret.push_back(Vector3i(prev, p_text.length(), TextServer::DIRECTION_AUTO));
+			if (previous < p_text.length()) {
+				ret.push_back(Vector3i(previous, p_text.length(), TextServer::DIRECTION_AUTO));
 			}
 		} break;
 		case STRUCTURED_TEXT_CUSTOM:
