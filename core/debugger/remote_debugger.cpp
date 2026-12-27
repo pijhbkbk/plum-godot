@@ -102,12 +102,12 @@ public:
 };
 
 Error RemoteDebugger::_put_msg(const String &p_message, const Array &p_data) {
-	Array msg = { p_message, Thread::get_caller_id(), p_data };
-	Error err = peer->put_message(msg);
-	if (err != OK) {
+	Array message = { p_message, Thread::get_caller_id(), p_data };
+	Error error = peer->put_message(message);
+	if (error != OK) {
 		n_messages_dropped++;
 	}
-	return err;
+	return error;
 }
 
 void RemoteDebugger::_err_handler(void *p_this, const char *p_func, const char *p_file, int p_line, const char *p_err, const char *p_descr, bool p_editor_notify, ErrorHandlerType p_type) {
@@ -180,11 +180,11 @@ RemoteDebugger::ErrorMessage RemoteDebugger::_create_overflow_error(const String
 	oe.error = p_what;
 	oe.error_descr = p_descr;
 	oe.warning = false;
-	uint64_t time = OS::get_singleton()->get_ticks_msec();
-	oe.hr = time / 3600000;
-	oe.min = (time / 60000) % 60;
-	oe.sec = (time / 1000) % 60;
-	oe.msec = time % 1000;
+	uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
+	oe.hr = ticks_msec / 3600000;
+	oe.min = (ticks_msec / 60000) % 60;
+	oe.sec = (ticks_msec / 1000) % 60;
+	oe.msec = ticks_msec % 1000;
 	return oe;
 }
 
@@ -275,11 +275,11 @@ void RemoteDebugger::send_error(const String &p_func, const String &p_file, int 
 	oe.source_line = p_line;
 	oe.source_func = p_func;
 	oe.warning = p_type == ERR_HANDLER_WARNING;
-	uint64_t time = OS::get_singleton()->get_ticks_msec();
-	oe.hr = time / 3600000;
-	oe.min = (time / 60000) % 60;
-	oe.sec = (time / 1000) % 60;
-	oe.msec = time % 1000;
+	uint64_t ticks_msec = OS::get_singleton()->get_ticks_msec();
+	oe.hr = ticks_msec / 3600000;
+	oe.min = (ticks_msec / 60000) % 60;
+	oe.sec = (ticks_msec / 1000) % 60;
+	oe.msec = ticks_msec % 1000;
 	oe.callstack.append_array(script_debugger->get_error_stack_info());
 
 	if (flushing && Thread::get_caller_id() == flush_thread) { // Can't handle recursive errors during flush.
@@ -337,17 +337,17 @@ void RemoteDebugger::_send_stack_vars(List<String> &p_names, List<Variant> &p_va
 }
 
 Error RemoteDebugger::_try_capture(const String &p_msg, const Array &p_data, bool &r_captured) {
-	const int idx = p_msg.find_char(':');
+	const int index = p_msg.find_char(':');
 	r_captured = false;
-	if (idx < 0) { // No prefix, unknown message.
+	if (index < 0) { // No prefix, unknown message.
 		return OK;
 	}
-	const String cap = p_msg.substr(0, idx);
+	const String cap = p_msg.substr(0, index);
 	if (!has_capture(cap)) {
 		return ERR_UNAVAILABLE; // Unknown message...
 	}
-	const String msg = p_msg.substr(idx + 1);
-	return capture_parse(cap, msg, p_data, r_captured);
+	const String message = p_msg.substr(index + 1);
+	return capture_parse(cap, message, p_data, r_captured);
 }
 
 void RemoteDebugger::_poll_messages() {
@@ -418,7 +418,7 @@ void RemoteDebugger::debug(bool p_can_continue, bool p_is_error_breakpoint) {
 	}
 
 	ScriptLanguage *script_lang = script_debugger->get_break_language();
-	Array msg = {
+	Array message = {
 		p_can_continue,
 		script_lang ? script_lang->debug_get_error() : String(),
 		script_lang && (script_lang->debug_get_stack_level_count() > 0),
@@ -427,7 +427,7 @@ void RemoteDebugger::debug(bool p_can_continue, bool p_is_error_breakpoint) {
 	if (allow_focus_steal_fn) {
 		allow_focus_steal_fn();
 	}
-	send_message("debug_enter", msg);
+	send_message("debug_enter", message);
 
 	Input::MouseMode mouse_mode = Input::MouseMode::MOUSE_MODE_VISIBLE;
 
@@ -672,20 +672,20 @@ void RemoteDebugger::poll_events(bool p_is_idle) {
 		ERR_CONTINUE(arr[1].get_type() != Variant::ARRAY);
 
 		const String cmd = arr[0];
-		const int idx = cmd.find_char(':');
+		const int index = cmd.find_char(':');
 		bool parsed = false;
-		if (idx < 0) { // Not prefix, use scripts capture.
+		if (index < 0) { // Not prefix, use scripts capture.
 			capture_parse("core", cmd, arr[1], parsed);
 			continue;
 		}
 
-		const String cap = cmd.substr(0, idx);
+		const String cap = cmd.substr(0, index);
 		if (!has_capture(cap)) {
 			continue; // Unknown message...
 		}
 
-		const String msg = cmd.substr(idx + 1);
-		capture_parse(cap, msg, arr[1], parsed);
+		const String message = cmd.substr(index + 1);
+		capture_parse(cap, message, arr[1], parsed);
 	}
 
 	// Reload scripts during idle poll only.

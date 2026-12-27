@@ -77,21 +77,21 @@ struct LocalDebugger::ScriptsProfiler {
 
 		idle_accum = OS::get_singleton()->get_ticks_usec();
 
-		int ofs = 0;
+		int offset = 0;
 		for (int i = 0; i < ScriptServer::get_language_count(); i++) {
 			if (p_accumulated) {
-				ofs += ScriptServer::get_language(i)->profiling_get_accumulated_data(&pinfo.write[ofs], pinfo.size() - ofs);
+				offset += ScriptServer::get_language(i)->profiling_get_accumulated_data(&pinfo.write[offset], pinfo.size() - offset);
 			} else {
-				ofs += ScriptServer::get_language(i)->profiling_get_frame_data(&pinfo.write[ofs], pinfo.size() - ofs);
+				offset += ScriptServer::get_language(i)->profiling_get_frame_data(&pinfo.write[offset], pinfo.size() - offset);
 			}
 		}
 
 		SortArray<ScriptLanguage::ProfilingInfo, ProfileInfoSort> sort;
-		sort.sort(pinfo.ptrw(), ofs);
+		sort.sort(pinfo.ptrw(), offset);
 
 		// compute total script frame time
 		uint64_t script_time_us = 0;
-		for (int i = 0; i < ofs; i++) {
+		for (int i = 0; i < offset; i++) {
 			script_time_us += pinfo[i].self_time;
 		}
 		double script_time = USEC_TO_SEC(script_time_us);
@@ -103,7 +103,7 @@ struct LocalDebugger::ScriptsProfiler {
 			print_line("ACCUMULATED: total: " + rtos(total_time));
 		}
 
-		for (int i = 0; i < ofs; i++) {
+		for (int i = 0; i < offset; i++) {
 			print_line(itos(i) + ":" + pinfo[i].signature);
 			double tt = USEC_TO_SEC(pinfo[i].total_time);
 			double st = USEC_TO_SEC(pinfo[i].self_time);

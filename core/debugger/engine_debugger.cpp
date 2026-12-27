@@ -145,8 +145,8 @@ void EngineDebugger::initialize(const String &p_uri, bool p_skip_breakpoints, bo
 		singleton = memnew(RemoteDebugger(Ref<RemoteDebuggerPeer>(peer)));
 		script_debugger = memnew(ScriptDebugger);
 		// Notify editor of our pid (to allow focus stealing).
-		Array msg = { OS::get_singleton()->get_process_id() };
-		singleton->send_message("set_pid", msg);
+		Array message = { OS::get_singleton()->get_process_id() };
+		singleton->send_message("set_pid", message);
 	}
 	if (!singleton) {
 		return;
