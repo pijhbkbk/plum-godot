@@ -853,12 +853,12 @@ bool GridMap::_octant_update(const OctantKey &p_key) {
 		}
 
 		Vector3 cellpos = Vector3(E.x, E.y, E.z);
-		Vector3 ofs = _get_offset();
+		Vector3 offset = _get_offset();
 
 		Transform3D xform;
 
 		xform.basis = _ortho_bases[c.rot];
-		xform.set_origin(cellpos * cell_size + ofs);
+		xform.set_origin(cellpos * cell_size + offset);
 		xform.basis.scale(Vector3(cell_scale, cell_scale, cell_scale));
 		if (baked_meshes.is_empty()) {
 			if (mesh_library->get_item_mesh(c.item).is_valid()) {
@@ -1744,7 +1744,7 @@ Array GridMap::get_meshes() const {
 		return Array();
 	}
 
-	Vector3 ofs = _get_offset();
+	Vector3 offset = _get_offset();
 	Array meshes;
 
 	for (const KeyValue<IndexKey, Cell> &E : cell_map) {
@@ -1765,7 +1765,7 @@ Array GridMap::get_meshes() const {
 
 		xform.basis = _ortho_bases[E.value.rot];
 
-		xform.set_origin(cellpos * cell_size + ofs);
+		xform.set_origin(cellpos * cell_size + offset);
 		xform.basis.scale(Vector3(cell_scale, cell_scale, cell_scale));
 
 		meshes.push_back(xform * mesh_library->get_item_mesh_transform(id));
@@ -1814,12 +1814,12 @@ void GridMap::make_baked_meshes(bool p_gen_lightmap_uv, float p_lightmap_uv_texe
 		}
 
 		Vector3 cellpos = Vector3(key.x, key.y, key.z);
-		Vector3 ofs = _get_offset();
+		Vector3 offset = _get_offset();
 
 		Transform3D xform;
 
 		xform.basis = _ortho_bases[E.value.rot];
-		xform.set_origin(cellpos * cell_size + ofs);
+		xform.set_origin(cellpos * cell_size + offset);
 		xform.basis.scale(Vector3(cell_scale, cell_scale, cell_scale));
 
 		const OctantKey ok = get_octant_key_from_index_key(key);
@@ -2024,9 +2024,9 @@ void GridMap::navmesh_parse_source_geometry(const Ref<NavigationMesh> &p_navigat
 					PackedVector3Array vertices = data;
 					Geometry3D::MeshData md;
 
-					Error err = ConvexHullComputer::convex_hull(vertices, md);
+					Error error = ConvexHullComputer::convex_hull(vertices, md);
 
-					if (err == OK) {
+					if (error == OK) {
 						PackedVector3Array faces;
 
 						for (const Geometry3D::MeshData::Face &face : md.faces) {
