@@ -549,10 +549,10 @@ void InputEventConfigurationDialog::_input_list_item_selected() {
 			_set_event(k, ko, false);
 		} break;
 		case INPUT_MOUSE_BUTTON: {
-			MouseButton idx = (MouseButton)(int)selected->get_meta("__index");
+			MouseButton index = (MouseButton)(int)selected->get_meta("__index");
 			Ref<InputEventMouseButton> mb;
 			mb.instantiate();
-			mb->set_button_index(idx);
+			mb->set_button_index(index);
 			// Maintain modifier state from checkboxes
 			mb->set_alt_pressed(mod_checkboxes[MOD_ALT]->is_pressed());
 			mb->set_shift_pressed(mod_checkboxes[MOD_SHIFT]->is_pressed());
@@ -569,9 +569,9 @@ void InputEventConfigurationDialog::_input_list_item_selected() {
 			_set_event(mb, mb, false);
 		} break;
 		case INPUT_JOY_BUTTON: {
-			JoyButton idx = (JoyButton)(int)selected->get_meta("__index");
+			JoyButton index = (JoyButton)(int)selected->get_meta("__index");
 			// Maintain selected device
-			Ref<InputEventJoypadButton> jb = InputEventJoypadButton::create_reference(idx, _get_current_device());
+			Ref<InputEventJoypadButton> jb = InputEventJoypadButton::create_reference(index, _get_current_device());
 
 			_set_event(jb, jb, false);
 		} break;
