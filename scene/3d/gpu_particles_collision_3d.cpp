@@ -349,29 +349,29 @@ void GPUParticlesCollisionSDF3D::_find_closest_distance(const Vector3 &p_pos, co
 	}
 }
 
-void GPUParticlesCollisionSDF3D::_compute_sdf_z(uint32_t p_z, ComputeSDFParams *params) {
-	int32_t z_ofs = p_z * params->size.y * params->size.x;
-	for (int32_t y = 0; y < params->size.y; y++) {
-		int32_t y_ofs = z_ofs + y * params->size.x;
-		for (int32_t x = 0; x < params->size.x; x++) {
+void GPUParticlesCollisionSDF3D::_compute_sdf_z(uint32_t p_z, ComputeSDFParams *p_parameters) {
+	int32_t z_ofs = p_z * p_parameters->size.y * p_parameters->size.x;
+	for (int32_t y = 0; y < p_parameters->size.y; y++) {
+		int32_t y_ofs = z_ofs + y * p_parameters->size.x;
+		for (int32_t x = 0; x < p_parameters->size.x; x++) {
 			int32_t x_ofs = y_ofs + x;
-			float &cell = params->cells[x_ofs];
+			float &cell = p_parameters->cells[x_ofs];
 
-			Vector3 pos = params->cell_offset + Vector3(x, y, p_z) * params->cell_size;
+			Vector3 pos = p_parameters->cell_offset + Vector3(x, y, p_z) * p_parameters->cell_size;
 
 			cell = 1e20;
 
-			_find_closest_distance(pos, params->bvh, 0, params->triangles, params->thickness, cell);
+			_find_closest_distance(pos, p_parameters->bvh, 0, p_parameters->triangles, p_parameters->thickness, cell);
 		}
 	}
 }
 
-void GPUParticlesCollisionSDF3D::_compute_sdf(ComputeSDFParams *params) {
-	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &GPUParticlesCollisionSDF3D::_compute_sdf_z, params, params->size.z);
+void GPUParticlesCollisionSDF3D::_compute_sdf(ComputeSDFParams *p_parameters) {
+	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &GPUParticlesCollisionSDF3D::_compute_sdf_z, p_parameters, p_parameters->size.z);
 	while (!WorkerThreadPool::get_singleton()->is_group_task_completed(group_task)) {
 		OS::get_singleton()->delay_usec(10000);
 		if (bake_step_function) {
-			bake_step_function(WorkerThreadPool::get_singleton()->get_group_processed_element_count(group_task) * 100 / params->size.z, "Baking SDF");
+			bake_step_function(WorkerThreadPool::get_singleton()->get_group_processed_element_count(group_task) * 100 / p_parameters->size.z, "Baking SDF");
 		}
 	}
 	WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);

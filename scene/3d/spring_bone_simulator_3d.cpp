@@ -1749,72 +1749,72 @@ void SpringBoneSimulator3D::reset() {
 	}
 }
 
-void SpringBoneSimulator3D::_init_joints(Skeleton3D *p_skeleton, SpringBone3DSetting *setting) {
-	if (setting->center_from == CENTER_FROM_WORLD_ORIGIN) {
-		setting->cached_center = p_skeleton->get_global_transform_interpolated();
-	} else if (setting->center_from == CENTER_FROM_NODE) {
-		if (setting->center_node == NodePath()) {
-			setting->cached_center = Transform3D();
+void SpringBoneSimulator3D::_init_joints(Skeleton3D *p_skeleton, SpringBone3DSetting *p_setting) {
+	if (p_setting->center_from == CENTER_FROM_WORLD_ORIGIN) {
+		p_setting->cached_center = p_skeleton->get_global_transform_interpolated();
+	} else if (p_setting->center_from == CENTER_FROM_NODE) {
+		if (p_setting->center_node == NodePath()) {
+			p_setting->cached_center = Transform3D();
 		} else {
-			Node3D *nd = Object::cast_to<Node3D>(get_node_or_null(setting->center_node));
+			Node3D *nd = Object::cast_to<Node3D>(get_node_or_null(p_setting->center_node));
 			if (!nd) {
-				setting->cached_center = Transform3D();
+				p_setting->cached_center = Transform3D();
 			} else {
-				setting->cached_center = nd->get_global_transform_interpolated().affine_inverse() * p_skeleton->get_global_transform_interpolated();
+				p_setting->cached_center = nd->get_global_transform_interpolated().affine_inverse() * p_skeleton->get_global_transform_interpolated();
 			}
 		}
 	} else {
-		if (setting->center_bone >= 0) {
-			setting->cached_center = p_skeleton->get_bone_global_pose(setting->center_bone);
+		if (p_setting->center_bone >= 0) {
+			p_setting->cached_center = p_skeleton->get_bone_global_pose(p_setting->center_bone);
 		} else {
-			setting->cached_center = Transform3D();
+			p_setting->cached_center = Transform3D();
 		}
 	}
-	setting->cached_inverted_center = setting->cached_center.affine_inverse();
+	p_setting->cached_inverted_center = p_setting->cached_center.affine_inverse();
 
-	if (!setting->simulation_dirty) {
+	if (!p_setting->simulation_dirty) {
 		if (mutable_bone_axes) {
-			_update_bone_axis(p_skeleton, setting);
+			_update_bone_axis(p_skeleton, p_setting);
 		}
 		return;
 	}
-	for (uint32_t i = 0; i < setting->joints.size(); i++) {
-		if (setting->joints[i]->verlet) {
-			memdelete(setting->joints[i]->verlet);
-			setting->joints[i]->verlet = nullptr;
+	for (uint32_t i = 0; i < p_setting->joints.size(); i++) {
+		if (p_setting->joints[i]->verlet) {
+			memdelete(p_setting->joints[i]->verlet);
+			p_setting->joints[i]->verlet = nullptr;
 		}
-		if (i < setting->joints.size() - 1) {
-			Vector3 axis = p_skeleton->get_bone_rest(setting->joints[i + 1]->bone).origin;
+		if (i < p_setting->joints.size() - 1) {
+			Vector3 axis = p_skeleton->get_bone_rest(p_setting->joints[i + 1]->bone).origin;
 			if (axis.is_zero_approx()) {
 				continue;
 			}
-			setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
-			setting->joints[i]->verlet->current_tail = setting->cached_center.xform(p_skeleton->get_bone_global_pose(setting->joints[i]->bone).xform(axis));
-			setting->joints[i]->verlet->prev_tail = setting->joints[i]->verlet->current_tail;
-			setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
-			setting->joints[i]->verlet->length = axis.length();
-			setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
-		} else if (setting->extend_end_bone && setting->end_bone_length > 0) {
-			Vector3 axis = get_end_bone_axis(setting->end_bone, setting->end_bone_direction);
+			p_setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
+			p_setting->joints[i]->verlet->current_tail = p_setting->cached_center.xform(p_skeleton->get_bone_global_pose(p_setting->joints[i]->bone).xform(axis));
+			p_setting->joints[i]->verlet->prev_tail = p_setting->joints[i]->verlet->current_tail;
+			p_setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(p_setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
+			p_setting->joints[i]->verlet->length = axis.length();
+			p_setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
+		} else if (p_setting->extend_end_bone && p_setting->end_bone_length > 0) {
+			Vector3 axis = get_end_bone_axis(p_setting->end_bone, p_setting->end_bone_direction);
 			if (axis.is_zero_approx()) {
 				continue;
 			}
-			setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
-			setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
-			setting->joints[i]->verlet->length = setting->end_bone_length;
-			setting->joints[i]->verlet->current_tail = setting->cached_center.xform(p_skeleton->get_bone_global_pose(setting->joints[i]->bone).xform(axis * setting->end_bone_length));
-			setting->joints[i]->verlet->prev_tail = setting->joints[i]->verlet->current_tail;
-			setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
+			p_setting->joints[i]->verlet = memnew(SpringBone3DVerletInfo);
+			p_setting->joints[i]->verlet->forward_vector = snap_vector_to_plane(p_setting->joints[i]->get_rotation_axis_vector(), axis.normalized());
+			p_setting->joints[i]->verlet->length = p_setting->end_bone_length;
+			p_setting->joints[i]->verlet->current_tail = p_setting->cached_center.xform(p_skeleton->get_bone_global_pose(p_setting->joints[i]->bone).xform(axis * p_setting->end_bone_length));
+			p_setting->joints[i]->verlet->prev_tail = p_setting->joints[i]->verlet->current_tail;
+			p_setting->joints[i]->verlet->current_rot = Quaternion(0, 0, 0, 1);
 		}
 	}
 	if (mutable_bone_axes) {
-		_update_bone_axis(p_skeleton, setting);
+		_update_bone_axis(p_skeleton, p_setting);
 #ifdef TOOLS_ENABLED
 	} else {
 		_make_gizmo_dirty();
 #endif // TOOLS_ENABLED
 	}
-	setting->simulation_dirty = false;
+	p_setting->simulation_dirty = false;
 }
 
 void SpringBoneSimulator3D::_process_joints(double p_delta, Skeleton3D *p_skeleton, LocalVector<SpringBone3DJointSetting *> &p_joints, const LocalVector<ObjectID> &p_collisions, const Transform3D &p_center_transform, const Transform3D &p_inverted_center_transform, const Quaternion &p_inverted_center_rotation) {

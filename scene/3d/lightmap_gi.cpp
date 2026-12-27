@@ -750,8 +750,8 @@ int32_t LightmapGI::_compute_bsp_tree(const LocalVector<Vector3> &p_points, cons
 	return node_index;
 }
 
-bool LightmapGI::_lightmap_bake_step_function(float p_completion, const String &p_text, void *ud, bool p_refresh) {
-	BakeStepUD *bsud = (BakeStepUD *)ud;
+bool LightmapGI::_lightmap_bake_step_function(float p_completion, const String &p_text, void *p_user_data, bool p_refresh) {
+	BakeStepUD *bsud = (BakeStepUD *)p_user_data;
 	bool ret = false;
 	if (bsud->func) {
 		ret = bsud->func(bsud->from_percent + p_completion * (bsud->to_percent - bsud->from_percent), p_text, bsud->ud, p_refresh);
@@ -795,7 +795,7 @@ void LightmapGI::_plot_triangle_into_octree(GenProbesOctree *p_cell, float p_cel
 	}
 }
 
-void LightmapGI::_gen_new_positions_from_octree(const GenProbesOctree *p_cell, float p_cell_size, const Vector<Vector3> &probe_positions, LocalVector<Vector3> &new_probe_positions, HashMap<Vector3i, bool> &positions_used, const AABB &p_bounds) {
+void LightmapGI::_gen_new_positions_from_octree(const GenProbesOctree *p_cell, float p_cell_size, const Vector<Vector3> &p_probe_positions, LocalVector<Vector3> &new_probe_positions, HashMap<Vector3i, bool> &positions_used, const AABB &p_bounds) {
 	for (int i = 0; i < 8; i++) {
 		Vector3i pos = p_cell->offset;
 		if (i & 1) {
@@ -812,8 +812,8 @@ void LightmapGI::_gen_new_positions_from_octree(const GenProbesOctree *p_cell, f
 			//new position to insert!
 			Vector3 real_pos = p_bounds.position + Vector3(pos) * p_cell_size;
 			//see if a user submitted probe is too close
-			int ppcount = probe_positions.size();
-			const Vector3 *pp = probe_positions.ptr();
+			int ppcount = p_probe_positions.size();
+			const Vector3 *pp = p_probe_positions.ptr();
 			bool exists = false;
 			for (int j = 0; j < ppcount; j++) {
 				if (pp[j].distance_to(real_pos) < (p_cell_size * 0.5f)) {
@@ -830,7 +830,7 @@ void LightmapGI::_gen_new_positions_from_octree(const GenProbesOctree *p_cell, f
 		}
 
 		if (p_cell->children[i] != nullptr) {
-			_gen_new_positions_from_octree(p_cell->children[i], p_cell_size, probe_positions, new_probe_positions, positions_used, p_bounds);
+			_gen_new_positions_from_octree(p_cell->children[i], p_cell_size, p_probe_positions, new_probe_positions, positions_used, p_bounds);
 		}
 	}
 }
@@ -913,13 +913,13 @@ LightmapGI::BakeError LightmapGI::_save_and_reimport_atlas_textures(const Ref<Li
 	return LightmapGI::BAKE_ERROR_OK;
 }
 
-void LightmapGI::_build_area_light_texture_atlas(const Vector<LightmapGI::LightsFound> &lights_found, HashMap<Ref<Texture2D>, AreaLightAtlasTexture> &r_textures, Size2i &r_atlas_size, int &r_mipmaps) const {
+void LightmapGI::_build_area_light_texture_atlas(const Vector<LightmapGI::LightsFound> &p_lights_found, HashMap<Ref<Texture2D>, AreaLightAtlasTexture> &r_textures, Size2i &r_atlas_size, int &r_mipmaps) const {
 	if (RenderingServer::get_singleton()->get_current_rendering_method() != "gl_compatibility") { // area light textures unsupported in compat
 		r_mipmaps = 8;
 		r_atlas_size = Size2i(pow(2, r_mipmaps), pow(2, r_mipmaps));
 
-		for (int i = 0; i < lights_found.size(); i++) {
-			Light3D *light = lights_found[i].light;
+		for (int i = 0; i < p_lights_found.size(); i++) {
+			Light3D *light = p_lights_found[i].light;
 			if (Object::cast_to<AreaLight3D>(light)) {
 				AreaLight3D *l = Object::cast_to<AreaLight3D>(light);
 				if (l->get_area_texture().is_valid() && !r_textures.has(l->get_area_texture())) {
@@ -956,14 +956,14 @@ void LightmapGI::_build_area_light_texture_atlas(const Vector<LightmapGI::Lights
 	itemsv.resize(r_textures.size());
 	uint32_t base_size = 1;
 
-	int idx = 0;
+	int index = 0;
 	int border = 1 << (r_mipmaps - 1);
 
 	for (const KeyValue<Ref<Texture2D>, AreaLightAtlasTexture> &E : r_textures) {
 		Ref<Texture2D> tex = E.key;
 		Size2i tex_size = Size2i(tex->get_width(), tex->get_height());
 
-		SortItem &si = itemsv.write[idx];
+		SortItem &si = itemsv.write[index];
 
 		Vector2i b_size = Vector2i(Math::ceil(float(tex_size.width) / border), Math::ceil(float(tex_size.height) / border));
 		si.size.width = b_size.width + 1;
@@ -981,7 +981,7 @@ void LightmapGI::_build_area_light_texture_atlas(const Vector<LightmapGI::Lights
 		}
 
 		si.texture = tex;
-		idx++;
+		index++;
 	}
 
 	//sort items by size
@@ -1697,9 +1697,9 @@ LightmapGI::BakeError LightmapGI::bake(Node *p_from_node, String p_image_data_pa
 	}
 
 	gi_data->set_path(p_image_data_path, true);
-	Error err = ResourceSaver::save(gi_data);
+	Error error = ResourceSaver::save(gi_data);
 
-	if (err != OK) {
+	if (error != OK) {
 		return BAKE_ERROR_CANT_CREATE_IMAGE;
 	}
 

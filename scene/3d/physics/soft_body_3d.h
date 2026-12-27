@@ -79,8 +79,8 @@ public:
 		Vector3 offset;
 
 		PinnedPoint();
-		PinnedPoint(const PinnedPoint &obj_tocopy);
-		void operator=(const PinnedPoint &obj);
+		PinnedPoint(const PinnedPoint &p_object_to_copy);
+		void operator=(const PinnedPoint &p_object);
 	};
 
 private:
@@ -125,7 +125,7 @@ protected:
 	static void _bind_methods();
 
 #ifndef DISABLE_DEPRECATED
-	void _pin_point_bind_compat_94684(int p_point_index, bool pin, const NodePath &p_spatial_attachment_path = NodePath());
+	void _pin_point_bind_compat_94684(int p_point_index, bool p_pin, const NodePath &p_spatial_attachment_path = NodePath());
 	static void _bind_compatibility_methods();
 #endif
 
@@ -183,10 +183,10 @@ public:
 
 	Vector3 get_point_transform(int p_point_index);
 
-	void pin_point(int p_point_index, bool pin, const NodePath &p_spatial_attachment_path = NodePath(), int p_insert_at = -1);
+	void pin_point(int p_point_index, bool p_pin, const NodePath &p_spatial_attachment_path = NodePath(), int p_insert_at = -1);
 	bool is_point_pinned(int p_point_index) const;
 
-	void _pin_point_deferred(int p_point_index, bool pin, const NodePath p_spatial_attachment_path);
+	void _pin_point_deferred(int p_point_index, bool p_pin, const NodePath p_spatial_attachment_path);
 
 	void set_ray_pickable(bool p_ray_pickable);
 	bool is_ray_pickable() const;
@@ -203,7 +203,7 @@ private:
 	void _make_cache_dirty();
 	void _update_cache_pin_points_datas();
 
-	void _pin_point_on_physics_server(int p_point_index, bool pin);
+	void _pin_point_on_physics_server(int p_point_index, bool p_pin);
 	void _add_pinned_point(int p_point_index, const NodePath &p_spatial_attachment_path, int p_insert_at = -1);
 	void _reset_points_offsets();
 

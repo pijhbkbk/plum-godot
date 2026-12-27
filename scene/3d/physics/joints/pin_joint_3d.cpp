@@ -58,18 +58,18 @@ real_t PinJoint3D::get_param(Param p_param) const {
 	return params[p_param];
 }
 
-void PinJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) {
+void PinJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *p_body_a, PhysicsBody3D *p_body_b) {
 	Vector3 pinpos = get_global_transform().origin;
-	Vector3 local_a = body_a->to_local(pinpos);
+	Vector3 local_a = p_body_a->to_local(pinpos);
 	Vector3 local_b;
 
-	if (body_b) {
-		local_b = body_b->to_local(pinpos);
+	if (p_body_b) {
+		local_b = p_body_b->to_local(pinpos);
 	} else {
 		local_b = pinpos;
 	}
 
-	PhysicsServer3D::get_singleton()->joint_make_pin(p_joint, body_a->get_rid(), local_a, body_b ? body_b->get_rid() : RID(), local_b);
+	PhysicsServer3D::get_singleton()->joint_make_pin(p_joint, p_body_a->get_rid(), local_a, p_body_b ? p_body_b->get_rid() : RID(), local_b);
 	for (int i = 0; i < 3; i++) {
 		PhysicsServer3D::get_singleton()->pin_joint_set_param(p_joint, PS3DE::PinJointParam(i), params[i]);
 	}

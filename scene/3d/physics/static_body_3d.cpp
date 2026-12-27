@@ -178,9 +178,9 @@ void StaticBody3D::navmesh_parse_source_geometry(const Ref<NavigationMesh> &p_na
 					Vector<Vector3> varr = Variant(convex_polygon->get_points());
 					Geometry3D::MeshData md;
 
-					Error err = ConvexHullComputer::convex_hull(varr, md);
+					Error error = ConvexHullComputer::convex_hull(varr, md);
 
-					if (err == OK) {
+					if (error == OK) {
 						PackedVector3Array faces;
 
 						for (const Geometry3D::MeshData::Face &face : md.faces) {

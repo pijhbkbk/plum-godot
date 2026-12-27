@@ -306,8 +306,8 @@ public:
 	void _force_update_all_dirty_bones() const;
 	void force_update_all_bone_transforms();
 	void _force_update_all_bone_transforms() const;
-	void force_update_bone_children_transforms(int bone_idx);
-	void _force_update_bone_children_transforms(int bone_idx) const;
+	void force_update_bone_children_transforms(int p_bone_idx);
+	void _force_update_bone_children_transforms(int p_bone_idx) const;
 	void force_update_deferred();
 
 	void set_modifier_callback_mode_process(ModifierCallbackModeProcess p_mode);

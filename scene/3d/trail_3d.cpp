@@ -516,31 +516,31 @@ void Trail3D::_do_rebuild() {
 		int j = i * 12;
 		uint16_t k = (uint16_t)i * 3;
 
-		uint16_t idx = k;
+		uint16_t index = k;
 
-		*(uint16_t *)&index_write_buffer[j * 2] = idx;
-		idx = k + 3;
-		*(uint16_t *)&index_write_buffer[(j + 1) * 2] = idx;
-		idx = k + 1;
-		*(uint16_t *)&index_write_buffer[(j + 2) * 2] = idx;
-		idx = k + 1;
-		*(uint16_t *)&index_write_buffer[(j + 3) * 2] = idx;
-		idx = k + 3;
-		*(uint16_t *)&index_write_buffer[(j + 4) * 2] = idx;
-		idx = k + 4;
-		*(uint16_t *)&index_write_buffer[(j + 5) * 2] = idx;
-		idx = k + 1;
-		*(uint16_t *)&index_write_buffer[(j + 6) * 2] = idx;
-		idx = k + 4;
-		*(uint16_t *)&index_write_buffer[(j + 7) * 2] = idx;
-		idx = k + 2;
-		*(uint16_t *)&index_write_buffer[(j + 8) * 2] = idx;
-		idx = k + 2;
-		*(uint16_t *)&index_write_buffer[(j + 9) * 2] = idx;
-		idx = k + 4;
-		*(uint16_t *)&index_write_buffer[(j + 10) * 2] = idx;
-		idx = k + 5;
-		*(uint16_t *)&index_write_buffer[(j + 11) * 2] = idx;
+		*(uint16_t *)&index_write_buffer[j * 2] = index;
+		index = k + 3;
+		*(uint16_t *)&index_write_buffer[(j + 1) * 2] = index;
+		index = k + 1;
+		*(uint16_t *)&index_write_buffer[(j + 2) * 2] = index;
+		index = k + 1;
+		*(uint16_t *)&index_write_buffer[(j + 3) * 2] = index;
+		index = k + 3;
+		*(uint16_t *)&index_write_buffer[(j + 4) * 2] = index;
+		index = k + 4;
+		*(uint16_t *)&index_write_buffer[(j + 5) * 2] = index;
+		index = k + 1;
+		*(uint16_t *)&index_write_buffer[(j + 6) * 2] = index;
+		index = k + 4;
+		*(uint16_t *)&index_write_buffer[(j + 7) * 2] = index;
+		index = k + 2;
+		*(uint16_t *)&index_write_buffer[(j + 8) * 2] = index;
+		index = k + 2;
+		*(uint16_t *)&index_write_buffer[(j + 9) * 2] = index;
+		index = k + 4;
+		*(uint16_t *)&index_write_buffer[(j + 10) * 2] = index;
+		index = k + 5;
+		*(uint16_t *)&index_write_buffer[(j + 11) * 2] = index;
 	}
 
 	Transform3D inv_global_tf = get_global_transform_interpolated().affine_inverse();

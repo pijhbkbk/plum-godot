@@ -62,11 +62,11 @@ void CollisionPolygon3D::_build_polygon() {
 		cp.resize(cs * 2);
 		{
 			Vector3 *w = cp.ptrw();
-			int idx = 0;
+			int index = 0;
 			for (int j = 0; j < cs; j++) {
 				Vector2 d = decomp[i][j];
-				w[idx++] = Vector3(d.x, d.y, depth * 0.5);
-				w[idx++] = Vector3(d.x, d.y, -depth * 0.5);
+				w[index++] = Vector3(d.x, d.y, depth * 0.5);
+				w[index++] = Vector3(d.x, d.y, -depth * 0.5);
 			}
 		}
 

@@ -968,16 +968,16 @@ Rect2 Sprite3D::get_item_rect() const {
 		s = s / Point2(hframes, vframes);
 	}
 
-	Point2 ofs = get_offset();
+	Point2 offset = get_offset();
 	if (is_centered()) {
-		ofs -= s / 2;
+		offset -= s / 2;
 	}
 
 	if (s == Size2(0, 0)) {
 		s = Size2(1, 1);
 	}
 
-	return Rect2(ofs, s);
+	return Rect2(offset, s);
 }
 
 void Sprite3D::_validate_property(PropertyInfo &p_property) const {
@@ -1054,12 +1054,12 @@ void AnimatedSprite3D::_draw() {
 	Rect2 src_rect;
 	src_rect.size = tsize;
 
-	Point2 ofs = get_offset();
+	Point2 offset = get_offset();
 	if (is_centered()) {
-		ofs -= tsize / 2;
+		offset -= tsize / 2;
 	}
 
-	Rect2 dst_rect(ofs, tsize);
+	Rect2 dst_rect(offset, tsize);
 
 	draw_texture_rect(texture, dst_rect, src_rect);
 }
@@ -1334,16 +1334,16 @@ Rect2 AnimatedSprite3D::get_item_rect() const {
 	}
 	Size2 s = t->get_size();
 
-	Point2 ofs = get_offset();
+	Point2 offset = get_offset();
 	if (is_centered()) {
-		ofs -= s / 2;
+		offset -= s / 2;
 	}
 
 	if (s == Size2(0, 0)) {
 		s = Size2(1, 1);
 	}
 
-	return Rect2(ofs, s);
+	return Rect2(offset, s);
 }
 
 void AnimatedSprite3D::_res_changed() {

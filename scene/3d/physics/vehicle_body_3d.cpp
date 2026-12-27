@@ -50,29 +50,29 @@ public:
 	btVehicleJacobianEntry() {}
 	//constraint between two different rigidbodies
 	btVehicleJacobianEntry(
-			const Basis &world2A,
-			const Basis &world2B,
-			const Vector3 &rel_pos1,
-			const Vector3 &rel_pos2,
-			const Vector3 &jointAxis,
-			const Vector3 &inertiaInvA,
-			const real_t massInvA,
-			const Vector3 &inertiaInvB,
-			const real_t massInvB) :
-			m_linearJointAxis(jointAxis) {
-		m_aJ = world2A.xform(rel_pos1.cross(m_linearJointAxis));
-		m_bJ = world2B.xform(rel_pos2.cross(-m_linearJointAxis));
-		m_0MinvJt = inertiaInvA * m_aJ;
-		m_1MinvJt = inertiaInvB * m_bJ;
-		m_Adiag = massInvA + m_0MinvJt.dot(m_aJ) + massInvB + m_1MinvJt.dot(m_bJ);
+			const Basis &p_world2_a,
+			const Basis &p_world2_b,
+			const Vector3 &p_rel_pos1,
+			const Vector3 &p_rel_pos2,
+			const Vector3 &p_joint_axis,
+			const Vector3 &p_inverse_inertia_a,
+			const real_t p_inverse_mass_a,
+			const Vector3 &p_inverse_inertia_b,
+			const real_t p_inverse_mass_b) :
+			m_linearJointAxis(p_joint_axis) {
+		m_aJ = p_world2_a.xform(p_rel_pos1.cross(m_linearJointAxis));
+		m_bJ = p_world2_b.xform(p_rel_pos2.cross(-m_linearJointAxis));
+		m_0MinvJt = p_inverse_inertia_a * m_aJ;
+		m_1MinvJt = p_inverse_inertia_b * m_bJ;
+		m_Adiag = p_inverse_mass_a + m_0MinvJt.dot(m_aJ) + p_inverse_mass_b + m_1MinvJt.dot(m_bJ);
 
 		//btAssert(m_Adiag > real_t(0.0));
 	}
 
-	real_t getRelativeVelocity(const Vector3 &linvelA, const Vector3 &angvelA, const Vector3 &linvelB, const Vector3 &angvelB) {
-		Vector3 linrel = linvelA - linvelB;
-		Vector3 angvela = angvelA * m_aJ;
-		Vector3 angvelb = angvelB * m_bJ;
+	real_t getRelativeVelocity(const Vector3 &p_linear_velocity_a, const Vector3 &p_angular_velocity_a, const Vector3 &p_linear_velocity_b, const Vector3 &p_angular_velocity_b) {
+		Vector3 linrel = p_linear_velocity_a - p_linear_velocity_b;
+		Vector3 angvela = p_angular_velocity_a * m_aJ;
+		Vector3 angvelb = p_angular_velocity_b * m_bJ;
 		linrel *= m_linearJointAxis;
 		angvela += angvelb;
 		angvela += linrel;
@@ -101,16 +101,16 @@ void VehicleWheel3D::FTIData::update_world_xform(Transform3D &r_xform, real_t p_
 
 		real_t rotation = Math::lerp(curr_rotation - curr_rotation_delta, curr_rotation, f);
 
-		Basis steeringMat(i.up, i.steering);
+		Basis steering_matrix(i.up, i.steering);
 
-		Basis rotatingMat(i.right, rotation);
+		Basis rotation_matrix(i.right, rotation);
 
 		Basis basis2(
 				i.right[0], i.up[0], fwd[0],
 				i.right[1], i.up[1], fwd[1],
 				i.right[2], i.up[2], fwd[2]);
 
-		r_xform.set_basis(steeringMat * rotatingMat * basis2);
+		r_xform.set_basis(steering_matrix * rotation_matrix * basis2);
 		r_xform.set_origin(i.origin);
 	}
 }
@@ -152,22 +152,22 @@ PackedStringArray VehicleWheel3D::get_configuration_warnings() const {
 	return warnings;
 }
 
-void VehicleWheel3D::_update(PhysicsDirectBodyState3D *s) {
+void VehicleWheel3D::_update(PhysicsDirectBodyState3D *p_body_state) {
 	if (m_raycastInfo.m_isInContact) {
 		real_t project = m_raycastInfo.m_contactNormalWS.dot(m_raycastInfo.m_wheelDirectionWS);
-		Vector3 chassis_velocity_at_contactPoint;
-		Vector3 relpos = m_raycastInfo.m_contactPointWS - s->get_transform().origin;
+		Vector3 chassis_velocity_at_contact_point;
+		Vector3 relpos = m_raycastInfo.m_contactPointWS - p_body_state->get_transform().origin;
 
-		chassis_velocity_at_contactPoint = s->get_linear_velocity() +
-				(s->get_angular_velocity()).cross(relpos); // * mPos);
+		chassis_velocity_at_contact_point = p_body_state->get_linear_velocity() +
+				(p_body_state->get_angular_velocity()).cross(relpos); // * mPos);
 
-		real_t projVel = m_raycastInfo.m_contactNormalWS.dot(chassis_velocity_at_contactPoint);
+		real_t projected_velocity = m_raycastInfo.m_contactNormalWS.dot(chassis_velocity_at_contact_point);
 		if (project >= real_t(-0.1)) {
 			m_suspensionRelativeVelocity = real_t(0.0);
 			m_clippedInvContactDotSuspension = real_t(1.0) / real_t(0.1);
 		} else {
 			real_t inv = real_t(-1.) / project;
-			m_suspensionRelativeVelocity = projVel * inv;
+			m_suspensionRelativeVelocity = projected_velocity * inv;
 			m_clippedInvContactDotSuspension = inv;
 		}
 	} else { // Not in contact : position wheel in a nice (rest length) position
@@ -393,25 +393,25 @@ VehicleWheel3D::VehicleWheel3D() {
 	set_physics_interpolation_mode(PHYSICS_INTERPOLATION_MODE_OFF);
 }
 
-void VehicleBody3D::_update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *s) {
+void VehicleBody3D::_update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *p_body_state) {
 	wheel.m_raycastInfo.m_isInContact = false;
 
-	Transform3D chassisTrans = s->get_transform();
+	Transform3D chassis_transform = p_body_state->get_transform();
 	/*
 	if (interpolatedTransform && (getRigidBody()->getMotionState())) {
 		getRigidBody()->getMotionState()->getWorldTransform(chassisTrans);
 	}
 	*/
 
-	wheel.m_raycastInfo.m_hardPointWS = chassisTrans.xform(wheel.m_chassisConnectionPointCS);
+	wheel.m_raycastInfo.m_hardPointWS = chassis_transform.xform(wheel.m_chassisConnectionPointCS);
 	//wheel.m_raycastInfo.m_hardPointWS+=s->get_linear_velocity()*s->get_step();
-	wheel.m_raycastInfo.m_wheelDirectionWS = chassisTrans.get_basis().xform(wheel.m_wheelDirectionCS).normalized();
-	wheel.m_raycastInfo.m_wheelAxleWS = chassisTrans.get_basis().xform(wheel.m_wheelAxleCS).normalized();
+	wheel.m_raycastInfo.m_wheelDirectionWS = chassis_transform.get_basis().xform(wheel.m_wheelDirectionCS).normalized();
+	wheel.m_raycastInfo.m_wheelAxleWS = chassis_transform.get_basis().xform(wheel.m_wheelAxleCS).normalized();
 }
 
-void VehicleBody3D::_update_wheel(int p_idx, PhysicsDirectBodyState3D *s) {
+void VehicleBody3D::_update_wheel(int p_idx, PhysicsDirectBodyState3D *p_body_state) {
 	VehicleWheel3D &wheel = *wheels[p_idx];
-	_update_wheel_transform(wheel, s);
+	_update_wheel_transform(wheel, p_body_state);
 
 	Vector3 up = -wheel.m_raycastInfo.m_wheelDirectionWS;
 	const Vector3 &right = wheel.m_raycastInfo.m_wheelAxleWS;
@@ -440,16 +440,16 @@ void VehicleBody3D::_update_wheel(int p_idx, PhysicsDirectBodyState3D *s) {
 		// so we can't pre-maturely return here.
 	}
 
-	Basis steeringMat(up, wheel.m_steering);
+	Basis steering_matrix(up, wheel.m_steering);
 
-	Basis rotatingMat(right, wheel.m_rotation);
+	Basis rotation_matrix(right, wheel.m_rotation);
 
 	Basis basis2(
 			right[0], up[0], fwd[0],
 			right[1], up[1], fwd[1],
 			right[2], up[2], fwd[2]);
 
-	wheel.m_worldTransform.set_basis(steeringMat * rotatingMat * basis2);
+	wheel.m_worldTransform.set_basis(steering_matrix * rotation_matrix * basis2);
 	//wheel.m_worldTransform.set_basis(basis2 * (steeringMat * rotatingMat));
 	wheel.m_worldTransform.set_origin(origin);
 }
@@ -494,39 +494,39 @@ real_t VehicleBody3D::_ray_cast(int p_idx, PhysicsDirectBodyState3D *s) {
 			wheel.m_raycastInfo.m_groundObject = ObjectDB::get_instance<PhysicsBody3D>(rr.collider_id);
 		}
 
-		real_t hitDistance = param * raylen;
-		wheel.m_raycastInfo.m_suspensionLength = hitDistance - wheel.m_wheelRadius;
+		real_t hit_distance = param * raylen;
+		wheel.m_raycastInfo.m_suspensionLength = hit_distance - wheel.m_wheelRadius;
 		//clamp on max suspension travel
 
-		real_t minSuspensionLength = wheel.m_suspensionRestLength - wheel.m_maxSuspensionTravel;
-		real_t maxSuspensionLength = wheel.m_suspensionRestLength + wheel.m_maxSuspensionTravel;
-		if (wheel.m_raycastInfo.m_suspensionLength < minSuspensionLength) {
-			wheel.m_raycastInfo.m_suspensionLength = minSuspensionLength;
+		real_t min_suspension_length = wheel.m_suspensionRestLength - wheel.m_maxSuspensionTravel;
+		real_t max_suspension_length = wheel.m_suspensionRestLength + wheel.m_maxSuspensionTravel;
+		if (wheel.m_raycastInfo.m_suspensionLength < min_suspension_length) {
+			wheel.m_raycastInfo.m_suspensionLength = min_suspension_length;
 		}
-		if (wheel.m_raycastInfo.m_suspensionLength > maxSuspensionLength) {
-			wheel.m_raycastInfo.m_suspensionLength = maxSuspensionLength;
+		if (wheel.m_raycastInfo.m_suspensionLength > max_suspension_length) {
+			wheel.m_raycastInfo.m_suspensionLength = max_suspension_length;
 		}
 
 		wheel.m_raycastInfo.m_contactPointWS = rr.position;
 
 		real_t denominator = wheel.m_raycastInfo.m_contactNormalWS.dot(wheel.m_raycastInfo.m_wheelDirectionWS);
 
-		Vector3 chassis_velocity_at_contactPoint;
+		Vector3 chassis_velocity_at_contact_point;
 		//Vector3 relpos = wheel.m_raycastInfo.m_contactPointWS-getRigidBody()->getCenterOfMassPosition();
 
 		//chassis_velocity_at_contactPoint = getRigidBody()->getVelocityInLocalPoint(relpos);
 
-		chassis_velocity_at_contactPoint = s->get_linear_velocity() +
+		chassis_velocity_at_contact_point = s->get_linear_velocity() +
 				(s->get_angular_velocity()).cross(wheel.m_raycastInfo.m_contactPointWS - s->get_transform().origin); // * mPos);
 
-		real_t projVel = wheel.m_raycastInfo.m_contactNormalWS.dot(chassis_velocity_at_contactPoint);
+		real_t projected_velocity = wheel.m_raycastInfo.m_contactNormalWS.dot(chassis_velocity_at_contact_point);
 
 		if (denominator >= real_t(-0.1)) {
 			wheel.m_suspensionRelativeVelocity = real_t(0.0);
 			wheel.m_clippedInvContactDotSuspension = real_t(1.0) / real_t(0.1);
 		} else {
 			real_t inv = real_t(-1.) / denominator;
-			wheel.m_suspensionRelativeVelocity = projVel * inv;
+			wheel.m_suspensionRelativeVelocity = projected_velocity * inv;
 			wheel.m_clippedInvContactDotSuspension = inv;
 		}
 
@@ -542,8 +542,8 @@ real_t VehicleBody3D::_ray_cast(int p_idx, PhysicsDirectBodyState3D *s) {
 	return depth;
 }
 
-void VehicleBody3D::_update_suspension(PhysicsDirectBodyState3D *s) {
-	real_t chassisMass = get_mass();
+void VehicleBody3D::_update_suspension(PhysicsDirectBodyState3D *p_body_state) {
+	real_t chassis_mass = get_mass();
 
 	for (int w_it = 0; w_it < wheels.size(); w_it++) {
 		VehicleWheel3D &wheel_info = *wheels[w_it];
@@ -575,7 +575,7 @@ void VehicleBody3D::_update_suspension(PhysicsDirectBodyState3D *s) {
 			}
 
 			// RESULT
-			wheel_info.m_wheelsSuspensionForce = force * chassisMass;
+			wheel_info.m_wheelsSuspensionForce = force * chassis_mass;
 			if (wheel_info.m_wheelsSuspensionForce < real_t(0.)) {
 				wheel_info.m_wheelsSuspensionForce = real_t(0.);
 			}
@@ -586,28 +586,28 @@ void VehicleBody3D::_update_suspension(PhysicsDirectBodyState3D *s) {
 }
 
 //bilateral constraint between two dynamic objects
-void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const Vector3 &pos1,
-		PhysicsBody3D *body2, const Vector3 &pos2, const Vector3 &normal, real_t &impulse, const real_t p_rollInfluence) {
-	real_t normalLenSqr = normal.length_squared();
+void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_state, const Vector3 &p_pos1,
+		PhysicsBody3D *p_body2, const Vector3 &p_pos2, const Vector3 &p_normal, real_t &impulse, const real_t p_roll_influence) {
+	real_t normal_length_squared = p_normal.length_squared();
 	//ERR_FAIL_COND( normalLenSqr < real_t(1.1));
 
-	if (normalLenSqr > real_t(1.1)) {
+	if (normal_length_squared > real_t(1.1)) {
 		impulse = real_t(0.);
 		return;
 	}
 
-	Vector3 rel_pos1 = pos1 - s->get_transform().origin;
+	Vector3 rel_pos1 = p_pos1 - p_body_state->get_transform().origin;
 	Vector3 rel_pos2;
-	if (body2) {
-		rel_pos2 = pos2 - body2->get_global_transform().origin;
+	if (p_body2) {
+		rel_pos2 = p_pos2 - p_body2->get_global_transform().origin;
 	}
 	// This Jacobian entry could be reused for all iterations.
 
-	Vector3 vel1 = s->get_linear_velocity() + (s->get_angular_velocity()).cross(rel_pos1); // * mPos);
+	Vector3 vel1 = p_body_state->get_linear_velocity() + (p_body_state->get_angular_velocity()).cross(rel_pos1); // * mPos);
 	Vector3 vel2;
 
-	if (body2) {
-		vel2 = body2->get_linear_velocity() + body2->get_angular_velocity().cross(rel_pos2);
+	if (p_body2) {
+		vel2 = p_body2->get_linear_velocity() + p_body2->get_angular_velocity().cross(rel_pos2);
 	}
 
 	Vector3 vel = vel1 - vel2;
@@ -618,19 +618,19 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const
 	Vector3 b2av;
 	Vector3 b2invinertia; //todo
 
-	if (body2) {
-		b2trans = body2->get_global_transform().basis.transposed();
-		b2invmass = body2->get_inverse_mass();
-		b2lv = body2->get_linear_velocity();
-		b2av = body2->get_angular_velocity();
+	if (p_body2) {
+		b2trans = p_body2->get_global_transform().basis.transposed();
+		b2invmass = p_body2->get_inverse_mass();
+		b2lv = p_body2->get_linear_velocity();
+		b2av = p_body2->get_angular_velocity();
 	}
 
-	btVehicleJacobianEntry jac(s->get_transform().basis.transposed(),
+	btVehicleJacobianEntry jac(p_body_state->get_transform().basis.transposed(),
 			b2trans,
 			rel_pos1,
 			rel_pos2,
-			normal,
-			s->get_inverse_inertia_tensor().get_main_diagonal(),
+			p_normal,
+			p_body_state->get_inverse_inertia_tensor().get_main_diagonal(),
 			1.0 / get_mass(),
 			b2invinertia,
 			b2invmass);
@@ -639,46 +639,46 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const
 	// What seems to be intended in the next assignment is: rel_vel = normal.dot(rel_vel);
 	// Investigate why.
 	real_t rel_vel = jac.getRelativeVelocity(
-			s->get_linear_velocity(),
-			s->get_transform().basis.transposed().xform(s->get_angular_velocity()),
+			p_body_state->get_linear_velocity(),
+			p_body_state->get_transform().basis.transposed().xform(p_body_state->get_angular_velocity()),
 			b2lv,
 			b2trans.xform(b2av));
 
-	rel_vel = normal.dot(vel);
+	rel_vel = p_normal.dot(vel);
 
 	// !BAS! We had this set to 0.4, in bullet its 0.2
 	real_t contactDamping = real_t(0.2);
 
-	if (p_rollInfluence > 0.0) {
+	if (p_roll_influence > 0.0) {
 		// !BAS! But seeing we apply this frame by frame, makes more sense to me to make this time based
 		// keeping in mind our anti roll factor if it is set
-		contactDamping = MIN(contactDamping, s->get_step() / p_rollInfluence);
+		contactDamping = MIN(contactDamping, p_body_state->get_step() / p_roll_influence);
 	}
 
 #define ONLY_USE_LINEAR_MASS
 #ifdef ONLY_USE_LINEAR_MASS
-	real_t massTerm = real_t(1.) / ((1.0 / get_mass()) + b2invmass);
-	impulse = -contactDamping * rel_vel * massTerm;
+	real_t mass_term = real_t(1.) / ((1.0 / get_mass()) + b2invmass);
+	impulse = -contactDamping * rel_vel * mass_term;
 #else
 	real_t velocityImpulse = -contactDamping * rel_vel * jacDiagABInv;
 	impulse = velocityImpulse;
 #endif
 }
 
-VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDirectBodyState3D *s, PhysicsBody3D *body1, const Vector3 &frictionPosWorld, const Vector3 &frictionDirectionWorld, real_t maxImpulse) :
-		m_s(s),
-		m_body1(body1),
-		m_frictionPositionWorld(frictionPosWorld),
-		m_frictionDirectionWorld(frictionDirectionWorld),
-		m_maxImpulse(maxImpulse) {
+VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse) :
+		m_s(p_body_state),
+		m_body1(p_body1),
+		m_frictionPositionWorld(p_friction_pos_world),
+		m_frictionDirectionWorld(p_friction_direction_world),
+		m_maxImpulse(p_max_impulse) {
 	real_t denom0 = 0;
 	real_t denom1 = 0;
 
 	{
-		Vector3 r0 = frictionPosWorld - s->get_transform().origin;
-		Vector3 c0 = (r0).cross(frictionDirectionWorld);
-		Vector3 vec = s->get_inverse_inertia_tensor().xform_inv(c0).cross(r0);
-		denom0 = s->get_inverse_mass() + frictionDirectionWorld.dot(vec);
+		Vector3 r0 = p_friction_pos_world - p_body_state->get_transform().origin;
+		Vector3 c0 = (r0).cross(p_friction_direction_world);
+		Vector3 vec = p_body_state->get_inverse_inertia_tensor().xform_inv(c0).cross(r0);
+		denom0 = p_body_state->get_inverse_mass() + p_friction_direction_world.dot(vec);
 	}
 
 	/* TODO: Why is this code unused?
@@ -698,15 +698,15 @@ VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDir
 real_t VehicleBody3D::_calc_rolling_friction(btVehicleWheelContactPoint &contactPoint) {
 	real_t j1 = 0.f;
 
-	const Vector3 &contactPosWorld = contactPoint.m_frictionPositionWorld;
+	const Vector3 &contact_position_world = contactPoint.m_frictionPositionWorld;
 
-	Vector3 rel_pos1 = contactPosWorld - contactPoint.m_s->get_transform().origin;
+	Vector3 rel_pos1 = contact_position_world - contactPoint.m_s->get_transform().origin;
 	Vector3 rel_pos2;
 	if (contactPoint.m_body1) {
-		rel_pos2 = contactPosWorld - contactPoint.m_body1->get_global_transform().origin;
+		rel_pos2 = contact_position_world - contactPoint.m_body1->get_global_transform().origin;
 	}
 
-	real_t maxImpulse = contactPoint.m_maxImpulse;
+	real_t max_impulse = contactPoint.m_maxImpulse;
 
 	Vector3 vel1 = contactPoint.m_s->get_linear_velocity() + (contactPoint.m_s->get_angular_velocity()).cross(rel_pos1); // * mPos);
 
@@ -722,21 +722,21 @@ real_t VehicleBody3D::_calc_rolling_friction(btVehicleWheelContactPoint &contact
 	// calculate j that moves us to zero relative velocity
 	j1 = -vrel * contactPoint.m_jacDiagABInv;
 
-	return CLAMP(j1, -maxImpulse, maxImpulse);
+	return CLAMP(j1, -max_impulse, max_impulse);
 }
 
 static const real_t sideFrictionStiffness2 = real_t(1.0);
-void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
+void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *p_body_state) {
 	//calculate the impulse, so that the wheels don't move sidewards
-	int numWheel = wheels.size();
-	if (!numWheel) {
+	int wheel_count = wheels.size();
+	if (!wheel_count) {
 		return;
 	}
 
-	m_forwardWS.resize(numWheel);
-	m_axle.resize(numWheel);
-	m_forwardImpulse.resize(numWheel);
-	m_sideImpulse.resize(numWheel);
+	m_forwardWS.resize(wheel_count);
+	m_axle.resize(wheel_count);
+	m_forwardImpulse.resize(wheel_count);
+	m_sideImpulse.resize(wheel_count);
 
 	//collapse all those loops into one!
 	for (int i = 0; i < wheels.size(); i++) {
@@ -751,20 +751,20 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 			if (wheelInfo.m_raycastInfo.m_isInContact) {
 				//const btTransform& wheelTrans = getWheelTransformWS( i );
 
-				Basis wheelBasis0 = wheelInfo.m_worldTransform.basis; //get_global_transform().basis;
+				Basis wheel_basis0 = wheelInfo.m_worldTransform.basis; //get_global_transform().basis;
 
-				m_axle.write[i] = wheelBasis0.get_column(Vector3::AXIS_X);
+				m_axle.write[i] = wheel_basis0.get_column(Vector3::AXIS_X);
 				//m_axle[i] = wheelInfo.m_raycastInfo.m_wheelAxleWS;
 
-				const Vector3 &surfNormalWS = wheelInfo.m_raycastInfo.m_contactNormalWS;
-				real_t proj = m_axle[i].dot(surfNormalWS);
-				m_axle.write[i] -= surfNormalWS * proj;
+				const Vector3 &surface_normal_world = wheelInfo.m_raycastInfo.m_contactNormalWS;
+				real_t proj = m_axle[i].dot(surface_normal_world);
+				m_axle.write[i] -= surface_normal_world * proj;
 				m_axle.write[i] = m_axle[i].normalized();
 
-				m_forwardWS.write[i] = surfNormalWS.cross(m_axle[i]);
+				m_forwardWS.write[i] = surface_normal_world.cross(m_axle[i]);
 				m_forwardWS.write[i].normalize();
 
-				_resolve_single_bilateral(s, wheelInfo.m_raycastInfo.m_contactPointWS,
+				_resolve_single_bilateral(p_body_state, wheelInfo.m_raycastInfo.m_contactPointWS,
 						wheelInfo.m_raycastInfo.m_groundObject, wheelInfo.m_raycastInfo.m_contactPointWS,
 						m_axle[i], m_sideImpulse.write[i], wheelInfo.m_rollInfluence);
 
@@ -773,8 +773,8 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 		}
 	}
 
-	real_t sideFactor = real_t(1.);
-	real_t fwdFactor = 0.5;
+	real_t side_factor = real_t(1.);
+	real_t forward_factor = 0.5;
 
 	bool sliding = false;
 	{
@@ -783,16 +783,16 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 
 			//class btRigidBody* groundObject = (class btRigidBody*) wheelInfo.m_raycastInfo.m_groundObject;
 
-			real_t rollingFriction = 0.f;
+			real_t rolling_friction = 0.f;
 
 			if (wheelInfo.m_raycastInfo.m_isInContact) {
 				if (wheelInfo.m_engineForce != 0.f) {
-					rollingFriction = -wheelInfo.m_engineForce * s->get_step();
+					rolling_friction = -wheelInfo.m_engineForce * p_body_state->get_step();
 				} else {
-					real_t defaultRollingFrictionImpulse = 0.f;
-					real_t maxImpulse = wheelInfo.m_brake ? wheelInfo.m_brake : defaultRollingFrictionImpulse;
-					btVehicleWheelContactPoint contactPt(s, wheelInfo.m_raycastInfo.m_groundObject, wheelInfo.m_raycastInfo.m_contactPointWS, m_forwardWS[wheel], maxImpulse);
-					rollingFriction = _calc_rolling_friction(contactPt);
+					real_t default_rolling_friction_impulse = 0.f;
+					real_t max_impulse = wheelInfo.m_brake ? wheelInfo.m_brake : default_rolling_friction_impulse;
+					btVehicleWheelContactPoint contact_point_world(p_body_state, wheelInfo.m_raycastInfo.m_groundObject, wheelInfo.m_raycastInfo.m_contactPointWS, m_forwardWS[wheel], max_impulse);
+					rolling_friction = _calc_rolling_friction(contact_point_world);
 				}
 			}
 
@@ -804,22 +804,22 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 			if (wheelInfo.m_raycastInfo.m_isInContact) {
 				wheelInfo.m_skidInfo = real_t(1.);
 
-				real_t maximp = wheelInfo.m_wheelsSuspensionForce * s->get_step() * wheelInfo.m_frictionSlip;
-				real_t maximpSide = maximp;
+				real_t maximp = wheelInfo.m_wheelsSuspensionForce * p_body_state->get_step() * wheelInfo.m_frictionSlip;
+				real_t max_side_impulse = maximp;
 
-				real_t maximpSquared = maximp * maximpSide;
+				real_t max_impulse_squared = maximp * max_side_impulse;
 
-				m_forwardImpulse.write[wheel] = rollingFriction; //wheelInfo.m_engineForce* timeStep;
+				m_forwardImpulse.write[wheel] = rolling_friction; //wheelInfo.m_engineForce* timeStep;
 
-				real_t x = (m_forwardImpulse[wheel]) * fwdFactor;
-				real_t y = (m_sideImpulse[wheel]) * sideFactor;
+				real_t x = (m_forwardImpulse[wheel]) * forward_factor;
+				real_t y = (m_sideImpulse[wheel]) * side_factor;
 
-				real_t impulseSquared = (x * x + y * y);
+				real_t impulse_squared = (x * x + y * y);
 
-				if (impulseSquared > maximpSquared) {
+				if (impulse_squared > max_impulse_squared) {
 					sliding = true;
 
-					real_t factor = maximp / Math::sqrt(impulseSquared);
+					real_t factor = maximp / Math::sqrt(impulse_squared);
 
 					wheelInfo.m_skidInfo *= factor;
 				}
@@ -844,28 +844,28 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 			VehicleWheel3D &wheelInfo = *wheels[wheel];
 
 			Vector3 rel_pos = wheelInfo.m_raycastInfo.m_contactPointWS -
-					s->get_transform().origin;
+					p_body_state->get_transform().origin;
 
 			if (m_forwardImpulse[wheel] != real_t(0.)) {
-				s->apply_impulse(m_forwardWS[wheel] * (m_forwardImpulse[wheel]), rel_pos);
+				p_body_state->apply_impulse(m_forwardWS[wheel] * (m_forwardImpulse[wheel]), rel_pos);
 			}
 			if (m_sideImpulse[wheel] != real_t(0.)) {
-				PhysicsBody3D *groundObject = wheelInfo.m_raycastInfo.m_groundObject;
+				PhysicsBody3D *ground_object = wheelInfo.m_raycastInfo.m_groundObject;
 
 				Vector3 rel_pos2;
-				if (groundObject) {
-					rel_pos2 = wheelInfo.m_raycastInfo.m_contactPointWS - groundObject->get_global_transform().origin;
+				if (ground_object) {
+					rel_pos2 = wheelInfo.m_raycastInfo.m_contactPointWS - ground_object->get_global_transform().origin;
 				}
 
-				Vector3 sideImp = m_axle[wheel] * m_sideImpulse[wheel];
+				Vector3 side_impulse = m_axle[wheel] * m_sideImpulse[wheel];
 
 #if defined ROLLING_INFLUENCE_FIX // fix. It only worked if car's up was along Y - VT.
-				Vector3 vChassisWorldUp = s->get_transform().basis.transposed()[1]; //getRigidBody()->getCenterOfMassTransform3D().getBasis().getColumn(m_indexUpAxis);
-				rel_pos -= vChassisWorldUp * (vChassisWorldUp.dot(rel_pos) * (1.f - wheelInfo.m_rollInfluence));
+				Vector3 chassis_up_world = p_body_state->get_transform().basis.transposed()[1]; //getRigidBody()->getCenterOfMassTransform3D().getBasis().getColumn(m_indexUpAxis);
+				rel_pos -= chassis_up_world * (chassis_up_world.dot(rel_pos) * (1.f - wheelInfo.m_rollInfluence));
 #else
 				rel_pos[1] *= wheelInfo.m_rollInfluence; //?
 #endif
-				s->apply_impulse(sideImp, rel_pos);
+				p_body_state->apply_impulse(side_impulse, rel_pos);
 
 				//apply friction impulse on the ground
 				//todo
@@ -952,12 +952,12 @@ void VehicleBody3D::_body_state_changed(PhysicsDirectBodyState3D *p_state) {
 		//apply suspension force
 		VehicleWheel3D &wheel = *wheels[i];
 
-		real_t suspensionForce = wheel.m_wheelsSuspensionForce;
+		real_t suspension_force = wheel.m_wheelsSuspensionForce;
 
-		if (suspensionForce > wheel.m_maxSuspensionForce) {
-			suspensionForce = wheel.m_maxSuspensionForce;
+		if (suspension_force > wheel.m_maxSuspensionForce) {
+			suspension_force = wheel.m_maxSuspensionForce;
 		}
-		Vector3 impulse = wheel.m_raycastInfo.m_contactNormalWS * suspensionForce * step;
+		Vector3 impulse = wheel.m_raycastInfo.m_contactNormalWS * suspension_force * step;
 		Vector3 relative_position = wheel.m_raycastInfo.m_contactPointWS - p_state->get_transform().origin;
 
 		p_state->apply_impulse(impulse, relative_position);
@@ -971,13 +971,13 @@ void VehicleBody3D::_body_state_changed(PhysicsDirectBodyState3D *p_state) {
 		Vector3 vel = p_state->get_linear_velocity() + (p_state->get_angular_velocity()).cross(relpos);
 
 		if (wheel.m_raycastInfo.m_isInContact) {
-			const Transform3D &chassisWorldTransform = p_state->get_transform();
+			const Transform3D &chassis_world_transform = p_state->get_transform();
 
 			// Get forward vector.
 			Vector3 fwd(
-					chassisWorldTransform.basis[0][Vector3::AXIS_Z],
-					chassisWorldTransform.basis[1][Vector3::AXIS_Z],
-					chassisWorldTransform.basis[2][Vector3::AXIS_Z]);
+					chassis_world_transform.basis[0][Vector3::AXIS_Z],
+					chassis_world_transform.basis[1][Vector3::AXIS_Z],
+					chassis_world_transform.basis[2][Vector3::AXIS_Z]);
 
 			// Apply steering rotation to forward vector for steerable wheels.
 			if (wheel.steers) {
@@ -1007,9 +1007,9 @@ void VehicleBody3D::_body_state_changed(PhysicsDirectBodyState3D *p_state) {
 void VehicleBody3D::set_engine_force(real_t p_engine_force) {
 	engine_force = p_engine_force;
 	for (int i = 0; i < wheels.size(); i++) {
-		VehicleWheel3D &wheelInfo = *wheels[i];
-		if (wheelInfo.engine_traction) {
-			wheelInfo.m_engineForce = p_engine_force;
+		VehicleWheel3D &wheel_info = *wheels[i];
+		if (wheel_info.engine_traction) {
+			wheel_info.m_engineForce = p_engine_force;
 		}
 	}
 }
@@ -1021,8 +1021,8 @@ real_t VehicleBody3D::get_engine_force() const {
 void VehicleBody3D::set_brake(real_t p_brake) {
 	brake = p_brake;
 	for (int i = 0; i < wheels.size(); i++) {
-		VehicleWheel3D &wheelInfo = *wheels[i];
-		wheelInfo.m_brake = p_brake;
+		VehicleWheel3D &wheel_info = *wheels[i];
+		wheel_info.m_brake = p_brake;
 	}
 }
 
@@ -1033,9 +1033,9 @@ real_t VehicleBody3D::get_brake() const {
 void VehicleBody3D::set_steering(real_t p_steering) {
 	m_steeringValue = p_steering;
 	for (int i = 0; i < wheels.size(); i++) {
-		VehicleWheel3D &wheelInfo = *wheels[i];
-		if (wheelInfo.steers) {
-			wheelInfo.m_steering = p_steering;
+		VehicleWheel3D &wheel_info = *wheels[i];
+		if (wheel_info.steers) {
+			wheel_info.m_steering = p_steering;
 		}
 	}
 }

@@ -187,13 +187,13 @@ AABB Light3D::get_aabb() const {
 		real_t size = Math::sin(cone_angle_rad) * cone_slant_height;
 		return AABB(Vector3(-size, -size, -cone_slant_height), Vector3(2 * size, 2 * size, cone_slant_height));
 	} else if (type == RSE::LIGHT_AREA) {
-		float len = param[PARAM_RANGE];
+		float length = param[PARAM_RANGE];
 
 		const AreaLight3D *l = Object::cast_to<const AreaLight3D>(this);
-		float width = l->get_area_size().x / 2.0 + len;
-		float height = l->get_area_size().y / 2.0 + len;
+		float width = l->get_area_size().x / 2.0 + length;
+		float height = l->get_area_size().y / 2.0 + length;
 
-		return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -len));
+		return AABB(-Vector3(width, height, 0), Vector3(width * 2, height * 2, -length));
 	}
 
 	return AABB();

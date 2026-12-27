@@ -209,15 +209,15 @@ void FabrikInverseKinematic::solve_simple_forwards(Chain &r_chain, bool p_solve_
 	}
 }
 
-FabrikInverseKinematic::Task *FabrikInverseKinematic::create_simple_task(Skeleton3D *p_sk, BoneId root_bone, BoneId tip_bone, const Transform3D &goal_transform) {
+FabrikInverseKinematic::Task *FabrikInverseKinematic::create_simple_task(Skeleton3D *p_sk, BoneId p_root_bone, BoneId p_tip_bone, const Transform3D &p_goal_transform) {
 	FabrikInverseKinematic::EndEffector ee;
-	ee.tip_bone = tip_bone;
+	ee.tip_bone = p_tip_bone;
 
 	Task *task(memnew(Task));
 	task->skeleton = p_sk;
-	task->root_bone = root_bone;
+	task->root_bone = p_root_bone;
 	task->end_effectors.push_back(ee);
-	task->goal_global_transform = goal_transform;
+	task->goal_global_transform = p_goal_transform;
 
 	if (!build_chain(task)) {
 		free_task(task);
@@ -240,7 +240,7 @@ void FabrikInverseKinematic::make_goal(Task *p_task, const Transform3D &p_invers
 	p_task->end_effectors.write[0].goal_transform = p_inverse_transf * p_task->goal_global_transform;
 }
 
-void FabrikInverseKinematic::solve(Task *p_task, bool override_tip_basis, bool p_use_magnet, const Vector3 &p_magnet_position) {
+void FabrikInverseKinematic::solve(Task *p_task, bool p_override_tip_basis, bool p_use_magnet, const Vector3 &p_magnet_position) {
 	// Update the initial root transform so its synced with any animation changes
 	_update_chain(p_task->skeleton, &p_task->chain.chain_root);
 
@@ -267,7 +267,7 @@ void FabrikInverseKinematic::solve(Task *p_task, bool override_tip_basis, bool p
 
 		} else {
 			// Set target orientation to tip
-			if (override_tip_basis) {
+			if (p_override_tip_basis) {
 				new_bone_pose.basis = p_task->chain.tips[0].end_effector->goal_transform.basis;
 			} else {
 				new_bone_pose.basis = new_bone_pose.basis * p_task->chain.tips[0].end_effector->goal_transform.basis;

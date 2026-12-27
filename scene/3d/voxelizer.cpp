@@ -315,17 +315,17 @@ Vector<Color> Voxelizer::_get_bake_texture(Ref<Image> p_image, const Color &p_co
 
 	for (int i = 0; i < bake_texture_size * bake_texture_size; i++) {
 		Color c;
-		Color src = Color(
+		Color source = Color(
 				r[i * 4 + 0] / 255.0,
 				r[i * 4 + 1] / 255.0,
 				r[i * 4 + 2] / 255.0,
 				r[i * 4 + 3] / 255.0);
-		src = src.srgb_to_linear();
+		source = source.srgb_to_linear();
 
-		c.r = src.r * p_color_mul.r + p_color_add.r;
-		c.g = src.g * p_color_mul.g + p_color_add.g;
-		c.b = src.b * p_color_mul.b + p_color_add.b;
-		c.a = src.a;
+		c.r = source.r * p_color_mul.r + p_color_add.r;
+		c.g = source.g * p_color_mul.g + p_color_add.g;
+		c.b = source.b * p_color_mul.b + p_color_add.b;
+		c.a = source.a;
 
 		ret.write[i] = c;
 	}
@@ -828,7 +828,7 @@ Vector<int> Voxelizer::get_voxel_gi_level_cell_count() const {
 #define BIG_VAL 1e20
 
 /* dt of 1d function using squared distance */
-static void edt(float *f, int stride, int n) {
+static void edt(float *f, int p_stride, int n) {
 	float *d = (float *)alloca(sizeof(float) * n + sizeof(int) * n + sizeof(float) * (n + 1));
 	int *v = reinterpret_cast<int *>(&(d[n]));
 	float *z = reinterpret_cast<float *>(&v[n]);
@@ -838,10 +838,10 @@ static void edt(float *f, int stride, int n) {
 	z[0] = -BIG_VAL;
 	z[1] = +BIG_VAL;
 	for (int q = 1; q <= n - 1; q++) {
-		float s = ((f[q * stride] + square(q)) - (f[v[k] * stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+		float s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		while (s <= z[k]) {
 			k--;
-			s = ((f[q * stride] + square(q)) - (f[v[k] * stride] + square(v[k]))) / (2 * q - 2 * v[k]);
+			s = ((f[q * p_stride] + square(q)) - (f[v[k] * p_stride] + square(v[k]))) / (2 * q - 2 * v[k]);
 		}
 		k++;
 		v[k] = q;
@@ -855,11 +855,11 @@ static void edt(float *f, int stride, int n) {
 		while (z[k + 1] < q) {
 			k++;
 		}
-		d[q] = square(q - v[k]) + f[v[k] * stride];
+		d[q] = square(q - v[k]) + f[v[k] * p_stride];
 	}
 
 	for (int i = 0; i < n; i++) {
-		f[i * stride] = d[i];
+		f[i * p_stride] = d[i];
 	}
 }
 
@@ -1065,8 +1065,8 @@ Ref<MultiMesh> Voxelizer::create_debug_multimesh() {
 
 	mm->set_mesh(mesh);
 
-	int idx = 0;
-	_debug_mesh(0, 0, po2_bounds, mm, idx);
+	int index = 0;
+	_debug_mesh(0, 0, po2_bounds, mm, index);
 
 	return mm;
 }

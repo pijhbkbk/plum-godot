@@ -55,7 +55,7 @@ protected:
 
 	void _notification(int p_what);
 
-	virtual void _configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) = 0;
+	virtual void _configure_joint(RID p_joint, PhysicsBody3D *p_body_a, PhysicsBody3D *p_body_b) = 0;
 
 	static void _bind_methods();
 

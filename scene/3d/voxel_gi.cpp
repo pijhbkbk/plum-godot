@@ -397,12 +397,12 @@ VoxelGI::BakeEndFunc VoxelGI::bake_end_function = nullptr;
 static int voxelizer_plot_bake_base = 0;
 static int voxelizer_plot_bake_total = 0;
 
-static bool voxelizer_plot_bake_step_function(int current, int) {
-	return VoxelGI::bake_step_function((voxelizer_plot_bake_base + current) * 500 / voxelizer_plot_bake_total, RTR("Plotting Meshes"));
+static bool voxelizer_plot_bake_step_function(int p_current, int) {
+	return VoxelGI::bake_step_function((voxelizer_plot_bake_base + p_current) * 500 / voxelizer_plot_bake_total, RTR("Plotting Meshes"));
 }
 
-static bool voxelizer_sdf_bake_step_function(int current, int total) {
-	return VoxelGI::bake_step_function(500 + current * 500 / total, RTR("Generating Distance Field"));
+static bool voxelizer_sdf_bake_step_function(int p_current, int p_total) {
+	return VoxelGI::bake_step_function(500 + p_current * 500 / p_total, RTR("Generating Distance Field"));
 }
 
 Vector3i VoxelGI::get_estimated_cell_size() const {

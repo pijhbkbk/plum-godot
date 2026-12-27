@@ -223,8 +223,8 @@ void RigidBody3D::_body_state_changed(PhysicsDirectBodyState3D *p_state) {
 			}
 
 			ShapePair sp(col_shape, local_shape);
-			int idx = E->value.shapes.find(sp);
-			if (idx == -1) {
+			int index = E->value.shapes.find(sp);
+			if (index == -1) {
 				toadd[toadd_count].rid = col_rid;
 				toadd[toadd_count].local_shape = local_shape;
 				toadd[toadd_count].id = col_obj;
@@ -233,7 +233,7 @@ void RigidBody3D::_body_state_changed(PhysicsDirectBodyState3D *p_state) {
 				continue;
 			}
 
-			E->value.shapes[idx].tagged = true;
+			E->value.shapes[index].tagged = true;
 		}
 
 		//put the ones to remove
@@ -645,13 +645,13 @@ TypedArray<Node3D> RigidBody3D::get_colliding_bodies() const {
 
 	TypedArray<Node3D> ret;
 	ret.resize(contact_monitor->body_map.size());
-	int idx = 0;
+	int index = 0;
 	for (const KeyValue<ObjectID, BodyState> &E : contact_monitor->body_map) {
 		Object *obj = ObjectDB::get_instance(E.key);
 		if (!obj) {
 			ret.resize(ret.size() - 1); //ops
 		} else {
-			ret[idx++] = obj;
+			ret[index++] = obj;
 		}
 	}
 

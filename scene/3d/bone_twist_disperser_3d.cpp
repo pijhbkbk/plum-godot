@@ -66,10 +66,10 @@ bool BoneTwistDisperser3D::_set(const StringName &p_path, const Variant &p_value
 		} else if (what == "joint_count") {
 			set_joint_count(which, p_value);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "twist_amount") {
-				set_joint_twist_amount(which, idx, p_value);
+				set_joint_twist_amount(which, index, p_value);
 			} else {
 				return false;
 			}
@@ -115,14 +115,14 @@ bool BoneTwistDisperser3D::_get(const StringName &p_path, Variant &r_ret) const 
 		} else if (what == "joint_count") {
 			r_ret = get_joint_count(which);
 		} else if (what == "joints") {
-			int idx = path.get_slicec('/', 3).to_int();
+			int index = path.get_slicec('/', 3).to_int();
 			String prop = path.get_slicec('/', 4);
 			if (prop == "bone_name") {
-				r_ret = get_joint_bone_name(which, idx);
+				r_ret = get_joint_bone_name(which, index);
 			} else if (prop == "bone") {
-				r_ret = get_joint_bone(which, idx);
+				r_ret = get_joint_bone(which, index);
 			} else if (prop == "twist_amount") {
-				r_ret = get_joint_twist_amount(which, idx);
+				r_ret = get_joint_twist_amount(which, index);
 			} else {
 				return false;
 			}

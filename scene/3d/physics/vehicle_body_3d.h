@@ -128,7 +128,7 @@ class VehicleWheel3D : public Node3D {
 		PhysicsBody3D *m_groundObject = nullptr; //could be general void* ptr
 	} m_raycastInfo;
 
-	void _update(PhysicsDirectBodyState3D *s);
+	void _update(PhysicsDirectBodyState3D *p_body_state);
 
 protected:
 	void _notification(int p_what);
@@ -219,17 +219,17 @@ class VehicleBody3D : public RigidBody3D {
 		real_t m_jacDiagABInv = 0.0;
 		real_t m_maxImpulse = 0.0;
 
-		btVehicleWheelContactPoint(PhysicsDirectBodyState3D *s, PhysicsBody3D *body1, const Vector3 &frictionPosWorld, const Vector3 &frictionDirectionWorld, real_t maxImpulse);
+		btVehicleWheelContactPoint(PhysicsDirectBodyState3D *p_body_state, PhysicsBody3D *p_body1, const Vector3 &p_friction_pos_world, const Vector3 &p_friction_direction_world, real_t p_max_impulse);
 	};
 
-	void _resolve_single_bilateral(PhysicsDirectBodyState3D *s, const Vector3 &pos1, PhysicsBody3D *body2, const Vector3 &pos2, const Vector3 &normal, real_t &impulse, const real_t p_rollInfluence);
+	void _resolve_single_bilateral(PhysicsDirectBodyState3D *p_body_state, const Vector3 &p_pos1, PhysicsBody3D *p_body2, const Vector3 &p_pos2, const Vector3 &p_normal, real_t &impulse, const real_t p_roll_influence);
 	real_t _calc_rolling_friction(btVehicleWheelContactPoint &contactPoint);
 
-	void _update_friction(PhysicsDirectBodyState3D *s);
-	void _update_suspension(PhysicsDirectBodyState3D *s);
-	real_t _ray_cast(int p_idx, PhysicsDirectBodyState3D *s);
-	void _update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *s);
-	void _update_wheel(int p_idx, PhysicsDirectBodyState3D *s);
+	void _update_friction(PhysicsDirectBodyState3D *p_body_state);
+	void _update_suspension(PhysicsDirectBodyState3D *p_body_state);
+	real_t _ray_cast(int p_idx, PhysicsDirectBodyState3D *p_body_state);
+	void _update_wheel_transform(VehicleWheel3D &wheel, PhysicsDirectBodyState3D *p_body_state);
+	void _update_wheel(int p_idx, PhysicsDirectBodyState3D *p_body_state);
 
 	void _update_process_mode();
 

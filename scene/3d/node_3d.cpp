@@ -927,10 +927,10 @@ void Node3D::add_gizmo(Ref<Node3DGizmo> p_gizmo) {
 void Node3D::remove_gizmo(Ref<Node3DGizmo> p_gizmo) {
 	ERR_THREAD_GUARD;
 #ifdef TOOLS_ENABLED
-	int idx = data.gizmos.find(p_gizmo);
-	if (idx != -1) {
+	int index = data.gizmos.find(p_gizmo);
+	if (index != -1) {
 		p_gizmo->free();
-		data.gizmos.remove_at(idx);
+		data.gizmos.remove_at(index);
 	}
 #endif
 }
