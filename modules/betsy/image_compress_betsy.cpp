@@ -113,12 +113,12 @@ void BetsyCompressor::_init() {
 		}
 #endif // VULKAN_ENABLED
 		if (rcd != nullptr && rd != nullptr) {
-			Error err = rcd->initialize();
-			if (err == OK) {
-				err = rd->initialize(rcd);
+			Error error = rcd->initialize();
+			if (error == OK) {
+				error = rd->initialize(rcd);
 			}
 
-			if (err != OK) {
+			if (error != OK) {
 				memdelete(rd);
 				memdelete(rcd);
 				rd = nullptr;
@@ -148,9 +148,9 @@ void BetsyCompressor::_init() {
 	{
 		Ref<RDShaderFile> bc1_shader;
 		bc1_shader.instantiate();
-		Error err = bc1_shader->parse_versions_from_text(bc1_shader_glsl);
+		Error error = bc1_shader->parse_versions_from_text(bc1_shader_glsl);
 
-		if (err != OK) {
+		if (error != OK) {
 			bc1_shader->print_errors("Betsy BC1 compress shader");
 		}
 
@@ -172,9 +172,9 @@ void BetsyCompressor::_init() {
 	{
 		Ref<RDShaderFile> bc4_shader;
 		bc4_shader.instantiate();
-		Error err = bc4_shader->parse_versions_from_text(bc4_shader_glsl);
+		Error error = bc4_shader->parse_versions_from_text(bc4_shader_glsl);
 
-		if (err != OK) {
+		if (error != OK) {
 			bc4_shader->print_errors("Betsy BC4 compress shader");
 		}
 
@@ -196,9 +196,9 @@ void BetsyCompressor::_init() {
 	{
 		Ref<RDShaderFile> bc6h_shader;
 		bc6h_shader.instantiate();
-		Error err = bc6h_shader->parse_versions_from_text(bc6h_shader_glsl);
+		Error error = bc6h_shader->parse_versions_from_text(bc6h_shader_glsl);
 
-		if (err != OK) {
+		if (error != OK) {
 			bc6h_shader->print_errors("Betsy BC6 compress shader");
 		}
 
@@ -220,9 +220,9 @@ void BetsyCompressor::_init() {
 	{
 		Ref<RDShaderFile> alpha_stitch_shader;
 		alpha_stitch_shader.instantiate();
-		Error err = alpha_stitch_shader->parse_versions_from_text(alpha_stitch_shader_glsl);
+		Error error = alpha_stitch_shader->parse_versions_from_text(alpha_stitch_shader_glsl);
 
-		if (err != OK) {
+		if (error != OK) {
 			alpha_stitch_shader->print_errors("Betsy alpha stitch shader");
 		}
 		cached_shaders[BETSY_SHADER_ALPHA_STITCH].compiled = compress_rd->shader_create_from_spirv(alpha_stitch_shader->get_spirv_stages());
@@ -235,9 +235,9 @@ void BetsyCompressor::_init() {
 	{
 		Ref<RDShaderFile> rgb_to_rgba_shader;
 		rgb_to_rgba_shader.instantiate();
-		Error err = rgb_to_rgba_shader->parse_versions_from_text(rgb_to_rgba_shader_glsl);
+		Error error = rgb_to_rgba_shader->parse_versions_from_text(rgb_to_rgba_shader_glsl);
 
-		if (err != OK) {
+		if (error != OK) {
 			rgb_to_rgba_shader->print_errors("Betsy RGB to RGBA shader");
 		}
 
