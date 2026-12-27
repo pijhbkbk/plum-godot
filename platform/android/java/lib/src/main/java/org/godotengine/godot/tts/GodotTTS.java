@@ -222,12 +222,12 @@ public class GodotTTS extends UtteranceProgressListener implements TextToSpeech.
 	/**
 	 * Adds an utterance to the queue.
 	 */
-	public void speak(String text, String voice, int volume, float pitch, float rate, long utterance_id, boolean interrupt) {
+	public void speak(String text, String voice, int volume, float pitch, float rate, long utteranceId, boolean interrupt) {
 		synchronized (lock) {
 			if (state != INIT_STATE_SUCCESS) {
 				return;
 			}
-			GodotUtterance message = new GodotUtterance(text, voice, volume, pitch, rate, utterance_id);
+			GodotUtterance message = new GodotUtterance(text, voice, volume, pitch, rate, utteranceId);
 			queue.addLast(message);
 
 			if (isPaused()) {

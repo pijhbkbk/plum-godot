@@ -42,15 +42,15 @@ public final class Dictionary extends HashMap<String, Object> {
 	 */
 	@Deprecated
 	public String[] get_keys() {
-		String[] ret = new String[size()];
+		String[] dictionaryKeys = new String[size()];
 		int i = 0;
 		Set<String> keys = keySet();
 		for (String key : keys) {
-			ret[i] = key;
+			dictionaryKeys[i] = key;
 			i++;
 		}
 
-		return ret;
+		return dictionaryKeys;
 	}
 
 	/**
@@ -58,15 +58,15 @@ public final class Dictionary extends HashMap<String, Object> {
 	 */
 	@Deprecated
 	public Object[] get_values() {
-		Object[] ret = new Object[size()];
+		Object[] dictionaryValues = new Object[size()];
 		int i = 0;
 		Set<String> keys = keySet();
 		for (String key : keys) {
-			ret[i] = get(key);
+			dictionaryValues[i] = get(key);
 			i++;
 		}
 
-		return ret;
+		return dictionaryValues;
 	}
 
 	/**

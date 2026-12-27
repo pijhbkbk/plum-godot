@@ -76,9 +76,9 @@ internal enum class FileAccessFlags(val nativeValue: Int) {
 
     companion object {
         fun fromNativeModeFlags(modeFlag: Int): FileAccessFlags? {
-            for (flag in entries) {
-                if (flag.nativeValue == modeFlag) {
-                    return flag
+            for (accessFlag in entries) {
+                if (accessFlag.nativeValue == modeFlag) {
+                    return accessFlag
                 }
             }
             return null

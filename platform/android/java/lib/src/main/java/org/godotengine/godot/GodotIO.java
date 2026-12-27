@@ -292,9 +292,9 @@ public class GodotIO {
 		}
 	}
 
-	public void showKeyboard(String p_existing_text, int p_type, int p_max_input_length, int p_cursor_start, int p_cursor_end) {
+	public void showKeyboard(String existingText, int requestedKeyboardType, int requestedMaxLength, int requestedCursorStart, int requestedCursorEnd) {
 		if (edit != null) {
-			edit.showKeyboard(p_existing_text, GodotEditText.VirtualKeyboardType.values()[p_type], p_max_input_length, p_cursor_start, p_cursor_end);
+			edit.showKeyboard(existingText, GodotEditText.VirtualKeyboardType.values()[requestedKeyboardType], requestedMaxLength, requestedCursorStart, requestedCursorEnd);
 		}
 	}
 
@@ -303,13 +303,13 @@ public class GodotIO {
 			edit.hideKeyboard();
 	}
 
-	public void setScreenOrientation(int p_orientation) {
+	public void setScreenOrientation(int requestedOrientation) {
 		final Activity activity = godot.getActivity();
 		if (activity == null) {
 			return;
 		}
 
-		switch (p_orientation) {
+		switch (requestedOrientation) {
 			case SCREEN_LANDSCAPE: {
 				activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 			} break;
@@ -393,8 +393,8 @@ public class GodotIO {
 		return 0;
 	}
 
-	public void setEdit(GodotEditText _edit) {
-		edit = _edit;
+	public void setEdit(GodotEditText editText) {
+		edit = editText;
 	}
 
 	public static final int SYSTEM_DIR_DESKTOP = 0;
@@ -406,7 +406,7 @@ public class GodotIO {
 	public static final int SYSTEM_DIR_PICTURES = 6;
 	public static final int SYSTEM_DIR_RINGTONES = 7;
 
-	public String getSystemDir(int idx, boolean shared_storage) {
+	public String getSystemDir(int idx, boolean useSharedStorage) {
 		String what;
 		switch (idx) {
 			case SYSTEM_DIR_DESKTOP:
@@ -443,7 +443,7 @@ public class GodotIO {
 			} break;
 		}
 
-		if (shared_storage) {
+		if (useSharedStorage) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 				Log.w(TAG, "Shared storage access is limited on Android 10 and higher.");
 			}
