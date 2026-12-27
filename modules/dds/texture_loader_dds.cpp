@@ -289,9 +289,9 @@ static Ref<Image> _dds_load_layer(Ref<FileAccess> p_file, DDSFormat p_dds_format
 				int colcount = size / 4;
 
 				for (int i = 0; i < colcount; i++) {
-					int ofs = i * 4;
+					int offset = i * 4;
 
-					uint32_t w32 = uint32_t(wb[ofs + 0]) | (uint32_t(wb[ofs + 1]) << 8) | (uint32_t(wb[ofs + 2]) << 16) | (uint32_t(wb[ofs + 3]) << 24);
+					uint32_t w32 = uint32_t(wb[offset + 0]) | (uint32_t(wb[offset + 1]) << 8) | (uint32_t(wb[offset + 2]) << 16) | (uint32_t(wb[offset + 3]) << 24);
 
 					// This method follows the 'standard' way of decoding 10-bit dds files,
 					// which means the ones created with DirectXTex will be loaded incorrectly.
@@ -300,10 +300,10 @@ static Ref<Image> _dds_load_layer(Ref<FileAccess> p_file, DDSFormat p_dds_format
 					uint8_t g = (w32 & 0xffc00) >> 12;
 					uint8_t b = (w32 & 0x3ff00000) >> 22;
 
-					wb[ofs + 0] = r;
-					wb[ofs + 1] = g;
-					wb[ofs + 2] = b;
-					wb[ofs + 3] = a == 0xc0 ? 255 : a; // 0xc0 should be opaque.
+					wb[offset + 0] = r;
+					wb[offset + 1] = g;
+					wb[offset + 2] = b;
+					wb[offset + 3] = a == 0xc0 ? 255 : a; // 0xc0 should be opaque.
 				}
 
 			} break;
@@ -312,9 +312,9 @@ static Ref<Image> _dds_load_layer(Ref<FileAccess> p_file, DDSFormat p_dds_format
 				int colcount = size / 4;
 
 				for (int i = 0; i < colcount; i++) {
-					int ofs = i * 4;
+					int offset = i * 4;
 
-					uint32_t w32 = uint32_t(wb[ofs + 0]) | (uint32_t(wb[ofs + 1]) << 8) | (uint32_t(wb[ofs + 2]) << 16) | (uint32_t(wb[ofs + 3]) << 24);
+					uint32_t w32 = uint32_t(wb[offset + 0]) | (uint32_t(wb[offset + 1]) << 8) | (uint32_t(wb[offset + 2]) << 16) | (uint32_t(wb[offset + 3]) << 24);
 
 					// This method follows the 'standard' way of decoding 10-bit dds files,
 					// which means the ones created with DirectXTex will be loaded incorrectly.
@@ -323,10 +323,10 @@ static Ref<Image> _dds_load_layer(Ref<FileAccess> p_file, DDSFormat p_dds_format
 					uint8_t g = (w32 & 0xffc00) >> 12;
 					uint8_t b = (w32 & 0x3ff) >> 2;
 
-					wb[ofs + 0] = r;
-					wb[ofs + 1] = g;
-					wb[ofs + 2] = b;
-					wb[ofs + 3] = a == 0xc0 ? 255 : a; // 0xc0 should be opaque.
+					wb[offset + 0] = r;
+					wb[offset + 1] = g;
+					wb[offset + 2] = b;
+					wb[offset + 3] = a == 0xc0 ? 255 : a; // 0xc0 should be opaque.
 				}
 
 			} break;
