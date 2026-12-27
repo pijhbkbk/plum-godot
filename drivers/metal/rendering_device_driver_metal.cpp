@@ -1894,8 +1894,8 @@ RenderingDeviceDriverMetal::Result<NS::SharedPtr<MTL::Function>> RenderingDevice
 	for (uint32_t i = 0; i < p_specialization_constants.size(); i++) {
 		indexes[i] = i;
 	}
-	std::sort(indexes, &indexes[p_specialization_constants.size()], [&](int a, int b) {
-		return p_specialization_constants[a].constant_id < p_specialization_constants[b].constant_id;
+	std::sort(indexes, &indexes[p_specialization_constants.size()], [&](int p_left_index, int p_right_index) {
+		return p_specialization_constants[p_left_index].constant_id < p_specialization_constants[p_right_index].constant_id;
 	});
 
 	NS::SharedPtr<MTL::FunctionConstantValues> constant_values = NS::TransferPtr(MTL::FunctionConstantValues::alloc()->init());
