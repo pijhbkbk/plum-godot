@@ -660,12 +660,12 @@ public:
 			argptrs[i] = &arguments[i];
 		}
 		Callable::CallError cerr;
-		Variant ret;
-		callp(p_method, sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), ret, cerr);
+		Variant call_result;
+		callp(p_method, sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), call_result, cerr);
 		if (cerr.error != Callable::CallError::CALL_OK) {
 			_variant_call_error(p_method, cerr);
 		}
-		return ret;
+		return call_result;
 	}
 
 	void call_const(const StringName &p_method, const Variant **p_args, int p_argcount, Variant &r_ret, Callable::CallError &r_error);
@@ -938,10 +938,10 @@ Variant Callable::call(VarArgs... p_args) const {
 		argptrs[i] = &arguments[i];
 	}
 
-	Variant ret;
+	Variant call_result;
 	CallError ce;
-	callp(sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), ret, ce);
-	return ret;
+	callp(sizeof...(p_args) == 0 ? nullptr : (const Variant **)argptrs, sizeof...(p_args), call_result, ce);
+	return call_result;
 }
 
 template <typename... VarArgs>

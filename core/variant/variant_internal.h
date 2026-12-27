@@ -679,14 +679,14 @@ struct VariantInternalAccessor<Variant> {
 template <>
 struct VariantInternalAccessor<Vector<Variant>> {
 	static _FORCE_INLINE_ Vector<Variant> get(const Variant *p_variant) {
-		Vector<Variant> ret;
+		Vector<Variant> property_value;
 		int s = VariantInternal::get_array(p_variant)->size();
-		ret.resize(s);
+		property_value.resize(s);
 		for (int i = 0; i < s; i++) {
-			ret.write[i] = VariantInternal::get_array(p_variant)->get(i);
+			property_value.write[i] = VariantInternal::get_array(p_variant)->get(i);
 		}
 
-		return ret;
+		return property_value;
 	}
 	static _FORCE_INLINE_ void set(Variant *r_variant, const Vector<Variant> &p_value) {
 		int s = p_value.size();

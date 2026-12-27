@@ -1094,27 +1094,27 @@ PackedByteArray VariantUtilityFunctions::var_to_bytes_with_objects(const Variant
 }
 
 Variant VariantUtilityFunctions::bytes_to_var(const PackedByteArray &p_arr) {
-	Variant ret;
+	Variant decoded_value;
 	{
 		const uint8_t *r = p_arr.ptr();
-		Error error = decode_variant(ret, r, p_arr.size(), nullptr, false);
+		Error error = decode_variant(decoded_value, r, p_arr.size(), nullptr, false);
 		if (error != OK) {
 			return Variant();
 		}
 	}
-	return ret;
+	return decoded_value;
 }
 
 Variant VariantUtilityFunctions::bytes_to_var_with_objects(const PackedByteArray &p_arr) {
-	Variant ret;
+	Variant decoded_value;
 	{
 		const uint8_t *r = p_arr.ptr();
-		Error error = decode_variant(ret, r, p_arr.size(), nullptr, true);
+		Error error = decode_variant(decoded_value, r, p_arr.size(), nullptr, true);
 		if (error != OK) {
 			return Variant();
 		}
 	}
-	return ret;
+	return decoded_value;
 }
 
 int64_t VariantUtilityFunctions::hash(const Variant &p_arr) {

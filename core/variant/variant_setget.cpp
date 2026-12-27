@@ -269,10 +269,10 @@ Variant Variant::get_named(const StringName &p_member, bool &r_valid) const {
 	if (s) {
 		for (uint32_t i = 0; i < s; i++) {
 			if (variant_setters_getters_names[type][i] == p_member) {
-				Variant ret;
-				variant_setters_getters[type][i].getter(this, &ret);
+				Variant named;
+				variant_setters_getters[type][i].getter(this, &named);
 				r_valid = true;
-				return ret;
+				return named;
 			}
 		}
 	}
@@ -984,10 +984,10 @@ void Variant::set_indexed(int64_t p_index, const Variant &p_value, bool &r_valid
 }
 Variant Variant::get_indexed(int64_t p_index, bool &r_valid, bool &r_oob) const {
 	if (likely(variant_indexed_setters_getters[type].valid)) {
-		Variant ret;
-		variant_indexed_setters_getters[type].getter(this, p_index, &ret, &r_oob);
+		Variant indexed_value;
+		variant_indexed_setters_getters[type].getter(this, p_index, &indexed_value, &r_oob);
 		r_valid = !r_oob;
-		return ret;
+		return indexed_value;
 	} else {
 		r_valid = false;
 		r_oob = false;
@@ -1165,9 +1165,9 @@ void Variant::set_keyed(const Variant &p_key, const Variant &p_value, bool &r_va
 }
 Variant Variant::get_keyed(const Variant &p_key, bool &r_valid) const {
 	if (likely(variant_keyed_setters_getters[type].valid)) {
-		Variant ret;
-		variant_keyed_setters_getters[type].validated_getter(this, &p_key, &ret, &r_valid);
-		return ret;
+		Variant keyed;
+		variant_keyed_setters_getters[type].validated_getter(this, &p_key, &keyed, &r_valid);
+		return keyed;
 	} else {
 		r_valid = false;
 		return Variant();
@@ -1236,10 +1236,10 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 	if (r_err_code) {
 		*r_err_code = VariantGetError::GET_OK;
 	}
-	Variant ret;
+	Variant property_value;
 	if (type == DICTIONARY || type == OBJECT) {
 		bool valid;
-		ret = get_keyed(p_index, valid);
+		property_value = get_keyed(p_index, valid);
 		if (r_valid) {
 			*r_valid = valid;
 			if (!valid && r_err_code) {
@@ -1249,13 +1249,13 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 	} else {
 		bool valid = false;
 		if (p_index.get_type() == STRING_NAME) {
-			ret = get_named(VariantInternalAccessor<StringName>::get(&p_index), valid);
+			property_value = get_named(VariantInternalAccessor<StringName>::get(&p_index), valid);
 			if (!valid && r_err_code) {
 				*r_err_code = VariantGetError::GET_NAMED_ERR;
 			}
 		} else if (p_index.get_type() == INT) {
 			bool obb;
-			ret = get_indexed(VariantInternalAccessor<int64_t>::get(&p_index), valid, obb);
+			property_value = get_indexed(VariantInternalAccessor<int64_t>::get(&p_index), valid, obb);
 			if (obb) {
 				valid = false;
 				if (r_err_code) {
@@ -1263,13 +1263,13 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 				}
 			}
 		} else if (p_index.get_type() == STRING) { // less efficient version of named
-			ret = get_named(VariantInternalAccessor<String>::get(&p_index), valid);
+			property_value = get_named(VariantInternalAccessor<String>::get(&p_index), valid);
 			if (!valid && r_err_code) {
 				*r_err_code = VariantGetError::GET_NAMED_ERR;
 			}
 		} else if (p_index.get_type() == FLOAT) { // less efficient version of indexed
 			bool obb;
-			ret = get_indexed(VariantInternalAccessor<double>::get(&p_index), valid, obb);
+			property_value = get_indexed(VariantInternalAccessor<double>::get(&p_index), valid, obb);
 			if (obb) {
 				valid = false;
 				if (r_err_code) {
@@ -1282,7 +1282,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid, VariantGetError *r_e
 		}
 	}
 
-	return ret;
+	return property_value;
 }
 
 void Variant::get_property_list(List<PropertyInfo> *p_list) const {
@@ -1810,7 +1810,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 			Callable::CallError ce;
 			ce.error = Callable::CallError::CALL_OK;
 			const Variant *refp[] = { &r_iter };
-			Variant ret = _get_obj().obj->callp(CoreStringName(_iter_get), refp, 1, ce);
+			Variant call_result = _get_obj().obj->callp(CoreStringName(_iter_get), refp, 1, ce);
 
 			if (ce.error != Callable::CallError::CALL_OK) {
 				r_valid = false;
@@ -1819,7 +1819,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 
 			//r_iter=ref[0];
 
-			return ret;
+			return call_result;
 		} break;
 
 		case STRING: {

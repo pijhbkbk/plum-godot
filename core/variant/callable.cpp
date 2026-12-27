@@ -79,9 +79,9 @@ Variant Callable::callv(const Array &p_arguments) const {
 		}
 	}
 	CallError ce;
-	Variant ret;
-	callp(argptrs, argcount, ret, ce);
-	return ret;
+	Variant call_result;
+	callp(argptrs, argcount, call_result, ce);
+	return call_result;
 }
 
 Error Callable::rpcp(int p_id, const Variant **p_arguments, int p_argcount, CallError &r_call_error) const {
@@ -111,8 +111,8 @@ Error Callable::rpcp(int p_id, const Variant **p_arguments, int p_argcount, Call
 			argptrs[i + 2] = p_arguments[i];
 		}
 
-		CallError tmp; // TODO: Check `tmp`?
-		Error err = (Error)obj->callp(SNAME("rpc_id"), argptrs, argcount, tmp).operator int64_t();
+		CallError rpc_error; // TODO: Check `tmp`?
+		Error err = (Error)obj->callp(SNAME("rpc_id"), argptrs, argcount, rpc_error).operator int64_t();
 
 		r_call_error.error = Callable::CallError::CALL_OK;
 		return err;
@@ -216,12 +216,12 @@ void Callable::get_bound_arguments_ref(Vector<Variant> &r_arguments) const {
 Array Callable::get_bound_arguments() const {
 	Vector<Variant> arr;
 	get_bound_arguments_ref(arr);
-	Array ret;
-	ret.resize(arr.size());
+	Array bound_arguments;
+	bound_arguments.resize(arr.size());
 	for (int i = 0; i < arr.size(); i++) {
-		ret[i] = arr[i];
+		bound_arguments[i] = arr[i];
 	}
-	return ret;
+	return bound_arguments;
 }
 
 int Callable::get_unbound_arguments_count() const {

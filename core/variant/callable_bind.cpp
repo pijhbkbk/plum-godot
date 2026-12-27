@@ -92,9 +92,9 @@ const Callable *CallableCustomBind::get_base_comparator() const {
 }
 
 int CallableCustomBind::get_argument_count(bool &r_is_valid) const {
-	int ret = callable.get_argument_count(&r_is_valid);
+	int argument_count = callable.get_argument_count(&r_is_valid);
 	if (r_is_valid) {
-		return ret - binds.size();
+		return argument_count - binds.size();
 	}
 	return 0;
 }
@@ -229,9 +229,9 @@ const Callable *CallableCustomUnbind::get_base_comparator() const {
 }
 
 int CallableCustomUnbind::get_argument_count(bool &r_is_valid) const {
-	int ret = callable.get_argument_count(&r_is_valid);
+	int argument_count = callable.get_argument_count(&r_is_valid);
 	if (r_is_valid) {
-		return ret + argcount;
+		return argument_count + argcount;
 	}
 	return 0;
 }
