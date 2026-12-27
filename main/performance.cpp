@@ -608,14 +608,14 @@ Vector<int> Performance::get_custom_monitor_types() {
 	if (_monitor_map.is_empty()) {
 		return Vector<int>();
 	}
-	Vector<int> ret;
-	ret.resize(_monitor_map.size());
+	Vector<int> custom_monitor_types;
+	custom_monitor_types.resize(_monitor_map.size());
 	int index = 0;
 	for (const KeyValue<StringName, MonitorCall> &i : _monitor_map) {
-		ret.set(index, (int)i.value.get_monitor_type());
+		custom_monitor_types.set(index, (int)i.value.get_monitor_type());
 		index++;
 	}
-	return ret;
+	return custom_monitor_types;
 }
 
 uint64_t Performance::get_monitor_modification_time() {
