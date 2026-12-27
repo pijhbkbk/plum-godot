@@ -148,14 +148,14 @@ void WebRTCMultiplayerPeer::_find_next_peer() {
 			++E;
 			continue;
 		}
-		int idx = 0;
+		int index = 0;
 		for (const Ref<WebRTCDataChannel> &F : E->value->channels) {
 			if (F->get_available_packet_count()) {
-				next_packet_channel = idx;
+				next_packet_channel = index;
 				next_packet_peer = E->key;
 				return;
 			}
-			idx++;
+			index++;
 		}
 		++E;
 	}
@@ -166,14 +166,14 @@ void WebRTCMultiplayerPeer::_find_next_peer() {
 			++E;
 			continue;
 		}
-		int idx = 0;
+		int index = 0;
 		for (const Ref<WebRTCDataChannel> &F : E->value->channels) {
 			if (F->get_available_packet_count()) {
-				next_packet_channel = idx;
+				next_packet_channel = index;
 				next_packet_peer = E->key;
 				return;
 			}
-			idx++;
+			index++;
 		}
 		if (E->key == (int)next_packet_peer) {
 			break;
