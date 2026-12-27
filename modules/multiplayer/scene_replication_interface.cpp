@@ -432,23 +432,23 @@ Error SceneReplicationInterface::_update_spawn_visibility(int p_peer, const Obje
 		}
 	}
 	if (to_spawn.size()) {
-		int len = 0;
-		_make_spawn_packet(node, spawner, len);
+		int length = 0;
+		_make_spawn_packet(node, spawner, length);
 		for (int pid : to_spawn) {
 			ERR_CONTINUE(!peers_info.has(pid));
 			int path_id;
 			multiplayer_cache->send_object_cache(spawner, pid, path_id);
-			_send_raw(packet_cache.ptr(), len, pid, true);
+			_send_raw(packet_cache.ptr(), length, pid, true);
 			peers_info[pid].spawn_nodes.insert(p_oid);
 		}
 	}
 	if (to_despawn.size()) {
-		int len = 0;
-		_make_despawn_packet(node, len);
+		int length = 0;
+		_make_despawn_packet(node, length);
 		for (int pid : to_despawn) {
 			ERR_CONTINUE(!peers_info.has(pid));
 			peers_info[pid].spawn_nodes.erase(p_oid);
-			_send_raw(packet_cache.ptr(), len, pid, true);
+			_send_raw(packet_cache.ptr(), length, pid, true);
 		}
 	}
 	return OK;
