@@ -1188,17 +1188,17 @@ TypedArray<Dictionary> VisualShader::_get_node_connections(Type p_type) const {
 	ERR_FAIL_INDEX_V(p_type, TYPE_MAX, Array());
 	const Ref<ShaderGraph> g = graph[p_type];
 
-	TypedArray<Dictionary> ret;
+	TypedArray<Dictionary> connections;
 	for (const ShaderGraph::Connection &E : g->get_connections()) {
 		Dictionary d;
 		d["from_node"] = E.from_node;
 		d["from_port"] = E.from_port;
 		d["to_node"] = E.to_node;
 		d["to_port"] = E.to_port;
-		ret.push_back(d);
+		connections.push_back(d);
 	}
 
-	return ret;
+	return connections;
 }
 
 void VisualShader::get_node_connections(Type p_type, List<ShaderGraph::Connection> *r_connections) const {

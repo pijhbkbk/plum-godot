@@ -857,12 +857,12 @@ Ref<VisualShaderNode> ShaderGraph::get_node(int p_id) const {
 }
 
 Vector<int> ShaderGraph::get_node_ids() const {
-	Vector<int> ret;
+	Vector<int> node_ids;
 	for (const KeyValue<int, ShaderGraph::Node> &E : nodes) {
-		ret.push_back(E.key);
+		node_ids.push_back(E.key);
 	}
 
-	return ret;
+	return node_ids;
 }
 
 int ShaderGraph::get_valid_node_id() const {

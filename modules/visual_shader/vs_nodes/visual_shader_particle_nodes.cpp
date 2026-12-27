@@ -417,44 +417,44 @@ String VisualShaderNodeParticleMeshEmitter::generate_code(Shader::Mode p_mode, V
 }
 
 Vector<ShaderGraph::DefaultTextureParam> VisualShaderNodeParticleMeshEmitter::get_default_texture_parameters(VisualShader::Type p_type, int p_id) const {
-	Vector<ShaderGraph::DefaultTextureParam> ret;
+	Vector<ShaderGraph::DefaultTextureParam> default_texture_parameters;
 
 	if (is_output_port_connected(0)) {
 		ShaderGraph::DefaultTextureParam dtp;
 		dtp.name = make_unique_id(p_type, p_id, "mesh_vx");
 		dtp.params.push_back(position_texture);
-		ret.push_back(dtp);
+		default_texture_parameters.push_back(dtp);
 	}
 
 	if (is_output_port_connected(1)) {
 		ShaderGraph::DefaultTextureParam dtp;
 		dtp.name = make_unique_id(p_type, p_id, "mesh_nm");
 		dtp.params.push_back(normal_texture);
-		ret.push_back(dtp);
+		default_texture_parameters.push_back(dtp);
 	}
 
 	if (is_output_port_connected(2) || is_output_port_connected(3)) {
 		ShaderGraph::DefaultTextureParam dtp;
 		dtp.name = make_unique_id(p_type, p_id, "mesh_col");
 		dtp.params.push_back(color_texture);
-		ret.push_back(dtp);
+		default_texture_parameters.push_back(dtp);
 	}
 
 	if (is_output_port_connected(4)) {
 		ShaderGraph::DefaultTextureParam dtp;
 		dtp.name = make_unique_id(p_type, p_id, "mesh_uv");
 		dtp.params.push_back(uv_texture);
-		ret.push_back(dtp);
+		default_texture_parameters.push_back(dtp);
 	}
 
 	if (is_output_port_connected(5)) {
 		ShaderGraph::DefaultTextureParam dtp;
 		dtp.name = make_unique_id(p_type, p_id, "mesh_uv2");
 		dtp.params.push_back(uv2_texture);
-		ret.push_back(dtp);
+		default_texture_parameters.push_back(dtp);
 	}
 
-	return ret;
+	return default_texture_parameters;
 }
 
 void VisualShaderNodeParticleMeshEmitter::_update_texture(const Vector<Vector2> &p_array, Ref<ImageTexture> &r_texture) {
