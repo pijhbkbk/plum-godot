@@ -1,0 +1,26 @@
+; Standalone, procedural viewport readback experiment.
+config_version=5
+
+[application]
+
+config/name="Viewport Readback Matrix"
+config/features=PackedStringArray("4.8", "Mobile")
+run/main_scene="res://tiles.tscn"
+run/max_fps=0
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/resizable=false
+window/dpi/allow_hidpi=true
+window/stretch/mode="disabled"
+window/vsync/vsync_mode=0
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+driver/threads/thread_model=1
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

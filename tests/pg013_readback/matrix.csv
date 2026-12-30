@@ -1,0 +1,5 @@
+arm,indices,output_policy,files
+D0,0 60 63 64 65 120 180 239 240,inline,9
+D1,0 43 46 47 48 103 163 222 240,inline,9
+D2,0 60 63 64 65 120 180 239 240,after_final_snapshot,9
+D3,240,terminal_only,1
