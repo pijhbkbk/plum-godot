@@ -175,6 +175,8 @@ public:
 			return ERR_SKIP;
 		}
 
+		CA::Transaction::begin();
+
 		CGSize drawableSize = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
 		if (!CGSizeEqualToSize(current, drawableSize)) {
@@ -224,6 +226,8 @@ public:
 			r_format = RDD::DATA_FORMAT_B8G8R8A8_UNORM;
 			pixel_format = MTL::PixelFormatBGRA8Unorm;
 		}
+
+		CA::Transaction::commit();
 
 		return OK;
 	}
@@ -331,6 +335,8 @@ public:
 			return ERR_SKIP;
 		}
 
+		CA::Transaction::begin();
+
 		CGSize drawableSize = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
 		if (!CGSizeEqualToSize(current, drawableSize)) {
@@ -358,6 +364,8 @@ public:
 			r_format = RDD::DATA_FORMAT_B8G8R8A8_UNORM;
 			pixel_format = MTL::PixelFormatBGRA8Unorm;
 		}
+
+		CA::Transaction::commit();
 
 		return OK;
 	}
