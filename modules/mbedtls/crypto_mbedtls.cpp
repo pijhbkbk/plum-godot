@@ -32,7 +32,9 @@
 
 #include "mbedtls_cpp_compat.h"
 
+#if !defined(MACOS_ENABLED) || !defined(THREADS_ENABLED)
 #include "core/io/certs_compressed.gen.h"
+#endif
 #include "core/io/compression.h"
 #include "core/io/file_access.h"
 #include "core/object/class_db.h"
@@ -414,6 +416,9 @@ Crypto *CryptoMbedTLS::create(bool p_notify_postinitialize) {
 }
 
 void CryptoMbedTLS::initialize_crypto() {
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	initialize_default_certificates();
+#endif
 	Crypto::_create = create;
 	Crypto::_load_default_certificates = load_default_certificates;
 	X509CertificateMbedTLS::make_default();
@@ -424,7 +429,11 @@ void CryptoMbedTLS::initialize_crypto() {
 void CryptoMbedTLS::finalize_crypto() {
 	Crypto::_create = nullptr;
 	Crypto::_load_default_certificates = nullptr;
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	finish_default_certificates();
+#else
 	default_certs = nullptr;
+#endif
 	X509CertificateMbedTLS::finalize();
 	CryptoKeyMbedTLS::finalize();
 	HMACContextMbedTLS::finalize();
@@ -436,10 +445,13 @@ CryptoMbedTLS::CryptoMbedTLS() {
 CryptoMbedTLS::~CryptoMbedTLS() {
 }
 
+#if !defined(MACOS_ENABLED) || !defined(THREADS_ENABLED)
 Ref<X509CertificateMbedTLS> CryptoMbedTLS::default_certs;
 
-Ref<X509CertificateMbedTLS> CryptoMbedTLS::get_default_certificates() {
-	return default_certs;
+Error CryptoMbedTLS::get_default_certificates(Ref<X509CertificateMbedTLS> &r_certificates, uint64_t &r_generation) {
+	r_generation = 0;
+	r_certificates = default_certs;
+	return r_certificates.is_valid() ? OK : ERR_UNCONFIGURED;
 }
 
 void CryptoMbedTLS::load_default_certificates(const String &p_path) {
@@ -473,6 +485,8 @@ void CryptoMbedTLS::load_default_certificates(const String &p_path) {
 #endif
 	}
 }
+
+#endif // !MACOS_ENABLED || !THREADS_ENABLED
 
 Ref<CryptoKey> CryptoMbedTLS::generate_rsa(int p_bits) {
 	return CryptoKeyMbedTLS::generate(PSA_KEY_TYPE_RSA_KEY_PAIR, p_bits);

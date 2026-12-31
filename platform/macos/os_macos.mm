@@ -50,6 +50,11 @@
 #include "core/version_generated.gen.h"
 #include "drivers/apple/os_log_logger.h"
 #include "main/main.h"
+#include "modules/modules_enabled.gen.h"
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+#include "modules/mbedtls/register_types.h"
+#endif
 
 #ifdef SDL_ENABLED
 #include "drivers/sdl/joypad_sdl.h"
@@ -1007,12 +1012,24 @@ Error OS_MacOS::move_to_trash(const String &p_path) {
 }
 
 String OS_MacOS::get_system_ca_certificates() {
-	CFArrayRef result;
+	return read_system_ca_certificates(true);
+}
+
+String OS_MacOS::read_system_ca_certificates(bool p_report_errors) {
+	CFArrayRef result = nullptr;
 	SecCertificateRef item;
 	CFDataRef der;
 
 	OSStatus ret = SecTrustCopyAnchorCertificates(&result);
-	ERR_FAIL_COND_V(ret != noErr, "");
+	if (ret != noErr || !result) {
+		if (result) {
+			CFRelease(result);
+		}
+		if (p_report_errors) {
+			ERR_PRINT("Could not read the system trust anchors.");
+		}
+		return String();
+	}
 
 	CFIndex l = CFArrayGetCount(result);
 	String certs;
@@ -1020,6 +1037,12 @@ String OS_MacOS::get_system_ca_certificates() {
 	for (CFIndex i = 0; i < l; i++) {
 		item = (SecCertificateRef)CFArrayGetValueAtIndex(result, i);
 		der = SecCertificateCopyData(item);
+		if (!der) {
+			if (p_report_errors) {
+				ERR_PRINT("Could not read a system trust anchor.");
+			}
+			continue;
+		}
 		int derlen = CFDataGetLength(der);
 		if (pba.size() < derlen * 3) {
 			pba.resize(derlen * 3);
@@ -1027,8 +1050,13 @@ String OS_MacOS::get_system_ca_certificates() {
 		size_t b64len = 0;
 		Error err = CryptoCore::b64_encode(pba.ptrw(), pba.size(), &b64len, (unsigned char *)CFDataGetBytePtr(der), derlen);
 		CFRelease(der);
-		ERR_CONTINUE(err != OK);
-		// Certificate is bas64 encoded, aka ascii.
+		if (err != OK) {
+			if (p_report_errors) {
+				ERR_PRINT("Could not encode a system trust anchor.");
+			}
+			continue;
+		}
+		// Certificates are base64 encoded (ASCII).
 		certs += "-----BEGIN CERTIFICATE-----\n" + String::ascii(Span((char *)pba.ptr(), b64len)) + "\n-----END CERTIFICATE-----\n";
 	}
 	CFRelease(result);
@@ -1297,6 +1325,9 @@ void OS_MacOS_Embedded::run() {
 
 	DisplayServerMacOSEmbedded *ds = Object::cast_to<DisplayServerMacOSEmbedded>(DisplayServer::get_singleton());
 	if (!ds) {
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+		finish_mbedtls_default_certificates();
+#endif
 		ERR_FAIL_MSG("DisplayServerMacOSEmbedded is not initialized.");
 	}
 

@@ -105,10 +105,20 @@ Error StreamPeerMbedTLS::connect_to_stream(Ref<StreamPeer> p_base, const String 
 	Error err = tls_ctx->init_client(MBEDTLS_SSL_TRANSPORT_STREAM, p_common_name, p_options.is_valid() ? p_options : TLSOptions::client());
 	ERR_FAIL_COND_V(err != OK, err);
 
+	if (tls_ctx->is_waiting_for_certificates()) {
+		Ref<StreamPeerTCP> tcp = p_base;
+		if (tcp.is_valid() && tcp->get_status() != StreamPeerTCP::STATUS_CONNECTED) {
+			tls_ctx->clear();
+			return FAILED;
+		}
+	}
 	base = p_base;
-	mbedtls_ssl_set_bio(tls_ctx->get_context(), this, bio_send, bio_recv, nullptr);
-
 	status = STATUS_HANDSHAKING;
+	return tls_ctx->is_waiting_for_certificates() ? OK : _start_client_handshake();
+}
+
+Error StreamPeerMbedTLS::_start_client_handshake() {
+	mbedtls_ssl_set_bio(tls_ctx->get_context(), this, bio_send, bio_recv, nullptr);
 
 	if (_do_handshake() != OK) {
 		status = STATUS_ERROR_HOSTNAME_MISMATCH;
@@ -243,6 +253,25 @@ void StreamPeerMbedTLS::poll() {
 	ERR_FAIL_COND(base.is_null());
 
 	if (status == STATUS_HANDSHAKING) {
+		if (tls_ctx->is_waiting_for_certificates()) {
+			Ref<StreamPeerTCP> tcp = base;
+			if (tcp.is_valid() && (tcp->poll() != OK || tcp->get_status() != StreamPeerTCP::STATUS_CONNECTED)) {
+				_cleanup();
+				status = STATUS_ERROR;
+				return;
+			}
+			Error err = tls_ctx->resume_client();
+			if (err == ERR_BUSY) {
+				return;
+			}
+			if (err != OK) {
+				_cleanup();
+				status = STATUS_ERROR;
+				return;
+			}
+			_start_client_handshake();
+			return;
+		}
 		_do_handshake();
 		return;
 	}
@@ -293,7 +322,7 @@ void StreamPeerMbedTLS::disconnect_from_stream() {
 	}
 
 	Ref<StreamPeerTCP> tcp = base;
-	if (tcp.is_valid() && tcp->get_status() == StreamPeerTCP::STATUS_CONNECTED) {
+	if (!tls_ctx->is_waiting_for_certificates() && tcp.is_valid() && tcp->get_status() == StreamPeerTCP::STATUS_CONNECTED) {
 		// We are still connected on the socket, try to send close notify.
 		mbedtls_ssl_close_notify(tls_ctx->get_context());
 	}

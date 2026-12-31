@@ -34,3 +34,6 @@
 
 void initialize_mbedtls_module(ModuleInitializationLevel p_level);
 void uninitialize_mbedtls_module(ModuleInitializationLevel p_level);
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+void finish_mbedtls_default_certificates();
+#endif

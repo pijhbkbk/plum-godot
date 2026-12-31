@@ -63,6 +63,14 @@ void initialize_mbedtls_module(ModuleInitializationLevel p_level) {
 	DTLSServerMbedTLS::initialize();
 }
 
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+void finish_mbedtls_default_certificates() {
+	if (godot_mbedtls_initialized) {
+		CryptoMbedTLS::finish_default_certificates();
+	}
+}
+#endif
+
 void uninitialize_mbedtls_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_CORE) {
 		return;

@@ -141,13 +141,26 @@ public:
 
 class CryptoMbedTLS : public Crypto {
 private:
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	static void initialize_default_certificates();
+#else
 	static Ref<X509CertificateMbedTLS> default_certs;
+#endif
 
 public:
 	static Crypto *create(bool p_notify_postinitialize = true);
 	static void initialize_crypto();
 	static void finalize_crypto();
-	static Ref<X509CertificateMbedTLS> get_default_certificates();
+	// A nonzero generation binds a waiting connection to its original load.
+	static Error get_default_certificates(Ref<X509CertificateMbedTLS> &r_certificates, uint64_t &r_generation);
+#if defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	static void finish_default_certificates();
+#ifdef TESTS_ENABLED
+	static void set_default_certificate_provider_for_testing(String (*p_provider)(), bool p_fail_start = false);
+	static bool is_default_certificate_store_unconfigured_for_testing();
+	static void reset_default_certificates_for_testing();
+#endif
+#endif
 	static void load_default_certificates(const String &p_path);
 	static psa_algorithm_t psa_alg_from_hashtype(HashingContext::HashType p_hash_type, int &r_size);
 	static mbedtls_md_type_t md_type_from_hashtype(HashingContext::HashType p_hash_type, int &r_size);

@@ -45,7 +45,6 @@ private:
 	uint8_t packet_buffer[PACKET_BUFFER_SIZE];
 
 	Status status = STATUS_DISCONNECTED;
-	String hostname;
 
 	Ref<PacketPeerUDP> base;
 
@@ -54,6 +53,7 @@ private:
 	static int bio_recv(void *ctx, unsigned char *buf, size_t len);
 	static int bio_send(void *ctx, const unsigned char *buf, size_t len);
 	void _cleanup();
+	Error _start_client_handshake();
 
 protected:
 	Ref<TLSContextMbedTLS> tls_ctx;

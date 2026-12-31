@@ -145,7 +145,11 @@
 #include "main/steam_tracker.h"
 #endif
 
-#include "modules/modules_enabled.gen.h" // For mono.
+#include "modules/modules_enabled.gen.h"
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+#include "modules/mbedtls/register_types.h"
+#endif
 
 #if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED)
 #include "modules/mono/editor/bindings_generator.h"
@@ -857,6 +861,9 @@ void Main::test_cleanup() {
 	ERR_FAIL_COND(!_start_success);
 
 	Thread::make_main_thread();
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	finish_mbedtls_default_certificates();
+#endif
 
 	// Printing in the usual way can become problematic during/after cleanup.
 	CoreGlobals::print_ready = false;
@@ -5302,6 +5309,10 @@ void Main::cleanup(bool p_force) {
 	if (!p_force) {
 		ERR_FAIL_COND(!_start_success);
 	}
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	finish_mbedtls_default_certificates();
+#endif
 
 	// Printing in the usual way can become problematic during/after cleanup.
 	CoreGlobals::print_ready = false;

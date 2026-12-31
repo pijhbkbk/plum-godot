@@ -61,6 +61,17 @@ class TLSContextMbedTLS : public RefCounted {
 	GDSOFTCLASS(TLSContextMbedTLS, RefCounted);
 
 private:
+	struct ClientSettings {
+		String hostname;
+		int transport = 0;
+		bool unsafe = false;
+		bool enable_tls_1_3 = false;
+	};
+
+	ClientSettings pending_client;
+	uint64_t pending_generation = 0;
+	// Unlike explicit certificates, this immutable chain is never locked.
+	Ref<X509CertificateMbedTLS> default_certs;
 	bool inited = false;
 	mbedtls_pk_context pk;
 	Ref<X509CertificateMbedTLS> certs;
@@ -69,12 +80,15 @@ private:
 	mbedtls_ssl_config conf;
 
 	Error _setup(int p_endpoint, int p_transport, int p_authmode);
+	Error _setup_client(const ClientSettings &p_client, const Ref<X509CertificateMbedTLS> &p_ca, bool p_use_default);
 
 public:
 	static void print_mbedtls_error(int p_ret);
 
 	Error init_server(int p_transport, Ref<TLSOptions> p_options, Ref<CookieContextMbedTLS> p_cookies = Ref<CookieContextMbedTLS>());
 	Error init_client(int p_transport, const String &p_hostname, Ref<TLSOptions> p_options);
+	bool is_waiting_for_certificates() const { return pending_generation != 0; }
+	Error resume_client();
 	void clear();
 
 	mbedtls_ssl_context *get_context();

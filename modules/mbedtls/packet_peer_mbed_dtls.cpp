@@ -119,11 +119,13 @@ Error PacketPeerMbedDTLS::connect_to_peer(Ref<PacketPeerUDP> p_base, const Strin
 	ERR_FAIL_COND_V(err != OK, err);
 
 	base = p_base;
+	status = STATUS_HANDSHAKING;
+	return tls_ctx->is_waiting_for_certificates() ? OK : _start_client_handshake();
+}
 
+Error PacketPeerMbedDTLS::_start_client_handshake() {
 	mbedtls_ssl_set_bio(tls_ctx->get_context(), this, bio_send, bio_recv, nullptr);
 	mbedtls_ssl_set_timer_cb(tls_ctx->get_context(), &timer, mbedtls_timing_set_delay, mbedtls_timing_get_delay);
-
-	status = STATUS_HANDSHAKING;
 
 	if (_do_handshake() != OK) {
 		status = STATUS_ERROR_HOSTNAME_MISMATCH;
@@ -209,6 +211,24 @@ Error PacketPeerMbedDTLS::get_packet(const uint8_t **r_buffer, int &r_bytes) {
 
 void PacketPeerMbedDTLS::poll() {
 	if (status == STATUS_HANDSHAKING) {
+		if (tls_ctx->is_waiting_for_certificates()) {
+			if (!base->is_socket_connected()) {
+				_cleanup();
+				status = STATUS_ERROR;
+				return;
+			}
+			Error err = tls_ctx->resume_client();
+			if (err == ERR_BUSY) {
+				return;
+			}
+			if (err != OK) {
+				_cleanup();
+				status = STATUS_ERROR;
+				return;
+			}
+			_start_client_handshake();
+			return;
+		}
 		_do_handshake();
 		return;
 	} else if (status != STATUS_CONNECTED) {
