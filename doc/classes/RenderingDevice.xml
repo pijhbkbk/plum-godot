@@ -74,6 +74,7 @@
 			<param index="2" name="size_bytes" type="int" default="0" />
 			<description>
 				Returns a copy of the data of the specified [param buffer], optionally [param offset_bytes] and [param size_bytes] can be set to copy only a portion of the buffer.
+				During shutdown, between [method submit] and [method sync], or for a dynamic persistent buffer created by native code, this method returns an empty [PackedByteArray].
 				[b]Note:[/b] This method will block the GPU from working until the data is retrieved. Refer to [method buffer_get_data_async] for an alternative that returns the data in more performant way.
 			</description>
 		</method>
@@ -85,7 +86,12 @@
 			<param index="3" name="size_bytes" type="int" default="0" />
 			<description>
 				Asynchronous version of [method buffer_get_data]. RenderingDevice will call [param callback] in a certain amount of frames with the data the buffer had at the time of the request.
-				[b]Note:[/b] At the moment, the delay corresponds to the amount of frames specified by [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
+				Dynamic persistent buffers created by native code cannot be read back and return [constant @GlobalScope.ERR_UNAVAILABLE].
+				During normal operation, callbacks run at a frame boundary after recording has resumed, even if a staging buffer flush completed the copy earlier. A callback can request another download. On a local device, call [method submit] and [method sync] again outside the callback to process the new request.
+				If the request returns an error, no callback is scheduled. If reading the downloaded bytes fails after the request was accepted, the callback receives an empty [PackedByteArray]. During orderly shutdown, pending callbacks are drained. New requests during shutdown or between [method submit] and [method sync] return [constant @GlobalScope.ERR_UNAVAILABLE]. If a terminal submission or device failure stops rendering, requests outside the batch of callbacks already being dispatched may be canceled without a callback. The failure is reported in the error log.
+				Callbacks are not guaranteed to run in request order across frame slots or between buffer and texture requests. A failure to start a new recording frame cancels callbacks that have not started dispatching.
+				The combined payload size of pending downloads per device is limited to 4,294,967,295 bytes. This is not a limit on total memory usage. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
+				[b]Note:[/b] The usual delay depends on [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
 				[b]Note:[/b] Downloading large buffers can have a prohibitive cost for real-time even when using the asynchronous method due to hardware bandwidth limitations. When dealing with large resources, you can adjust settings such as [member ProjectSettings.rendering/rendering_device/staging_buffer/block_size_kb] to improve the transfer speed at the cost of extra memory.
 				[codeblock]
 				func _buffer_get_data_callback(array):
@@ -113,6 +119,7 @@
 			<param index="3" name="data" type="PackedByteArray" />
 			<description>
 				Updates a region of [param size_bytes] bytes, starting at [param offset], in the buffer, with the specified [param data].
+				During shutdown or between [method submit] and [method sync], this method returns [constant @GlobalScope.ERR_UNAVAILABLE].
 				Prints an error if:
 				- the region specified by [param offset] + [param size_bytes] exceeds the buffer
 				- a draw list is currently active (created by [method draw_list_begin])
@@ -1172,9 +1179,9 @@
 			<param index="5" name="slice_type" type="int" enum="RenderingDevice.TextureSliceType" default="0" />
 			<param index="6" name="layers" type="int" default="0" />
 			<description>
-				Creates a shared texture using the specified [param view] and the texture information from [param with_texture]'s [param layer] and [param mipmap]. The number of included mipmaps from the original texture can be controlled using the [param mipmaps] parameter. The [param layers] parameter controls the number of included layers from the original texture for 2D texture arrays, and must be [code]0[/code] for all other texture types. If [param layers] is [code]0[/code] for a 2D texture array, [param layer] must also be [code]0[/code], and all available layers will be included. Only relevant for textures with multiple layers, such as 3D textures, texture arrays and cubemaps. For single-layer textures, use [method texture_create_shared].
-				For 2D textures (which only have one layer), [param layer] must be [code]0[/code].
-				This will be freed automatically when the [param with_texture] is freed.
+				Creates a shared texture using [param view] and [param mipmaps] consecutive mipmap levels starting at [param mipmap]. If [param with_texture] is itself a shared view, [param mipmap] and [param layer] refer to the original texture, not the intermediate view.
+				For [constant TEXTURE_SLICE_2D_ARRAY], [param layers] selects the number of layers starting at [param layer]. Set both to [code]0[/code] to include all layers. For other slice types, leave [param layers] at [code]0[/code]. A cubemap slice includes six faces and must start at a multiple of six. For 2D and 3D textures, [param layer] must be [code]0[/code].
+				The view has the logical dimensions of its first mipmap, without compression block padding. It is freed automatically when the original texture is freed.
 			</description>
 		</method>
 		<method name="texture_get_data">
@@ -1183,6 +1190,7 @@
 			<param index="1" name="layer" type="int" />
 			<description>
 				Returns the [param texture] data for the specified [param layer] as raw binary data. For 2D textures (which only have one layer), [param layer] must be [code]0[/code].
+				During shutdown or between [method submit] and [method sync], this method returns an empty [PackedByteArray].
 				[b]Note:[/b] [param texture] can't be retrieved while a draw list that uses it as part of a framebuffer is being created. Ensure the draw list is finalized (and that the color/depth texture using it is not set to [constant FINAL_ACTION_CONTINUE]) to retrieve this texture. Otherwise, an error is printed and an empty [PackedByteArray] is returned.
 				[b]Note:[/b] [param texture] requires the [constant TEXTURE_USAGE_CAN_COPY_FROM_BIT] to be retrieved. Otherwise, an error is printed and an empty [PackedByteArray] is returned.
 				[b]Note:[/b] This method will block the GPU from working until the data is retrieved. Refer to [method texture_get_data_async] for an alternative that returns the data in more performant way.
@@ -1195,7 +1203,11 @@
 			<param index="2" name="callback" type="Callable" />
 			<description>
 				Asynchronous version of [method texture_get_data]. RenderingDevice will call [param callback] in a certain amount of frames with the data the texture had at the time of the request.
-				[b]Note:[/b] At the moment, the delay corresponds to the amount of frames specified by [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
+				During normal operation, callbacks run at a frame boundary after recording has resumed, even if a staging buffer flush completed the copy earlier. A callback can request another download. On a local device, call [method submit] and [method sync] again outside the callback to process the new request.
+				If the request returns an error, no callback is scheduled. If reading the downloaded bytes fails after the request was accepted, the callback receives an empty [PackedByteArray]. During orderly shutdown, pending callbacks are drained. New requests during shutdown or between [method submit] and [method sync] return [constant @GlobalScope.ERR_UNAVAILABLE]. If a terminal submission or device failure stops rendering, requests outside the batch of callbacks already being dispatched may be canceled without a callback. The failure is reported in the error log.
+				Callbacks are not guaranteed to run in request order across frame slots or between buffer and texture requests. A failure to start a new recording frame cancels callbacks that have not started dispatching.
+				The combined payload size of pending downloads per device is limited to 4,294,967,295 bytes. This is not a limit on total memory usage. A request exceeding the remaining budget returns [constant @GlobalScope.ERR_BUSY]. Available memory may impose a lower limit.
+				[b]Note:[/b] The usual delay depends on [member ProjectSettings.rendering/rendering_device/vsync/frame_queue_size].
 				[b]Note:[/b] Downloading large textures can have a prohibitive cost for real-time even when using the asynchronous method due to hardware bandwidth limitations. When dealing with large resources, you can adjust settings such as [member ProjectSettings.rendering/rendering_device/staging_buffer/texture_download_region_size_px] and [member ProjectSettings.rendering/rendering_device/staging_buffer/block_size_kb] to improve the transfer speed at the cost of extra memory.
 				[codeblock]
 				func _texture_get_data_callback(array):
@@ -1289,7 +1301,9 @@
 			<param index="1" name="layer" type="int" />
 			<param index="2" name="data" type="PackedByteArray" />
 			<description>
-				Updates texture data with new data, replacing the previous data in place. The updated texture data must have the same dimensions and format. For 2D textures (which only have one layer), [param layer] must be [code]0[/code]. Returns [constant @GlobalScope.OK] if the update was successful, [constant @GlobalScope.ERR_INVALID_PARAMETER] otherwise.
+				Updates texture data with new data, replacing the previous data in place. The updated texture data must have the same dimensions and format. For 2D textures (which only have one layer), [param layer] must be [code]0[/code]. Returns [constant @GlobalScope.OK] on success or [constant @GlobalScope.ERR_INVALID_PARAMETER] for invalid arguments.
+				When updating a shared slice, [param layer] is relative to the slice. Supply data for all mipmap levels of that layer in the slice, not the entire original texture.
+				During shutdown or between [method submit] and [method sync], this method returns [constant @GlobalScope.ERR_UNAVAILABLE].
 				[b]Note:[/b] Updating textures is forbidden during creation of a draw or compute list.
 				[b]Note:[/b] The existing [param texture] can't be updated while a draw list that uses it as part of a framebuffer is being created. Ensure the draw list is finalized (and that the color/depth texture using it is not set to [constant FINAL_ACTION_CONTINUE]) to update this texture.
 				[b]Note:[/b] The existing [param texture] requires the [constant TEXTURE_USAGE_CAN_UPDATE_BIT] to be updatable.
