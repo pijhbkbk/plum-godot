@@ -31,6 +31,7 @@
 #include "gdextension_interface.h"
 
 #include <stdio.h>
+#include <string.h>
 
 static GDExtensionInterfaceGetProcAddress get_proc_address;
 static GDExtensionClassLibraryPtr library;
@@ -75,7 +76,12 @@ static void deinitialize(void *p_userdata, GDExtensionInitializationLevel p_leve
 	fprintf(stderr, "Empty documentation probe unloaded.\n");
 #else
 	GDExtensionInterfaceClassdbUnregisterExtensionClass unregister_class = (GDExtensionInterfaceClassdbUnregisterExtensionClass)get_proc_address("classdb_unregister_extension_class");
-	GDExtensionInterfaceVariantGetPtrDestructor get_destructor = (GDExtensionInterfaceVariantGetPtrDestructor)get_proc_address("variant_get_ptr_destructor");
+	// The 64-bit extension ABI returns an opaque function pointer. Restore
+	// its declared signature before calling the destructor lookup.
+	GDExtensionInterfaceFunctionPtr destructor_lookup = get_proc_address("variant_get_ptr_destructor");
+	GDExtensionInterfaceVariantGetPtrDestructor get_destructor;
+	_Static_assert(sizeof(get_destructor) == sizeof(destructor_lookup), "Unsupported extension ABI");
+	memcpy(&get_destructor, &destructor_lookup, sizeof(get_destructor));
 	GDExtensionPtrDestructor destroy_name = get_destructor(GDEXTENSION_VARIANT_TYPE_STRING_NAME);
 	unregister_class(library, &probe_name);
 	destroy_name(&probe_name);
