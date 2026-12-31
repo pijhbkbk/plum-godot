@@ -3370,7 +3370,7 @@ void DisplayServerMacOS::_process_events(bool p_pump) {
 		}
 	}
 
-	if (dock_progress) {
+	if (dock_progress && [dock_progress needsDockDisplay]) {
 		dock_progress.needsDisplay = true;
 		[NSApp.dockTile display];
 	}
@@ -3433,6 +3433,7 @@ void DisplayServerMacOS::set_native_icon(const String &p_filename) {
 		ERR_FAIL_NULL_MSG(icon, "Error loading icon.");
 
 		[NSApp setApplicationIconImage:icon];
+		[dock_progress invalidateDockDisplay];
 	} @catch (NSException *exception) {
 		ERR_FAIL_MSG("NSException: " + String::utf8([exception reason].UTF8String));
 	}
@@ -3478,8 +3479,10 @@ void DisplayServerMacOS::set_icon(const Ref<Image> &p_icon) {
 
 		[nsimg addRepresentation:imgrep];
 		[NSApp setApplicationIconImage:nsimg];
+		[dock_progress invalidateDockDisplay];
 	} else {
 		[NSApp setApplicationIconImage:nil];
+		[dock_progress invalidateDockDisplay];
 	}
 }
 

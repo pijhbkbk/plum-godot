@@ -39,7 +39,10 @@
 	DisplayServerEnums::ProgressState pr_state;
 	float pr_value;
 	float pr_offset;
+	BOOL pr_dirty;
 }
 - (void)setValue:(float)value;
 - (void)setState:(DisplayServerEnums::ProgressState)state;
+- (void)invalidateDockDisplay;
+- (BOOL)needsDockDisplay;
 @end
