@@ -3102,22 +3102,15 @@ void EditorHelp::remove_class(const String &p_class) {
 }
 
 void EditorHelp::_load_doc_thread(void *p_udata) {
-	bool use_script_cache = (bool)p_udata;
 	Ref<Resource> cache_res = ResourceLoader::load(get_cache_full_path());
-	if (cache_res.is_valid() && cache_res->get_meta("version_hash", "") == doc_version_hash) {
+	const bool cache_valid = cache_res.is_valid() && cache_res->get_meta("version_hash", "") == doc_version_hash;
+	if (cache_valid) {
 		Array classes = cache_res->get_meta("classes", Array());
 		for (int i = 0; i < classes.size(); i++) {
 			doc->add_doc(DocData::ClassDoc::from_dict(classes[i]));
 		}
-		if (use_script_cache) {
-			callable_mp_static(&EditorHelp::load_script_doc_cache).call_deferred();
-		}
-		// Extensions' docs are not cached. Generate them now (on the main thread).
-		callable_mp_static(&EditorHelp::_gen_extensions_docs).call_deferred();
-	} else {
-		// We have to go back to the main thread to start from scratch, bypassing any possibly existing cache.
-		callable_mp_static(&EditorHelp::generate_doc).call_deferred(false, use_script_cache);
 	}
+	callable_mp_static(&EditorHelp::_finish_doc_cache_load).call_deferred(doc_generation_count, cache_valid);
 
 	OS::get_singleton()->benchmark_end_measure("EditorHelp", vformat("Generate Documentation (Run %d)", doc_generation_count));
 }
@@ -3147,22 +3140,49 @@ void EditorHelp::_gen_doc_thread(void *p_udata) {
 	}
 
 	// Load script docs after native ones are cached so native cache doesn't contain script docs.
-	bool use_script_cache = (bool)p_udata;
+	const bool use_script_cache = (bool)p_udata;
 	if (use_script_cache) {
-		callable_mp_static(&EditorHelp::load_script_doc_cache).call_deferred();
+		callable_mp_static(&EditorHelp::_load_pending_script_docs).call_deferred(doc_generation_count);
 	}
 
 	OS::get_singleton()->benchmark_end_measure("EditorHelp", vformat("Generate Documentation (Run %d)", doc_generation_count));
 }
 
-void EditorHelp::_gen_extensions_docs() {
-	doc->generate((DocTools::GENERATE_FLAG_SKIP_BASIC_TYPES | DocTools::GENERATE_FLAG_EXTENSION_CLASSES_ONLY));
+void EditorHelp::_finish_doc_cache_load(int p_generation, bool p_cache_valid) {
+	// Joining the worker does not cancel static calls already queued for the main thread.
+	if (!doc || p_generation != doc_generation_count) {
+		return;
+	}
 
-	// Append extra doc data, as it gets overridden by the generation step.
+	if (!p_cache_valid) {
+		// Retry on the main thread without reading the invalid cache again.
+		generate_doc(false, script_cache_load_pending);
+		return;
+	}
+
+	// Finish extension docs before starting a script cache writer on the same document.
+	_wait_for_thread();
+	doc->generate(DocTools::GENERATE_FLAG_SKIP_BASIC_TYPES | DocTools::GENERATE_FLAG_EXTENSION_CLASSES_ONLY);
 	if (ext_doc) {
 		doc->merge_from(*ext_doc);
 	}
+	_load_pending_script_docs(p_generation);
 }
+
+void EditorHelp::_load_pending_script_docs(int p_generation) {
+	if (doc && p_generation == doc_generation_count && script_cache_load_pending) {
+		script_cache_load_pending = false;
+		load_script_doc_cache();
+	}
+}
+
+void EditorHelp::_regenerate_script_docs_if_active(int p_generation) {
+	// A corrupted script cache still needs rebuilding across extension reloads of the same document.
+	if (doc && p_generation >= doc_lifetime_start_generation && p_generation <= doc_generation_count) {
+		regenerate_script_doc_cache();
+	}
+}
+
 static void _load_script_doc_cache(bool p_changes) {
 	EditorHelp::load_script_doc_cache();
 }
@@ -3217,7 +3237,7 @@ void EditorHelp::_load_script_doc_cache_thread(void *p_udata) {
 	if (script_doc_cache_res.is_null()) {
 		print_verbose("Script doc cache is corrupted. Regenerating it instead.");
 		_delete_script_doc_cache();
-		callable_mp_static(EditorHelp::regenerate_script_doc_cache).call_deferred();
+		callable_mp_static(&EditorHelp::_regenerate_script_docs_if_active).call_deferred(doc_generation_count);
 		return;
 	}
 
@@ -3327,13 +3347,15 @@ void EditorHelp::save_script_doc_cache() {
 }
 
 void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
+	// The worker captures the current generation when queuing its completion.
+	_wait_for_thread();
 	doc_generation_count++;
+	// An extension reload can supersede startup before its script cache request runs.
+	script_cache_load_pending = script_cache_load_pending || p_use_script_cache;
 	OS::get_singleton()->benchmark_begin_measure("EditorHelp", vformat("Generate Documentation (Run %d)", doc_generation_count));
 
-	// In case not the first attempt.
-	_wait_for_thread();
-
 	if (!doc) {
+		doc_lifetime_start_generation = doc_generation_count;
 		doc = memnew(DocTools);
 	}
 
@@ -3342,11 +3364,11 @@ void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
 	}
 
 	if (p_use_cache && FileAccess::exists(get_cache_full_path())) {
-		worker_thread.start(_load_doc_thread, (void *)p_use_script_cache);
+		worker_thread.start(_load_doc_thread, nullptr);
 	} else {
 		print_verbose("Regenerating editor help cache");
 		doc->generate();
-		worker_thread.start(_gen_doc_thread, (void *)p_use_script_cache);
+		worker_thread.start(_gen_doc_thread, (void *)script_cache_load_pending);
 	}
 }
 
@@ -3446,6 +3468,7 @@ Dictionary EditorHelp::get_state() {
 
 void EditorHelp::cleanup_doc() {
 	_wait_for_thread();
+	script_cache_load_pending = false;
 	memdelete(doc);
 	doc = nullptr;
 }
