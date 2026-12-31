@@ -33,34 +33,11 @@
 #include "core/config/project_settings.h"
 #include "core/os/os.h"
 #include "core/string/ustring.h"
+#include "drivers/metal/metal_fence.h"
 #include "drivers/metal/pixel_formats.h"
 #include "drivers/metal/rendering_context_driver_metal.h"
 
 namespace MTL3 {
-
-#pragma mark - Fence
-
-void RenderingDeviceDriverMetal::Fence::signal(MTL::CommandBuffer *p_cb) {
-	if (p_cb) {
-		value++;
-		p_cb->encodeSignalEvent(event.get(), value);
-	}
-}
-
-Error RenderingDeviceDriverMetal::Fence::wait(uint32_t p_timeout_ms) {
-	if (unlikely(value == 0)) {
-		WARN_PRINT_ONCE("Never signaled fence.");
-		return OK;
-	}
-	bool signaled = event->waitUntilSignaledValue(value, p_timeout_ms);
-	if (!signaled) {
-#ifdef DEBUG_ENABLED
-		ERR_PRINT("timeout waiting for fence");
-#endif
-		return ERR_TIMEOUT;
-	}
-	return OK;
-}
 
 #pragma mark - Constructor / Destructor
 
@@ -103,6 +80,7 @@ void RenderingDeviceDriverMetal::_resolve_sync_mode() {
 }
 
 Error RenderingDeviceDriverMetal::initialize(uint32_t p_device_index, uint32_t p_frame_count) {
+	ERR_FAIL_COND_V(is_stopped(), ERR_UNAVAILABLE);
 	Error err = _initialize(p_device_index, p_frame_count);
 	ERR_FAIL_COND_V(err, err);
 
@@ -120,15 +98,16 @@ void RenderingDeviceDriverMetal::remove_residency_set_to_main_queue(MTL::Residen
 #pragma mark - Fences
 
 RDD::FenceID RenderingDeviceDriverMetal::fence_create() {
-	MTL::SharedEvent *event = device->newSharedEvent();
-	ERR_FAIL_NULL_V_MSG(event, FenceID(), "Couldn't create Metal shared event.");
-	Fence *fence = memnew(Fence(NS::TransferPtr(event)));
-	return FenceID(fence);
+	return FenceID(memnew(Fence));
 }
 
 Error RenderingDeviceDriverMetal::fence_wait(FenceID p_fence) {
 	Fence *fence = (Fence *)(p_fence.id);
-	return fence->wait(2000);
+	const Error result = fence->wait();
+	if (result != OK) {
+		stopped.store(true);
+	}
+	return result;
 }
 
 void RenderingDeviceDriverMetal::fence_free(FenceID p_fence) {
@@ -159,100 +138,98 @@ RDD::CommandQueueID RenderingDeviceDriverMetal::command_queue_create(CommandQueu
 	return CommandQueueID(1);
 }
 
-Error RenderingDeviceDriverMetal::_execute_and_present_barriers(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
-	uint32_t size = p_cmd_buffers.size();
-	if (size == 0) {
-		return OK;
+Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
+	// A swap chain may have to present its last drawable without a draw list.
+	if (!p_cmd_buffers.size() && p_swap_chains.size()) {
+		MDCommandBuffer present(device_queue.get(), this);
+		present.begin();
+		const CommandBufferID id(&present);
+		return _execute_and_present(p_cmd_queue, p_wait_sem, id, p_cmd_sem, p_cmd_fence, p_swap_chains);
 	}
 
-	if (p_wait_sem.size() > 0) {
-		MTL::CommandBuffer *cb = device_queue->commandBuffer();
+	for (uint32_t i = 0; i < p_cmd_buffers.size(); i++) {
+		MDCommandBuffer *cmd = (MDCommandBuffer *)p_cmd_buffers[i].id;
+		ERR_FAIL_NULL_V(cmd, ERR_INVALID_PARAMETER);
+		cmd->end();
+		ERR_FAIL_COND_V(cmd->has_recording_failed(), ERR_CANT_CREATE);
+		if (i + 1 == p_cmd_buffers.size() && p_swap_chains.size()) {
+			ERR_FAIL_NULL_V(cmd->get_present_command_buffer(), ERR_CANT_CREATE);
+		}
+	}
+
+	Fence intermediate;
+	Fence &fence = p_cmd_fence ? *(Fence *)p_cmd_fence.id : intermediate;
+	RETURN_IF_ERROR(fence.begin());
+
+	// Allocate both auxiliary buffers before committing any work. A missing
+	// signal buffer must not leave another submission waiting for its event.
+	const bool barriers = sync_mode != HazardTracking;
+	MTL::CommandBuffer *wait_cb = nullptr;
+	MTL::CommandBuffer *signal_cb = nullptr;
+	if (barriers && p_wait_sem.size()) {
+		wait_cb = device_queue->commandBuffer();
+		ERR_FAIL_NULL_V(wait_cb, ERR_CANT_CREATE);
+	}
+	if (barriers && p_cmd_sem.size()) {
+		signal_cb = device_queue->commandBuffer();
+		ERR_FAIL_NULL_V(signal_cb, ERR_CANT_CREATE);
+	}
+
+	if (wait_cb) {
 #ifdef DEV_ENABLED
-		cb->setLabel(MTLSTR("Wait Command Buffer"));
+		wait_cb->setLabel(MTLSTR("Wait Command Buffer"));
 #endif
 		for (uint32_t i = 0; i < p_wait_sem.size(); i++) {
 			Semaphore *sem = (Semaphore *)p_wait_sem[i].id;
-			cb->encodeWait(sem->event.get(), sem->value);
+			wait_cb->encodeWait(sem->event.get(), sem->value);
 		}
-		cb->commit();
+		_track(fence, wait_cb);
+		wait_cb->commit();
 	}
 
-	for (uint32_t i = 0; i < size - 1; i++) {
-		MDCommandBuffer *cmd_buffer = (MDCommandBuffer *)(p_cmd_buffers[i].id);
-		cmd_buffer->commit();
+	for (uint32_t i = 0; i < p_cmd_buffers.size(); i++) {
+		MDCommandBuffer *cmd = (MDCommandBuffer *)p_cmd_buffers[i].id;
+		if (i + 1 == p_cmd_buffers.size() && p_swap_chains.size()) {
+			for (uint32_t j = 0; j < p_swap_chains.size(); j++) {
+				SwapChain *swap_chain = (SwapChain *)p_swap_chains[j].id;
+				RenderingContextDriverMetal::Surface *surface = (RenderingContextDriverMetal::Surface *)swap_chain->surface;
+				surface->present(cmd);
+			}
+		}
+
+		// Native buffers are allocated lazily. An empty wrapper still needs
+		// to finish its recording, but cannot acknowledge any earlier work.
+		if (MTL::CommandBuffer *cb = cmd->get_command_buffer()) {
+			_track(fence, cb);
+		}
+		cmd->commit();
 	}
 
-	// The last command buffer will signal the fence and semaphores.
-	MDCommandBuffer *cmd_buffer = (MDCommandBuffer *)(p_cmd_buffers[size - 1].id);
-	Fence *fence = (Fence *)(p_cmd_fence.id);
-	if (fence != nullptr) {
-		cmd_buffer->end();
-		MTL::CommandBuffer *cb = cmd_buffer->get_command_buffer();
-		fence->signal(cb);
-	}
-
-	for (uint32_t i = 0; i < p_swap_chains.size(); i++) {
-		SwapChain *swap_chain = (SwapChain *)(p_swap_chains[i].id);
-		RenderingContextDriverMetal::Surface *metal_surface = (RenderingContextDriverMetal::Surface *)(swap_chain->surface);
-		metal_surface->present(cmd_buffer);
-	}
-
-	cmd_buffer->commit();
-
-	if (p_cmd_sem.size() > 0) {
-		MTL::CommandBuffer *cb = device_queue->commandBuffer();
+	if (signal_cb) {
 		for (uint32_t i = 0; i < p_cmd_sem.size(); i++) {
 			Semaphore *sem = (Semaphore *)p_cmd_sem[i].id;
 			sem->value++;
-			cb->encodeSignalEvent(sem->event.get(), sem->value);
+			signal_cb->encodeSignalEvent(sem->event.get(), sem->value);
 		}
-		cb->commit();
+		_track(fence, signal_cb);
+		signal_cb->commit();
 	}
 
-	return OK;
-}
-
-Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
-	uint32_t size = p_cmd_buffers.size();
-	if (size == 0) {
-		return OK;
-	}
-
-	for (uint32_t i = 0; i < size - 1; i++) {
-		MDCommandBuffer *cmd_buffer = (MDCommandBuffer *)(p_cmd_buffers[i].id);
-		cmd_buffer->commit();
-	}
-
-	// The last command buffer will signal the fence and semaphores.
-	MDCommandBuffer *cmd_buffer = (MDCommandBuffer *)(p_cmd_buffers[size - 1].id);
-	Fence *fence = (Fence *)(p_cmd_fence.id);
-	if (fence != nullptr) {
-		cmd_buffer->end();
-		MTL::CommandBuffer *cb = cmd_buffer->get_command_buffer();
-		fence->signal(cb);
-	}
-
-	for (uint32_t i = 0; i < p_swap_chains.size(); i++) {
-		SwapChain *swap_chain = (SwapChain *)(p_swap_chains[i].id);
-		RenderingContextDriverMetal::Surface *metal_surface = (RenderingContextDriverMetal::Surface *)(swap_chain->surface);
-		metal_surface->present(cmd_buffer);
-	}
-
-	cmd_buffer->commit();
-
-	return OK;
+	fence.seal();
+	// RD gives only the last command of a split frame a fence. Resolve
+	// unfenced segments here so an empty tail cannot hide their failure.
+	return p_cmd_fence ? OK : intermediate.wait();
 }
 
 Error RenderingDeviceDriverMetal::command_queue_execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
-	Error res;
-	if (sync_mode != HazardTracking) {
-		res = _execute_and_present_barriers(p_cmd_queue, p_wait_sem, p_cmd_buffers, p_cmd_sem, p_cmd_fence, p_swap_chains);
-	} else {
-		res = _execute_and_present(p_cmd_queue, p_wait_sem, p_cmd_buffers, p_cmd_sem, p_cmd_fence, p_swap_chains);
+	ERR_FAIL_COND_V(is_stopped(), ERR_UNAVAILABLE);
+	const Error res = _execute_and_present(p_cmd_queue, p_wait_sem, p_cmd_buffers, p_cmd_sem, p_cmd_fence, p_swap_chains);
+	if (res != OK) {
+		stopped.store(true);
+		return res;
 	}
-	ERR_FAIL_COND_V(res != OK, res);
 
-	if (p_swap_chains.size() > 0) {
+	if (p_swap_chains.size() > 0 && device_scope) {
 		// Used as a signal that we're presenting, so this is the end of a frame.
 		MTL::CaptureScope *scope = device_scope.get();
 		scope->endScope();

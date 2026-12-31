@@ -340,6 +340,14 @@ private:
 	MTL::CommandQueue *queue = nullptr;
 	NS::SharedPtr<MTL::CommandBuffer> commandBuffer;
 	bool state_begin = false;
+	bool recording_failed = false;
+
+	bool _check_encoder(const MTL::CommandEncoder *p_encoder) {
+		if (!p_encoder) {
+			recording_failed = true;
+		}
+		return !recording_failed;
+	}
 
 	MTL::CommandBuffer *command_buffer();
 
@@ -561,6 +569,12 @@ public:
 			encoder.reset();
 		}
 	} blit;
+
+	bool has_recording_failed() const override { return recording_failed; }
+
+	_FORCE_INLINE_ MTL::CommandBuffer *get_present_command_buffer() {
+		return command_buffer();
+	}
 
 	_FORCE_INLINE_ MTL::CommandBuffer *get_command_buffer() const {
 		return commandBuffer.get();

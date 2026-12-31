@@ -38,6 +38,7 @@
 
 #include <Metal/Metal.hpp>
 
+#include <atomic>
 #include <optional>
 #include <variant>
 
@@ -53,6 +54,7 @@ class RenderingContextDriverMetal;
 
 namespace MTL3 {
 class MDCommandBuffer;
+class MetalFence;
 }
 namespace MTL4 {
 class MDCommandBuffer;
@@ -75,7 +77,14 @@ public:
 
 #pragma mark - Generic
 
+	static bool is_stopped() { return stopped.load(); }
+
 protected:
+	// This backend has no safe reset after an unconfirmed submission. Do not
+	// allow another device to accumulate a second quarantine after shutdown.
+	static inline std::atomic<bool> stopped{ false };
+	static void _track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb);
+
 	RenderingContextDriverMetal *context_driver = nullptr;
 	RenderingContextDriver::Device context_device;
 	MTL::Device *device = nullptr;
@@ -133,14 +142,16 @@ protected:
 	_FORCE_INLINE_ MTL::CommandBuffer *_copy_queue_command_buffer() {
 		if (!copy_queue_command_buffer) {
 			DEV_ASSERT(!copy_queue_blit_encoder);
-			copy_queue_command_buffer = NS::RetainPtr(copy_queue.get()->commandBufferWithUnretainedReferences());
+			copy_queue_command_buffer = NS::RetainPtr(copy_queue.get()->commandBuffer());
 		}
 		return copy_queue_command_buffer.get();
 	}
 
 	_FORCE_INLINE_ MTL::BlitCommandEncoder *_copy_queue_blit_encoder() {
 		if (!copy_queue_blit_encoder) {
-			MTL::BlitCommandEncoder *enc = _copy_queue_command_buffer()->blitCommandEncoder();
+			MTL::CommandBuffer *cb = _copy_queue_command_buffer();
+			ERR_FAIL_NULL_V(cb, nullptr);
+			MTL::BlitCommandEncoder *enc = cb->blitCommandEncoder();
 			copy_queue_blit_encoder = NS::RetainPtr(enc);
 		}
 		return copy_queue_blit_encoder.get();
@@ -323,7 +334,7 @@ public:
 	virtual CommandBufferID command_buffer_create(CommandPoolID p_cmd_pool) override = 0;
 	virtual bool command_buffer_begin(CommandBufferID p_cmd_buffer) override final;
 	virtual bool command_buffer_begin_secondary(CommandBufferID p_cmd_buffer, RenderPassID p_render_pass, uint32_t p_subpass, FramebufferID p_framebuffer) override final;
-	virtual void command_buffer_end(CommandBufferID p_cmd_buffer) override final;
+	virtual Error command_buffer_end(CommandBufferID p_cmd_buffer) override final;
 	virtual void command_buffer_execute_secondary(CommandBufferID p_cmd_buffer, VectorView<CommandBufferID> p_secondary_cmd_buffers) override final;
 
 #pragma mark - Swapchain

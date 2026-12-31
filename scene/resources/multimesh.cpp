@@ -43,7 +43,7 @@ void MultiMesh::_set_transform_array(const Vector<Vector3> &p_array) {
 
 	const Vector<Vector3> &xforms = p_array;
 	int len = xforms.size();
-	ERR_FAIL_COND((len / 4) != instance_count);
+	ERR_FAIL_COND((len / 4) != state->write_count.get());
 	if (len == 0) {
 		return;
 	}
@@ -62,6 +62,7 @@ void MultiMesh::_set_transform_array(const Vector<Vector3> &p_array) {
 }
 
 Vector<Vector3> MultiMesh::_get_transform_array() const {
+	const int instance_count = get_instance_count();
 	if (transform_format != TRANSFORM_3D) {
 		return Vector<Vector3>();
 	}
@@ -93,7 +94,7 @@ void MultiMesh::_set_transform_2d_array(const Vector<Vector2> &p_array) {
 
 	const Vector<Vector2> &xforms = p_array;
 	int len = xforms.size();
-	ERR_FAIL_COND((len / 3) != instance_count);
+	ERR_FAIL_COND((len / 3) != state->write_count.get());
 	if (len == 0) {
 		return;
 	}
@@ -111,6 +112,7 @@ void MultiMesh::_set_transform_2d_array(const Vector<Vector2> &p_array) {
 }
 
 Vector<Vector2> MultiMesh::_get_transform_2d_array() const {
+	const int instance_count = get_instance_count();
 	if (transform_format != TRANSFORM_2D) {
 		return Vector<Vector2>();
 	}
@@ -140,7 +142,7 @@ void MultiMesh::_set_color_array(const Vector<Color> &p_array) {
 	if (len == 0) {
 		return;
 	}
-	ERR_FAIL_COND(len != instance_count);
+	ERR_FAIL_COND(len != state->write_count.get());
 
 	const Color *r = colors.ptr();
 
@@ -150,6 +152,7 @@ void MultiMesh::_set_color_array(const Vector<Color> &p_array) {
 }
 
 Vector<Color> MultiMesh::_get_color_array() const {
+	const int instance_count = get_instance_count();
 	if (instance_count == 0 || !use_colors) {
 		return Vector<Color>();
 	}
@@ -170,7 +173,7 @@ void MultiMesh::_set_custom_data_array(const Vector<Color> &p_array) {
 	if (len == 0) {
 		return;
 	}
-	ERR_FAIL_COND(len != instance_count);
+	ERR_FAIL_COND(len != state->write_count.get());
 
 	const Color *r = custom_datas.ptr();
 
@@ -180,6 +183,7 @@ void MultiMesh::_set_custom_data_array(const Vector<Color> &p_array) {
 }
 
 Vector<Color> MultiMesh::_get_custom_data_array() const {
+	const int instance_count = get_instance_count();
 	if (instance_count == 0 || !use_custom_data) {
 		return Vector<Color>();
 	}
@@ -196,6 +200,7 @@ Vector<Color> MultiMesh::_get_custom_data_array() const {
 #endif // DISABLE_DEPRECATED
 
 void MultiMesh::set_buffer(const Vector<float> &p_buffer) {
+	const int instance_count = state->write_count.get();
 	if (instance_count == 0) {
 		return;
 	}
@@ -203,7 +208,7 @@ void MultiMesh::set_buffer(const Vector<float> &p_buffer) {
 	uint32_t stride = transform_format == TRANSFORM_2D ? 8 : 12;
 	stride += use_colors ? 4 : 0;
 	stride += use_custom_data ? 4 : 0;
-	ERR_FAIL_COND_MSG(stride * instance_count != p_buffer.size(), "Cannot set a buffer on a Multimesh that is a different size from the Multimesh's existing buffer.");
+	ERR_FAIL_COND_MSG(uint64_t(stride) * instance_count != p_buffer.size(), "Cannot set a buffer on a Multimesh that is a different size from the Multimesh's existing buffer.");
 
 	RS::get_singleton()->multimesh_set_buffer(multimesh, p_buffer);
 }
@@ -217,37 +222,43 @@ void MultiMesh::set_buffer_interpolated(const Vector<float> &p_buffer_curr, cons
 }
 
 void MultiMesh::set_mesh(const Ref<Mesh> &p_mesh) {
-	mesh = p_mesh;
-	if (mesh.is_valid()) {
-		RenderingServer::get_singleton()->multimesh_set_mesh(multimesh, mesh->get_rid());
-	} else {
-		RenderingServer::get_singleton()->multimesh_set_mesh(multimesh, RID());
+	RenderingServer::MultimeshUpdate update(state, RenderingServer::MultimeshUpdate::MESH);
+	update.mesh = p_mesh;
+	if (p_mesh.is_valid()) {
+		update.mesh_rid = p_mesh->get_rid();
 	}
+	RenderingServer::get_singleton()->multimesh_apply(multimesh, std::move(update));
 }
 
 Ref<Mesh> MultiMesh::get_mesh() const {
-	return mesh;
+	MutexLock lock(state->mutex);
+	return state->mesh;
 }
 
 void MultiMesh::set_instance_count(int p_count) {
 	ERR_FAIL_COND(p_count < 0);
-	RenderingServer::get_singleton()->multimesh_allocate_data(multimesh, p_count, RSE::MultimeshTransformFormat(transform_format), use_colors, use_custom_data);
-	instance_count = p_count;
+	RenderingServer::MultimeshUpdate update(state, RenderingServer::MultimeshUpdate::COUNT, p_count);
+	update.format = RSE::MultimeshTransformFormat(transform_format);
+	update.colors = use_colors;
+	update.custom_data = use_custom_data;
+	RenderingServer::get_singleton()->multimesh_apply(multimesh, std::move(update));
 }
 
 int MultiMesh::get_instance_count() const {
-	return instance_count;
+	MutexLock lock(state->mutex);
+	return state->count;
 }
 
 void MultiMesh::set_visible_instance_count(int p_count) {
 	ERR_FAIL_COND(p_count < -1);
-	ERR_FAIL_COND(p_count > instance_count);
-	RenderingServer::get_singleton()->multimesh_set_visible_instances(multimesh, p_count);
-	visible_instance_count = p_count;
+	ERR_FAIL_COND(p_count > state->write_count.get());
+	RenderingServer::MultimeshUpdate update(state, RenderingServer::MultimeshUpdate::VISIBLE, p_count);
+	RenderingServer::get_singleton()->multimesh_apply(multimesh, std::move(update));
 }
 
 int MultiMesh::get_visible_instance_count() const {
-	return visible_instance_count;
+	MutexLock lock(state->mutex);
+	return state->visible;
 }
 
 void MultiMesh::set_physics_interpolation_quality(PhysicsInterpolationQuality p_quality) {
@@ -256,56 +267,56 @@ void MultiMesh::set_physics_interpolation_quality(PhysicsInterpolationQuality p_
 }
 
 void MultiMesh::set_instance_transform(int p_instance, const Transform3D &p_transform) {
-	ERR_FAIL_INDEX_MSG(p_instance, instance_count, "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_MSG(p_instance, state->write_count.get(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_MSG(transform_format == TRANSFORM_2D, "Can't set Transform3D on a Multimesh configured to use Transform2D. Ensure that you have set the `transform_format` to `TRANSFORM_3D`.");
 	RenderingServer::get_singleton()->multimesh_instance_set_transform(multimesh, p_instance, p_transform);
 }
 
 void MultiMesh::set_instance_transform_2d(int p_instance, const Transform2D &p_transform) {
-	ERR_FAIL_INDEX_MSG(p_instance, instance_count, "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_MSG(p_instance, state->write_count.get(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_MSG(transform_format == TRANSFORM_3D, "Can't set Transform2D on a Multimesh configured to use Transform3D. Ensure that you have set the `transform_format` to `TRANSFORM_2D`.");
 	RenderingServer::get_singleton()->multimesh_instance_set_transform_2d(multimesh, p_instance, p_transform);
 	emit_changed();
 }
 
 Transform3D MultiMesh::get_instance_transform(int p_instance) const {
-	ERR_FAIL_INDEX_V_MSG(p_instance, instance_count, Transform3D(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_V_MSG(p_instance, state->write_count.get(), Transform3D(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_V_MSG(transform_format == TRANSFORM_2D, Transform3D(), "Can't get Transform3D on a Multimesh configured to use Transform2D. Ensure that you have set the `transform_format` to `TRANSFORM_3D`.");
 	return RenderingServer::get_singleton()->multimesh_instance_get_transform(multimesh, p_instance);
 }
 
 Transform2D MultiMesh::get_instance_transform_2d(int p_instance) const {
-	ERR_FAIL_INDEX_V_MSG(p_instance, instance_count, Transform2D(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_V_MSG(p_instance, state->write_count.get(), Transform2D(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_V_MSG(transform_format == TRANSFORM_3D, Transform2D(), "Can't get Transform2D on a Multimesh configured to use Transform3D. Ensure that you have set the `transform_format` to `TRANSFORM_2D`.");
 	return RenderingServer::get_singleton()->multimesh_instance_get_transform_2d(multimesh, p_instance);
 }
 
 void MultiMesh::set_instance_color(int p_instance, const Color &p_color) {
-	ERR_FAIL_INDEX_MSG(p_instance, instance_count, "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_MSG(p_instance, state->write_count.get(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_MSG(!use_colors, "Can't set instance color on a Multimesh that isn't using colors. Ensure that you have `use_colors` property of this Multimesh set to `true`.");
 	RenderingServer::get_singleton()->multimesh_instance_set_color(multimesh, p_instance, p_color);
 }
 
 Color MultiMesh::get_instance_color(int p_instance) const {
-	ERR_FAIL_INDEX_V_MSG(p_instance, instance_count, Color(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_V_MSG(p_instance, state->write_count.get(), Color(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_V_MSG(!use_colors, Color(), "Can't get instance color on a Multimesh that isn't using colors. Ensure that you have `use_colors` property of this Multimesh set to `true`.");
 	return RenderingServer::get_singleton()->multimesh_instance_get_color(multimesh, p_instance);
 }
 
 void MultiMesh::set_instance_custom_data(int p_instance, const Color &p_custom_data) {
-	ERR_FAIL_INDEX_MSG(p_instance, instance_count, "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_MSG(p_instance, state->write_count.get(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_MSG(!use_custom_data, "Can't get instance custom data on a Multimesh that isn't using custom data. Ensure that you have `use_custom_data` property of this Multimesh set to `true`.");
 	RenderingServer::get_singleton()->multimesh_instance_set_custom_data(multimesh, p_instance, p_custom_data);
 }
 
 Color MultiMesh::get_instance_custom_data(int p_instance) const {
-	ERR_FAIL_INDEX_V_MSG(p_instance, instance_count, Color(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_V_MSG(p_instance, state->write_count.get(), Color(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	ERR_FAIL_COND_V_MSG(!use_custom_data, Color(), "Can't get instance custom data on a Multimesh that isn't using custom data. Ensure that you have `use_custom_data` property of this Multimesh set to `true`.");
 	return RenderingServer::get_singleton()->multimesh_instance_get_custom_data(multimesh, p_instance);
 }
 
 void MultiMesh::reset_instance_physics_interpolation(int p_instance) {
-	ERR_FAIL_INDEX_MSG(p_instance, instance_count, "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
+	ERR_FAIL_INDEX_MSG(p_instance, state->write_count.get(), "Instance index out of bounds. Instance index must be less than `instance_count` and greater than or equal to zero.");
 	RenderingServer::get_singleton()->multimesh_instance_reset_physics_interpolation(multimesh, p_instance);
 }
 
@@ -336,7 +347,7 @@ RID MultiMesh::get_rid() const {
 }
 
 void MultiMesh::set_use_colors(bool p_enable) {
-	ERR_FAIL_COND_MSG(instance_count > 0, "Instance count must be 0 to toggle whether colors are used.");
+	ERR_FAIL_COND_MSG(state->write_count.get() > 0, "Instance count must be 0 to toggle whether colors are used.");
 	use_colors = p_enable;
 }
 
@@ -345,7 +356,7 @@ bool MultiMesh::is_using_colors() const {
 }
 
 void MultiMesh::set_use_custom_data(bool p_enable) {
-	ERR_FAIL_COND_MSG(instance_count > 0, "Instance count must be 0 to toggle whether custom data is used.");
+	ERR_FAIL_COND_MSG(state->write_count.get() > 0, "Instance count must be 0 to toggle whether custom data is used.");
 	use_custom_data = p_enable;
 }
 
@@ -354,7 +365,7 @@ bool MultiMesh::is_using_custom_data() const {
 }
 
 void MultiMesh::set_transform_format(TransformFormat p_transform_format) {
-	ERR_FAIL_COND_MSG(instance_count > 0, "Instance count must be 0 to change the transform format.");
+	ERR_FAIL_COND_MSG(state->write_count.get() > 0, "Instance count must be 0 to change the transform format.");
 	transform_format = p_transform_format;
 }
 
@@ -437,10 +448,15 @@ void MultiMesh::_bind_methods() {
 }
 
 MultiMesh::MultiMesh() {
+	state.instantiate();
 	multimesh = RenderingServer::get_singleton()->multimesh_create();
 }
 
 MultiMesh::~MultiMesh() {
+	{
+		MutexLock lock(state->mutex);
+		state->closed = true;
+	}
 	ERR_FAIL_NULL(RenderingServer::get_singleton());
 	RenderingServer::get_singleton()->free_rid(multimesh);
 }

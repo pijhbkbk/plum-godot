@@ -446,7 +446,7 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 	uint64_t start_time = OS::get_singleton()->get_ticks_msec();
 
 	// Return an error so that the compression can fall back to cpu compression
-	if (compress_rd == nullptr) {
+	if (compress_rd == nullptr || compress_rd->is_submission_failed()) {
 		return ERR_CANT_CREATE;
 	}
 
@@ -712,6 +712,7 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 			if (!needs_alpha_block) {
 				compress_rd->submit();
 				compress_rd->sync();
+				ERR_FAIL_COND_V(compress_rd->is_submission_failed(), FAILED);
 			}
 		}
 
@@ -806,6 +807,7 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 
 				compress_rd->submit();
 				compress_rd->sync();
+				ERR_FAIL_COND_V(compress_rd->is_submission_failed(), FAILED);
 			}
 
 			dst_texture_rid = dst_texture_combined;
@@ -818,11 +820,13 @@ Error BetsyCompressor::_compress(BetsyFormat p_format, Image *r_img) {
 		const Vector<uint8_t> texture_data = compress_rd->texture_get_data(dst_texture_rid, 0);
 		int64_t dst_ofs = Image::get_image_mipmap_offset(img_width, img_height, dest_format, i);
 
-		memcpy(dst_data_ptr + dst_ofs, texture_data.ptr(), texture_data.size());
-
-		// Free the source and dest texture.
+		ERR_FAIL_COND_V(compress_rd->is_submission_failed(), FAILED);
 		compress_rd->free_rid(src_texture);
 		compress_rd->free_rid(dst_texture_rid);
+
+		const int64_t end = i + 1 == mip_count ? dst_data.size() : Image::get_image_mipmap_offset(img_width, img_height, dest_format, i + 1);
+		ERR_FAIL_COND_V(texture_data.is_empty() || texture_data.size() != end - dst_ofs, FAILED);
+		memcpy(dst_data_ptr + dst_ofs, texture_data.ptr(), texture_data.size());
 	}
 
 	src_images.clear();

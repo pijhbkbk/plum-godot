@@ -106,6 +106,7 @@ uint32_t RenderingContextDriverMetal::device_get_count() const {
 }
 
 RenderingDeviceDriver *RenderingContextDriverMetal::driver_create() {
+	ERR_FAIL_COND_V(RenderingDeviceDriverMetal::is_stopped(), nullptr);
 	return memnew(MTL3::RenderingDeviceDriverMetal(this));
 }
 
@@ -486,6 +487,7 @@ public:
 #endif
 
 RenderingContextDriver::SurfaceID RenderingContextDriverMetal::surface_create(const void *p_platform_data) {
+	ERR_FAIL_COND_V(RenderingDeviceDriverMetal::is_stopped(), SurfaceID());
 	const WindowPlatformData *wpd = (const WindowPlatformData *)(p_platform_data);
 
 	Surface *surface = nullptr;
@@ -602,6 +604,11 @@ bool RenderingContextDriverMetal::surface_get_needs_resize(SurfaceID p_surface) 
 }
 
 void RenderingContextDriverMetal::surface_destroy(SurfaceID p_surface) {
+	// Offscreen scheduling handlers can still refer to the surface after a
+	// timeout. Quarantine existing surfaces with the device until process exit.
+	if (RenderingDeviceDriverMetal::is_stopped()) {
+		return;
+	}
 	Surface *surface = (Surface *)(p_surface);
 	memdelete(surface);
 }

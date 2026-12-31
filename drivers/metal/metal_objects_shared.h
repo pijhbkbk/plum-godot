@@ -711,6 +711,7 @@ public:
 	void begin();
 	void commit();
 	void end();
+	virtual bool has_recording_failed() const = 0;
 
 	/// Closes the current level (command group) and opens the next one.
 	void advance_sync_level();
