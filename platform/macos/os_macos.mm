@@ -1016,14 +1016,14 @@ String OS_MacOS::get_system_ca_certificates() {
 }
 
 String OS_MacOS::read_system_ca_certificates(bool p_report_errors) {
-	CFArrayRef result = nullptr;
-	SecCertificateRef item;
-	CFDataRef der;
+	CFArrayRef trust_anchors = nullptr;
+	SecCertificateRef anchor_certificate;
+	CFDataRef der_data;
 
-	OSStatus ret = SecTrustCopyAnchorCertificates(&result);
-	if (ret != noErr || !result) {
-		if (result) {
-			CFRelease(result);
+	OSStatus trust_anchor_status = SecTrustCopyAnchorCertificates(&trust_anchors);
+	if (trust_anchor_status != noErr || !trust_anchors) {
+		if (trust_anchors) {
+			CFRelease(trust_anchors);
 		}
 		if (p_report_errors) {
 			ERR_PRINT("Could not read the system trust anchors.");
@@ -1031,36 +1031,36 @@ String OS_MacOS::read_system_ca_certificates(bool p_report_errors) {
 		return String();
 	}
 
-	CFIndex l = CFArrayGetCount(result);
-	String certs;
-	PackedByteArray pba;
-	for (CFIndex i = 0; i < l; i++) {
-		item = (SecCertificateRef)CFArrayGetValueAtIndex(result, i);
-		der = SecCertificateCopyData(item);
-		if (!der) {
+	CFIndex anchor_count = CFArrayGetCount(trust_anchors);
+	String pem_certificates;
+	PackedByteArray encoded_bytes;
+	for (CFIndex i = 0; i < anchor_count; i++) {
+		anchor_certificate = (SecCertificateRef)CFArrayGetValueAtIndex(trust_anchors, i);
+		der_data = SecCertificateCopyData(anchor_certificate);
+		if (!der_data) {
 			if (p_report_errors) {
 				ERR_PRINT("Could not read a system trust anchor.");
 			}
 			continue;
 		}
-		int derlen = CFDataGetLength(der);
-		if (pba.size() < derlen * 3) {
-			pba.resize(derlen * 3);
+		int der_byte_count = CFDataGetLength(der_data);
+		if (encoded_bytes.size() < der_byte_count * 3) {
+			encoded_bytes.resize(der_byte_count * 3);
 		}
-		size_t b64len = 0;
-		Error err = CryptoCore::b64_encode(pba.ptrw(), pba.size(), &b64len, (unsigned char *)CFDataGetBytePtr(der), derlen);
-		CFRelease(der);
-		if (err != OK) {
+		size_t encoded_byte_count = 0;
+		Error encoding_error = CryptoCore::b64_encode(encoded_bytes.ptrw(), encoded_bytes.size(), &encoded_byte_count, (unsigned char *)CFDataGetBytePtr(der_data), der_byte_count);
+		CFRelease(der_data);
+		if (encoding_error != OK) {
 			if (p_report_errors) {
 				ERR_PRINT("Could not encode a system trust anchor.");
 			}
 			continue;
 		}
 		// Certificates are base64 encoded (ASCII).
-		certs += "-----BEGIN CERTIFICATE-----\n" + String::ascii(Span((char *)pba.ptr(), b64len)) + "\n-----END CERTIFICATE-----\n";
+		pem_certificates += "-----BEGIN CERTIFICATE-----\n" + String::ascii(Span((char *)encoded_bytes.ptr(), encoded_byte_count)) + "\n-----END CERTIFICATE-----\n";
 	}
-	CFRelease(result);
-	return certs;
+	CFRelease(trust_anchors);
+	return pem_certificates;
 }
 
 Error OS_MacOS::get_entropy(uint8_t *r_buffer, int p_bytes) {

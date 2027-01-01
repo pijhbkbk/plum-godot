@@ -9146,7 +9146,7 @@ Error RenderingDevice::_execute_frame(bool p_present) {
 
 Error RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 	RETURN_IF_ERROR(_check_submission(OK));
-	PackedByteArray packed_byte_array;
+	PackedByteArray empty_readback_result;
 
 	if (frames[p_frame].fence_signaled) {
 		GodotProfileZoneGroupedFirst(_profile_zone, "driver->fence_wait");
@@ -9159,7 +9159,7 @@ Error RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 		for (BufferGetDataRequest &request : completed.download_buffer_get_data_requests) {
 			if (!request.ready_for_dispatch) {
 				if (_buffer_read_downloaded_regions(request) != OK) {
-					request.data = packed_byte_array;
+					request.data = empty_readback_result;
 				}
 				request.regions.clear();
 				request.ready_for_dispatch = true;
@@ -9168,7 +9168,7 @@ Error RenderingDevice::_stall_for_frame(uint32_t p_frame) {
 		for (TextureGetDataRequest &request : completed.download_texture_get_data_requests) {
 			if (!request.ready_for_dispatch) {
 				if (_texture_read_downloaded_regions(request) != OK) {
-					request.data = packed_byte_array;
+					request.data = empty_readback_result;
 				}
 				request.regions.clear();
 				request.ready_for_dispatch = true;
