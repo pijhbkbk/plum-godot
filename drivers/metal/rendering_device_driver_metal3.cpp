@@ -141,10 +141,10 @@ RDD::CommandQueueID RenderingDeviceDriverMetal::command_queue_create(CommandQueu
 Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
 	// A swap chain may have to present its last drawable without a draw list.
 	if (!p_cmd_buffers.size() && p_swap_chains.size()) {
-		MDCommandBuffer present(device_queue.get(), this);
-		present.begin();
-		const CommandBufferID id(&present);
-		return _execute_and_present(p_cmd_queue, p_wait_sem, id, p_cmd_sem, p_cmd_fence, p_swap_chains);
+		MDCommandBuffer presentation_commands(device_queue.get(), this);
+		presentation_commands.begin();
+		const CommandBufferID presentation_buffer_id(&presentation_commands);
+		return _execute_and_present(p_cmd_queue, p_wait_sem, presentation_buffer_id, p_cmd_sem, p_cmd_fence, p_swap_chains);
 	}
 
 	for (uint32_t i = 0; i < p_cmd_buffers.size(); i++) {
@@ -163,14 +163,14 @@ Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queu
 
 	// Allocate both auxiliary buffers before committing any work. A missing
 	// signal buffer must not leave another submission waiting for its event.
-	const bool barriers = sync_mode != HazardTracking;
+	const bool uses_explicit_barriers = sync_mode != HazardTracking;
 	MTL::CommandBuffer *wait_cb = nullptr;
 	MTL::CommandBuffer *signal_cb = nullptr;
-	if (barriers && p_wait_sem.size()) {
+	if (uses_explicit_barriers && p_wait_sem.size()) {
 		wait_cb = device_queue->commandBuffer();
 		ERR_FAIL_NULL_V(wait_cb, ERR_CANT_CREATE);
 	}
-	if (barriers && p_cmd_sem.size()) {
+	if (uses_explicit_barriers && p_cmd_sem.size()) {
 		signal_cb = device_queue->commandBuffer();
 		ERR_FAIL_NULL_V(signal_cb, ERR_CANT_CREATE);
 	}
@@ -199,8 +199,8 @@ Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queu
 
 		// Native buffers are allocated lazily. An empty wrapper still needs
 		// to finish its recording, but cannot acknowledge any earlier work.
-		if (MTL::CommandBuffer *cb = cmd->get_command_buffer()) {
-			_track(fence, cb);
+		if (MTL::CommandBuffer *native_command_buffer = cmd->get_command_buffer()) {
+			_track(fence, native_command_buffer);
 		}
 		cmd->commit();
 	}
@@ -223,10 +223,10 @@ Error RenderingDeviceDriverMetal::_execute_and_present(CommandQueueID p_cmd_queu
 
 Error RenderingDeviceDriverMetal::command_queue_execute_and_present(CommandQueueID p_cmd_queue, VectorView<SemaphoreID> p_wait_sem, VectorView<CommandBufferID> p_cmd_buffers, VectorView<SemaphoreID> p_cmd_sem, FenceID p_cmd_fence, VectorView<SwapChainID> p_swap_chains) {
 	ERR_FAIL_COND_V(is_stopped(), ERR_UNAVAILABLE);
-	const Error res = _execute_and_present(p_cmd_queue, p_wait_sem, p_cmd_buffers, p_cmd_sem, p_cmd_fence, p_swap_chains);
-	if (res != OK) {
+	const Error submission_result = _execute_and_present(p_cmd_queue, p_wait_sem, p_cmd_buffers, p_cmd_sem, p_cmd_fence, p_swap_chains);
+	if (submission_result != OK) {
 		stopped.store(true);
-		return res;
+		return submission_result;
 	}
 
 	if (p_swap_chains.size() > 0 && device_scope) {

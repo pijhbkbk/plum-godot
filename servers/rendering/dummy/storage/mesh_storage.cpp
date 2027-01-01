@@ -94,7 +94,7 @@ bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	if (multimesh->instances != p_instances) {
 		multimesh->buffer.clear();
 		multimesh->instances = p_instances;
-		multimesh->visible = MIN(multimesh->visible, p_instances);
+		multimesh->visible_instance_count = MIN(multimesh->visible_instance_count, p_instances);
 	}
 	return true;
 }
@@ -122,14 +122,14 @@ bool MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visibl
 	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL_V(multimesh, false);
 	ERR_FAIL_COND_V(p_visible < -1 || p_visible > multimesh->instances, false);
-	multimesh->visible = p_visible;
+	multimesh->visible_instance_count = p_visible;
 	return true;
 }
 
 int MeshStorage::_multimesh_get_visible_instances(RID p_multimesh) const {
 	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL_V(multimesh, 0);
-	return multimesh->visible;
+	return multimesh->visible_instance_count;
 }
 
 void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_buffer) {

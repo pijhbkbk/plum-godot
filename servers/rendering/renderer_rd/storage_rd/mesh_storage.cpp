@@ -1586,35 +1586,35 @@ bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	ERR_FAIL_NULL_V(multimesh, false);
 	ERR_FAIL_COND_V(p_instances < 0, false);
 
-	const uint32_t xform = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
-	const uint32_t stride = xform + (p_use_colors ? 4 : 0) + (p_use_custom_data ? 4 : 0);
+	const uint32_t transform_float_count = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+	const uint32_t stride = transform_float_count + (p_use_colors ? 4 : 0) + (p_use_custom_data ? 4 : 0);
 	ERR_FAIL_COND_V(uint64_t(p_instances) * stride > UINT32_MAX / sizeof(float), false);
 
-	uint32_t command_surfaces = 0;
+	uint32_t required_surface_count = 0;
 	if (p_use_indirect && multimesh->mesh.is_valid()) {
 		Mesh *mesh = mesh_owner.get_or_null(multimesh->mesh);
 		ERR_FAIL_NULL_V(mesh, false);
-		command_surfaces = mesh->surface_count;
+		required_surface_count = mesh->surface_count;
 	}
 
 	if (multimesh->instances == p_instances && multimesh->xform_format == p_transform_format && multimesh->uses_colors == p_use_colors && multimesh->uses_custom_data == p_use_custom_data && multimesh->indirect == p_use_indirect &&
-			multimesh->buffer.is_valid() == (p_instances > 0) && multimesh->command_buffer.is_valid() == (command_surfaces > 0) && multimesh->command_surface_count == command_surfaces && multimesh->stride_cache == stride) {
+			multimesh->buffer.is_valid() == (p_instances > 0) && multimesh->command_buffer.is_valid() == (required_surface_count > 0) && multimesh->command_surface_count == required_surface_count && multimesh->stride_cache == stride) {
 		return true;
 	}
 
 	// Keep all live RIDs (including dependent uniforms) until both replacements
 	// and interpolation history are ready. Empty meshes need no command RID.
 	RID command;
-	if (command_surfaces > 0) {
+	if (required_surface_count > 0) {
 		ERR_FAIL_COND_V(!_multimesh_create_indirect_command_buffer(multimesh->mesh, command), false);
 	}
 
 	RID buffer;
 	if (p_instances) {
-		const uint32_t size = p_instances * stride * sizeof(float);
+		const uint32_t buffer_size_bytes = p_instances * stride * sizeof(float);
 		Vector<uint8_t> zeros;
-		if (zeros.resize_initialized(size) == OK) {
-			buffer = RD::get_singleton()->storage_buffer_create(size, zeros.span());
+		if (zeros.resize_initialized(buffer_size_bytes) == OK) {
+			buffer = RD::get_singleton()->storage_buffer_create(buffer_size_bytes, zeros.span());
 		}
 	}
 
@@ -1629,11 +1629,11 @@ bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	}
 
 	RID old_buffer = multimesh->buffer;
-	RID old_command = multimesh->command_buffer;
+	RID old_command_buffer = multimesh->command_buffer;
 	multimesh->buffer = buffer;
 	multimesh->command_buffer = command;
-	multimesh->command_surface_count = command_surfaces;
-	multimesh->command_count_confirmed = false;
+	multimesh->command_surface_count = required_surface_count;
+	multimesh->has_recorded_instance_count_update = false;
 	multimesh->command_buffer_exposed = false;
 	multimesh->indirect = p_use_indirect;
 	multimesh->uniform_set_2d = RID();
@@ -1654,9 +1654,9 @@ bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	multimesh->instances = p_instances;
 	multimesh->xform_format = p_transform_format;
 	multimesh->uses_colors = p_use_colors;
-	multimesh->color_offset_cache = xform;
+	multimesh->color_offset_cache = transform_float_count;
 	multimesh->uses_custom_data = p_use_custom_data;
-	multimesh->custom_data_offset_cache = xform + (p_use_colors ? 4 : 0);
+	multimesh->custom_data_offset_cache = transform_float_count + (p_use_colors ? 4 : 0);
 	multimesh->stride_cache = stride;
 	multimesh->buffer_set = false;
 	multimesh->data_cache = Vector<float>();
@@ -1672,8 +1672,8 @@ bool MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
 	if (old_buffer.is_valid()) {
 		RD::get_singleton()->free_rid(old_buffer);
 	}
-	if (old_command.is_valid()) {
-		RD::get_singleton()->free_rid(old_command);
+	if (old_command_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(old_command_buffer);
 	}
 	return true;
 }
@@ -1747,13 +1747,13 @@ int MeshStorage::_multimesh_get_instance_count(RID p_multimesh) const {
 bool MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL_V(multimesh, false);
-	uint32_t command_surfaces = 0;
+	uint32_t required_surface_count = 0;
 	if (multimesh->indirect && p_mesh.is_valid()) {
 		Mesh *mesh = mesh_owner.get_or_null(p_mesh);
 		ERR_FAIL_NULL_V(mesh, false);
-		command_surfaces = mesh->surface_count;
+		required_surface_count = mesh->surface_count;
 	}
-	if (multimesh->mesh == p_mesh && multimesh->command_surface_count == command_surfaces && multimesh->command_buffer.is_valid() == (command_surfaces > 0)) {
+	if (multimesh->mesh == p_mesh && multimesh->command_surface_count == required_surface_count && multimesh->command_buffer.is_valid() == (required_surface_count > 0)) {
 		return true;
 	}
 	ERR_FAIL_COND_V(multimesh->indirect && p_mesh.is_null(), false);
@@ -1766,14 +1766,14 @@ bool MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
 		ERR_FAIL_COND_V(buffer.is_empty() || uint64_t(buffer.size()) != uint64_t(multimesh->instances) * multimesh->stride_cache, false);
 	}
 
-	RID old_command;
+	RID old_command_buffer;
 	if (multimesh->indirect) {
 		RID command;
 		ERR_FAIL_COND_V(!_multimesh_create_indirect_command_buffer(p_mesh, command), false);
-		old_command = multimesh->command_buffer;
+		old_command_buffer = multimesh->command_buffer;
 		multimesh->command_buffer = command;
-		multimesh->command_surface_count = command_surfaces;
-		multimesh->command_count_confirmed = false;
+		multimesh->command_surface_count = required_surface_count;
+		multimesh->has_recorded_instance_count_update = false;
 		multimesh->command_buffer_exposed = false;
 	}
 	multimesh->mesh = p_mesh;
@@ -1790,8 +1790,8 @@ bool MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
 	if (multimesh->instances > 0) {
 		multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MESH);
 	}
-	if (old_command.is_valid()) {
-		RD::get_singleton()->free_rid(old_command);
+	if (old_command_buffer.is_valid()) {
+		RD::get_singleton()->free_rid(old_command_buffer);
 	}
 	return true;
 }
@@ -2296,19 +2296,19 @@ bool MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visibl
 	ERR_FAIL_NULL_V(multimesh, false);
 	ERR_FAIL_COND_V(p_visible < -1 || p_visible > multimesh->instances, false);
 
-	const bool changed = multimesh->visible_instances != p_visible;
-	const int count = p_visible < 0 ? multimesh->instances : p_visible;
+	const bool visibility_changed = multimesh->visible_instances != p_visible;
+	const int visible_instance_count = p_visible < 0 ? multimesh->instances : p_visible;
 	if (multimesh->indirect && multimesh->mesh.is_valid()) {
 		const Mesh *mesh = mesh_owner.get_or_null(multimesh->mesh);
 		ERR_FAIL_NULL_V(mesh, false);
 		ERR_FAIL_COND_V(mesh->surface_count != multimesh->command_surface_count || multimesh->command_buffer.is_valid() != (mesh->surface_count > 0), false);
-		if (mesh->surface_count && (changed || !multimesh->command_count_confirmed || multimesh->command_buffer_exposed)) {
-			const Error error = RD::get_singleton()->buffer_update_indirect_count(multimesh->command_buffer, mesh->surface_count, sizeof(uint32_t) * INDIRECT_MULTIMESH_COMMAND_STRIDE, count);
+		if (mesh->surface_count && (visibility_changed || !multimesh->has_recorded_instance_count_update || multimesh->command_buffer_exposed)) {
+			const Error error = RD::get_singleton()->buffer_update_indirect_count(multimesh->command_buffer, mesh->surface_count, sizeof(uint32_t) * INDIRECT_MULTIMESH_COMMAND_STRIDE, visible_instance_count);
 			ERR_FAIL_COND_V(error != OK, false);
-			multimesh->command_count_confirmed = true;
+			multimesh->has_recorded_instance_count_update = true;
 		}
 	}
-	if (!changed) {
+	if (!visibility_changed) {
 		return true;
 	}
 
@@ -2317,7 +2317,7 @@ bool MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visibl
 	if (multimesh->data_cache.size()) {
 		_multimesh_mark_all_dirty(multimesh, false, true);
 		const int start = multimesh->visible_instances < 0 ? multimesh->instances : multimesh->visible_instances;
-		for (int i = start; i < count; i++) {
+		for (int i = start; i < visible_instance_count; i++) {
 			_multimesh_mark_dirty(multimesh, i, true);
 		}
 	}

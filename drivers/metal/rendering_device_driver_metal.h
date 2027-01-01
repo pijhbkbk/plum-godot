@@ -83,7 +83,8 @@ protected:
 	// This backend has no safe reset after an unconfirmed submission. Do not
 	// allow another device to accumulate a second quarantine after shutdown.
 	static inline std::atomic<bool> stopped{ false };
-	static void _track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb);
+	// This link-visible name is part of the 4.8 ABI. It registers a completion handler only.
+	static void _track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_command_buffer);
 
 	RenderingContextDriverMetal *context_driver = nullptr;
 	RenderingContextDriver::Device context_device;

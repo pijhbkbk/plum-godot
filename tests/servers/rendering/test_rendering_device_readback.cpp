@@ -42,12 +42,12 @@ class RenderingDeviceReadbackTest : public Object {
 	RenderingDevice device;
 	LocalVector<PackedByteArray> results;
 
-	void complete(uint8_t p_value, bool p_empty = false) {
+	void enqueue_dispatchable_request(uint8_t p_value, bool p_empty = false) {
 		RenderingDevice::BufferGetDataRequest request;
 		request.callback = callable_mp(this, &RenderingDeviceReadbackTest::receive);
 		request.size = 1;
 		request.ticket.admit(&device, request.size);
-		request.ready = true;
+		request.ready_for_dispatch = true;
 		if (!p_empty) {
 			request.data.push_back(p_value);
 		}
@@ -60,15 +60,15 @@ class RenderingDeviceReadbackTest : public Object {
 			CHECK(device.dispatching_downloads);
 			CHECK_EQ(device.pending_download_bytes, 1u);
 			// Model a nested staging flush completing a third request.
-			complete(37);
+			enqueue_dispatchable_request(37);
 		}
 	}
 
 public:
 	void test_delivery() {
 		device.frames.resize(1);
-		complete(13);
-		complete(23, true);
+		enqueue_dispatchable_request(13);
+		enqueue_dispatchable_request(23, true);
 
 		device._dispatch_downloads();
 		REQUIRE_EQ(results.size(), 2u);
@@ -91,7 +91,7 @@ public:
 
 	void test_cancel() {
 		device.frames.resize(1);
-		complete(13);
+		enqueue_dispatchable_request(13);
 		auto &requests = device.frames[0].download_buffer_get_data_requests;
 		RenderingDevice::BufferGetDataRequest pending;
 		pending.ticket.admit(&device, 3);

@@ -257,7 +257,7 @@ private:
 		RID uniform_set_2d;
 		RID command_buffer; //used if indirect setting is used
 		uint32_t command_surface_count = 0;
-		bool command_count_confirmed = false;
+		bool has_recorded_instance_count_update = false;
 		bool command_buffer_exposed = false;
 
 		bool dirty = false;

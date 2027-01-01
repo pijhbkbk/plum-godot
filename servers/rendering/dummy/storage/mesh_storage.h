@@ -53,7 +53,7 @@ private:
 		PackedFloat32Array buffer;
 		RID mesh;
 		int instances = 0;
-		int visible = -1;
+		int visible_instance_count = -1;
 	};
 
 	mutable RID_Owner<DummyMultiMesh, true> multimesh_owner;

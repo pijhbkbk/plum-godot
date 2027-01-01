@@ -639,7 +639,7 @@ Vector<uint8_t> RenderingDeviceDriverMetal::texture_get_data(TextureID p_texture
 	const DataFormat format = pixel_formats->getDataFormat(obj->pixelFormat());
 	// Combined depth/stencil formats may have a different physical stride (e.g. 8 vs 5 bytes).
 	ERR_FAIL_COND_V_MSG(format == DATA_FORMAT_MAX || (format_has_depth(format) && format_has_stencil(format)), Vector<uint8_t>(), "Unsupported CPU readback format.");
-	const Extent2D block = pixel_formats->getBlockTexelSize(format);
+	const Extent2D block = pixel_formats->get_block_size_in_texels(format);
 	const uint32_t levels = obj->mipmapLevelCount();
 	MetalTextureReadback layout;
 	ERR_FAIL_COND_V_MSG(!layout.init(obj->width(), obj->height(), obj->depth(), levels, block.width, block.height, pixel_formats->getBytesPerBlock(format)), Vector<uint8_t>(), "Invalid or oversized CPU readback layout.");
@@ -2598,11 +2598,11 @@ uint64_t RenderingDeviceDriverMetal::get_resource_native_handle(DriverResource p
 	}
 }
 
-void RenderingDeviceDriverMetal::_track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_cb) {
+void RenderingDeviceDriverMetal::_track(MTL3::MetalFence &p_fence, MTL::CommandBuffer *p_command_buffer) {
 	const std::shared_ptr<MTL3::MetalFence::Submission> submission = p_fence.track();
-	p_cb->addCompletedHandler(^(MTL::CommandBuffer *p_completed) {
-		NS::Error *error = p_completed->error();
-		submission->complete(!error && p_completed->status() == MTL::CommandBufferStatusCompleted, error ? int64_t(error->code()) : 0);
+	p_command_buffer->addCompletedHandler(^(MTL::CommandBuffer *p_finished_buffer) {
+		NS::Error *error = p_finished_buffer->error();
+		submission->complete(!error && p_finished_buffer->status() == MTL::CommandBufferStatusCompleted, error ? int64_t(error->code()) : 0);
 	});
 }
 

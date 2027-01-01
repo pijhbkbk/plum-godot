@@ -241,15 +241,15 @@ Ref<Mesh> MultiMesh::get_mesh() const {
 void MultiMesh::set_instance_count(int p_count) {
 	ERR_FAIL_COND(p_count < 0);
 	RenderingServer::MultimeshUpdate update(state, RenderingServer::MultimeshUpdate::COUNT, p_count);
-	update.format = RSE::MultimeshTransformFormat(transform_format);
-	update.colors = use_colors;
-	update.custom_data = use_custom_data;
+	update.requested_transform_format = RSE::MultimeshTransformFormat(transform_format);
+	update.uses_colors = use_colors;
+	update.uses_custom_data = use_custom_data;
 	RenderingServer::get_singleton()->multimesh_apply(multimesh, std::move(update));
 }
 
 int MultiMesh::get_instance_count() const {
 	MutexLock lock(state->mutex);
-	return state->count;
+	return state->applied_instance_count;
 }
 
 void MultiMesh::set_visible_instance_count(int p_count) {
@@ -261,7 +261,7 @@ void MultiMesh::set_visible_instance_count(int p_count) {
 
 int MultiMesh::get_visible_instance_count() const {
 	MutexLock lock(state->mutex);
-	return state->visible;
+	return state->visible_instance_count;
 }
 
 void MultiMesh::set_physics_interpolation_quality(PhysicsInterpolationQuality p_quality) {

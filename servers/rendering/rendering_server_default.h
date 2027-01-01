@@ -102,7 +102,7 @@ class RenderingServerDefault : public RenderingServer {
 		const MultimeshUpdate::Kind kind = p_update.kind;
 		{
 			MutexLock lock(state->mutex);
-			if (state->closed || p_update.generation <= state->finished[kind]) {
+			if (state->closed || p_update.generation <= state->finished_generation[kind]) {
 				return;
 			}
 		}
@@ -113,40 +113,40 @@ class RenderingServerDefault : public RenderingServer {
 		if (kind == MultimeshUpdate::MESH) {
 			success = RSG::mesh_storage->multimesh_set_mesh(p_multimesh, p_update.mesh_rid);
 		} else if (kind == MultimeshUpdate::COUNT) {
-			success = RSG::mesh_storage->multimesh_allocate_data(p_multimesh, p_update.count, p_update.format, p_update.colors, p_update.custom_data, false);
+			success = RSG::mesh_storage->multimesh_allocate_data(p_multimesh, p_update.requested_instance_count, p_update.requested_transform_format, p_update.uses_colors, p_update.uses_custom_data, false);
 		} else {
 			// An unchanged CPU field cannot confirm a rejected write to a new command buffer.
-			success = RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.count);
+			success = RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.requested_instance_count);
 		}
 
-		int visible = -1;
+		int observed_visible_count = -1;
 		if (success && kind != MultimeshUpdate::MESH) {
-			visible = RSG::mesh_storage->multimesh_get_visible_instances(p_multimesh);
+			observed_visible_count = RSG::mesh_storage->multimesh_get_visible_instances(p_multimesh);
 			if (kind == MultimeshUpdate::VISIBLE) {
-				success = visible == p_update.count;
+				success = observed_visible_count == p_update.requested_instance_count;
 			}
 		}
 
 		// Dependency notifications invalidate renderer caches inside the storage
 		// call. Resource getters expose the last acknowledged generation until
 		// this point, never a pending or rejected request.
-		Ref<Resource> retired;
+		Ref<Resource> previous_mesh;
 		MutexLock lock(state->mutex);
-		state->finished[kind] = MAX(state->finished[kind], p_update.generation);
-		if (success && p_update.generation > state->applied[kind]) {
-			state->applied[kind] = p_update.generation;
+		state->finished_generation[kind] = MAX(state->finished_generation[kind], p_update.generation);
+		if (success && p_update.generation > state->applied_generation[kind]) {
+			state->applied_generation[kind] = p_update.generation;
 			if (kind == MultimeshUpdate::MESH) {
-				retired = std::move(state->mesh);
+				previous_mesh = std::move(state->mesh);
 				state->mesh = std::move(p_update.mesh);
 			} else {
 				if (kind == MultimeshUpdate::COUNT) {
-					state->count = p_update.count;
+					state->applied_instance_count = p_update.requested_instance_count;
 				}
-				state->visible = visible;
+				state->visible_instance_count = observed_visible_count;
 			}
 		}
-		if (kind == MultimeshUpdate::COUNT && state->finished[kind] == state->requested[kind]) {
-			state->write_count.set(state->count);
+		if (kind == MultimeshUpdate::COUNT && state->finished_generation[kind] == state->requested_generation[kind]) {
+			state->write_count.set(state->applied_instance_count);
 		}
 	}
 
