@@ -2608,8 +2608,8 @@ Control *Viewport::_gui_get_drag_preview() {
 	}
 }
 
-void Viewport::_gui_remove_root_control(List<Control *>::Element *RI) {
-	gui.roots.erase(RI);
+void Viewport::_gui_remove_root_control(List<Control *>::Element *p_root_element) {
+	gui.roots.erase(p_root_element);
 }
 
 void Viewport::_gui_unfocus_control(Control *p_control) {
