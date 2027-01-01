@@ -34,24 +34,24 @@
 
 - (id)init {
 	self = [super init];
-	pr_state = DisplayServerEnums::PROGRESS_STATE_NOPROGRESS;
-	pr_value = 0.f;
-	pr_offset = 0.f;
+	progress_state = DisplayServerEnums::PROGRESS_STATE_NOPROGRESS;
+	progress_fraction = 0.f;
+	indeterminate_offset_points = 0.f;
 	has_pending_dock_invalidation = YES;
 	return self;
 }
 
-- (void)setValue:(float)value {
-	if (pr_value != value && pr_state != DisplayServerEnums::PROGRESS_STATE_NOPROGRESS && pr_state != DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
+- (void)setValue:(float)p_value {
+	if (progress_fraction != p_value && progress_state != DisplayServerEnums::PROGRESS_STATE_NOPROGRESS && progress_state != DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
 		has_pending_dock_invalidation = YES;
 	}
-	pr_value = value;
+	progress_fraction = p_value;
 }
 
-- (void)setState:(DisplayServerEnums::ProgressState)state {
-	if (pr_state != state) {
+- (void)setState:(DisplayServerEnums::ProgressState)p_state {
+	if (progress_state != p_state) {
 		has_pending_dock_invalidation = YES;
-		pr_state = state;
+		progress_state = p_state;
 	}
 }
 
@@ -60,7 +60,7 @@
 }
 
 - (BOOL)needs_dock_redraw {
-	return has_pending_dock_invalidation || pr_state == DisplayServerEnums::PROGRESS_STATE_INDETERMINATE;
+	return has_pending_dock_invalidation || progress_state == DisplayServerEnums::PROGRESS_STATE_INDETERMINATE;
 }
 
 - (void)setFrameSize:(NSSize)p_new_size {
@@ -83,7 +83,7 @@
 	has_pending_dock_invalidation = YES;
 }
 
-- (void)drawRect:(NSRect)dirtyRect {
+- (void)drawRect:(NSRect)p_dirty_rect {
 	// Consume only when drawn. A change during drawing requests the next refresh.
 	has_pending_dock_invalidation = NO;
 
@@ -91,7 +91,7 @@
 	[[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationHigh];
 	[[NSApp applicationIconImage] drawInRect:self.bounds];
 
-	if (pr_state == DisplayServerEnums::PROGRESS_STATE_NOPROGRESS) {
+	if (progress_state == DisplayServerEnums::PROGRESS_STATE_NOPROGRESS) {
 		return;
 	}
 
@@ -109,19 +109,19 @@
 	[bezier_path addClip];
 
 	// Fill draw.
-	if (pr_state == DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
+	if (progress_state == DisplayServerEnums::PROGRESS_STATE_INDETERMINATE) {
 		rect.size.width /= 5.0;
-		pr_offset += rect.size.width / 10.0;
-		if (pr_offset > self.bounds.size.width - rect.size.width) {
-			pr_offset = 0.f;
+		indeterminate_offset_points += rect.size.width / 10.0;
+		if (indeterminate_offset_points > self.bounds.size.width - rect.size.width) {
+			indeterminate_offset_points = 0.f;
 		}
-		rect.origin.x += pr_offset;
+		rect.origin.x += indeterminate_offset_points;
 	} else {
-		rect.size.width = Math::floor(rect.size.width * pr_value);
+		rect.size.width = Math::floor(rect.size.width * progress_fraction);
 	}
-	if (pr_state == DisplayServerEnums::PROGRESS_STATE_ERROR) {
+	if (progress_state == DisplayServerEnums::PROGRESS_STATE_ERROR) {
 		[[NSColor colorWithSRGBRed:1.0 green:0.2 blue:0.2 alpha:1.0] set];
-	} else if (pr_state == DisplayServerEnums::PROGRESS_STATE_PAUSED) {
+	} else if (progress_state == DisplayServerEnums::PROGRESS_STATE_PAUSED) {
 		[[NSColor colorWithSRGBRed:1.0 green:1.0 blue:0.2 alpha:1.0] set];
 	} else {
 		[[NSColor colorWithSRGBRed:0.2 green:0.6 blue:1.0 alpha:1.0] set];

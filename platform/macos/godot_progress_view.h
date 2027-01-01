@@ -36,13 +36,13 @@
 #import <Foundation/Foundation.h>
 
 @interface GodotProgressView : NSView {
-	DisplayServerEnums::ProgressState pr_state;
-	float pr_value;
-	float pr_offset;
+	DisplayServerEnums::ProgressState progress_state;
+	float progress_fraction;
+	float indeterminate_offset_points;
 	BOOL has_pending_dock_invalidation;
 }
-- (void)setValue:(float)value;
-- (void)setState:(DisplayServerEnums::ProgressState)state;
+- (void)setValue:(float)p_value;
+- (void)setState:(DisplayServerEnums::ProgressState)p_state;
 - (void)invalidate_dock_display;
 - (BOOL)needs_dock_redraw;
 @end
