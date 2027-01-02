@@ -35,6 +35,21 @@
 #include "servers/camera/camera_feed.h"
 #include "servers/rendering/rendering_server.h"
 
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+// ClassDB constructs a temporary texture and reads its properties synchronously.
+// Only that temporary object should avoid starting the shared camera service.
+static thread_local bool reading_camera_defaults = false;
+
+Variant CameraTexture::get_default_without_device_discovery(const StringName &p_property, bool *r_valid) {
+	struct DefaultScope {
+		const bool previous = reading_camera_defaults;
+		DefaultScope() { reading_camera_defaults = true; }
+		~DefaultScope() { reading_camera_defaults = previous; }
+	} scope;
+	return ClassDB::class_get_default_property_value(get_class_static(), p_property, r_valid);
+}
+#endif
+
 void CameraTexture::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_camera_feed_id", "feed_id"), &CameraTexture::set_camera_feed_id);
 	ClassDB::bind_method(D_METHOD("get_camera_feed_id"), &CameraTexture::get_camera_feed_id);
@@ -137,6 +152,11 @@ void CameraTexture::set_camera_active(bool p_active) {
 }
 
 bool CameraTexture::get_camera_active() const {
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	if (reading_camera_defaults && camera_feed_id == 0) {
+		return false; // Matches the registered camera_is_active default, without querying an idle server.
+	}
+#endif
 	Ref<CameraFeed> feed = CameraServer::get_singleton()->get_feed_by_id(camera_feed_id);
 	if (feed.is_valid()) {
 		return feed->is_active();
@@ -146,6 +166,11 @@ bool CameraTexture::get_camera_active() const {
 }
 
 CameraTexture::CameraTexture() {
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	if (reading_camera_defaults) {
+		return;
+	}
+#endif
 	// Note: When any CameraTexture is created, we need to automatically activate monitoring
 	//       of camera feeds. This may incur a small lag spike, so it may be preferable to
 	//       enable it manually before creating the camera texture.

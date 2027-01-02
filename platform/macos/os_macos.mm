@@ -50,6 +50,11 @@
 #include "core/version_generated.gen.h"
 #include "drivers/apple/os_log_logger.h"
 #include "main/main.h"
+#include "modules/modules_enabled.gen.h"
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+#include "modules/mbedtls/register_types.h"
+#endif
 
 #ifdef SDL_ENABLED
 #include "drivers/sdl/joypad_sdl.h"
@@ -1007,32 +1012,55 @@ Error OS_MacOS::move_to_trash(const String &p_path) {
 }
 
 String OS_MacOS::get_system_ca_certificates() {
-	CFArrayRef result;
-	SecCertificateRef item;
-	CFDataRef der;
+	return read_system_ca_certificates(true);
+}
 
-	OSStatus ret = SecTrustCopyAnchorCertificates(&result);
-	ERR_FAIL_COND_V(ret != noErr, "");
+String OS_MacOS::read_system_ca_certificates(bool p_report_errors) {
+	CFArrayRef trust_anchors = nullptr;
+	SecCertificateRef anchor_certificate;
+	CFDataRef der_data;
 
-	CFIndex l = CFArrayGetCount(result);
-	String certs;
-	PackedByteArray pba;
-	for (CFIndex i = 0; i < l; i++) {
-		item = (SecCertificateRef)CFArrayGetValueAtIndex(result, i);
-		der = SecCertificateCopyData(item);
-		int derlen = CFDataGetLength(der);
-		if (pba.size() < derlen * 3) {
-			pba.resize(derlen * 3);
+	OSStatus trust_anchor_status = SecTrustCopyAnchorCertificates(&trust_anchors);
+	if (trust_anchor_status != noErr || !trust_anchors) {
+		if (trust_anchors) {
+			CFRelease(trust_anchors);
 		}
-		size_t b64len = 0;
-		Error err = CryptoCore::b64_encode(pba.ptrw(), pba.size(), &b64len, (unsigned char *)CFDataGetBytePtr(der), derlen);
-		CFRelease(der);
-		ERR_CONTINUE(err != OK);
-		// Certificate is bas64 encoded, aka ascii.
-		certs += "-----BEGIN CERTIFICATE-----\n" + String::ascii(Span((char *)pba.ptr(), b64len)) + "\n-----END CERTIFICATE-----\n";
+		if (p_report_errors) {
+			ERR_PRINT("Could not read the system trust anchors.");
+		}
+		return String();
 	}
-	CFRelease(result);
-	return certs;
+
+	CFIndex anchor_count = CFArrayGetCount(trust_anchors);
+	String pem_certificates;
+	PackedByteArray encoded_bytes;
+	for (CFIndex i = 0; i < anchor_count; i++) {
+		anchor_certificate = (SecCertificateRef)CFArrayGetValueAtIndex(trust_anchors, i);
+		der_data = SecCertificateCopyData(anchor_certificate);
+		if (!der_data) {
+			if (p_report_errors) {
+				ERR_PRINT("Could not read a system trust anchor.");
+			}
+			continue;
+		}
+		int der_byte_count = CFDataGetLength(der_data);
+		if (encoded_bytes.size() < der_byte_count * 3) {
+			encoded_bytes.resize(der_byte_count * 3);
+		}
+		size_t encoded_byte_count = 0;
+		Error encoding_error = CryptoCore::b64_encode(encoded_bytes.ptrw(), encoded_bytes.size(), &encoded_byte_count, (unsigned char *)CFDataGetBytePtr(der_data), der_byte_count);
+		CFRelease(der_data);
+		if (encoding_error != OK) {
+			if (p_report_errors) {
+				ERR_PRINT("Could not encode a system trust anchor.");
+			}
+			continue;
+		}
+		// Certificates are base64 encoded (ASCII).
+		pem_certificates += "-----BEGIN CERTIFICATE-----\n" + String::ascii(Span((char *)encoded_bytes.ptr(), encoded_byte_count)) + "\n-----END CERTIFICATE-----\n";
+	}
+	CFRelease(trust_anchors);
+	return pem_certificates;
 }
 
 Error OS_MacOS::get_entropy(uint8_t *r_buffer, int p_bytes) {
@@ -1297,6 +1325,9 @@ void OS_MacOS_Embedded::run() {
 
 	DisplayServerMacOSEmbedded *ds = Object::cast_to<DisplayServerMacOSEmbedded>(DisplayServer::get_singleton());
 	if (!ds) {
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+		finish_mbedtls_default_certificates();
+#endif
 		ERR_FAIL_MSG("DisplayServerMacOSEmbedded is not initialized.");
 	}
 

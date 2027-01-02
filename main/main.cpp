@@ -145,7 +145,11 @@
 #include "main/steam_tracker.h"
 #endif
 
-#include "modules/modules_enabled.gen.h" // For mono.
+#include "modules/modules_enabled.gen.h"
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+#include "modules/mbedtls/register_types.h"
+#endif
 
 #if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED)
 #include "modules/mono/editor/bindings_generator.h"
@@ -222,6 +226,11 @@ static bool recovery_mode = false;
 static bool auto_build_solutions = false;
 static String debug_server_uri;
 static bool wait_for_import = false;
+#ifdef MACOS_ENABLED
+static bool import_requested = false;
+static int asset_command_count = 0;
+static bool headless_import_or_pack_export = false;
+#endif
 static bool restore_editor_window_layout = true;
 #ifndef DISABLE_DEPRECATED
 static int converter_max_kb_file = 4 * 1024; // 4MB
@@ -302,6 +311,12 @@ static const String NULL_AUDIO_DRIVER("Dummy");
 static const int OPTION_COLUMN_LENGTH = 33;
 
 /* Helper methods */
+
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+bool Main::is_headless_import_or_pack_export() {
+	return headless_import_or_pack_export;
+}
+#endif
 
 bool Main::is_cmdline_tool() {
 	return cmdline_tool;
@@ -846,6 +861,9 @@ void Main::test_cleanup() {
 	ERR_FAIL_COND(!_start_success);
 
 	Thread::make_main_thread();
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	finish_mbedtls_default_certificates();
+#endif
 
 	// Printing in the usual way can become problematic during/after cleanup.
 	CoreGlobals::print_ready = false;
@@ -985,6 +1003,11 @@ int Main::test_entrypoint(int argc, char *argv[], bool &tests_need_run) {
 
 Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_phase) {
 	GodotProfileZone("setup");
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	import_requested = false;
+	asset_command_count = 0;
+	headless_import_or_pack_export = false;
+#endif
 	Thread::make_main_thread();
 	set_current_thread_safe_for_nodes(true);
 
@@ -1646,12 +1669,19 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				goto error;
 			}
 		} else if (arg == "--import") {
+#ifdef MACOS_ENABLED
+			import_requested = true;
+			asset_command_count++;
+#endif
 			editor = true;
 			cmdline_tool = true;
 			wait_for_import = true;
 			quit_after = 1;
 		} else if (arg == "--export-release" || arg == "--export-debug" ||
 				arg == "--export-pack" || arg == "--export-patch") { // Export project
+#ifdef MACOS_ENABLED
+			asset_command_count++;
+#endif
 			// Actually handling is done in start().
 			editor = true;
 			cmdline_tool = true;
@@ -4653,6 +4683,14 @@ int Main::start() {
 				translation_server->get_editor_domain()->set_pseudolocalization_enabled(true);
 			}
 
+#ifdef MACOS_ENABLED
+			// Both tools may rebuild the help cache. Patch exports also set export_pack_only.
+			const bool import_only = import_requested && _export_preset.is_empty();
+			const bool pack_only = !import_requested && export_pack_only && !export_patch && !export_debug &&
+					!_export_preset.is_empty() && !positional_arg.is_empty();
+			headless_import_or_pack_export = asset_command_count == 1 && (import_only || pack_only) &&
+					script.is_empty() && DisplayServer::get_singleton()->get_name() == NULL_DISPLAY_DRIVER;
+#endif
 			editor_node = memnew(EditorNode);
 			sml->get_root()->add_child(editor_node);
 
@@ -5271,6 +5309,10 @@ void Main::cleanup(bool p_force) {
 	if (!p_force) {
 		ERR_FAIL_COND(!_start_success);
 	}
+
+#if defined(MODULE_MBEDTLS_ENABLED) && defined(MACOS_ENABLED) && defined(THREADS_ENABLED)
+	finish_mbedtls_default_certificates();
+#endif
 
 	// Printing in the usual way can become problematic during/after cleanup.
 	CoreGlobals::print_ready = false;

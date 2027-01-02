@@ -31,7 +31,9 @@
 #pragma once
 
 #include "core/io/image.h"
+#include "core/os/mutex.h"
 #include "core/templates/rid.h"
+#include "core/templates/safe_refcount.h"
 #include "core/variant/typed_array.h"
 #include "core/variant/variant.h"
 #include "servers/display/display_server_enums.h"
@@ -255,6 +257,55 @@ public:
 	/* MULTIMESH API */
 
 	virtual RID multimesh_create() = 0;
+
+	// Internal acknowledgement channel for Resource setters. The queue owns the
+	// request, never the MultiMesh object. Reading a receipt does not flush the queue.
+	struct MultimeshUpdate {
+		enum Kind {
+			MESH,
+			COUNT,
+			VISIBLE,
+			KIND_MAX,
+		};
+
+		struct State : public RefCounted {
+			GDSOFTCLASS(State, RefCounted);
+
+		public:
+			Mutex mutex;
+			uint64_t requested_generation[KIND_MAX] = {};
+			uint64_t finished_generation[KIND_MAX] = {};
+			uint64_t applied_generation[KIND_MAX] = {};
+			Ref<Resource> mesh;
+			int applied_instance_count = 0;
+			int visible_instance_count = -1;
+			// Validate subsequent queued writes against the requested size, but do
+			// not publish it to readers until the allocation has committed.
+			SafeNumeric<int> write_count;
+			bool closed = false;
+		};
+
+		Ref<State> state;
+		Kind kind;
+		uint64_t generation;
+		RID mesh_rid;
+		Ref<Resource> mesh;
+		int requested_instance_count = 0;
+		RSE::MultimeshTransformFormat requested_transform_format = RSE::MULTIMESH_TRANSFORM_2D;
+		bool uses_colors = false;
+		bool uses_custom_data = false;
+
+		MultimeshUpdate(const Ref<State> &p_state, Kind p_kind, int p_requested_instance_count = 0) :
+				state(p_state), kind(p_kind), requested_instance_count(p_requested_instance_count) {
+			MutexLock lock(state->mutex);
+			generation = ++state->requested_generation[kind];
+			if (kind == COUNT) {
+				state->write_count.set(requested_instance_count);
+			}
+		}
+	};
+
+	virtual void multimesh_apply(RID p_multimesh, MultimeshUpdate p_update) = 0;
 
 protected:
 #ifndef DISABLE_DEPRECATED

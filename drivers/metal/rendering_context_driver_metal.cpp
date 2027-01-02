@@ -106,6 +106,7 @@ uint32_t RenderingContextDriverMetal::device_get_count() const {
 }
 
 RenderingDeviceDriver *RenderingContextDriverMetal::driver_create() {
+	ERR_FAIL_COND_V(RenderingDeviceDriverMetal::is_stopped(), nullptr);
 	return memnew(MTL3::RenderingDeviceDriverMetal(this));
 }
 
@@ -174,6 +175,8 @@ public:
 			return ERR_SKIP;
 		}
 
+		CA::Transaction::begin();
+
 		CGSize drawableSize = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
 		if (!CGSizeEqualToSize(current, drawableSize)) {
@@ -182,20 +185,28 @@ public:
 
 		// Metal supports a maximum of 3 drawables.
 		p_desired_framebuffer_count = MIN(3U, p_desired_framebuffer_count);
-		layer->setMaximumDrawableCount(p_desired_framebuffer_count);
-
 #if TARGET_OS_OSX
+		if (layer->maximumDrawableCount() != p_desired_framebuffer_count) {
+			layer->setMaximumDrawableCount(p_desired_framebuffer_count);
+		}
+
 		// Display sync is only supported on macOS.
 		switch (vsync_mode) {
 			case DisplayServerEnums::VSYNC_MAILBOX:
 			case DisplayServerEnums::VSYNC_ADAPTIVE:
 			case DisplayServerEnums::VSYNC_ENABLED:
-				layer->setDisplaySyncEnabled(true);
+				if (!layer->displaySyncEnabled()) {
+					layer->setDisplaySyncEnabled(true);
+				}
 				break;
 			case DisplayServerEnums::VSYNC_DISABLED:
-				layer->setDisplaySyncEnabled(false);
+				if (layer->displaySyncEnabled()) {
+					layer->setDisplaySyncEnabled(false);
+				}
 				break;
 		}
+#else
+		layer->setMaximumDrawableCount(p_desired_framebuffer_count);
 #endif
 		frame_buffers.resize(p_desired_framebuffer_count);
 		for (uint32_t i = 0; i < p_desired_framebuffer_count; i++) {
@@ -223,6 +234,8 @@ public:
 			r_format = RDD::DATA_FORMAT_B8G8R8A8_UNORM;
 			pixel_format = MTL::PixelFormatBGRA8Unorm;
 		}
+
+		CA::Transaction::commit();
 
 		return OK;
 	}
@@ -330,6 +343,8 @@ public:
 			return ERR_SKIP;
 		}
 
+		CA::Transaction::begin();
+
 		CGSize drawableSize = CGSizeMake(width, height);
 		CGSize current = layer->drawableSize();
 		if (!CGSizeEqualToSize(current, drawableSize)) {
@@ -357,6 +372,8 @@ public:
 			r_format = RDD::DATA_FORMAT_B8G8R8A8_UNORM;
 			pixel_format = MTL::PixelFormatBGRA8Unorm;
 		}
+
+		CA::Transaction::commit();
 
 		return OK;
 	}
@@ -486,6 +503,7 @@ public:
 #endif
 
 RenderingContextDriver::SurfaceID RenderingContextDriverMetal::surface_create(const void *p_platform_data) {
+	ERR_FAIL_COND_V(RenderingDeviceDriverMetal::is_stopped(), SurfaceID());
 	const WindowPlatformData *wpd = (const WindowPlatformData *)(p_platform_data);
 
 	Surface *surface = nullptr;
@@ -602,6 +620,11 @@ bool RenderingContextDriverMetal::surface_get_needs_resize(SurfaceID p_surface) 
 }
 
 void RenderingContextDriverMetal::surface_destroy(SurfaceID p_surface) {
+	// Offscreen scheduling handlers can still refer to the surface after a
+	// timeout. Quarantine existing surfaces with the device until process exit.
+	if (RenderingDeviceDriverMetal::is_stopped()) {
+		return;
+	}
 	Surface *surface = (Surface *)(p_surface);
 	memdelete(surface);
 }

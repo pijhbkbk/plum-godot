@@ -189,7 +189,13 @@ if env["builtin_mbedtls"]:
 
 module_obj = []
 
+if env["tests"]:
+    env_mbed_tls = env_mbed_tls.Clone()
+    env_mbed_tls.Append(CPPDEFINES=["TESTS_ENABLED"])
+
 env_mbed_tls.add_source_files(module_obj, "*.cpp")
+if env["platform"] == "macos" and env["threads"]:
+    env_mbed_tls.add_source_files(module_obj, "default_certificates_macos.mm")
 env_mbed_tls.add_source_files(module_obj, "./mbedtls_cpp_compat.c")
 
 if env["tests"]:

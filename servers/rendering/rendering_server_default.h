@@ -97,6 +97,59 @@ class RenderingServerDefault : public RenderingServer {
 
 	void _call_on_render_thread(const Callable &p_callable);
 
+	void _multimesh_apply(RID p_multimesh, MultimeshUpdate p_update) {
+		MultimeshUpdate::State *state = p_update.state.ptr();
+		const MultimeshUpdate::Kind kind = p_update.kind;
+		{
+			MutexLock lock(state->mutex);
+			if (state->closed || p_update.generation <= state->finished_generation[kind]) {
+				return;
+			}
+		}
+
+		// Storage and notifications can reenter the server. Do not hold the
+		// mailbox mutex during the call, or while dropping the old mesh.
+		bool success = false;
+		if (kind == MultimeshUpdate::MESH) {
+			success = RSG::mesh_storage->multimesh_set_mesh(p_multimesh, p_update.mesh_rid);
+		} else if (kind == MultimeshUpdate::COUNT) {
+			success = RSG::mesh_storage->multimesh_allocate_data(p_multimesh, p_update.requested_instance_count, p_update.requested_transform_format, p_update.uses_colors, p_update.uses_custom_data, false);
+		} else {
+			// An unchanged CPU field cannot confirm a rejected write to a new command buffer.
+			success = RSG::mesh_storage->multimesh_set_visible_instances(p_multimesh, p_update.requested_instance_count);
+		}
+
+		int observed_visible_count = -1;
+		if (success && kind != MultimeshUpdate::MESH) {
+			observed_visible_count = RSG::mesh_storage->multimesh_get_visible_instances(p_multimesh);
+			if (kind == MultimeshUpdate::VISIBLE) {
+				success = observed_visible_count == p_update.requested_instance_count;
+			}
+		}
+
+		// Dependency notifications invalidate renderer caches inside the storage
+		// call. Resource getters expose the last acknowledged generation until
+		// this point, never a pending or rejected request.
+		Ref<Resource> previous_mesh;
+		MutexLock lock(state->mutex);
+		state->finished_generation[kind] = MAX(state->finished_generation[kind], p_update.generation);
+		if (success && p_update.generation > state->applied_generation[kind]) {
+			state->applied_generation[kind] = p_update.generation;
+			if (kind == MultimeshUpdate::MESH) {
+				previous_mesh = std::move(state->mesh);
+				state->mesh = std::move(p_update.mesh);
+			} else {
+				if (kind == MultimeshUpdate::COUNT) {
+					state->applied_instance_count = p_update.requested_instance_count;
+				}
+				state->visible_instance_count = observed_visible_count;
+			}
+		}
+		if (kind == MultimeshUpdate::COUNT && state->finished_generation[kind] == state->requested_generation[kind]) {
+			state->write_count.set(state->applied_instance_count);
+		}
+	}
+
 public:
 	//if editor is redrawing when it shouldn't, enable this and put a breakpoint in _changes_changed()
 	//#define DEBUG_CHANGES
@@ -433,6 +486,16 @@ public:
 	/* MULTIMESH API */
 
 	FUNCRIDSPLIT(multimesh)
+
+	virtual void multimesh_apply(RID p_multimesh, MultimeshUpdate p_update) override {
+		redraw_request();
+		if (Thread::get_caller_id() == server_thread) {
+			command_queue.flush_if_pending();
+			_multimesh_apply(p_multimesh, std::move(p_update));
+		} else {
+			command_queue.push(this, &RenderingServerDefault::_multimesh_apply, p_multimesh, std::move(p_update));
+		}
+	}
 
 	FUNC6(multimesh_allocate_data, RID, int, RSE::MultimeshTransformFormat, bool, bool, bool)
 	FUNC1RC(int, multimesh_get_instance_count, RID)

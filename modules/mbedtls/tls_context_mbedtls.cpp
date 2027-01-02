@@ -103,15 +103,18 @@ Error TLSContextMbedTLS::_setup(int p_endpoint, int p_transport, int p_authmode)
 Error TLSContextMbedTLS::init_server(int p_transport, Ref<TLSOptions> p_options, Ref<CookieContextMbedTLS> p_cookies) {
 	ERR_FAIL_COND_V(p_options.is_null() || !p_options->is_server(), ERR_INVALID_PARAMETER);
 
+	ERR_FAIL_COND_V(inited || is_waiting_for_certificates(), ERR_ALREADY_IN_USE);
+
 	// Check key and certificate(s)
 	Ref<CryptoKeyMbedTLS> pkey = p_options->get_private_key();
-	certs = p_options->get_own_certificate();
-	ERR_FAIL_COND_V(pkey.is_null() || certs.is_null(), ERR_INVALID_PARAMETER);
+	Ref<X509CertificateMbedTLS> own_certs = p_options->get_own_certificate();
+	ERR_FAIL_COND_V(pkey.is_null() || own_certs.is_null(), ERR_INVALID_PARAMETER);
 
 	Error err = _setup(MBEDTLS_SSL_IS_SERVER, p_transport, MBEDTLS_SSL_VERIFY_NONE); // TODO client auth.
 	ERR_FAIL_COND_V(err != OK, err);
 
 	// Locking key and certificate(s)
+	certs = own_certs;
 	certs->lock();
 
 	// Adding key and certificate
@@ -159,67 +162,105 @@ Error TLSContextMbedTLS::init_server(int p_transport, Ref<TLSOptions> p_options,
 Error TLSContextMbedTLS::init_client(int p_transport, const String &p_hostname, Ref<TLSOptions> p_options) {
 	ERR_FAIL_COND_V(p_options.is_null() || p_options->is_server(), ERR_INVALID_PARAMETER);
 
-	int authmode = MBEDTLS_SSL_VERIFY_REQUIRED;
-	bool unsafe = p_options->is_unsafe_client();
-	if (unsafe && p_options->get_trusted_ca_chain().is_null()) {
-		authmode = MBEDTLS_SSL_VERIFY_NONE;
+	ERR_FAIL_COND_V(inited || is_waiting_for_certificates(), ERR_ALREADY_IN_USE);
+
+	// Snapshot the connection's settings on its owner thread, even if the
+	// default CA is still being prepared. A later poll must not read settings.
+	ClientSettings client;
+	client.transport = p_transport;
+	client.unsafe = p_options->is_unsafe_client();
+	if (!client.unsafe) {
+		client.hostname = p_options->get_common_name_override();
+		if (client.hostname.is_empty()) {
+			client.hostname = p_hostname;
+		}
+		ERR_FAIL_COND_V(client.hostname.utf8().length() > MBEDTLS_SSL_MAX_HOST_NAME_LEN, ERR_INVALID_PARAMETER);
 	}
 
-	Error err = _setup(MBEDTLS_SSL_IS_CLIENT, p_transport, authmode);
-	ERR_FAIL_COND_V(err != OK, err);
-
-	if (unsafe) {
-		// No hostname verification for unsafe clients.
-		mbedtls_ssl_set_hostname(&tls, nullptr);
+	Ref<X509CertificateMbedTLS> ca;
+	const bool use_default = p_options->get_trusted_ca_chain().is_null();
+	uint64_t generation = 0;
+	Error err = OK;
+	if (use_default) {
+		err = CryptoMbedTLS::get_default_certificates(ca, generation);
+		ERR_FAIL_COND_V(err != OK && err != ERR_BUSY, err);
 	} else {
-		String cn = p_options->get_common_name_override();
-		if (cn.is_empty()) {
-			cn = p_hostname;
-		}
-		mbedtls_ssl_set_hostname(&tls, cn.utf8().get_data());
-	}
-
-	Ref<X509CertificateMbedTLS> cas;
-
-	if (p_options->get_trusted_ca_chain().is_valid()) {
-		// Locking CA certificates
-		certs = p_options->get_trusted_ca_chain();
-		certs->lock();
-		cas = certs;
-	} else {
-		// Fall back to default certificates (no need to lock those).
-		cas = CryptoMbedTLS::get_default_certificates();
-		if (cas.is_null()) {
-			clear();
-			ERR_FAIL_V_MSG(ERR_UNCONFIGURED, "SSL module failed to initialize!");
-		}
+		ca = p_options->get_trusted_ca_chain();
+		ERR_FAIL_COND_V(ca.is_null(), ERR_INVALID_PARAMETER);
 	}
 
 #ifdef TOOLS_ENABLED
 	if (EditorSettings::get_singleton()) {
-		if (!EditorSettings::get_singleton()->get_setting("network/tls/enable_tls_v1.3").operator bool()) {
-			mbedtls_ssl_conf_max_tls_version(&conf, MBEDTLS_SSL_VERSION_TLS1_2);
-		}
+		client.enable_tls_1_3 = EditorSettings::get_singleton()->get_setting("network/tls/enable_tls_v1.3");
 	} else
 #endif
 	{
-		if (!GLOBAL_GET("network/tls/enable_tls_v1.3").operator bool()) {
-			mbedtls_ssl_conf_max_tls_version(&conf, MBEDTLS_SSL_VERSION_TLS1_2);
-		}
+		client.enable_tls_1_3 = GLOBAL_GET("network/tls/enable_tls_v1.3");
 	}
 
-	// Set valid CAs
-	mbedtls_ssl_conf_ca_chain(&conf, cas->get_context(), nullptr);
-	mbedtls_ssl_setup(&tls, &conf);
+	if (err == ERR_BUSY) {
+		ERR_FAIL_COND_V(generation == 0, ERR_UNCONFIGURED);
+		pending_client = client;
+		pending_generation = generation;
+		return OK;
+	}
+	return _setup_client(client, ca, use_default);
+}
+
+Error TLSContextMbedTLS::resume_client() {
+	ERR_FAIL_COND_V(!is_waiting_for_certificates(), ERR_UNCONFIGURED);
+
+	Ref<X509CertificateMbedTLS> ca;
+	Error err = CryptoMbedTLS::get_default_certificates(ca, pending_generation);
+	if (err == ERR_BUSY) {
+		return err;
+	}
+	ClientSettings client = pending_client;
+	pending_client = ClientSettings();
+	pending_generation = 0;
+	ERR_FAIL_COND_V(err != OK, err);
+	return _setup_client(client, ca, true);
+}
+
+Error TLSContextMbedTLS::_setup_client(const ClientSettings &p_client, const Ref<X509CertificateMbedTLS> &p_ca, bool p_use_default) {
+	ERR_FAIL_COND_V(p_ca.is_null(), ERR_UNCONFIGURED);
+	const int authmode = p_client.unsafe && p_use_default ? MBEDTLS_SSL_VERIFY_NONE : MBEDTLS_SSL_VERIFY_REQUIRED;
+	Error err = _setup(MBEDTLS_SSL_IS_CLIENT, p_client.transport, authmode);
+	ERR_FAIL_COND_V(err != OK, err);
+
+	int ret = mbedtls_ssl_set_hostname(&tls, p_client.unsafe ? nullptr : p_client.hostname.utf8().get_data());
+	if (ret != 0) {
+		clear();
+		ERR_FAIL_V_MSG(FAILED, "mbedtls_ssl_set_hostname returned an error " + itos(ret));
+	}
+	if (!p_client.enable_tls_1_3) {
+		mbedtls_ssl_conf_max_tls_version(&conf, MBEDTLS_SSL_VERSION_TLS1_2);
+	}
+
+	if (p_use_default) {
+		default_certs = p_ca;
+	} else {
+		certs = p_ca;
+		certs->lock();
+	}
+	mbedtls_ssl_conf_ca_chain(&conf, p_ca->get_context(), nullptr);
+	ret = mbedtls_ssl_setup(&tls, &conf);
+	if (ret != 0) {
+		clear();
+		ERR_FAIL_V_MSG(FAILED, "mbedtls_ssl_setup returned an error " + itos(ret));
+	}
 	return OK;
 }
 
 void TLSContextMbedTLS::clear() {
+	pending_generation = 0;
+	pending_client = ClientSettings();
 	if (!inited) {
 		return;
 	}
 	mbedtls_ssl_free(&tls);
 	mbedtls_ssl_config_free(&conf);
+	default_certs.unref();
 	mbedtls_pk_free(&pk);
 	// Unlock certificates
 	if (certs.is_valid()) {

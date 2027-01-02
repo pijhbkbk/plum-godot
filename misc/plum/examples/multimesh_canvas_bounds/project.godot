@@ -1,0 +1,16 @@
+; Self-contained MultiMeshInstance2D rendering regression.
+config_version=5
+
+[application]
+config/name="MultiMesh Canvas Bounds"
+run/main_scene="res://main.tscn"
+run/low_processor_mode=false
+run/flush_stdout_on_print=true
+
+[display]
+window/size/viewport_width=576
+window/size/viewport_height=192
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"

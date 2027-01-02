@@ -668,9 +668,11 @@ Ref<Image> SkyRD::Sky::bake_panorama(float p_energy, int p_roughness_layers, boo
 		tf.usage_bits = RD::TEXTURE_USAGE_STORAGE_BIT | RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT;
 
 		RID rad_tex = RD::get_singleton()->texture_create(tf, RD::TextureView());
+		ERR_FAIL_COND_V(rad_tex.is_null(), Ref<Image>());
 		copy_effects->copy_octmap_to_panorama(radiance, rad_tex, p_size, p_roughness_layers, p_use_array, Size2(uv_border_size, 1.0f - uv_border_size * 2.0));
 		Vector<uint8_t> data = RD::get_singleton()->texture_get_data(rad_tex, 0);
 		RD::get_singleton()->free_rid(rad_tex);
+		ERR_FAIL_COND_V(data.is_empty() || data.size() != Image::get_image_data_size(p_size.width, p_size.height, Image::FORMAT_RGBAF), Ref<Image>());
 
 		Ref<Image> img = Image::create_from_data(p_size.width, p_size.height, false, Image::FORMAT_RGBAF, data);
 		for (int i = 0; i < p_size.width; i++) {

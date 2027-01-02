@@ -1369,6 +1369,7 @@ void Window::_update_viewport_size() {
 	Size2i final_size;
 	Size2 final_size_override;
 	Rect2i attach_to_screen_rect(Point2i(), size);
+	const Transform2D previous_window_transform = window_transform;
 	window_transform = Transform2D();
 
 	if (content_scale_stretch == Window::CONTENT_SCALE_STRETCH_INTEGER) {
@@ -1482,27 +1483,64 @@ void Window::_update_viewport_size() {
 		}
 	}
 
+	const bool is_nested_update = viewport_update_active;
+	viewport_update_active = true;
+	// Store this before calling listeners: a nested update owns the latest geometry,
+	// even when only the margins changed and _set_size() returns false.
+	pending_screen_rect = attach_to_screen_rect;
+	bool viewport_changed = false;
 	if (!is_xr) {
-		bool allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
-		_set_size(final_size, 1, final_size_override, allocate);
+		const bool should_allocate = is_inside_tree() && visible && (window_id != DisplayServerEnums::INVALID_WINDOW_ID || embedder != nullptr);
+		if (embedder && should_allocate) {
+			const Size2 parent_scale = embedder->stretch_transform.get_scale();
+			const float scale = MIN(parent_scale.width, parent_scale.height);
+			const Size2i embedded_size = Size2(final_size.width * scale, final_size.height * scale).ceil();
+			viewport_changed = _set_size(final_size, 1, final_size_override, should_allocate, &embedded_size, scale);
+		} else {
+			viewport_changed = _set_size(final_size, 1, final_size_override, should_allocate);
+		}
 	}
 
-	if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
-		RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), attach_to_screen_rect, window_id);
-	} else if (!is_embedded()) {
-		RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), Rect2i(), DisplayServerEnums::INVALID_WINDOW_ID);
+	// Keep standalone equal writes, but fold listener writes into the active batch.
+	if (!is_nested_update || viewport_changed || previous_window_transform != window_transform) {
+		has_pending_size_update = true;
 	}
-
-	notification(NOTIFICATION_WM_SIZE_CHANGED);
-
-	if (embedder && !is_xr) {
-		float scale = MIN(embedder->stretch_transform.get_scale().width, embedder->stretch_transform.get_scale().height);
-		Viewport::set_oversampling_override(scale);
-		Size2 s = Size2(final_size.width * scale, final_size.height * scale).ceil();
-		RS::get_singleton()->viewport_set_global_canvas_transform(get_viewport_rid(), global_canvas_transform * scale * content_scale_factor);
-		RS::get_singleton()->viewport_set_size(get_viewport_rid(), s.width, s.height, 1);
-		embedder->_sub_window_update(this);
+	if (!is_nested_update) {
+		_finish_viewport_update();
 	}
+}
+
+void Window::_finish_viewport_update() {
+	// Run only after the last valid texture and size_changed callbacks. A WM
+	// listener can request another pass, but never recurse into notification().
+	constexpr int MAX_SIZE_NOTIFICATIONS = 8;
+	int pass_count = 0;
+	while (has_pending_size_update && pass_count <= MAX_SIZE_NOTIFICATIONS) {
+		has_pending_size_update = false;
+		if (window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
+			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), pending_screen_rect, window_id);
+		} else if (!is_embedded()) {
+			RenderingServer::get_singleton()->viewport_attach_to_screen(get_viewport_rid(), Rect2i(), DisplayServerEnums::INVALID_WINDOW_ID);
+		}
+
+		++pass_count;
+		if (pass_count > MAX_SIZE_NOTIFICATIONS) {
+			WARN_PRINT_ONCE("Window size keeps changing during NOTIFICATION_WM_SIZE_CHANGED; stopping recursive notifications.");
+		} else {
+			notification(NOTIFICATION_WM_SIZE_CHANGED);
+		}
+
+#ifndef XR_DISABLED
+		if (is_using_xr()) {
+			continue;
+		}
+#endif // XR_DISABLED
+		if (!has_pending_size_update && embedder) {
+			embedder->_sub_window_update(this);
+		}
+	}
+	has_pending_size_update = false;
+	viewport_update_active = false;
 }
 
 void Window::_update_window_callbacks() {

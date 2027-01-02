@@ -62,6 +62,10 @@ public:
 	void set_camera_active(bool p_active);
 	bool get_camera_active() const;
 
+#if defined(MACOS_ENABLED) && defined(TOOLS_ENABLED)
+	static Variant get_default_without_device_discovery(const StringName &p_property, bool *r_valid);
+#endif
+
 	CameraTexture();
 	~CameraTexture();
 };

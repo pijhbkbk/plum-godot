@@ -115,7 +115,7 @@ void JSON::_stringify(String &r_result, const Variant &p_var, const String &p_in
 		case Variant::PACKED_FLOAT64_ARRAY:
 		case Variant::PACKED_STRING_ARRAY:
 		case Variant::ARRAY: {
-			Array a = p_var;
+			const Array a = p_var;
 			if (p_markers.has(a.id())) {
 				r_result += "\"[...]\"";
 				ERR_FAIL_MSG("Converting circular structure to JSON.");
@@ -149,7 +149,7 @@ void JSON::_stringify(String &r_result, const Variant &p_var, const String &p_in
 			return;
 		}
 		case Variant::DICTIONARY: {
-			Dictionary d = p_var;
+			const Dictionary d = p_var;
 			if (p_markers.has(d.id())) {
 				r_result += "\"{...}\"";
 				ERR_FAIL_MSG("Converting circular structure to JSON.");
@@ -554,14 +554,14 @@ Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_st
 
 	RETURN_IF_ERROR(_get_token(str, idx, len, token, r_err_line, r_err_str));
 
-	Error err = _parse_value(r_ret, token, str, idx, len, r_err_line, 0, r_err_str);
+	Error error = _parse_value(r_ret, token, str, idx, len, r_err_line, 0, r_err_str);
 
 	// Check if EOF is reached
 	// or it's a type of the next token.
-	if (err == OK && idx < len) {
-		err = _get_token(str, idx, len, token, r_err_line, r_err_str);
+	if (error == OK && idx < len) {
+		error = _get_token(str, idx, len, token, r_err_line, r_err_str);
 
-		if (err || token.type != TK_EOF) {
+		if (error || token.type != TK_EOF) {
 			r_err_str = "Expected 'EOF'";
 			// Reset return value to empty `Variant`
 			r_ret = Variant();
@@ -569,18 +569,18 @@ Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_st
 		}
 	}
 
-	return err;
+	return error;
 }
 
 Error JSON::parse(const String &p_json_string, bool p_keep_text) {
-	Error err = _parse_string(p_json_string, data, err_str, err_line);
-	if (err == Error::OK) {
+	Error error = _parse_string(p_json_string, data, err_str, err_line);
+	if (error == Error::OK) {
 		err_line = 0;
 	}
 	if (p_keep_text) {
 		text = p_json_string;
 	}
-	return err;
+	return error;
 }
 
 String JSON::get_parsed_text() const {

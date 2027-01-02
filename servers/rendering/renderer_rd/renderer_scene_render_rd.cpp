@@ -1592,6 +1592,7 @@ float RendererSceneRenderRD::screen_space_roughness_limiter_get_limit() const {
 TypedArray<Image> RendererSceneRenderRD::bake_render_uv2(RID p_base, const TypedArray<RID> &p_material_overrides, const Size2i &p_image_size) {
 	ERR_FAIL_COND_V_MSG(p_image_size.width <= 0, TypedArray<Image>(), "Image width must be greater than 0.");
 	ERR_FAIL_COND_V_MSG(p_image_size.height <= 0, TypedArray<Image>(), "Image height must be greater than 0.");
+	ERR_FAIL_COND_V(RD::get_singleton()->is_submission_failed(), TypedArray<Image>());
 	RD::TextureFormat tf;
 	tf.format = RD::DATA_FORMAT_R8G8B8A8_UNORM;
 	tf.width = p_image_size.width; // Always 64x64
@@ -1647,38 +1648,24 @@ TypedArray<Image> RendererSceneRenderRD::bake_render_uv2(RID p_base, const Typed
 
 	geometry_instance_free(gi_inst);
 
+	// The caller indexes all four channels together. A short or failed read
+	// must therefore reject the entire bake, even after a successful albedo.
 	TypedArray<Image> ret;
-
-	{
-		PackedByteArray data = RD::get_singleton()->texture_get_data(albedo_alpha_tex, 0);
-		Ref<Image> img = Image::create_from_data(p_image_size.width, p_image_size.height, false, Image::FORMAT_RGBA8, data);
-		RD::get_singleton()->free_rid(albedo_alpha_tex);
-		ret.push_back(img);
+	for (RID channel : { albedo_alpha_tex, normal_tex, orm_tex, emission_tex }) {
+		const Image::Format format = channel == emission_tex ? Image::FORMAT_RGBAH : Image::FORMAT_RGBA8;
+		PackedByteArray data = RD::get_singleton()->texture_get_data(channel, 0);
+		if (data.is_empty() || data.size() != Image::get_image_data_size(p_image_size.width, p_image_size.height, format)) {
+			ret.clear();
+			break;
+		}
+		ret.push_back(Image::create_from_data(p_image_size.width, p_image_size.height, false, format, data));
 	}
 
-	{
-		PackedByteArray data = RD::get_singleton()->texture_get_data(normal_tex, 0);
-		Ref<Image> img = Image::create_from_data(p_image_size.width, p_image_size.height, false, Image::FORMAT_RGBA8, data);
-		RD::get_singleton()->free_rid(normal_tex);
-		ret.push_back(img);
+	if (!RD::get_singleton()->is_submission_failed()) {
+		for (RID texture : fb_tex) {
+			RD::get_singleton()->free_rid(texture);
+		}
 	}
-
-	{
-		PackedByteArray data = RD::get_singleton()->texture_get_data(orm_tex, 0);
-		Ref<Image> img = Image::create_from_data(p_image_size.width, p_image_size.height, false, Image::FORMAT_RGBA8, data);
-		RD::get_singleton()->free_rid(orm_tex);
-		ret.push_back(img);
-	}
-
-	{
-		PackedByteArray data = RD::get_singleton()->texture_get_data(emission_tex, 0);
-		Ref<Image> img = Image::create_from_data(p_image_size.width, p_image_size.height, false, Image::FORMAT_RGBAH, data);
-		RD::get_singleton()->free_rid(emission_tex);
-		ret.push_back(img);
-	}
-
-	RD::get_singleton()->free_rid(depth_write_tex);
-	RD::get_singleton()->free_rid(depth_tex);
 
 	return ret;
 }
