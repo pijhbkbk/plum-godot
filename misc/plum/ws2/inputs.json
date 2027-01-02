@@ -1,0 +1,46 @@
+{
+  "B": {
+    "drivers/metal/rendering_context_driver_metal.cpp": {
+      "git_blob": "9cc83df948e5de1c24e7dcd6b3c163ba417d328d",
+      "sha256": "d38a197a4c96a494fd40a5e466fed9e2aefc98611bb1417f05a4767aa417cb0e"
+    },
+    "platform/macos/display_server_macos.mm": {
+      "git_blob": "5bf838658d8aa2f239b04cac2d82166b42022af5",
+      "sha256": "7936fe6b31b89d3d8c6eb01f732c7aafe4585822982053814a2d2be946a671ba"
+    },
+    "platform/macos/godot_progress_view.h": {
+      "git_blob": "2c765be856b0199ba9edc200a0d6f3d19f44f76a",
+      "sha256": "774dbf6c09d4369220421eda2af1d6261a9050df9b9a05857d714e6551c2099d"
+    },
+    "platform/macos/godot_progress_view.mm": {
+      "git_blob": "ce39ee190f559233fbff36960f20f256f33d0469",
+      "sha256": "d0b23006ffd55c0e7aca5a0c9156215e2169a792d2f3ee30edecad5dc5b1350c"
+    },
+    "platform/macos/godot_window_delegate.mm": {
+      "git_blob": "31427304bf7773e3ab4e05203136a152283b1ad4",
+      "sha256": "abe8b29a79a0d3608853b52d7af7e835e99da28d31a356c1478f9eeacd680fd2"
+    }
+  },
+  "C": {
+    "drivers/metal/rendering_context_driver_metal.cpp": {
+      "git_blob": "d19ad4effe389fade792f2294f6d2813f56d472d",
+      "sha256": "6d3646eaff237a78a38ff9df8cdf04865c9b180a8bd15b1ab88cfd84538dd028"
+    },
+    "platform/macos/display_server_macos.mm": {
+      "git_blob": "63c85be0a412bc2c79cfdd5c7b980e2e05cfcc8d",
+      "sha256": "1339c7c6b5384e324a9bb91ed1f2b343809c9cf12de3664d282b9e133a55cd00"
+    },
+    "platform/macos/godot_progress_view.h": {
+      "git_blob": "5490253d26b2510f25ad5d1f522a0101b510f77c",
+      "sha256": "b14440994716973412e35fa4fab270f59b9e524b4faa87449467ec9279114eaa"
+    },
+    "platform/macos/godot_progress_view.mm": {
+      "git_blob": "f3f48716d4fc778c82591a0e505e3d5c377352a7",
+      "sha256": "ce0b0c0683ab9b95ed8c341df0a4a6453eadca579b9e4e24425937eb0845ae97"
+    },
+    "platform/macos/godot_window_delegate.mm": {
+      "git_blob": "e20e7e506520d77c5bda36246d5f553875113769",
+      "sha256": "6f495aa91a67bf6264cc01e3a0843bd539ecd28c3e114e448d635d4117ca8352"
+    }
+  }
+}

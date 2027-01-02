@@ -1,0 +1,210 @@
+diff --git a/candidate/review/G0-FIVE.json b/candidate/review/G0-FIVE.json
+index 23f91f2664696f31a6726f5fa0b7422dbe2db5ab..51d7d149d62779d191ae9d39c5eaec6d285607c1 100644
+--- a/candidate/review/G0-FIVE.json
++++ b/candidate/review/G0-FIVE.json
+@@ -4 +4 @@
+-  "guard_sha256": "949d56bea1a1b8ef7493f82508f6226d325d011113a5524cbac1c36f1650a7c5",
++  "guard_sha256": "609018f5b74007a8cae8d0652441ff4bab821ac2f42e6d06962b1ed50611a445",
+diff --git a/candidate/review/guard/continuity_close.py b/candidate/review/guard/continuity_close.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3fad0cd7260c955323328ec75c4f80d4892c4486
+--- /dev/null
++++ b/candidate/review/guard/continuity_close.py
+@@ -0,0 +1,85 @@
++"""Optional, local-only evidence, produced after mandatory closeout."""
++import hashlib
++import json
++import mmap
++import os
++from pathlib import Path
++import tempfile
++import threading
++import time
++
++from continuity import NO_DETAIL, report
++from guard import S, digest
++
++LIMIT_NS = S // 5
++
++
++def _write(candidate, size):
++    # This uncommitted, disposable placeholder is not the durable STOP.
++    # Syncing it cannot protect the later result. Never reopen an existing file.
++    placeholder = json.dumps(NO_DETAIL, sort_keys=True).encode("ascii").ljust(size)
++    flags = os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_RDWR
++    with os.fdopen(os.open(candidate, flags, 0o600), "r+b", buffering=0) as stream:
++        if stream.write(placeholder) != size:
++            raise OSError("incomplete diagnostic placeholder")
++        return mmap.mmap(stream.fileno(), size, access=mmap.ACCESS_WRITE)
++
++
++def _stage(private, sensor, winner, due, completed):
++    try:
++        guard = sensor.g
++        token, stop = winner
++        path = guard.stop_file
++        if path != private / "site" / "STOP" or guard._stop_failed:
++            return
++        cleanup = json.loads((private / "cleanup21.json").read_bytes())
++        if cleanup.get("observer_closed") is not True or cleanup.get("targets_closed") is not True:
++            return
++        bound = digest(stop)
++        if hashlib.sha256(path.read_bytes()).hexdigest() != bound:
++            return
++        detail = report(sensor._continuity_pending, token, stop["mono_ns"])
++        record = dict(detail, schema="plum.ws2.continuity.v1", stop_sha256=bound)
++        blob = (json.dumps(record, sort_keys=True, allow_nan=False)+"\n").encode("ascii")
++        if len(blob) > 1024 or time.monotonic_ns() >= due:
++            return
++        with tempfile.TemporaryDirectory(dir=private, prefix=".continuity-") as folder:
++            staged = Path(folder) / "candidate"
++            # A stalled fsync, link or worker shutdown can expose only UNKNOWN.
++            # Only the owner may fill this preallocated, already touched slot.
++            slot = _write(staged, len(blob))
++            if json.loads(slot[:]) != NO_DETAIL:
++                return
++            if time.monotonic_ns() >= due:
++                return
++            os.link(staged, private / "continuity.local.json")
++            completed.append((slot, blob, record))
++    except Exception:
++        # A diagnostic failure must not change the primary failure or exit.
++        return
++
++
++def finish_continuity(sensor, private):
++    """Bounded adoption. Missing or malformed sidecars also mean UNKNOWN."""
++    unknown = dict(NO_DETAIL)
++    try:
++        winner = getattr(getattr(sensor, "g", None), "_continuity_winner", None)
++        if not winner or not getattr(sensor, "_continuity_site_end", False):
++            return unknown
++        if not getattr(getattr(sensor, "m", None), "_continuity_drained", False):
++            return unknown
++        completed = []
++        due = time.monotonic_ns() + LIMIT_NS
++        worker = threading.Thread(target=_stage, args=(private, sensor, winner, due, completed),
++                                  name="optional-continuity", daemon=True)
++        worker.start()
++        worker.join(timeout=max(0, due-time.monotonic_ns())/S)
++        if not worker.is_alive() and completed:
++            slot, blob, record = completed[0]
++            with slot:
++                if time.monotonic_ns() < due:
++                    slot[:] = blob
++                    return record
++    except Exception:
++        pass
++    return unknown
+diff --git a/candidate/review/guard/guard.py b/candidate/review/guard/guard.py
+index 3326841dffbe0b2b8c96b98a5a00ce59af013f82..6a691599709176a06f5d642aca322cbc28142615 100644
+--- a/candidate/review/guard/guard.py
++++ b/candidate/review/guard/guard.py
+@@ -436 +436 @@ class Guard:
+-    def halt(self, code, channel=None, *, evidence=None, output=False, **detail):
++    def halt(self, code, channel=None, *, evidence=None, output=False, continuity_token=None, **detail):
+@@ -452,0 +453,3 @@ class Guard:
++                if code == "monitor_step_ValueError" and type(continuity_token) is object:
++                    # Only the exclusive durable winner may bind the in-memory token.
++                    self._continuity_winner = (continuity_token, row)
+diff --git a/candidate/review/guard/transport.py b/candidate/review/guard/transport.py
+index f9c4faeabe8d8da47916c8547ee10de3afef01ab..7644e73ecc1e8fab1ff665646c3b2a9ff22120de 100644
+--- a/candidate/review/guard/transport.py
++++ b/candidate/review/guard/transport.py
+@@ -124 +124,5 @@ def guarded_monitor(fn):
+-            self.g.halt("monitor_"+fn.__name__+"_"+type(exc).__name__)
++            code = "monitor_"+fn.__name__+"_"+type(exc).__name__
++            if code == "monitor_step_ValueError":
++                self.g.halt(code, continuity_token=getattr(exc, "_continuity_token", None))
++            else:
++                self.g.halt(code)
+@@ -258 +262,15 @@ class Monitor:
+-            ensure(self.continuity() is True, "desktop continuity")
++            # Propagate only this check's failed return. An exception *inside*
++            # the callback (including ValueError) is not a continuity receipt.
++            owner = getattr(self.continuity, "__self__", None)
++            previous = getattr(owner, "_continuity_pending", None)
++            ok = self.continuity()
++            try:
++                ensure(ok is True, "desktop continuity")
++            except ValueError as exc:
++                pending = getattr(owner, "_continuity_pending", None)
++                if (ok is False and pending is not previous and getattr(owner, "m", None) is self
++                        and getattr(owner, "g", None) is self.g
++                        and type(pending) is tuple and len(pending) == 7
++                        and not (type(previous) is tuple and previous and pending[0] is previous[0])):
++                    exc._continuity_token = pending[0]
++                raise
+@@ -461,0 +480 @@ class Monitor:
++        reviewed = False
+@@ -466,0 +486 @@ class Monitor:
++                reviewed = True
+@@ -482,0 +503 @@ class Monitor:
++        self._continuity_drained = reviewed and all(ack.get(k) is True for k in ("primary","secondary","handoff"))
+diff --git a/candidate/review/tools/controller.py b/candidate/review/tools/controller.py
+index fb6047cf60c350ac044b5bf11b69c78f6b31e1cb..946eb1a879a12e2c39e9ee2fb0106ea70044ed53 100644
+--- a/candidate/review/tools/controller.py
++++ b/candidate/review/tools/controller.py
+@@ -75 +75 @@ def module_receipt():
+-    for name in ('base','controller','sitehost','five_budget','protocol20','field21','policy20','guard','transport','streams','observer_args','evaluate','scope','stage','check','pixels'):
++    for name in ('base','controller','sitehost','five_budget','protocol20','field21','policy20','guard','transport','streams','observer_args','evaluate','scope','stage','check','pixels','continuity','continuity_close'):
+@@ -420,0 +421 @@ class Runner:
++                    h._continuity_site_end=True
+diff --git a/candidate/review/tools/field21.py b/candidate/review/tools/field21.py
+index 37c5621f7af12b3973d16b150b73a398b04537dd..00c756f63e8a7d4ed5b4b4f2347af12543ec6d9d 100644
+--- a/candidate/review/tools/field21.py
++++ b/candidate/review/tools/field21.py
+@@ -6,0 +7 @@ from guard import Stop, durable
++from continuity_close import finish_continuity
+@@ -181,0 +183 @@ def enter(preconditions,Sensor,system_machine,preflight,Runner,execute,close_sen
++    closed=False
+@@ -207 +209,3 @@ def enter(preconditions,Sensor,system_machine,preflight,Runner,execute,close_sen
+-            if sensor is not None:close_sensor(sensor)
++            if sensor is not None:
++                close_sensor(sensor)
++                closed=True
+@@ -213,0 +218,2 @@ def enter(preconditions,Sensor,system_machine,preflight,Runner,execute,close_sen
++                if closed:
++                    finish_continuity(sensor,P)
+diff --git a/candidate/review/tools/sitehost.py b/candidate/review/tools/sitehost.py
+index 7ed20448d535faf8bbef2e715aa893cfb5245a4e..da366ff458b7f5648ff31389d4efce3ceac356db 100644
+--- a/candidate/review/tools/sitehost.py
++++ b/candidate/review/tools/sitehost.py
+@@ -213,0 +214,19 @@ class Sensor:
++    def _retain_failure(self, t, branch, age, required, before, after):
++        if branch == 'panels':
++            # The observer gives plain JSON. Own both nested arrays until close.
++            def snapshot(rows):
++                if type(rows) is not list or len(rows)>64:
++                    return None
++                return [{k:(v.copy() if type(v) is list else v) for k,v in r.items()}
++                        for r in rows]
++            before,after=snapshot(before),snapshot(after)
++        self._continuity_pending=(object(),t,branch,age,required,before,after)
++
++    def _continuity_failure(self, t, branch, age=None, required=None, before=None, after=None):
++        try:
++            self._retain_failure(t,branch,age,required,before,after)
++        except Exception:
++            # Evidence is optional. Never convert the failed check into a pass.
++            self._continuity_pending=None
++        return False
++
+@@ -214,0 +234 @@ class Sensor:
++        self._continuity_pending=None
+@@ -217 +237,5 @@ class Sensor:
+-        if not math.isfinite(age) or age < max(30,(t-self.enter)/S):return False
++        if not math.isfinite(age):
++            return self._continuity_failure(t,'idle',age)
++        required=max(30,(t-self.enter)/S)
++        if age < required:
++            return self._continuity_failure(t,'idle',age,required)
+@@ -221 +245,3 @@ class Sensor:
+-            if x['panels']!=self.panels:return False
++            observed=x['panels']
++            if observed!=self.panels:
++                return self._continuity_failure(t,'panels',before=self.panels,after=observed)
+@@ -227 +253,2 @@ class Sensor:
+-                    or t-self._focus_pending[0]>S):return False
++                    or t-self._focus_pending[0]>S):
++                return self._continuity_failure(t,'focus_lost')
